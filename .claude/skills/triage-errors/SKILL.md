@@ -38,7 +38,7 @@ Cloudflare MCP: check for 5xx at the edge, WAF blocks, or cache rules that could
 
 For each distinct error, give: count, where (browser or server, path), first and last seen, likely cause, and a verdict: fix now, watch, or ignore. Match browser errors to server errors by time and path. Check `git log` around the first-seen time for a deploy that could explain it.
 
-For server errors with APM on, pull traces for the same window: `pup traces aggregate` or the Datadog MCP, filtered to `service:reddit-viewer status:error`.
+For server errors with APM on, pull traces for the same window: `pup traces aggregate`, filtered to `service:reddit-viewer status:error`.
 
 Cloudflare sits in front. A browser `Fetch error POST` whose stack is HTML titled `502: Bad gateway` means Cloudflare could not reach the origin. Compare its time with Coolify deployments before blaming code; one that matches no deploy points at the origin or the path to it.
 
