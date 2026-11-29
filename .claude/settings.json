@@ -6,6 +6,8 @@
       "Bash(npm run typecheck)",
       "Bash(npm run lint)",
       "Bash(npm run test)",
+      "Bash(npm test)",
+      "Bash(npm run test:py)",
       "Bash(npm run format)",
       "Bash(npm run format:check)",
       "Bash(npm run dev)",
@@ -30,7 +32,6 @@
       "Bash(git push -f *)"
     ]
   },
-  "enabledMcpjsonServers": ["next-devtools"],
   "hooks": {
     "PostToolUse": [
       {
@@ -38,10 +39,11 @@
         "hooks": [
           {
             "type": "command",
-            "command": "jq -r \".tool_input.file_path // empty\" | { read -r f; [ -n \"$f\" ] && cd \"$CLAUDE_PROJECT_DIR\" && node_modules/.bin/oxfmt --no-error-on-unmatched-pattern \"$f\" >/dev/null 2>&1; true; }"
+            "command": "jq -r \".tool_input.file_path // empty\" | { read -r f; [ -n \"$f\" ] && cd \"$CLAUDE_PROJECT_DIR\" || exit 0; if [ -x node_modules/.bin/vp ]; then node_modules/.bin/vp fmt --no-error-on-unmatched-pattern \"$f\"; else node_modules/.bin/oxfmt --no-error-on-unmatched-pattern \"$f\"; fi >/dev/null 2>&1; true; }"
           }
         ]
       }
     ]
-  }
+  },
+  "enabledMcpjsonServers": ["next-devtools"]
 }
