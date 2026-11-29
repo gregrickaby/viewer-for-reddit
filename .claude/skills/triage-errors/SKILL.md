@@ -46,4 +46,4 @@ Known non-issues: `Uncaught "Script error."` with no stack from the Instagram iO
 
 ## 5. Report
 
-Lead with the verdict in one or two sentences, then a short table of errors. Say plainly what was not checked (for example, non-indexed logs). Follow `~/.claude/rules/writing-style.md`: no emoji, no em dashes.
+Lead with the verdict in one or two sentences, then a short table of errors. Say plainly what was not checked (for example, non-indexed logs). Follow the writing rules in `~/.claude/CLAUDE.md`, then run `humanizer`.
