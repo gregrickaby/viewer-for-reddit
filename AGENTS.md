@@ -76,3 +76,28 @@ A task: work on an up-to-date `main` (`git switch main && git pull`); `npm run f
 ## Deploy
 
 Coolify (Railpack) builds `main` and runs `npm start` on port 3000, with a health check on `/api/health`. `npm start` preloads `dd-trace`, which sends traces to the Datadog Agent running beside the app. Cloudflare sits in front.
+
+## Review
+
+`code-review` reads this section on top of the rules above and `docs/code-standards.md`.
+
+- Review `.ts`, `.tsx`, and `.css`. Skip `*.module.css.d.ts`, `coverage/`, and `test-results/`. Review the inputs and scripts behind `lib/reddit/schemas/generated.ts`, not the file.
+- Reddit budget: flag new calls per render, per poll, or per list item, and calls that could reuse data the page already has.
+- Boundaries: deleted or removed posts and comments, suspended users, private, quarantined, and NSFW subreddits, empty listings, the last page of a cursor, null oembed fields, expired sessions, rate-limit responses. Before trusting a date, count, or format, grep how `lib/format.ts` handles it.
+- A client component or CSS module first rendered by a Server Action is also imported by the page. New polling uses `usePolling`. A new indexable page is in `PUBLIC_PAGES`.
+- Error handling includes rejected Server Action promises in islands.
+- Auth: don't change the flow yourself; report a needed change as a Blocker for the user to sign off on.
+- Every Blocker, Suggestion, and Nit fails the review. Fix them, then review what the fixes changed, until a round comes back clean.
+- Checks: `npm run format:check && npm run check`, coverage at or above 95%.
+- QA: light and dark themes, phone width, the main interaction, and console errors. Save a screenshot of each visual change to disk and list the paths.
+
+## Commits
+
+`commit` reads this section.
+
+- Push to `main`. If the branch isn't `main`, stop and report.
+- Types: `feat`, `fix`, `perf`, `refactor`, `test`, `docs`, `chore`. A plain dependency bump uses the subject `dependency bump`.
+- Tests go with their code, including e2e specs and `e2e/mock-reddit`. `lib/reddit/schemas/generated.ts` and its `fixtures/reddit/things` inputs go with the code that needed them.
+- `package.json` and `package-lock.json` get their own commit unless the dependency was added for a feature in the same change.
+- A file with two changes gets split: write a version with only the first change to the scratchpad, stage it with `git update-index --add --cacheinfo 100644,$(git hash-object -w /path/to/partial),path/in/repo`, commit, then `git add` the real file. If that needs partial versions of more than a few files, group by feature and list the mixed files.
+- Cite an outside reason when there is one: a Dependabot alert number, a Node security release, a Reddit API change.
