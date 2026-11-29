@@ -68,10 +68,10 @@ Tag each finding **Blocker**, **Suggestion**, **Nit**, or **Praise**. Every Bloc
 
 ## 4. Validate
 
-Work sessions skip the browser check, and CI runs the build and E2E on the pull request, so never run `npm run build` or `npm run test:e2e` here. Run in this order:
+CI runs the build and E2E on the push to `main`, so never run `npm run build` or `npm run test:e2e` here. Run in this order:
 
 1. `npm run format:check` and `npm run check`. `check` includes coverage, enforced at 95%.
-2. For UI changes, check the page in Chrome against the user's running dev server when the Chrome tools are available (never start a server). Check the rendered page in light and dark themes, at phone width, the main interaction, and console errors. Save a screenshot of each visual change to disk and list the paths in the report. If Chrome isn't available, say live checking wasn't possible.
+2. For UI changes, check the page in Chrome against the dev server when the Chrome tools are available (start it with `npm run dev` in the background if it isn't running). Check the rendered page in light and dark themes, at phone width, the main interaction, and console errors. Save a screenshot of each visual change to disk and list the paths in the report. If Chrome isn't available, say live checking wasn't possible.
 
 A failing command is a Blocker with its error. A check you couldn't finish (Chrome unavailable, a viewport the browser won't reach) is a Question, so the user decides whether to waive it.
 
