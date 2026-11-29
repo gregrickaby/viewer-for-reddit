@@ -1,21 +1,19 @@
 ---
 name: code-review
-model: claude-opus-5-5
-context: fork
-description: Review changed code in Viewer for Reddit against its architecture rules and conventions, and request changes before committing. Use when the user says "review my code", "do a code review", or "/code-review".
+description: Review changed code in Viewer for Reddit against its architecture rules and conventions, and fix what it finds before committing. Use when the user says "review my code", "do a code review", or "/code-review".
 ---
 
 # Code review
 
-Catch everything a careful human reviewer would flag and request changes. Don't edit files and never commit: the session that called you fixes the findings and runs you again, until a round comes back clean.
-
-You run in a fresh context: you can't see the conversation, and nobody answers questions. Make each call yourself and explain it in the report.
+Catch everything a careful human reviewer would flag, fix it, and validate. Runs in this session, so reuse what's already in context: don't re-read files you've read since they last changed. Never commit; the `commit` skill does that.
 
 ## 1. Scope
 
 Review the uncommitted work: `git status --short`, `git diff --stat HEAD`, and `git ls-files --others --exclude-standard` for new files. If this skill's arguments name a commit range, review that instead (`git diff --stat <range>`). If there's nothing to review, say so and stop.
 
 Keep `.ts`, `.tsx`, and `.css`. Skip `*.module.css.d.ts`, `coverage/`, `test-results/`, and `node_modules`. Treat `lib/reddit/schemas/generated.ts` as output: review the inputs and scripts that produced it, not the file.
+
+Unless the diff only touches prose (Markdown, plain text), start the `code-reviewer` agent in the background now, so it reviews while you do: "Review the uncommitted work in <repo root>." Pass the commit range too if the arguments named one.
 
 ## 2. Standards
 
@@ -66,6 +64,10 @@ Check each file for:
 
 Tag each finding **Blocker**, **Suggestion**, **Nit**, or **Praise**. Every Blocker, Suggestion, and Nit is a change you're requesting, and any one of them fails the review. Don't list something you'd accept as is; leave it out or call it Praise. Tag anything that needs the user's call (a design choice, a waiver) **Question**; it fails the review too.
 
+Cite the `file:line` each finding is about, and re-read that code before fixing; drop the finding if it doesn't hold up. Fix each one that survives, then review what the fixes changed, until a round comes back clean. Take each Question to the user.
+
+Wait for the `code-reviewer` agent before the report. Check each of its comments against the code the same way, and keep the ones that hold under this skill's severities with `(agent)` in the Finding column. Drop the rest and give the count dropped. If you fixed one of its Blockers or Suggestions, start the agent again on the new diff. Stop after three agent rounds and list what's still open as a **Question**.
+
 ## 4. Validate
 
 CI runs the build and E2E on the push to `main`, so never run `npm run build` or `npm run test:e2e` here. Run in this order:
@@ -79,21 +81,19 @@ Pipe long output through `tail -40` and read screenshots back only to judge them
 
 ## 5. Record the pass
 
-Only when the round has no Blocker, Suggestion, Nit, or Question and every check ran and passed, record the tree so `commit` can check it:
+Only when the final round has no open Blocker, Suggestion, Nit, or Question and every check ran and passed, record the tree so `commit` can check it:
 
 ```bash
-.claude/skills/code-review/tree-hash.sh > "$(git rev-parse --git-dir)/review-passed"
+~/.claude/scripts/tree-hash.sh > "$(git rev-parse --git-dir)/review-passed"
 ```
 
 Otherwise delete that file if it exists.
 
 ## 6. Report
 
-The report is relayed to the user, so it's the only output that matters.
-
 | #   | File | Line | Severity | Finding | Fix |
 | --- | ---- | ---- | -------- | ------- | --- |
 
-One row per finding, none for files without one. The Fix column says what to change. Then one line each for validation results, screenshot paths, and anything left for the user to decide.
+One row per finding, none for files without one. The Fix column says what changed, or why it was left. Then one line each for validation results, screenshot paths, and anything left for the user to decide.
 
 End with a verdict line: `Ready to commit: yes` when the pass was recorded, otherwise `Ready to commit: no` and the count of open findings.

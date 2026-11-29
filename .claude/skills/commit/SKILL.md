@@ -1,7 +1,8 @@
 ---
 name: commit
-model: claude-haiku-5-5
+model: haiku
 context: fork
+background: false
 description: >
   Commit the working tree as small conventional commits, one per logical chunk of work. Use when the user says "commit", "micro commit", "commit this", or "/commit". Pushes to `main`.
 ---
@@ -17,10 +18,10 @@ You run in a fresh context: you can't see the conversation, and nobody answers q
 The `code-review` skill records a hash of the tree it passed. Compare it with the current tree before anything else:
 
 ```bash
-cmp -s <(.claude/skills/code-review/tree-hash.sh) "$(git rev-parse --git-dir)/review-passed" && echo reviewed
+cmp -s <(~/.claude/scripts/tree-hash.sh) "$(git rev-parse --git-dir)/review-passed" && echo reviewed || echo not-reviewed
 ```
 
-If it doesn't print `reviewed`, commit nothing and report: "The tree changed since the last passing review, or none ran. Run /code-review first." Don't edit any file before committing; the hash covers the whole tree.
+If it prints `not-reviewed`, commit nothing and report: "The tree changed since the last passing review, or none ran. Run /code-review first." Don't edit any file before committing; the hash covers the whole tree.
 
 ## 2. Survey
 
