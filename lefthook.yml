@@ -6,9 +6,17 @@ pre-commit:
     oxlint:
       glob: '*.{js,mjs,ts,tsx}'
       run: npx oxlint {staged_files} --fix
+      stage_fixed: true
     stylelint:
       glob: '*.css'
       run: npx stylelint {staged_files} --fix
+      stage_fixed: true
     oxfmt:
       glob: '*.{mjs,cjs,js,ts,tsx,md,css,json,yml,yaml}'
       run: npx oxfmt --no-error-on-unmatched-pattern {staged_files}
+      stage_fixed: true
+
+pre-push:
+  commands:
+    check:
+      run: npm run format:check && npm run check
