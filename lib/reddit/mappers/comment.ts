@@ -2,6 +2,7 @@ import 'server-only'
 
 import { logger } from '@/lib/datadog/server'
 import { parseListing } from '@/lib/reddit/listing'
+import { isPostFullname } from '@/lib/reddit/names'
 import { sanitizeRedditHtml } from '@/lib/reddit/sanitize'
 import { CommentOrMore, type RedditComment, type RedditMore } from '@/lib/reddit/schemas/comment'
 import type { CommentNode, CommentView, Removal } from '@/lib/view-models'
@@ -15,6 +16,7 @@ export function mapComment(comment: RedditComment, viewer: string | null = null)
   return {
     id: comment.id,
     fullname: `t1_${comment.id}`,
+    postFullname: postFullname(comment),
     author: authorName(comment.author),
     body: removal
       ? null
@@ -106,8 +108,15 @@ function mapReplies(replies: unknown, endpoint: string, viewer: string | null): 
 const REMOVED_BODIES = new Set(['[removed]', '[ Removed by Reddit ]'])
 
 /** Reddit replaces the body with a marker; a deletion also blanks the author. */
-function commentRemoval(comment: RedditComment): Removal | null {
+export function commentRemoval(comment: RedditComment): Removal | null {
   if (REMOVED_BODIES.has(comment.body)) return 'removed'
   if (comment.body === '[deleted]' && comment.author === '[deleted]') return 'deleted'
   return null
+}
+
+/** `link_id` from Reddit, else the permalink's post id; null when neither names a post. */
+function postFullname(comment: RedditComment): `t3_${string}` | null {
+  if (isPostFullname(comment.link_id)) return comment.link_id as `t3_${string}`
+  const id = /\/comments\/([a-z0-9]+)/.exec(comment.permalink)?.[1]
+  return id ? `t3_${id}` : null
 }

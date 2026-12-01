@@ -11,6 +11,7 @@ const USERNAME = /^[A-Za-z0-9_-]{3,20}$/
 const MULTI = /^[A-Za-z0-9_]{2,50}$/
 const VOTABLE = /^t[13]_[a-z0-9]+$/
 const COMMENT = /^t1_[a-z0-9]+$/
+const POST = /^t3_[a-z0-9]+$/
 /** Exported for Server Action schemas, which validate the same shapes with Zod. */
 export const THING_ID_PATTERN = /^[a-z0-9]{1,12}$/
 export const LIVE_ID_PATTERN = /^[a-z0-9]{10,16}$/
@@ -41,6 +42,11 @@ export function isVotableFullname(value: string): boolean {
 /** A comment (`t1_`): the only thing that can be edited or deleted here. */
 export function isCommentFullname(value: string): boolean {
   return COMMENT.test(value)
+}
+
+/** A post (`t3_`). */
+export function isPostFullname(value: string): boolean {
+  return POST.test(value)
 }
 
 /** A live thread id, as in `/live/1hnbhsgiy1dhh`. */

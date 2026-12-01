@@ -283,6 +283,29 @@ describe('mapComment', () => {
     expect(view.permalink).toMatch(/^\/r\/[^/]+\/comments\/[a-z0-9]+\/[^/]*\/[a-z0-9]+$/)
   })
 
+  it("names the comment's post, from link_id or else the permalink", () => {
+    const raw = sample('Comment', (v) => typeof v.edited === 'number')
+    expect(mapComment(Comment.parse(raw)).postFullname).toBe(raw.link_id)
+
+    const odd = comment(
+      () => true,
+      (v) => {
+        v.link_id = 'garbage'
+        v.permalink = '/r/x/comments/abc123/title/c1/'
+      },
+    )
+    expect(odd.postFullname).toBe('t3_abc123')
+
+    const lost = comment(
+      () => true,
+      (v) => {
+        v.link_id = 'garbage'
+        v.permalink = '/r/x/wiki/'
+      },
+    )
+    expect(lost.postFullname).toBeNull()
+  })
+
   it('maps an author flair made only of emoji', () => {
     const view = comment(
       (v) => Array.isArray(v.author_flair_richtext) && v.author_flair_richtext.length > 3,

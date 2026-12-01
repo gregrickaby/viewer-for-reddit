@@ -237,14 +237,18 @@ function liveComment(index: number, text: string, created: number): Json {
   }
 }
 
-function liveThread(): Json {
+/** The game thread's comments, newest first. */
+function liveComments(): Json[] {
   const start = state.liveCreated
-  const all = [
+  return [
     liveComment(0, 'Kickoff', start + 60),
     liveComment(1, 'Early chance', start + 120),
     ...state.liveComments,
   ].sort((a, b) => Number(b.created_utc) - Number(a.created_utc))
-  return [listing('t3', [liveLink()]), listing('t1', all)] as unknown as Json
+}
+
+function liveThread(): Json {
+  return [listing('t3', [liveLink()]), listing('t1', liveComments())] as unknown as Json
 }
 
 const updateName = (index: number) =>
@@ -446,6 +450,22 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
         }),
       ]),
     )
+  if (p === '/api/info') {
+    const wanted = new Set((q.get('id') ?? '').split(','))
+    const links = [...LINKS.map(withViewerState), liveLink()]
+    const comments = [...LINKS.flatMap(threadComments), ...liveComments()]
+    return send(response, 200, {
+      kind: 'Listing',
+      data: {
+        after: null,
+        before: null,
+        children: [
+          ...links.map((data) => ({ kind: 't3', data })),
+          ...comments.map((data) => ({ kind: 't1', data })),
+        ].filter((child) => wanted.has(String(child.data.name))),
+      },
+    })
+  }
   if ((match = /^\/comments\/([a-z0-9]+)$/.exec(p))) {
     const link = LINKS.find((candidate) => candidate.id === match![1])
     if (!link) return send(response, 404, { message: 'Not Found' })

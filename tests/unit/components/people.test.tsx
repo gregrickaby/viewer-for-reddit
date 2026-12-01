@@ -8,6 +8,7 @@ function commentView(overrides: Partial<CommentView> = {}): CommentView {
   return {
     id: 'c1',
     fullname: 't1_c1',
+    postFullname: 't3_abc',
     author: 'alice',
     body: html('<p>Nice</p>'),
     createdUtc: 1_700_000_000,
@@ -79,6 +80,11 @@ vi.mock('@/lib/reddit/reads', () => ({
   }),
 }))
 vi.mock('@/app/actions/multis', () => ({ setMembership: vi.fn() }))
+vi.mock('@/components/islands/copy-markdown', () => ({
+  CopyMarkdown: ({ fullname, post }: { fullname: string; post: string | null }) => (
+    <i data-copy={fullname} data-post={post ?? 'none'} />
+  ),
+}))
 vi.mock('@/lib/auth/session', () => ({ getUsername: vi.fn(async () => state.viewer) }))
 vi.mock('@/lib/settings', () => ({
   getSettings: vi.fn(async () => ({ theme: 'system', blurNsfw: true })),
@@ -169,6 +175,19 @@ describe('CommentCard', () => {
       <CommentCard comment={commentView({ body: null, removal: 'removed' })} now={now} />,
     )
     expect(removed).toContain('Removed.')
+    expect(deleted).not.toContain('data-copy')
+    expect(removed).not.toContain('data-copy')
+  })
+
+  it("offers copy as Markdown with the comment's post", async () => {
+    const out = await renderServer(
+      <CommentCard comment={commentView({ postFullname: 't3_zzz' })} now={now} />,
+    )
+    expect(out).toContain('<i data-copy="t1_c1" data-post="t3_zzz"></i>')
+    const orphan = await renderServer(
+      <CommentCard comment={commentView({ postFullname: null })} now={now} />,
+    )
+    expect(orphan).not.toContain('data-copy')
   })
 })
 

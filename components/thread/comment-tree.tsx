@@ -6,6 +6,7 @@ import { deleteCommentForm } from '@/app/actions/comments'
 import { ActionForm } from '@/components/islands/action-form'
 import type { CommentComposerProps } from '@/components/islands/comment-composer'
 import { ComposerDetails } from '@/components/islands/composer-details'
+import { CopyMarkdown } from '@/components/islands/copy-markdown'
 import { LinkPendingHint } from '@/components/islands/link-pending-hint'
 import { LiveTime } from '@/components/islands/live-time'
 import { PendingButton } from '@/components/islands/pending-button'
@@ -119,6 +120,9 @@ function Comment({
                 key={String(comment.saved)}
                 saved={comment.saved}
               />
+            )}
+            {gone || !comment.postFullname ? null : (
+              <CopyMarkdown fullname={comment.fullname} post={comment.postFullname} />
             )}
             {locked || gone ? null : (
               <Composer

@@ -31,6 +31,11 @@ vi.mock('@/lib/request-time', () => ({
   requestTime: vi.fn(async () => 1_700_000_000_000 + 3 * 3600_000),
 }))
 vi.mock('@/app/actions/things', () => ({ vote: vi.fn(), setSaved: vi.fn() }))
+vi.mock('@/components/islands/copy-markdown', () => ({
+  CopyMarkdown: ({ fullname, post }: { fullname: string; post: string | null }) => (
+    <i data-copy={fullname} data-post={post ?? 'none'} />
+  ),
+}))
 vi.mock('next/navigation', () => ({
   redirect: vi.fn(),
   notFound: vi.fn(() => {
@@ -182,6 +187,14 @@ describe('PostCard', () => {
     expect(out).toContain('Crossposted from<!-- --> <a href="/r/aww/comments/zz/t"')
     expect(out).toContain('Deleted by its author.')
     expect(await card(postView({ removal: 'removed' }))).toContain('Removed.')
+  })
+
+  it('offers copy as Markdown unless the post is gone', async () => {
+    expect(await card(postView({ fullname: 't3_xyz' }))).toContain(
+      '<i data-copy="t3_xyz" data-post="none"></i>',
+    )
+    expect(await card(postView({ removal: 'removed' }))).not.toContain('data-copy')
+    expect(await card(postView({ removal: 'deleted' }))).not.toContain('data-copy')
   })
 
   it('has a matching skeleton', async () => {

@@ -71,9 +71,14 @@ function postPath(link: RedditLink): string {
   return appPath(link.permalink, `/r/${link.subreddit}/comments/${link.id}`)
 }
 
+/** The post whose text shows: the post itself, else the original of a crosspost. */
+export function selfTextSource(link: RedditLink, parent: RedditLink | null): RedditLink | null {
+  return link.selftext_html ? link : parent
+}
+
 /** Self text, with inline media; a crosspost of a text post borrows the original's. */
 function postBody(link: RedditLink, parent: RedditLink | null) {
-  const source = link.selftext_html ? link : parent
+  const source = selfTextSource(link, parent)
   return sanitizeRedditHtml(source?.selftext_html, {
     inlineMedia: { metadata: source?.media_metadata },
   })

@@ -1,6 +1,7 @@
 import type { Route } from 'next'
 import Link from 'next/link'
 
+import { CopyMarkdown } from '@/components/islands/copy-markdown'
 import { LiveBody, LiveCount } from '@/components/islands/live-thread'
 import { SaveButton } from '@/components/islands/save-button'
 import { VoteButtons } from '@/components/islands/vote-buttons'
@@ -165,6 +166,13 @@ export function PostCard({ post, showSubreddit, blurNsfw, now, variant = 'feed' 
             )}
           </Link>
           <SaveButton fullname={post.fullname} key={String(post.saved)} saved={post.saved} />
+          {post.removal ? null : (
+            <CopyMarkdown
+              fullname={post.fullname}
+              labelClassName={`${styles.narrowHidden} ${styles.linkText}`}
+              post={null}
+            />
+          )}
           <a
             className={styles.action}
             href={`https://www.reddit.com${post.permalink}`}

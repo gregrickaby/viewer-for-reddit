@@ -100,6 +100,31 @@ test.describe('comments', () => {
   })
 })
 
+test.describe('copy as Markdown', () => {
+  test('copies the post and a comment for pasting into an LLM', async ({ signedIn: page }) => {
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+    await page.locator('main article h2 a').first().click()
+    await expect(page.locator('#comments article').first()).toBeVisible()
+    const readClipboard = () => page.evaluate(() => navigator.clipboard.readText())
+
+    const postCard = page.locator('main article').first()
+    const title = (await postCard.getByRole('heading').first().textContent())!.trim()
+    await postCard.getByRole('button', { name: 'Copy as Markdown' }).click()
+    await expect(postCard.getByText('Copied', { exact: true })).toBeAttached()
+    const post = await readClipboard()
+    expect(post.startsWith(`# ${title}\n`)).toBe(true)
+    expect(post).toContain('https://www.reddit.com/r/')
+
+    const comment = page.locator('#comments article').first()
+    await comment.getByRole('button', { name: 'Copy as Markdown' }).click()
+    await expect(comment.getByText('Copied', { exact: true })).toBeAttached()
+    const copied = await readClipboard()
+    expect(copied.startsWith('Comment by u/')).toBe(true)
+    expect(copied).toContain(`on "${title}"`)
+    expect(copied).toContain('https://www.reddit.com/r/')
+  })
+})
+
 test.describe('communities', () => {
   test('joining a community updates the button and the sidebar', async ({
     signedIn: page,

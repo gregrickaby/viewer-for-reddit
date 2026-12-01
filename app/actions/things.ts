@@ -2,7 +2,8 @@
 
 import type { ActionResult } from '@/lib/actions/result'
 import { invalid, runAction } from '@/lib/actions/run-action'
-import { isVotableFullname } from '@/lib/reddit/names'
+import { getThingMarkdown } from '@/lib/reddit/copy'
+import { isCommentFullname, isPostFullname, isVotableFullname } from '@/lib/reddit/names'
 import { castVote, saveThing } from '@/lib/reddit/writes'
 import type { Vote } from '@/lib/view-models'
 
@@ -41,4 +42,22 @@ export async function setSaved(formData: FormData): Promise<ActionResult<{ saved
     await saveThing(id, saved === 'true')
     return { saved: saved === 'true' }
   })
+}
+
+/**
+ * A post or comment as markdown. A comment needs its post's fullname; the read
+ * pairs them by the comment's own `link_id`, so a wrong pairing finds nothing.
+ */
+export async function copyMarkdown(
+  id: string,
+  post: string | null,
+): Promise<ActionResult<{ markdown: string }>> {
+  if (typeof id !== 'string' || !isVotableFullname(id)) return invalid()
+  if (isCommentFullname(id)) {
+    if (typeof post !== 'string' || !isPostFullname(post)) return invalid()
+  } else {
+    post = null
+  }
+
+  return runAction(async () => ({ markdown: await getThingMarkdown(id, post) }))
 }

@@ -20,6 +20,11 @@ vi.mock('@/lib/settings', () => ({
 }))
 vi.mock('@/lib/request-time', () => ({ requestTime: vi.fn(async () => 1_700_003_600_000) }))
 vi.mock('@/app/actions/things', () => ({ vote: vi.fn(), setSaved: vi.fn() }))
+vi.mock('@/components/islands/copy-markdown', () => ({
+  CopyMarkdown: ({ fullname, post }: { fullname: string; post: string | null }) => (
+    <i data-copy={fullname} data-post={post ?? 'none'} />
+  ),
+}))
 vi.mock('@/app/actions/thread-live', () => ({ pollThreadLive: vi.fn() }))
 vi.mock('@/app/actions/comments', () => ({
   postComment: vi.fn(),
@@ -42,6 +47,7 @@ function commentView(overrides: Partial<CommentView> = {}): CommentView {
   return {
     id: 'c1',
     fullname: 't1_c1',
+    postFullname: 't3_abc',
     author: 'alice',
     body: html('<p>Hello</p>'),
     createdUtc: 1_700_000_000,
@@ -172,6 +178,17 @@ describe('CommentTree', () => {
     expect(out).toContain('id="c-c2"')
     // Only the live reply (c2) can be answered.
     expect(out.match(/>Reply<\/summary>/g)).toHaveLength(1)
+  })
+
+  it('offers copy as Markdown with the post, unless the comment is gone', async () => {
+    const live = await tree([node(commentView({ fullname: 't1_c9', postFullname: 't3_zzz' }))])
+    expect(live).toContain('<i data-copy="t1_c9" data-post="t3_zzz"></i>')
+    const gone = await tree([
+      node(commentView({ body: null, removal: 'deleted' })),
+      node(commentView({ id: 'c3', body: null, removal: 'removed' })),
+      node(commentView({ id: 'c4', postFullname: null })),
+    ])
+    expect(gone).not.toContain('data-copy')
   })
 
   it('disables voting and replies on read-only threads', async () => {

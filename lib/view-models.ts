@@ -159,6 +159,8 @@ export interface PostView {
 export interface CommentView {
   id: string
   fullname: `t1_${string}`
+  /** The post the comment belongs to. */
+  postFullname: `t3_${string}` | null
   /** null when the account is deleted. */
   author: string | null
   /** null when the comment is deleted or removed (see `removal`). */

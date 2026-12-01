@@ -1,6 +1,7 @@
 import type { Route } from 'next'
 import Link from 'next/link'
 
+import { CopyMarkdown } from '@/components/islands/copy-markdown'
 import { LiveTime } from '@/components/islands/live-time'
 import { SaveButton } from '@/components/islands/save-button'
 import { VoteButtons } from '@/components/islands/vote-buttons'
@@ -72,6 +73,9 @@ export function CommentCard({
           score={comment.score}
         />
         <SaveButton fullname={comment.fullname} key={String(comment.saved)} saved={comment.saved} />
+        {comment.removal || !comment.postFullname ? null : (
+          <CopyMarkdown fullname={comment.fullname} post={comment.postFullname} />
+        )}
         <Link
           className={styles.action}
           href={comment.permalink as Route}

@@ -9,6 +9,7 @@ const commentView = (id: string): CommentView =>
   ({
     id,
     fullname: `t1_${id}`,
+    postFullname: 't3_abc',
     author: 'alice',
     body: html('<p>What a goal</p>'),
     createdUtc: 1_700_000_000,

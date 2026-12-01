@@ -26,7 +26,7 @@ const CAPABILITIES = [
   {
     icon: 'chat',
     title: 'Join in',
-    text: 'Vote, save, comment and reply, join communities, follow people, and build multireddits.',
+    text: 'Vote, save, copy as Markdown, comment and reply, join communities, follow people, and build multireddits.',
   },
   {
     icon: 'play',
