@@ -106,7 +106,7 @@ export const STEPS = [
   },
   {
     title: 'Read and join in',
-    text: 'Vote, save, comment, and reply. Each action shows up at once.',
+    text: 'Vote, save, comment, and reply. Each action shows up at once. Copy a post or comment as Markdown.',
   },
 ] as const
 
