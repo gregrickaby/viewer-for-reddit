@@ -31,7 +31,7 @@ npm run test:e2e      # Playwright: builds the app and runs it against e2e/mock-
 npm run build         # Production build
 ```
 
-**Secrets**: copy `.env.example` to `.env.local`: `BASE_URL`, `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET`, `REDDIT_REDIRECT_URI`, `SESSION_SECRET`, `USER_AGENT`, `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY`, optional `GOOGLE_SITE_VERIFICATION`, optional Datadog (`DD_API_KEY`, `DD_APPLICATION_ID`, `DD_CLIENT_TOKEN`, `DD_SITE`, `DD_SERVICE`, `DD_ENV`, `DD_AGENT_HOST`, `DD_TRACE_AGENT_PORT`). APM: `npm start` preloads `dd-trace` with `NODE_OPTIONS='--require dd-trace/init'`, because it must patch Node's module loader before Next loads; it sends traces to the Datadog Agent that runs beside the app on Coolify. Server code logs through `lib/datadog/server.ts` (never `console`, except inside `lib/datadog/server.ts` itself, which falls back to it); browser code through `lib/datadog/client.ts`. `lib/env.ts` validates them at startup, except the encryption key, which Next reads itself.
+**Secrets**: copy `.env.example` to `.env.local`. `lib/env.ts` validates them at startup, except `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY`, which Next reads itself. APM: `npm start` preloads `dd-trace` with `NODE_OPTIONS='--require dd-trace/init'`, because it must patch Node's module loader before Next loads; it sends traces to the Datadog Agent that runs beside the app on Coolify. Server code logs through `lib/datadog/server.ts` (never `console`, except inside `lib/datadog/server.ts` itself, which falls back to it); browser code through `lib/datadog/client.ts`.
 
 ## Architecture
 
@@ -56,7 +56,6 @@ Never:
 - Use the `NEXT_PUBLIC_` env prefix.
 - Render HTML with `dangerouslySetInnerHTML` outside `RedditHtml` and the root layout's theme script.
 - Commit plans. Keep them in the session scratchpad or `.plans/` (gitignored).
-- Add commit trailers or co-authors.
 
 Always:
 
@@ -71,7 +70,7 @@ Unit tests live in `tests/unit/`. They run in Node; component tests add `// @vit
 
 ## Definition of done
 
-A task: work on an up-to-date `main` (`git switch main && git pull`); `npm run format:check` and `npm run check` pass, with coverage at or above 95%. Shipping: the `code-review` skill adds a Chrome check against the dev server, then `commit` pushes to `main`. CI (`.github/workflows/ci.yml`) runs `npm run test:e2e`, which builds, on each push to `main`; watch it and fix a failure right away. E2E is the only check that catches a Server Action rendering a client component the page doesn't import. Next task: `git pull`, then suggest `/clear`.
+A task: work on an up-to-date `main` (`git switch main && git pull`); `npm run format:check` and `npm run check` pass, with coverage at or above 95%. CI (`.github/workflows/ci.yml`) runs `npm run test:e2e`, which builds, on each push to `main`. E2E is the only check that catches a Server Action rendering a client component the page doesn't import.
 
 ## Deploy
 
