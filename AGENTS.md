@@ -100,3 +100,11 @@ Coolify (Railpack) builds `main` and runs `npm start` on port 3000, with a healt
 - `package.json` and `package-lock.json` get their own commit unless the dependency was added for a feature in the same change.
 - A file with two changes gets split: write a version with only the first change to the scratchpad, stage it with `git update-index --add --cacheinfo 100644,$(git hash-object -w /path/to/partial),path/in/repo`, commit, then `git add` the real file. If that needs partial versions of more than a few files, group by feature and list the mixed files.
 - Cite an outside reason when there is one: a Dependabot alert number, a Node security release, a Reddit API change.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
