@@ -22,7 +22,7 @@ export const metadata: Metadata = {
 }
 
 const ERROR_MESSAGES = {
-  denied: "Sign-in was cancelled on Reddit. You can try again whenever you're ready.",
+  denied: "Sign-in was cancelled on Reddit. Try again when you're ready.",
   state: 'That sign-in attempt expired or was already used. Please try again.',
   exchange: "Reddit didn't finish signing you in. Please try again in a moment.",
   session_expired: 'Your session ended. Sign in again to pick up where you left off.',
@@ -71,11 +71,11 @@ export default function LandingPage({ searchParams }: PageProps<'/'>) {
         <div className={styles.heroText}>
           <p className={site.eyebrow}>Free and open source</p>
           <h1 className={site.title} id="landing-title">
-            Reddit without the ads.
+            Reddit without ads or algorithms.
           </h1>
           <p className={site.lede}>
-            {SITE.name} is a fast, focused way to read your home feed, communities, and saved posts.
-            Vote, comment, and follow people, with no ads or promoted posts.
+            {SITE.name} shows your home feed, communities, and saved posts with no ads or promoted
+            posts. You pick the sort, and you can still vote, comment, and follow people.
           </p>
 
           <Suspense fallback={<SignInForm />}>
@@ -84,12 +84,13 @@ export default function LandingPage({ searchParams }: PageProps<'/'>) {
 
           <ul className={styles.trust} role="list">
             <li>No ads</li>
-            <li>Free</li>
-            <li>Open source</li>
+            <li>No algorithm</li>
+            <li>No age verification</li>
           </ul>
           <p className={site.note}>
-            We never see your password. You&apos;ll approve access on reddit.com, and you can revoke
-            it anytime from your{' '}
+            Reddit ended public API access in June 2026, so this site can&apos;t show anything until
+            you sign in. You approve access on reddit.com, and we never see your password. Revoke
+            access anytime in your{' '}
             <a href="https://www.reddit.com/prefs/apps" rel="noopener noreferrer" target="_blank">
               Reddit app settings
             </a>
@@ -160,7 +161,7 @@ export default function LandingPage({ searchParams }: PageProps<'/'>) {
           <p className={site.lede}>Sign in with your Reddit account to start.</p>
           <SignInForm />
           <p className={site.note}>
-            Read <Link href="/about">how it works</Link>, or{' '}
+            See <Link href="/about">what the site records</Link>, or{' '}
             <a href={SITE.links.github} rel="noopener noreferrer" target="_blank">
               view the code on GitHub
             </a>

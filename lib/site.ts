@@ -8,9 +8,9 @@ import type { Metadata } from 'next'
 
 export const SITE = {
   name: 'Viewer for Reddit',
-  tagline: 'Surf Reddit without ads or algorithms',
+  tagline: 'Browse Reddit without ads or algorithms',
   description:
-    'Viewer for Reddit is a clean way to browse Reddit without ads or algorithms. Sign in with your Reddit account to get started.',
+    'Viewer for Reddit is a free, open-source way to browse Reddit without ads or algorithms. Sign in with your Reddit account and pick your own sort.',
   author: { name: 'Greg Rickaby', url: 'https://gregrickaby.com' },
   links: {
     github: 'https://github.com/gregrickaby/viewer-for-reddit',
@@ -30,42 +30,47 @@ export const SITE = {
 export type FeatureIconName =
   | 'no-ads'
   | 'sort'
-  | 'layers'
   | 'user'
   | 'lock'
   | 'code'
   | 'read'
   | 'chat'
   | 'play'
-  | 'moon'
   | 'server'
   | 'heart'
   | 'star'
   | 'bug'
   | 'share'
   | 'live'
+  | 'no-id'
+  | 'sparkle'
 
 /** The landing page's reasons to sign in: a short title and one sentence each. */
 export const FEATURES: ReadonlyArray<{ icon: FeatureIconName; title: string; text: string }> = [
   {
     icon: 'no-ads',
     title: 'No ads',
-    text: 'Every post you see is real. The site sells no ad space, and promoted posts never appear.',
+    text: 'Promoted posts never appear, and the site sells no ad space.',
+  },
+  {
+    icon: 'no-id',
+    title: 'No age verification',
+    text: "We won't ask you to verify your age before viewing NSFW posts.",
   },
   {
     icon: 'sort',
-    title: 'You pick the sort',
-    text: 'Choose Best, Hot, New, Top, or Rising. Pick New to read posts in the order they were made.',
+    title: 'No algorithm',
+    text: 'Your home feed shows only the communities you follow, in the sort you pick: Best, Hot, New, Top, or Rising.',
   },
   {
     icon: 'live',
     title: 'Live comments',
-    text: 'Open a game or daily thread sorted by New and watch comments arrive as people post them. There is nothing to reload.',
+    text: 'Open a game or daily thread sorted by New. New comments appear about every 15 seconds, with nothing to reload.',
   },
   {
     icon: 'star',
     title: 'Active threads',
-    text: 'One list of the busiest game, match, and daily threads of the last 12 hours.',
+    text: 'The Active page lists the busiest game, match, and daily threads of the last 12 hours.',
   },
   {
     icon: 'read',
@@ -73,24 +78,19 @@ export const FEATURES: ReadonlyArray<{ icon: FeatureIconName; title: string; tex
     text: 'Follow a live thread as it happens. Each update appears when it is posted.',
   },
   {
-    icon: 'layers',
-    title: 'Multireddits',
-    text: 'Mix your favorite communities into one custom feed.',
+    icon: 'sparkle',
+    title: 'Ready for AI',
+    text: 'Copy any post or comment as Markdown and paste it into an AI chat or your notes.',
   },
   {
     icon: 'user',
     title: 'Your account',
-    text: 'Sign in and see your subscriptions, saved posts, and votes, as on reddit.com.',
+    text: 'Your subscriptions, saved posts, and votes come with you from reddit.com.',
   },
   {
     icon: 'lock',
     title: 'Secure sign-in',
     text: "You sign in on reddit.com with Reddit's own login. Your password never reaches this site.",
-  },
-  {
-    icon: 'code',
-    title: 'Open source',
-    text: 'The code is on GitHub. Read it, fork it, run your own copy, or send a pull request.',
   },
 ]
 
@@ -106,7 +106,7 @@ export const STEPS = [
   },
   {
     title: 'Read and join in',
-    text: 'Vote, save, comment, and reply. Each action shows up at once. Copy a post or comment as Markdown.',
+    text: 'Vote, save, comment, and reply, and see each action at once. Copy any post or comment as Markdown.',
   },
 ] as const
 
@@ -129,17 +129,17 @@ export const FAQ: ReadonlyArray<{
   {
     question: 'How is this different from reddit.com?',
     answer: [
-      'There are no ads or promoted posts, and you pick the sort. The site is built with ',
-      { text: 'Next.js', href: 'https://nextjs.org/' },
-      ': its server makes every request to Reddit and sends pages already rendered.',
+      'Think ',
+      { text: 'old Reddit', href: 'https://old.reddit.com/' },
+      ", with a modern paint job. There are no ads or promoted posts. Your home feed shows only the communities you follow, in the sort you pick. We won't ask you to verify your age before viewing NSFW posts.",
     ],
   },
   {
     question: 'Why do I have to sign in?',
     answer: [
-      "Reddit ended public access to its API in June 2026. Apps like this one can't read anything without your Reddit account. Reddit explains how apps get access in its ",
+      "Reddit ended public access to its API in June 2026, so apps like this one can't show anything without your Reddit account. Reddit's ",
       { text: 'API documentation', href: 'https://www.reddit.com/dev/api' },
-      ". If you don't have an account, ",
+      " explains how apps get access. If you don't have an account, ",
       { text: 'register on Reddit', href: 'https://www.reddit.com/register/' },
       '.',
     ],
@@ -167,13 +167,13 @@ export const FAQ: ReadonlyArray<{
   {
     question: 'Do comments update on their own?',
     answer: [
-      'Yes, on a thread sorted by New that is less than two days old. About every 15 seconds, new comments appear above the thread, and so do edits to the post, such as a live score. You can pause it anytime. Game and match threads open sorted by New, and the Active page in the sidebar lists the busiest ones.',
+      'Yes, on a thread sorted by New that is less than two days old. About every 15 seconds, new comments appear above the thread, and so do edits to the post, such as a live score. You can pause updates anytime. Game and match threads open sorted by New, and the Active page in the sidebar lists the busiest ones.',
     ],
   },
   {
     question: 'Does it support Reddit live threads?',
     answer: [
-      'Yes. A link to a Reddit live thread opens in the app, and new updates are added as they are posted. Most game threads are ordinary posts, not live threads, and the live comments above cover those.',
+      'Yes. A link to a Reddit live thread opens in the app, and new updates are added as they are posted. Most game threads are ordinary posts, not live threads. Live comments cover those.',
     ],
   },
   {

@@ -21,12 +21,17 @@ const CAPABILITIES = [
   {
     icon: 'read',
     title: 'Read',
-    text: 'Your home feed, Popular, communities, multireddits, saved posts, and profiles, and a search for communities.',
+    text: 'Open your home feed, Popular, communities, multireddits, saved posts, and profiles. Search for communities.',
   },
   {
     icon: 'chat',
     title: 'Join in',
-    text: 'Vote, save, copy as Markdown, comment and reply, join communities, follow people, and build multireddits.',
+    text: 'Vote, save, comment and reply, join communities, follow people, and build multireddits.',
+  },
+  {
+    icon: 'sparkle',
+    title: 'Copy as Markdown',
+    text: 'Copy any post or comment as Markdown and paste it into an AI chat or your notes.',
   },
   {
     icon: 'play',
@@ -43,11 +48,6 @@ const CAPABILITIES = [
     title: 'Find busy threads',
     text: 'The Active page lists the busiest game, match, and daily threads of the last 12 hours.',
   },
-  {
-    icon: 'moon',
-    title: 'Pick a theme',
-    text: 'Switch between light and dark mode on any screen size.',
-  },
 ] as const
 
 export default function AboutPage() {
@@ -59,14 +59,10 @@ export default function AboutPage() {
           About {SITE.name}
         </h1>
         <p className={site.lede}>
-          I built {SITE.name} in 2020 to learn TypeScript and to read Reddit without the clutter. I
-          use it every day, and thousands of other people do too.{' '}
-          <a href="/api/auth/login">Sign in to start browsing</a>.
+          I built {SITE.name} in 2020 to read Reddit without the clutter. I use it every day, and
+          thousands of other people do too. <a href="/api/auth/login">Sign in to start browsing</a>.
         </p>
-        <p className={site.note}>
-          Version 10 is a full rewrite. The server makes every request to Reddit and sends pages
-          already rendered, so the site loads fast on phones, tablets, and desktops.
-        </p>
+        <p className={site.note}>It loads fast on phones, tablets, and desktops.</p>
       </section>
 
       <section aria-labelledby="can-title" className={`${site.inner} ${site.section}`}>
@@ -94,37 +90,38 @@ export default function AboutPage() {
           <article className={site.card}>
             <h3 className={site.cardTitle}>How is this different from reddit.com?</h3>
             <p className={site.cardText}>
-              There are no ads or promoted posts, and you pick the sort: Best, Hot, New, Top, or
-              Rising. The site is built with <a href="https://nextjs.org/">Next.js</a>, so its
-              server makes every request to Reddit and your browser never calls Reddit&apos;s API.
+              Think <a href="https://old.reddit.com/">old Reddit</a>, with a modern paint job. There
+              are no ads or promoted posts. Your home feed shows only the communities you follow, in
+              the sort you pick: Best, Hot, New, Top, or Rising. I won&apos;t ask you to verify your
+              age before viewing NSFW posts.
             </p>
           </article>
           <article className={site.card}>
             <h3 className={site.cardTitle}>Why do I have to sign in?</h3>
             <p className={site.cardText}>
               Reddit ended public access to its API in June 2026, so apps like this one can&apos;t
-              read anything without your account. Reddit explains how apps get access in its{' '}
-              <a href="https://www.reddit.com/dev/api">API documentation</a>. If you don&apos;t have
-              an account, <a href="https://www.reddit.com/register/">register on Reddit</a>.
+              show anything without your Reddit account. Reddit&apos;s{' '}
+              <a href="https://www.reddit.com/dev/api">API documentation</a> explains how apps get
+              access. If you don&apos;t have an account,{' '}
+              <a href="https://www.reddit.com/register/">register on Reddit</a>.
             </p>
           </article>
           <article className={site.card}>
             <h3 className={site.cardTitle}>What does the site record?</h3>
             <p className={site.cardText}>
-              Sign-in uses Reddit&apos;s{' '}
+              You sign in on reddit.com with{' '}
               <a href="https://github.com/reddit-archive/reddit/wiki/oauth2">
-                official OAuth2 flow
+                Reddit&apos;s own login
               </a>
-              , so your password never reaches this site. Your access tokens live in encrypted
-              cookies in your own browser, not in a database, and signing out revokes them at
-              Reddit. You can also revoke access anytime from your{' '}
+              , so your password never reaches this site. Reddit gives the site access tokens for
+              your account. They stay in encrypted cookies in your own browser, not in a database,
+              and signing out revokes them at Reddit. You can also revoke access anytime in your{' '}
               <a href="https://www.reddit.com/prefs/apps">Reddit app settings</a>.
             </p>
             <p className={site.cardText}>
               I use <a href="https://www.datadoghq.com/">Datadog</a> to find bugs and slow pages. It
               records page views, clicks, errors, and load times, with your browser type and a
-              location based on your IP address. I don&apos;t record replays of your visits, and I
-              don&apos;t sell your data. Read{' '}
+              location based on your IP address. I don&apos;t sell your data. Read{' '}
               <a href="https://www.datadoghq.com/legal/privacy/">Datadog&apos;s privacy policy</a>{' '}
               for how it handles that data.
             </p>
@@ -145,9 +142,8 @@ export default function AboutPage() {
             Contributing
           </h2>
           <p className={site.lede}>
-            The code is <a href={SITE.links.github}>open source</a> and built with{' '}
-            <a href="https://nextjs.org/">Next.js</a> and React Server Components. Report bugs and
-            suggest features in <a href={SITE.links.issues}>GitHub Issues</a>.
+            The code is <a href={SITE.links.github}>open source</a>. Report bugs and suggest
+            features in <a href={SITE.links.issues}>GitHub Issues</a>.
           </p>
           <div className={site.actions}>
             <LinkButton href="/donate" size="lg">

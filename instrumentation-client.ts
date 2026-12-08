@@ -25,7 +25,7 @@ if (applicationId && clientToken) {
     ...shared,
     applicationId,
     sessionSampleRate: 100,
-    // No session replays: the About page tells readers none are recorded.
+    // No session replays.
     sessionReplaySampleRate: 0,
     // Off: a long feed loads hundreds of images, and each one would be a RUM event.
     trackResources: false,

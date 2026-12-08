@@ -9,8 +9,14 @@ const PATHS: Record<FeatureIconName, ReactNode> = {
       <path d="M5.6 5.6l12.8 12.8" />
     </>
   ),
+  'no-id': (
+    <>
+      <rect height="14" rx="2" width="18" x="3" y="5" />
+      <path d="M4 4l16 16" />
+    </>
+  ),
+  sparkle: <path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" />,
   sort: <path d="M4 6h16M7 12h10M10 18h4" />,
-  layers: <path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5" />,
   user: (
     <>
       <circle cx="12" cy="8" r="4" />
@@ -34,7 +40,6 @@ const PATHS: Record<FeatureIconName, ReactNode> = {
       <path d="M10 8.5l5.5 3.5-5.5 3.5z" />
     </>
   ),
-  moon: <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />,
   server: (
     <>
       <rect height="6" rx="2" width="18" x="3" y="4" />

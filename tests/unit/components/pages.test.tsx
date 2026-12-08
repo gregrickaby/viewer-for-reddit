@@ -60,9 +60,8 @@ describe('landing page', () => {
       <LandingPage params={Promise.resolve({})} searchParams={params({})} />,
     )
     expect(html).toContain('Why use <!-- -->Viewer for Reddit')
-    for (const title of ['No ads', 'You pick the sort', 'Multireddits', 'Open source']) {
-      expect(html).toContain(`<h3`)
-      expect(html).toContain(title)
+    for (const title of ['No ads', 'No algorithm', 'Ready for AI', 'No age verification']) {
+      expect(html).toContain(`>${title}</h3>`)
     }
     expect(html.match(/action="\/api\/auth\/login"/g)).toHaveLength(2)
     expect(html).toContain('Ready to read Reddit without ads?')
@@ -78,6 +77,8 @@ describe('landing page', () => {
     expect(html).toContain('Does it support Reddit live threads?')
     expect(html).toContain('Why do I have to sign in?')
     expect(html).toContain('Reddit ended public access to its API in June 2026')
+    expect(html).toContain('with a modern paint job.')
+    expect(html).not.toContain('nextjs.org')
     // One h1, with the sections below it as h2s.
     expect(html.match(/<h1/g)).toHaveLength(1)
     expect(html.match(/<h2/g)?.length).toBeGreaterThanOrEqual(4)
@@ -88,7 +89,7 @@ describe('landing page', () => {
       <LandingPage params={Promise.resolve({})} searchParams={params({})} />,
     )
     for (const href of [
-      'https://nextjs.org/',
+      'https://old.reddit.com/',
       'https://www.reddit.com/dev/api',
       'https://www.reddit.com/register/',
       'https://github.com/reddit-archive/reddit/wiki/oauth2',
@@ -173,13 +174,17 @@ describe('site pages', () => {
     const html = await renderServer(<AboutPage />)
     expect(html).toContain('href="https://www.datadoghq.com/"')
     expect(html).toContain('href="https://www.datadoghq.com/legal/privacy/"')
-    expect(html).toContain('replays')
+    expect(html).not.toContain('replay')
     expect(html).not.toContain('analytics scripts')
   })
 
   it('links the FAQ to the documentation it names', async () => {
     const html = await renderServer(<AboutPage />)
-    expect(html).toContain('href="https://nextjs.org/"')
+    expect(html).not.toContain('nextjs.org')
+    expect(html).not.toContain('Version 10')
+    expect(html).toContain('href="https://old.reddit.com/"')
+    expect(html).toContain('with a modern paint job.')
+    expect(html).toContain('Copy as Markdown')
     expect(html).toContain('href="https://www.reddit.com/dev/api"')
     expect(html).toContain('href="/donate"')
   })
