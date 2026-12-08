@@ -1,6 +1,6 @@
 {
   "name": "@gregrickaby/viewer-for-reddit",
-  "description": "Surf Reddit without ads or algorithms",
+  "description": "Browse Reddit without ads or algorithms",
   "version": "10.0.0",
   "private": true,
   "type": "module",
