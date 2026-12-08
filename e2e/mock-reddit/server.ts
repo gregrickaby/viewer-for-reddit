@@ -1,6 +1,6 @@
 /*
  * A small stand-in for oauth.reddit.com and www.reddit.com,
- * built from the committed samples in fixtures/reddit/things. Writes are kept
+ * built from the committed samples in tests/fixtures/reddit/things. Writes are kept
  * in memory so later reads reflect them. Test controls:
  *   POST /__mock/control  {"delayMs": 1500, "failNext": 1}  slow down or fail writes
  *   POST /__mock/reset                                      back to the samples
@@ -12,7 +12,7 @@ import path from 'node:path'
 
 type Json = Record<string, unknown>
 
-const THINGS = path.join(process.cwd(), 'fixtures/reddit/things')
+const THINGS = path.join(process.cwd(), 'tests/fixtures/reddit/things')
 const PORT = Number(process.env.MOCK_REDDIT_PORT ?? 4010)
 const PAGE = 25
 

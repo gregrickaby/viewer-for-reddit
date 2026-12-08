@@ -2,13 +2,13 @@ import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
 /*
- * Committed samples from fixtures/reddit/things (one directory per kind). They
+ * Committed samples from tests/fixtures/reddit/things (one directory per kind). They
  * are real, scrubbed Reddit data selected for shape coverage, so tests look
  * them up by what they contain rather than by file name.
  */
 
-export const THINGS_DIR = path.join(process.cwd(), 'fixtures/reddit/things')
-export const RAW_DIR = path.join(process.cwd(), 'fixtures/reddit/raw')
+export const THINGS_DIR = path.join(process.cwd(), 'tests/fixtures/reddit/things')
+export const RAW_DIR = path.join(process.cwd(), 'tests/fixtures/reddit/raw')
 
 export type Sample = Record<string, unknown>
 

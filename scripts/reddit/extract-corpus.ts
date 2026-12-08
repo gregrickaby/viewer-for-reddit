@@ -1,5 +1,5 @@
 /*
- * npm run media:corpus — rebuilds tests/media/corpus from fixtures/reddit/raw.
+ * npm run media:corpus — rebuilds tests/media/corpus from tests/fixtures/reddit/raw.
  * Runs with the `react-server` condition (so `server-only` modules load) and
  * .env.local (the Twitch embed needs BASE_URL). Review the diff before committing:
  * a changed `expected` is a behavior change in media detection.
@@ -14,7 +14,7 @@ import { Link, type RedditLink } from '@/lib/reddit/schemas/link'
 
 import { fileName, selectCorpus } from './corpus'
 
-const RAW = path.join(process.cwd(), 'fixtures/reddit/raw')
+const RAW = path.join(process.cwd(), 'tests/fixtures/reddit/raw')
 const OUT = path.join(process.cwd(), 'tests/media/corpus')
 
 function* links(value: unknown, seen: Set<string>): Generator<RedditLink> {

@@ -16,10 +16,10 @@ import { scrub, scrubMe } from '@/scripts/reddit/scrub'
 /*
  * Development-only fixture capture. Visit
  * https://localhost:3000/api/dev/capture while signed in. The token never leaves the
- * server. Writes scrubbed JSON to fixtures/reddit/raw/. Returns 404 outside `next dev`.
+ * server. Writes scrubbed JSON to tests/fixtures/reddit/raw/. Returns 404 outside `next dev`.
  */
 
-const OUT_DIR = path.join(process.cwd(), 'fixtures', 'reddit', 'raw')
+const OUT_DIR = path.join(process.cwd(), 'tests', 'fixtures', 'reddit', 'raw')
 /** Spacing between requests keeps us well inside Reddit's per-minute budget. */
 const DELAY_MS = 650
 

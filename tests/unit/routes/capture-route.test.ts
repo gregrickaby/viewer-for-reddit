@@ -72,9 +72,12 @@ describe('GET /api/dev/capture', () => {
       failed: Array<{ name: string; error: string }>
     }
 
-    expect(mkdir).toHaveBeenCalledWith(expect.stringMatching(/fixtures[/\\]reddit[/\\]raw$/), {
-      recursive: true,
-    })
+    expect(mkdir).toHaveBeenCalledWith(
+      expect.stringMatching(/tests[/\\]fixtures[/\\]reddit[/\\]raw$/),
+      {
+        recursive: true,
+      },
+    )
     expect(writtenNames()).toEqual(
       expect.arrayContaining([
         'me.json',

@@ -46,8 +46,8 @@ describe('CLI entry points', () => {
     await import('@/scripts/reddit/extract-things')
     const root = process.cwd()
     expect(extractThings).toHaveBeenCalledWith({
-      rawDir: path.join(root, 'fixtures', 'reddit', 'raw'),
-      outDir: path.join(root, 'fixtures', 'reddit', 'things'),
+      rawDir: path.join(root, 'tests', 'fixtures', 'reddit', 'raw'),
+      outDir: path.join(root, 'tests', 'fixtures', 'reddit', 'things'),
       schemaDir: path.join(root, 'lib', 'reddit', 'schemas'),
     })
   })

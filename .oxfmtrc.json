@@ -27,7 +27,7 @@
   "ignorePatterns": [
     "/.claude/settings.local.json",
     "docs",
-    "fixtures",
+    "tests/fixtures",
     "lib/reddit/schemas/generated.ts",
     "tests/media/corpus",
     "**/*.module.css.d.ts",

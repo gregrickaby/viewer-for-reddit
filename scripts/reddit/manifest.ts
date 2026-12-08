@@ -5,7 +5,7 @@
  */
 
 export interface Capture {
-  /** Output file: fixtures/reddit/raw/<name>.json */
+  /** Output file: tests/fixtures/reddit/raw/<name>.json */
   name: string
   path: string
   query?: Record<string, string | number>
