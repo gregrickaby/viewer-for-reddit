@@ -89,7 +89,7 @@ Coolify (Railpack) builds `main` and runs `npm start` on port 3000, with a healt
 - Auth: report a needed flow change as a Blocker for the user.
 - Every Blocker, Suggestion, and Nit fails the review. Fix them and re-review until a round is clean.
 - Checks: see Definition of done.
-- QA: light and dark, real-size screenshots at 360, 390, 768, and 1280px (never judge a downscaled image), the main interaction, console errors. Claude in Chrome is signed in, so check signed-out pages (landing, About, Donate) in a fresh Playwright context with `ignoreHTTPSErrors` against `https://localhost:3000`. Save a screenshot of each visual change and list the paths.
+- QA: light and dark, real-size screenshots at 375, 768, and 1280px (never judge a downscaled image), the main interaction, console errors. Claude in Chrome is signed in, so check signed-out pages (landing, About, Donate) in a fresh Playwright context with `ignoreHTTPSErrors` against `https://localhost:3000`. Save a screenshot of each visual change and list the paths.
 - Copy: About is first person. Never claim "no analytics": Datadog RUM records page views, clicks, errors, and IP-based location.
 
 ## Commits
