@@ -3,10 +3,11 @@
 import { useRef, useState, useSyncExternalStore } from 'react'
 
 import { copyMarkdown } from '@/app/actions/things'
+import { toast } from '@/lib/toasts'
 
 import styles from './copy-markdown.module.css'
 
-const STATUS_MS = 2000
+const COPIED_MS = 2000
 
 /** The action's own message, worth showing as is. */
 class ActionError extends Error {}
@@ -35,8 +36,7 @@ export function CopyMarkdown({
     () => true,
     () => false,
   )
-  const [status, setStatus] = useState('')
-  const [error, setError] = useState('')
+  const [copied, setCopied] = useState(false)
   const [pending, setPending] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
@@ -44,8 +44,7 @@ export function CopyMarkdown({
 
   async function copy() {
     clearTimeout(timer.current)
-    setStatus('')
-    setError('')
+    setCopied(false)
     setPending(true)
     try {
       if (typeof ClipboardItem === 'undefined' || !navigator.clipboard?.write) {
@@ -58,10 +57,14 @@ export function CopyMarkdown({
       // The write can refuse before it reads the blob; the action's failure then has no reader.
       blob.catch(() => {})
       await navigator.clipboard.write([new ClipboardItem({ 'text/plain': blob })])
-      setStatus('Copied')
-      timer.current = setTimeout(() => setStatus(''), STATUS_MS)
+      setCopied(true)
+      toast({ tone: 'success', message: 'Copied as Markdown' })
+      timer.current = setTimeout(() => setCopied(false), COPIED_MS)
     } catch (caught) {
-      setError(caught instanceof ActionError ? caught.message : 'Could not copy.')
+      toast({
+        tone: 'error',
+        message: caught instanceof ActionError ? caught.message : 'Could not copy.',
+      })
     } finally {
       setPending(false)
     }
@@ -72,7 +75,7 @@ export function CopyMarkdown({
       <button
         aria-label="Copy as Markdown"
         className={styles.button}
-        data-copied={status === 'Copied' ? '' : undefined}
+        data-copied={copied ? '' : undefined}
         disabled={pending}
         onClick={copy}
         title={iconOnly ? 'Copy as Markdown' : undefined}
@@ -84,14 +87,6 @@ export function CopyMarkdown({
         </svg>
         <span className={iconOnly ? 'visually-hidden' : undefined}>Copy</span>
       </button>
-      <span className="visually-hidden" role="status">
-        {status}
-      </span>
-      {error ? (
-        <span className={styles.error} role="alert">
-          {error}
-        </span>
-      ) : null}
     </span>
   )
 }

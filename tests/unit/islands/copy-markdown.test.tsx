@@ -11,6 +11,8 @@ const copyMarkdown = vi.fn<(id: string, post: string | null) => Promise<Result>>
   () => new Promise<Result>((r) => (resolve = r)),
 )
 vi.mock('@/app/actions/things', () => ({ copyMarkdown }))
+const toast = vi.fn()
+vi.mock('@/lib/toasts', () => ({ toast }))
 
 const { CopyMarkdown } = await import('@/components/islands/copy-markdown')
 
@@ -29,6 +31,7 @@ beforeEach(() => {
   copyMarkdown.mockReset()
   copyMarkdown.mockImplementation(() => new Promise<Result>((r) => (resolve = r)))
   write.mockClear()
+  toast.mockClear()
   vi.stubGlobal('ClipboardItem', FakeItem)
   vi.stubGlobal('navigator', { clipboard: { write } })
 })
@@ -43,8 +46,10 @@ const click = () =>
   act(async () => {
     fireEvent.click(screen.getByRole('button', { name: 'Copy as Markdown' }))
   })
-const status = () => screen.getByRole('status').textContent
-const alert = () => screen.queryByRole('alert')?.textContent
+const copied = () => screen.getByRole('button').hasAttribute('data-copied')
+const errors = () =>
+  toast.mock.calls.filter(([arg]) => arg.tone === 'error').map(([arg]) => arg.message)
+const lastError = () => errors().at(-1)
 
 describe('CopyMarkdown', () => {
   it('shows only the icon with a tooltip when iconOnly', () => {
@@ -53,21 +58,22 @@ describe('CopyMarkdown', () => {
     expect(screen.getByRole('button', { name: 'Copy as Markdown' }).title).toBe('Copy as Markdown')
   })
 
-  it('copies the action markdown and announces it', async () => {
+  it('copies the action markdown and confirms it with a toast', async () => {
     render(<CopyMarkdown fullname="t1_abc" post="xyz" />)
     await click()
     await act(async () => resolve({ ok: true, data: { markdown: '# Hi' } }))
     expect(copyMarkdown).toHaveBeenCalledWith('t1_abc', 'xyz')
     expect(written).toBe('# Hi')
-    expect(status()).toBe('Copied')
-    expect(screen.getByRole('button').hasAttribute('data-copied')).toBe(true)
+    expect(toast).toHaveBeenCalledWith({ tone: 'success', message: 'Copied as Markdown' })
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(copied()).toBe(true)
   })
 
   it('starts the clipboard write inside the click, before the action settles', async () => {
     render(<CopyMarkdown fullname="t3_abc" post={null} />)
     await click()
     expect(write).toHaveBeenCalledTimes(1)
-    expect(status()).toBe('')
+    expect(toast).not.toHaveBeenCalled()
     await act(async () => resolve({ ok: true, data: { markdown: 'x' } }))
   })
 
@@ -75,15 +81,16 @@ describe('CopyMarkdown', () => {
     render(<CopyMarkdown fullname="t3_abc" post={null} />)
     await click()
     await act(async () => resolve({ ok: false, error: { code: 'NOT_FOUND', message: 'Gone' } }))
-    expect(alert()).toBe('Gone')
-    expect(status()).toBe('')
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(lastError()).toBe('Gone')
+    expect(toast).toHaveBeenCalledTimes(1)
   })
 
   it('reports a rejected action', async () => {
     copyMarkdown.mockRejectedValueOnce(new Error('boom'))
     render(<CopyMarkdown fullname="t3_abc" post={null} />)
     await click()
-    expect(alert()).toBe('Could not copy.')
+    expect(lastError()).toBe('Could not copy.')
   })
 
   it('reports a refused write', async () => {
@@ -91,7 +98,7 @@ describe('CopyMarkdown', () => {
     copyMarkdown.mockResolvedValueOnce({ ok: true, data: { markdown: 'x' } })
     render(<CopyMarkdown fullname="t3_abc" post={null} />)
     await click()
-    expect(alert()).toBe('Could not copy.')
+    expect(lastError()).toBe('Could not copy.')
   })
 
   it('handles a failed result after the write was already refused', async () => {
@@ -101,26 +108,26 @@ describe('CopyMarkdown', () => {
     render(<CopyMarkdown fullname="t3_abc" post={null} />)
     await click()
     await act(async () => resolve({ ok: false, error: { code: 'RATE_LIMITED', message: 'Slow' } }))
-    expect(alert()).toBe('Could not copy.')
+    expect(lastError()).toBe('Could not copy.')
   })
 
-  it('ignores clicks while a copy is in flight, and clears the error on the next one', async () => {
+  it('ignores clicks while a copy is in flight, and copies again afterwards', async () => {
     render(<CopyMarkdown fullname="t3_abc" post={null} />)
     await click()
     expect(screen.getByRole('button')).toHaveProperty('disabled', true)
     await act(async () => resolve({ ok: false, error: { code: 'NOT_FOUND', message: 'Gone' } }))
     expect(screen.getByRole('button')).toHaveProperty('disabled', false)
     await click()
-    expect(alert()).toBeUndefined()
     await act(async () => resolve({ ok: true, data: { markdown: 'x' } }))
     expect(copyMarkdown).toHaveBeenCalledTimes(2)
+    expect(errors()).toEqual(['Gone'])
   })
 
   it('reports a missing clipboard API', async () => {
     vi.stubGlobal('navigator', {})
     render(<CopyMarkdown fullname="t3_abc" post={null} />)
     await click()
-    expect(alert()).toBe('Could not copy.')
+    expect(lastError()).toBe('Could not copy.')
     expect(copyMarkdown).not.toHaveBeenCalled()
   })
 
@@ -128,21 +135,21 @@ describe('CopyMarkdown', () => {
     vi.stubGlobal('ClipboardItem', undefined)
     render(<CopyMarkdown fullname="t3_abc" post={null} />)
     await click()
-    expect(alert()).toBe('Could not copy.')
+    expect(lastError()).toBe('Could not copy.')
   })
 
-  it('clears the status after two seconds and restarts the timer on a new click', async () => {
+  it('clears the copied mark after two seconds and restarts the timer on a new click', async () => {
     vi.useFakeTimers()
     copyMarkdown.mockResolvedValue({ ok: true, data: { markdown: 'x' } })
     render(<CopyMarkdown fullname="t3_abc" post={null} />)
     await click()
-    expect(status()).toBe('Copied')
+    expect(copied()).toBe(true)
     await act(async () => vi.advanceTimersByTime(1500))
     await click()
     await act(async () => vi.advanceTimersByTime(1500))
-    expect(status()).toBe('Copied')
+    expect(copied()).toBe(true)
     await act(async () => vi.advanceTimersByTime(600))
-    expect(status()).toBe('')
+    expect(copied()).toBe(false)
   })
 
   it('renders no button on the server', () => {

@@ -21,8 +21,9 @@ export function SaveButton({
   const [confirmed, setConfirmed] = useState(saved)
   const [view, setView] = useOptimistic(confirmed)
 
-  const { formProps, error } = useEnhancedForm(setSaved, {
+  const { formProps } = useEnhancedForm(setSaved, {
     optimistic: (formData) => setView(formData.get('saved') === 'true'),
+    success: (result) => (result.data.saved ? 'Saved' : 'Removed from saved'),
     settled: (result) => {
       if (result.ok) setConfirmed(result.data.saved)
     },
@@ -45,11 +46,6 @@ export function SaveButton({
         </svg>
         <span className={iconOnly ? 'visually-hidden' : undefined}>{label}</span>
       </button>
-      {error ? (
-        <p className={styles.error} role="alert">
-          {error}
-        </p>
-      ) : null}
     </form>
   )
 }

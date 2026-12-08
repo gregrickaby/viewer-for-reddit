@@ -9,12 +9,15 @@ let resolve: (value: Result) => void = () => {}
 const setSubscription = vi.fn<(formData: FormData) => Promise<Result>>(
   () => new Promise<Result>((r) => (resolve = r)),
 )
+const toast = vi.fn()
+vi.mock('@/lib/toasts', () => ({ toast }))
 vi.mock('@/app/actions/subscriptions', () => ({ setSubscription }))
 
 const { SubscribeButton } = await import('@/components/islands/subscribe-button')
 
 beforeEach(() => {
   setSubscription.mockClear()
+  toast.mockClear()
 })
 afterEach(cleanup)
 
@@ -31,6 +34,18 @@ describe('SubscribeButton', () => {
     })
     await act(async () => resolve({ ok: true, data: { subscribed: true } }))
     expect(screen.getByRole('button').getAttribute('aria-pressed')).toBe('true')
+    expect(toast).toHaveBeenCalledWith({ tone: 'success', message: 'Joined r/typescript' })
+  })
+
+  it.each([
+    ['community', 'pics', true, 'Left r/pics'],
+    ['user', 'spez', true, 'Unfollowed u/spez'],
+    ['user', 'spez', false, 'Following u/spez'],
+  ] as const)('confirms %s %s (now subscribed: %s)', async (kind, name, wasSubscribed, message) => {
+    render(<SubscribeButton kind={kind} name={name} subscribed={wasSubscribed} />)
+    await act(async () => fireEvent.click(screen.getByRole('button')))
+    await act(async () => resolve({ ok: true, data: { subscribed: !wasSubscribed } }))
+    expect(toast).toHaveBeenCalledWith({ tone: 'success', message })
   })
 
   it('rolls back with the reason when Reddit refuses', async () => {
@@ -44,7 +59,11 @@ describe('SubscribeButton', () => {
       }),
     )
     expect(screen.getByRole('button').textContent).toBe('Following')
-    expect(screen.getByRole('alert').textContent).toContain('rate-limiting')
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(toast).toHaveBeenCalledWith({
+      tone: 'error',
+      message: 'Reddit is rate-limiting us. Try again in 5s.',
+    })
   })
 
   it('asks before leaving on the manage page', async () => {

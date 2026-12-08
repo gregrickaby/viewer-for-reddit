@@ -24,6 +24,8 @@ const vote = vi.fn<Action<{ likes: number }>>(() => pending.vote.promise)
 const setSaved = vi.fn<Action<{ saved: boolean }>>(() => pending.save.promise)
 const setBlurNsfw = vi.fn<Action<{ blur: boolean }>>(() => pending.blur.promise)
 vi.mock('@/app/actions/things', () => ({ vote, setSaved }))
+const toast = vi.fn()
+vi.mock('@/lib/toasts', () => ({ toast }))
 vi.mock('@/app/actions/settings', () => ({ setBlurNsfw, setTheme: vi.fn() }))
 
 const { VoteButtons, applyVote } = await import('@/components/islands/vote-buttons')
@@ -37,6 +39,7 @@ beforeEach(() => {
   vote.mockClear()
   setSaved.mockClear()
   setBlurNsfw.mockClear()
+  toast.mockClear()
 })
 afterEach(cleanup)
 
@@ -70,6 +73,7 @@ describe('VoteButtons', () => {
     await act(async () => pending.vote.resolve({ ok: true, data: { likes: 1 } }))
     expect(up().getAttribute('aria-pressed')).toBe('true')
     expect(screen.getByText('11')).toBeTruthy()
+    expect(toast).not.toHaveBeenCalled()
   })
 
   it('rolls back and explains when Reddit refuses', async () => {
@@ -79,7 +83,8 @@ describe('VoteButtons', () => {
     await act(async () => pending.vote.resolve(failure))
     expect(down().getAttribute('aria-pressed')).toBe('false')
     expect(screen.getByText('10')).toBeTruthy()
-    expect(screen.getByRole('alert').textContent).toBe('This thread is locked.')
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(toast).toHaveBeenCalledWith({ tone: 'error', message: 'This thread is locked.' })
   })
 
   it('hides the score when Reddit does', () => {
@@ -97,6 +102,14 @@ describe('SaveButton', () => {
     expect(Object.fromEntries(setSaved.mock.calls[0]![0])).toEqual({ id: 't3_abc', saved: 'true' })
     await act(async () => pending.save.resolve({ ok: true, data: { saved: true } }))
     expect(screen.getByRole('button').getAttribute('aria-pressed')).toBe('true')
+    expect(toast).toHaveBeenCalledWith({ tone: 'success', message: 'Saved' })
+  })
+
+  it('confirms an unsave', async () => {
+    render(<SaveButton fullname="t3_abc" saved />)
+    await act(async () => fireEvent.click(screen.getByRole('button')))
+    await act(async () => pending.save.resolve({ ok: true, data: { saved: false } }))
+    expect(toast).toHaveBeenCalledWith({ tone: 'success', message: 'Removed from saved' })
   })
 
   it('rolls back on failure', async () => {
@@ -105,7 +118,8 @@ describe('SaveButton', () => {
     expect(screen.getByRole('button').textContent).toContain('Save')
     await act(async () => pending.save.resolve(failure))
     expect(screen.getByRole('button').textContent).toContain('Saved')
-    expect(screen.getByRole('alert')).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(toast).toHaveBeenCalledWith({ tone: 'error', message: 'This thread is locked.' })
   })
 })
 
@@ -118,6 +132,7 @@ describe('SettingSwitch', () => {
     expect(Object.fromEntries(setBlurNsfw.mock.calls[0]![0])).toEqual({ blur: 'off' })
     await act(async () => pending.blur.resolve({ ok: true, data: { blur: false } }))
     expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('false')
+    expect(toast).not.toHaveBeenCalled()
   })
 
   it('rolls back on failure', async () => {
@@ -125,6 +140,7 @@ describe('SettingSwitch', () => {
     await act(async () => fireEvent.click(screen.getByRole('switch')))
     await act(async () => pending.blur.resolve(failure))
     expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('false')
-    expect(screen.getByRole('alert')).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(toast).toHaveBeenCalledWith({ tone: 'error', message: 'This thread is locked.' })
   })
 })

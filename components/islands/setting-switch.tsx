@@ -24,7 +24,7 @@ export function SettingSwitch({
   const [confirmed, setConfirmed] = useState(checked)
   const [view, setView] = useOptimistic(confirmed)
 
-  const { formProps, error } = useEnhancedForm(setBlurNsfw, {
+  const { formProps } = useEnhancedForm(setBlurNsfw, {
     optimistic: (formData) => setView(formData.get('blur') === 'on'),
     settled: (result) => {
       if (result.ok) setConfirmed(result.data.blur)
@@ -35,11 +35,6 @@ export function SettingSwitch({
     <form {...formProps} className={styles.root}>
       <input name="blur" type="hidden" value={view ? 'off' : 'on'} />
       <SwitchRow checked={view} description={description} label={label} />
-      {error ? (
-        <p className={styles.error} role="alert">
-          {error}
-        </p>
-      ) : null}
     </form>
   )
 }

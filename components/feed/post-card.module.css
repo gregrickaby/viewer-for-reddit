@@ -229,14 +229,6 @@
         background: var(--pill-hover);
       }
     }
-
-    /* A failed Save or Copy explains itself under the pill, not inside it. */
-    & [role='alert'] {
-      position: absolute;
-      inset-block-start: calc(100% + var(--space-1));
-      inset-inline-start: 0;
-      white-space: nowrap;
-    }
   }
 
   /* Skeleton shapes: same boxes as the card */

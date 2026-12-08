@@ -59,11 +59,4 @@
     gap: var(--space-2);
     margin-block-start: var(--space-3);
   }
-
-  .error {
-    max-inline-size: 16rem;
-    color: var(--danger);
-    font-size: var(--step-minus-2);
-    text-align: end;
-  }
 }

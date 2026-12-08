@@ -9,6 +9,8 @@ let resolve: (value: Result) => void = () => {}
 const setMembership = vi.fn<(formData: FormData) => Promise<Result>>(
   () => new Promise<Result>((r) => (resolve = r)),
 )
+const toast = vi.fn()
+vi.mock('@/lib/toasts', () => ({ toast }))
 vi.mock('@/app/actions/multis', () => ({ setMembership }))
 
 const { MembershipToggle } = await import('@/components/islands/membership-toggle')
@@ -16,6 +18,7 @@ const { ActionForm } = await import('@/components/islands/action-form')
 
 beforeEach(() => {
   setMembership.mockClear()
+  toast.mockClear()
 })
 afterEach(cleanup)
 
@@ -32,6 +35,23 @@ describe('MembershipToggle', () => {
     })
     await act(async () => resolve({ ok: true, data: { subreddit: 'pics', member: true } }))
     expect(screen.getByRole('button').querySelector('svg')).not.toBeNull()
+    expect(toast).toHaveBeenCalledWith({ tone: 'success', message: 'Added r/pics to News' })
+  })
+
+  it('confirms a removal, naming a person', async () => {
+    render(
+      <MembershipToggle
+        label="News"
+        member
+        memberLabel="u/spez"
+        multi="news"
+        subreddit="u_spez"
+        variant="button"
+      />,
+    )
+    await act(async () => fireEvent.click(screen.getByRole('button')))
+    await act(async () => resolve({ ok: true, data: { subreddit: 'u_spez', member: false } }))
+    expect(toast).toHaveBeenCalledWith({ tone: 'success', message: 'Removed u/spez from News' })
   })
 
   it('rolls back with the reason on failure', async () => {
@@ -42,7 +62,8 @@ describe('MembershipToggle', () => {
     expect(screen.getByRole('button').textContent).toBe('Add')
     await act(async () => resolve({ ok: false, error: { code: 'REDDIT', message: 'Nope.' } }))
     expect(screen.getByRole('button').textContent).toBe('Remove')
-    expect(screen.getByRole('alert').textContent).toBe('Nope.')
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(toast).toHaveBeenCalledWith({ tone: 'error', message: 'Nope.' })
   })
 })
 

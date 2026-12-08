@@ -39,9 +39,4 @@
       }
     }
   }
-
-  .error {
-    color: var(--danger);
-    font-size: var(--step-minus-2);
-  }
 }

@@ -50,6 +50,7 @@ function ReplyComposer({ parent, me, label }: Extract<CommentComposerProps, { mo
   )
 
   const { formProps, isPending, error } = useEnhancedForm(postComment, {
+    inlineError: true,
     optimistic: (formData) => {
       draft.current = String(formData.get('text') ?? '')
       addPending({ key: `${Date.now()}`, text: draft.current.trim() })
@@ -111,6 +112,7 @@ function ReplyComposer({ parent, me, label }: Extract<CommentComposerProps, { mo
 function EditComposer({ thing, initial }: Extract<CommentComposerProps, { mode: 'edit' }>) {
   const formRef = useRef<HTMLFormElement>(null)
   const { formProps, isPending, error } = useEnhancedForm(editComment, {
+    inlineError: true,
     optimistic: () => {},
     settled: (result) => {
       if (result.ok) closeEnclosingDetails(formRef.current)

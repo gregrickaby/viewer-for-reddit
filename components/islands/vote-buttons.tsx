@@ -51,7 +51,7 @@ export function VoteButtons({
   const [confirmed, setConfirmed] = useState<VoteState>({ likes, score })
   const [view, setView] = useOptimistic(confirmed)
 
-  const { formProps, error } = useEnhancedForm(vote, {
+  const { formProps } = useEnhancedForm(vote, {
     optimistic: (formData) => setView(applyVote(view, targetOf(formData))),
     settled: (result, formData) => {
       if (result.ok) setConfirmed((state) => applyVote(state, targetOf(formData)))
@@ -90,11 +90,6 @@ export function VoteButtons({
       >
         <Arrow />
       </button>
-      {error ? (
-        <p className={styles.error} role="alert">
-          {error}
-        </p>
-      ) : null}
     </form>
   )
 }

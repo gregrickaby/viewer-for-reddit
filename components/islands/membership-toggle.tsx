@@ -36,9 +36,13 @@ export function MembershipToggle({
   const [confirmed, setConfirmed] = useState(member)
   const [view, setView] = useOptimistic(confirmed)
 
-  const { formProps, isPending, error } = useEnhancedForm(setMembership, {
+  const { formProps, isPending } = useEnhancedForm(setMembership, {
     transitionType: 'list-change',
     optimistic: (formData) => setView(formData.get('member') === 'true'),
+    success: (result) =>
+      result.data.member
+        ? `Added ${memberLabel} to ${label}`
+        : `Removed ${memberLabel} from ${label}`,
     settled: (result) => {
       if (result.ok) setConfirmed(result.data.member)
     },
@@ -70,11 +74,6 @@ export function MembershipToggle({
           {view ? 'Remove' : 'Add'}
         </button>
       )}
-      {error ? (
-        <p className={styles.error} role="alert">
-          {error}
-        </p>
-      ) : null}
     </form>
   )
 }

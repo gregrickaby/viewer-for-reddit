@@ -31,11 +31,18 @@ export function SubscribeButton({
   const [view, setView] = useOptimistic(confirmed)
   const confirmId = useId()
 
-  const { formProps, isPending, error } = useEnhancedForm(setSubscription, {
+  const { formProps, isPending } = useEnhancedForm(setSubscription, {
     transitionType: 'list-change',
     optimistic: (formData) => {
       document.getElementById(confirmId)?.hidePopover()
       setView(formData.get('subscribe') === 'true')
+    },
+    success: (result) => {
+      const target = kind === 'user' ? `u/${name}` : `r/${name}`
+      if (kind === 'user') {
+        return result.data.subscribed ? `Following ${target}` : `Unfollowed ${target}`
+      }
+      return result.data.subscribed ? `Joined ${target}` : `Left ${target}`
     },
     settled: (result) => {
       if (result.ok) setConfirmed(result.data.subscribed)
@@ -95,11 +102,6 @@ export function SubscribeButton({
           {view ? on : off}
         </button>
       )}
-      {error ? (
-        <p className={styles.error} role="alert">
-          {error}
-        </p>
-      ) : null}
     </form>
   )
 }

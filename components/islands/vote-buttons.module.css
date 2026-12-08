@@ -73,19 +73,4 @@
   .root[data-vote='-1'] .score {
     color: var(--downvote);
   }
-
-  .error {
-    position: absolute;
-    inset-block-start: 100%;
-    inset-inline-start: 0;
-    z-index: var(--z-sticky);
-    inline-size: max-content;
-    max-inline-size: 16rem;
-    padding: var(--space-1) var(--space-2);
-    border-radius: var(--radius-1);
-    background: var(--surface-card);
-    box-shadow: var(--shadow-2);
-    color: var(--danger);
-    font-size: var(--step-minus-2);
-  }
 }
