@@ -33,7 +33,9 @@ test.describe('voting and saving', () => {
     const card = page.locator('main article').first()
     const downvote = card.getByRole('button', { name: /^Downvote post/ })
     await downvote.click()
-    await expect(card.getByRole('alert')).toBeVisible()
+    await expect(
+      page.getByRole('alert').getByRole('button', { name: 'Close notification' }),
+    ).toBeVisible()
     await expect(downvote).toHaveAttribute('aria-pressed', 'false')
   })
 
@@ -109,15 +111,18 @@ test.describe('copy as Markdown', () => {
 
     const postCard = page.locator('main article').first()
     const title = (await postCard.getByRole('heading').first().textContent())!.trim()
+    const copiedToast = page.getByRole('status').getByText('Copied as Markdown', { exact: true })
     await postCard.getByRole('button', { name: 'Copy as Markdown' }).click()
-    await expect(postCard.getByText('Copied', { exact: true })).toBeAttached()
+    await expect(copiedToast).toBeVisible()
     const post = await readClipboard()
     expect(post.startsWith(`# ${title}\n`)).toBe(true)
     expect(post).toContain('https://www.reddit.com/r/')
 
+    await page.getByRole('status').getByRole('button', { name: 'Close notification' }).click()
+    await expect(copiedToast).toBeHidden()
     const comment = page.locator('#comments article').first()
     await comment.getByRole('button', { name: 'Copy as Markdown' }).click()
-    await expect(comment.getByText('Copied', { exact: true })).toBeAttached()
+    await expect(copiedToast).toBeVisible()
     const copied = await readClipboard()
     expect(copied.startsWith('Comment by u/')).toBe(true)
     expect(copied).toContain(`on "${title}"`)
