@@ -87,5 +87,7 @@ describe('rich text over real Reddit HTML', () => {
       expect(corpus.length).toBeGreaterThan(1000)
       expectFaithful(corpus)
     },
+    // Thousands of documents: about 1.5s alone, several times that under machine load.
+    15_000,
   )
 })
