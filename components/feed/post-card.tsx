@@ -7,6 +7,7 @@ import { SaveButton } from '@/components/islands/save-button'
 import { VoteButtons } from '@/components/islands/vote-buttons'
 import { MediaReveal, PostMedia, type RevealReason } from '@/components/media/post-media'
 import { RedditHtml } from '@/components/reddit-html'
+import { ExternalIcon } from '@/components/ui/external-icon'
 import { FlairText } from '@/components/ui/flair-text'
 import { absoluteTime, compactNumber, isoTime, timeAgo } from '@/lib/format'
 import { hasInlineMedia } from '@/lib/media/inline'
@@ -165,22 +166,25 @@ export function PostCard({ post, showSubreddit, blurNsfw, now, variant = 'feed' 
               </>
             )}
           </Link>
-          <SaveButton fullname={post.fullname} key={String(post.saved)} saved={post.saved} />
-          {post.removal ? null : (
-            <CopyMarkdown
+          <div className={styles.group}>
+            <SaveButton
               fullname={post.fullname}
-              labelClassName={`${styles.narrowHidden} ${styles.linkText}`}
-              post={null}
+              iconOnly
+              key={String(post.saved)}
+              saved={post.saved}
             />
-          )}
-          <a
-            className={styles.action}
-            href={`https://www.reddit.com${post.permalink}`}
-            rel="noopener noreferrer"
-            target="_blank"
-          >
-            <span className={`${styles.narrowHidden} ${styles.linkText}`}>Open on Reddit </span>↗
-          </a>
+            {post.removal ? null : <CopyMarkdown fullname={post.fullname} iconOnly post={null} />}
+            <a
+              className={styles.action}
+              href={`https://www.reddit.com${post.permalink}`}
+              rel="noopener noreferrer"
+              target="_blank"
+              title="Open on Reddit"
+            >
+              <ExternalIcon />
+              <span className="visually-hidden">Open on Reddit</span>
+            </a>
+          </div>
           {inactive ? (
             <span className={styles.status}>
               {post.flags.archived ? 'Archived' : 'Comments locked'}

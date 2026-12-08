@@ -47,9 +47,10 @@ const status = () => screen.getByRole('status').textContent
 const alert = () => screen.queryByRole('alert')?.textContent
 
 describe('CopyMarkdown', () => {
-  it('puts the label class on the word, so a narrow post shows only the icon', () => {
-    render(<CopyMarkdown fullname="t3_abc" labelClassName="narrow" post={null} />)
-    expect(screen.getByText('Copy').className).toBe('narrow')
+  it('shows only the icon with a tooltip when iconOnly', () => {
+    render(<CopyMarkdown fullname="t3_abc" iconOnly post={null} />)
+    expect(screen.getByText('Copy').className).toBe('visually-hidden')
+    expect(screen.getByRole('button', { name: 'Copy as Markdown' }).title).toBe('Copy as Markdown')
   })
 
   it('copies the action markdown and announces it', async () => {

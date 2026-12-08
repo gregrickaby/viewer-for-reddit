@@ -23,12 +23,12 @@ function subscribe() {
 export function CopyMarkdown({
   fullname,
   post,
-  labelClassName,
+  iconOnly = false,
 }: {
   fullname: string
   post: string | null
-  /** Hides the word "Copy" where the row is tight; the button keeps its accessible name. */
-  labelClassName?: string
+  /** Shows only the icon, with "Copy as Markdown" as a tooltip. */
+  iconOnly?: boolean
 }) {
   const hydrated = useSyncExternalStore(
     subscribe,
@@ -75,13 +75,14 @@ export function CopyMarkdown({
         data-copied={status === 'Copied' ? '' : undefined}
         disabled={pending}
         onClick={copy}
+        title={iconOnly ? 'Copy as Markdown' : undefined}
         type="button"
       >
         <svg aria-hidden="true" focusable="false" height="16" viewBox="0 0 20 20" width="16">
           <path d="M2.5 15V5l3.5 4.5L9.5 5v10" />
           <path d="M14.5 5v8m-2.5-2.5l2.5 2.5 2.5-2.5" />
         </svg>
-        <span className={labelClassName}>Copy</span>
+        <span className={iconOnly ? 'visually-hidden' : undefined}>Copy</span>
       </button>
       <span className="visually-hidden" role="status">
         {status}
