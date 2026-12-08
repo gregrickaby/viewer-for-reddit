@@ -46,16 +46,16 @@ Requirements: Node 24 and npm.
 
 ## Scripts
 
-| Command                       | What it does                                                                                         |
-| ----------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `npm run dev`                 | Dev server on https://localhost:3000                                                                 |
-| `npm run build` / `npm start` | Production build and server                                                                          |
-| `npm run check`               | CSS module types, `tsc`, Oxlint and Stylelint, then unit tests with coverage                         |
-| `npm test`                    | Vitest with coverage; fails below 90% branches, functions, lines, or statements                      |
-| `npm run test:e2e`            | Playwright: builds the app and runs it against a mock Reddit (no credentials needed)                 |
-| `npm run format`              | Oxfmt                                                                                                |
-| `npm run types:generate`      | Regenerates `lib/reddit/schemas/generated.ts` from the committed samples in `fixtures/reddit/things` |
-| `npm run media:corpus`        | Rebuilds `tests/media/corpus` from local raw captures                                                |
+| Command                       | What it does                                                                                               |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `npm run dev`                 | Dev server on https://localhost:3000                                                                       |
+| `npm run build` / `npm start` | Production build and server                                                                                |
+| `npm run check`               | CSS module types, `tsc`, Oxlint and Stylelint, then unit tests with coverage                               |
+| `npm test`                    | Vitest with coverage; fails below 95% branches, functions, lines, or statements                            |
+| `npm run test:e2e`            | Playwright: builds the app and runs it against a mock Reddit (no credentials needed)                       |
+| `npm run format`              | Oxfmt                                                                                                      |
+| `npm run types:generate`      | Regenerates `lib/reddit/schemas/generated.ts` from the committed samples in `tests/fixtures/reddit/things` |
+| `npm run media:corpus`        | Rebuilds `tests/media/corpus` from local raw captures                                                      |
 
 Before running e2e for the first time, install the browser with `npx playwright install chromium`.
 
@@ -63,8 +63,8 @@ Before running e2e for the first time, install the browser with `npx playwright 
 
 Types come from real Reddit JSON:
 
-1. Sign in on the dev server, then visit <https://localhost:3000/api/dev/capture>. It captures a scrubbed set of listings, threads, and account data into `fixtures/reddit/raw/`. This is local only and git-ignored. The route returns 404 outside `next dev`.
-2. `npm run types:generate` extracts per-kind samples into `fixtures/reddit/things/` (committed), then generates Zod schemas with quicktype.
+1. Sign in on the dev server, then visit <https://localhost:3000/api/dev/capture>. It captures a scrubbed set of listings, threads, and account data into `tests/fixtures/reddit/raw/`. This is local only and git-ignored. The route returns 404 outside `next dev`.
+2. `npm run types:generate` extracts per-kind samples into `tests/fixtures/reddit/things/` (committed), then generates Zod schemas with quicktype.
 
 Curated schemas in `lib/reddit/schemas` sit on top of the generated ones.
 
