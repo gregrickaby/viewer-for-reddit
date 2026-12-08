@@ -57,26 +57,44 @@ describe('AddToMultiMenu', () => {
   it('lists editable multis with checkmarks for membership', async () => {
     const out = await renderServer(
       <AddToMultiMenu
+        label="r/News"
+        member="News"
         multis={[
           multiView(),
           multiView({ name: 'dev', displayName: 'Dev', subreddits: ['nextjs'] }),
           multiView({ name: 'theirs', displayName: 'Theirs', canEdit: false }),
         ]}
-        subreddit="News"
       />,
     )
     expect(out).toContain('aria-label="Add r/News to a multireddit"')
-    expect(out).toContain('Add r/<!-- -->News<!-- --> to…')
+    expect(out).toContain('Add <!-- -->r/News<!-- --> to…')
     expect(out).toMatch(/aria-pressed="true"[^>]*>.*News/)
     expect(out).toMatch(/aria-pressed="false"[^>]*>.*Dev/)
     expect(out).not.toContain('Theirs')
     expect(out).toContain('href="/multis"')
   })
 
-  it('says when there are no multis', async () => {
-    expect(await renderServer(<AddToMultiMenu multis={[]} subreddit="pics" />)).toContain(
-      'You don&#x27;t have any multireddits yet.',
+  it('adds a person by their profile name', async () => {
+    const out = await renderServer(
+      <AddToMultiMenu
+        label="u/spez"
+        member="u_spez"
+        multis={[
+          multiView({ subreddits: ['u_Spez'] }),
+          multiView({ name: 'dev', displayName: 'Dev' }),
+        ]}
+      />,
     )
+    expect(out).toContain('aria-label="Add u/spez to a multireddit"')
+    expect(out).toContain('Add <!-- -->u/spez<!-- --> to…')
+    expect(out).toContain('value="u_spez"')
+    expect(out).toMatch(/aria-pressed="true"[^>]*>.*News/)
+  })
+
+  it('says when there are no multis', async () => {
+    expect(
+      await renderServer(<AddToMultiMenu label="r/pics" member="pics" multis={[]} />),
+    ).toContain('You don&#x27;t have any multireddits yet.')
   })
 })
 
@@ -142,6 +160,15 @@ describe('/multis/[multi]', () => {
     expect(out).toContain('aria-label="Add r/aww to News"')
     expect(out).not.toContain('r/<!-- -->spez')
     expect(out).toContain('Delete <!-- -->News<!-- -->? This can&#x27;t be undone.')
+  })
+
+  it('shows people as u/ links and removes them by member name', async () => {
+    state.multi = multiView({ subreddits: ['news', 'u_funsized-fucktoy'] })
+    const out = await render()
+    expect(out).toContain('href="/user/funsized-fucktoy"')
+    expect(out).toContain('>u/funsized-fucktoy</a>')
+    expect(out).toContain('aria-label="Remove u/funsized-fucktoy from News"')
+    expect(out).toContain('placeholder="r/… or u/…"')
   })
 
   it('handles an empty multi and missing subscriptions', async () => {

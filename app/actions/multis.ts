@@ -14,7 +14,8 @@ import {
   updateMulti as updateRedditMulti,
   type MultiVisibility,
 } from '@/lib/reddit/multis'
-import { isMultiName, isSubredditName } from '@/lib/reddit/names'
+import { isMultiMember, isMultiName, memberUsername, profileMember } from '@/lib/reddit/names'
+import { getProfile } from '@/lib/reddit/people'
 import { getSubreddit } from '@/lib/reddit/reads'
 
 /*
@@ -32,8 +33,13 @@ function text(formData: FormData, key: string): string {
   return String(formData.get(key) ?? '').trim()
 }
 
-/** Accepts `pics`, `r/pics`, or `/r/pics/`. */
-function subredditName(value: string): string {
+/**
+ * Accepts `pics`, `r/pics`, `/r/pics/`, `u/spez`, `/u/spez/`, `/user/spez/`, or `u_spez`.
+ * A person comes back as `u_spez`, the name Reddit stores in a multi.
+ */
+function memberName(value: string): string {
+  const person = /^\/?u(?:ser)?\/([^/]+)\/?$/i.exec(value)
+  if (person) return profileMember(person[1]!)
   return value.replace(/^\/?r\//i, '').replace(/\/$/, '')
 }
 
@@ -85,17 +91,19 @@ export async function deleteMultiForm(_: FormState, formData: FormData): Promise
 }
 
 /**
- * Adds or removes one subreddit. Adding checks the subreddit exists first
+ * Adds or removes one community or person. Adding checks it exists first
  * (and uses its canonical capitalization), so nothing is written for a typo.
  */
 export async function setMembership(
   formData: FormData,
 ): Promise<ActionResult<{ subreddit: string; member: boolean }>> {
   const name = text(formData, 'multi')
-  const subreddit = subredditName(text(formData, 'subreddit'))
+  const subreddit = memberName(text(formData, 'subreddit'))
   const member = formData.get('member')
   if (!isMultiName(name) || (member !== 'true' && member !== 'false')) return invalid()
-  if (!isSubredditName(subreddit)) return invalid('Enter a community name, like r/pics.')
+  if (!isMultiMember(subreddit)) {
+    return invalid('Enter a community or person, like r/pics or u/spez.')
+  }
 
   return runAction(async () => {
     const canonical = member === 'true' ? await canonicalName(subreddit) : subreddit
@@ -105,23 +113,35 @@ export async function setMembership(
   })
 }
 
-/** The subreddit's own capitalization, or an error naming it if it doesn't exist. */
-async function canonicalName(subreddit: string): Promise<string> {
+/** The member's own capitalization, or an error naming it if it doesn't exist. */
+async function canonicalName(member: string): Promise<string> {
+  const username = memberUsername(member)
   try {
-    return (await getSubreddit(subreddit)).name
+    if (username === null) return (await getSubreddit(member)).name
+    const profile = await getProfile(username)
+    if (profile.kind === 'suspended') {
+      throw new RedditApiError(
+        'Suspended user',
+        403,
+        undefined,
+        null,
+        `u/${username} is suspended.`,
+      )
+    }
+    return profileMember(profile.user.name)
   } catch (error) {
     if (!(error instanceof RedditNotFoundError)) throw error
     throw new RedditApiError(
-      'Unknown subreddit',
+      'Unknown member',
       404,
       undefined,
       null,
-      `r/${subreddit} doesn't exist.`,
+      `${username === null ? 'r' : 'u'}/${username ?? member} doesn't exist.`,
     )
   }
 }
 
-/** The "Add a subreddit" text form: `setMembership` with form state. */
+/** The "Add a community or person" text form: `setMembership` with form state. */
 export async function addToMultiForm(_: FormState, formData: FormData): Promise<FormState> {
   formData.set('member', 'true')
   return setMembership(formData)

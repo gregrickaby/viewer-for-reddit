@@ -9,17 +9,26 @@ import styles from './add-to-multi-menu.module.css'
 
 /**
  * "+ Multi": a popover listing the viewer's editable multis, each with a
- * checkmark for whether it includes this subreddit.
+ * checkmark for whether it includes this member. `member` is the multi member
+ * name (`pics`, or `u_spez` for a person); `label` is how it reads (`r/pics`, `u/spez`).
  */
-export function AddToMultiMenu({ subreddit, multis }: { subreddit: string; multis: MultiView[] }) {
+export function AddToMultiMenu({
+  member,
+  label,
+  multis,
+}: {
+  member: string
+  label: string
+  multis: MultiView[]
+}) {
   const id = useId()
   const editable = multis.filter((multi) => multi.canEdit)
-  const lower = subreddit.toLowerCase()
+  const lower = member.toLowerCase()
 
   return (
     <div className={styles.root}>
       <button
-        aria-label={`Add r/${subreddit} to a multireddit`}
+        aria-label={`Add ${label} to a multireddit`}
         className={styles.trigger}
         popoverTarget={id}
         type="button"
@@ -27,7 +36,7 @@ export function AddToMultiMenu({ subreddit, multis }: { subreddit: string; multi
         + Multi <span aria-hidden="true">▾</span>
       </button>
       <div className={styles.menu} id={id} popover="auto">
-        <p className={styles.heading}>Add r/{subreddit} to…</p>
+        <p className={styles.heading}>Add {label} to…</p>
         {editable.length > 0 ? (
           <ul className={styles.list} role="list">
             {editable.map((multi) => (
@@ -36,8 +45,9 @@ export function AddToMultiMenu({ subreddit, multis }: { subreddit: string; multi
                   key={String(multi.subreddits.some((name) => name.toLowerCase() === lower))}
                   label={multi.displayName}
                   member={multi.subreddits.some((name) => name.toLowerCase() === lower)}
+                  memberLabel={label}
                   multi={multi.name}
-                  subreddit={subreddit}
+                  subreddit={member}
                 />
               </li>
             ))}

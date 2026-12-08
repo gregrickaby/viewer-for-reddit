@@ -12,6 +12,7 @@ import { SectionError } from '@/components/islands/section-error'
 import { PageTransition, Reveal, SkeletonExit } from '@/components/motion/transitions'
 import { Button } from '@/components/ui/button'
 import { getMulti } from '@/lib/reddit/multis'
+import { memberDisplay } from '@/lib/reddit/names'
 import { handleReadError } from '@/lib/reddit/read-errors'
 import { getMySubscriptions } from '@/lib/reddit/reads'
 import type { MultiView, SubredditView } from '@/lib/view-models'
@@ -20,6 +21,8 @@ type Props = PageProps<'/multis/[multi]'>
 
 /** How many subscribed communities to suggest. */
 const SUGGESTIONS = 20
+/** Room for the longest form: `/user/` plus a 20-character username plus `/`. */
+const MEMBER_INPUT_LENGTH = 27
 const LIST_ENTER = { 'list-change': 'fade-in', default: 'none' }
 const LIST_EXIT = { 'list-change': 'fade-out', default: 'none' }
 
@@ -117,12 +120,12 @@ async function Editor({ params }: Pick<Props, 'params'>) {
         <ActionForm action={addToMultiForm} className={multis.inline}>
           <input name="multi" type="hidden" value={multi.name} />
           <label className={multis.field}>
-            <span>Add a community</span>
+            <span>Add a community or person</span>
             <input
               className={multis.input}
-              maxLength={24}
+              maxLength={MEMBER_INPUT_LENGTH}
               name="subreddit"
-              placeholder="r/…"
+              placeholder="r/… or u/…"
               required
             />
           </label>
@@ -130,31 +133,35 @@ async function Editor({ params }: Pick<Props, 'params'>) {
         </ActionForm>
         {multi.subreddits.length > 0 ? (
           <ul className={multis.list} role="list">
-            {multi.subreddits.map((subreddit) => (
-              <ViewTransition
-                default="none"
-                enter={LIST_ENTER}
-                exit={LIST_EXIT}
-                key={subreddit.toLowerCase()}
-              >
-                <li className={multis.row}>
-                  <Link
-                    className={multis.name}
-                    href={`/r/${subreddit}` as Route}
-                    transitionTypes={['nav-forward']}
-                  >
-                    r/{subreddit}
-                  </Link>
-                  <MembershipToggle
-                    label={multi.displayName}
-                    member
-                    multi={multi.name}
-                    subreddit={subreddit}
-                    variant="button"
-                  />
-                </li>
-              </ViewTransition>
-            ))}
+            {multi.subreddits.map((subreddit) => {
+              const { label, href } = memberDisplay(subreddit)
+              return (
+                <ViewTransition
+                  default="none"
+                  enter={LIST_ENTER}
+                  exit={LIST_EXIT}
+                  key={subreddit.toLowerCase()}
+                >
+                  <li className={multis.row}>
+                    <Link
+                      className={multis.name}
+                      href={href as Route}
+                      transitionTypes={['nav-forward']}
+                    >
+                      {label}
+                    </Link>
+                    <MembershipToggle
+                      label={multi.displayName}
+                      member
+                      memberLabel={label}
+                      multi={multi.name}
+                      subreddit={subreddit}
+                      variant="button"
+                    />
+                  </li>
+                </ViewTransition>
+              )
+            })}
           </ul>
         ) : (
           <p className={multis.help}>

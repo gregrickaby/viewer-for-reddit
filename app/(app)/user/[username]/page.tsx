@@ -21,6 +21,7 @@ import { Tabs } from '@/components/ui/tabs'
 import { getUsername } from '@/lib/auth/session'
 import { getProfile, getUserListing } from '@/lib/reddit/people'
 import { handleReadError } from '@/lib/reddit/read-errors'
+import { getMyMultis } from '@/lib/reddit/reads'
 import { requestTime } from '@/lib/request-time'
 import { getSettings } from '@/lib/settings'
 import {
@@ -58,7 +59,8 @@ async function Header({ params }: Pick<Props, 'params'>) {
     handleReadError(error)
     return null
   }
-  return <ProfileHeader profile={profile} viewer={await getUsername()} />
+  const [viewer, multis] = await Promise.all([getUsername(), getMyMultis().catch(() => null)])
+  return <ProfileHeader multis={multis} profile={profile} viewer={viewer} />
 }
 
 async function Activity({ params, searchParams }: Pick<Props, 'params' | 'searchParams'>) {

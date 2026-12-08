@@ -25,6 +25,34 @@ export function isUsername(value: string): boolean {
   return USERNAME.test(value)
 }
 
+const PROFILE_PREFIX = 'u_'
+
+/** A multi member: a community, or a person stored as their profile subreddit, `u_<username>`. */
+export function isMultiMember(value: string): boolean {
+  if (value.startsWith(PROFILE_PREFIX)) return memberUsername(value) !== null
+  return isSubredditName(value)
+}
+
+/** The multi member name for a person. */
+export function profileMember(username: string): string {
+  return `${PROFILE_PREFIX}${username}`
+}
+
+/** The username behind a `u_` member, or null for a community. */
+export function memberUsername(member: string): string | null {
+  if (!member.startsWith(PROFILE_PREFIX)) return null
+  const username = member.slice(PROFILE_PREFIX.length)
+  return isUsername(username) ? username : null
+}
+
+/** How a multi member reads and where it links: `u/spez` and `/user/spez`, or `r/pics` and `/r/pics`. */
+export function memberDisplay(member: string): { label: string; href: string } {
+  const username = memberUsername(member)
+  return username
+    ? { label: `u/${username}`, href: `/user/${username}` }
+    : { label: `r/${member}`, href: `/r/${member}` }
+}
+
 export function isMultiName(value: string): boolean {
   return MULTI.test(value)
 }

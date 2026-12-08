@@ -7,7 +7,7 @@ import { redditFetch } from './client'
 import { RedditApiError, RedditNotFoundError } from './errors'
 import { parseResponse } from './listing'
 import { mapMulti } from './mappers/community'
-import { isMultiName, isSubredditName } from './names'
+import { isMultiMember, isMultiName } from './names'
 import { MultiThing } from './schemas/multi'
 import { EmptyResponse } from './schemas/responses'
 
@@ -93,13 +93,13 @@ export async function deleteMulti(name: string): Promise<void> {
   parseResponse(json, EmptyResponse, path)
 }
 
-/** Adds or removes one subreddit. `subreddit` should be canonical (see `getSubreddit`). */
+/** Adds or removes one member: a community or a `u_` person. It should be canonical (see `getSubreddit`). */
 export async function setMultiMembership(
   name: string,
   subreddit: string,
   member: boolean,
 ): Promise<void> {
-  if (!isSubredditName(subreddit)) throw new RedditNotFoundError()
+  if (!isMultiMember(subreddit)) throw new RedditNotFoundError()
   const { token, path } = await multiPath(name)
   const srPath = `${path}/r/${subreddit}`
   const json = await redditFetch(srPath, {

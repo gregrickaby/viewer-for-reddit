@@ -234,31 +234,47 @@ describe('Tabs', () => {
 describe('ProfileHeader', () => {
   it('shows karma, cake day, bio, and Follow', async () => {
     const out = await renderServer(
-      <ProfileHeader profile={{ kind: 'active', user }} viewer="spez" />,
+      <ProfileHeader multis={[multiView()]} profile={{ kind: 'active', user }} viewer="spez" />,
     )
     expect(out).toContain('u/<!-- -->kn0thing')
     expect(out).toContain('12.5k<!-- --> karma')
     expect(out).toContain('Cake day <!-- -->June 5, 2005')
     expect(out).toContain('Co-founder')
     expect(out).toContain('Follow')
+    expect(out).toContain('aria-label="Add u/kn0thing to a multireddit"')
+    expect(out).toContain('name="subreddit" value="u_kn0thing"')
+  })
+
+  it('hides the multi menu without multis', async () => {
+    const out = await renderServer(
+      <ProfileHeader multis={null} profile={{ kind: 'active', user }} viewer="spez" />,
+    )
+    expect(out).not.toContain('a multireddit')
   })
 
   it('hides Follow on your own profile and falls back without an avatar', async () => {
     const out = await renderServer(
       <ProfileHeader
+        multis={[multiView()]}
         profile={{ kind: 'active', user: { ...user, icon: null, bio: null, nsfw: true } }}
         viewer="KN0THING"
       />,
     )
     expect(out).not.toContain('Follow')
+    expect(out).not.toContain('a multireddit')
     expect(out).toContain('class="avatarFallback"')
     expect(out).toContain('NSFW')
   })
 
   it('explains suspended accounts', async () => {
     const out = await renderServer(
-      <ProfileHeader profile={{ kind: 'suspended', name: 'gone' }} viewer={null} />,
+      <ProfileHeader
+        multis={[multiView()]}
+        profile={{ kind: 'suspended', name: 'gone' }}
+        viewer={null}
+      />,
     )
+    expect(out).not.toContain('a multireddit')
     expect(out).toContain('This account has been suspended by Reddit.')
     expect(await renderServer(<ProfileHeaderSkeleton />)).toContain('Loading profile…')
   })

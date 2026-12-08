@@ -31,8 +31,21 @@
     block-size: 1.1rem;
     border: var(--border-width) solid var(--border-strong);
     border-radius: var(--radius-1);
-    color: var(--accent);
-    font-weight: 700;
+    color: var(--accent-contrast);
+
+    & svg {
+      fill: none;
+      stroke: currentcolor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  }
+
+  /* Ticked: a filled box, like a native checkbox. */
+  .check[aria-pressed='true'] .mark {
+    border-color: var(--accent-fill);
+    background: var(--accent-fill);
   }
 
   .button {

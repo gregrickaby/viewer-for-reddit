@@ -10,7 +10,10 @@ import { useEnhancedForm } from './use-enhanced-form'
 export interface MembershipToggleProps {
   /** The multi's URL name. */
   multi: string
+  /** The multi member name: a community, or `u_<username>` for a person. */
   subreddit: string
+  /** How the member reads, e.g. `u/spez`. Defaults to `r/<subreddit>`. */
+  memberLabel?: string
   member: boolean
   /** What the checkmark row says, e.g. the multi's display name. */
   label: string
@@ -19,12 +22,13 @@ export interface MembershipToggleProps {
 }
 
 /**
- * Adds or removes one subreddit from a multi. The checkmark or
+ * Adds or removes one community or person from a multi. The checkmark or
  * button flips at once; the action re-renders, so lists settle on Reddit's state.
  */
 export function MembershipToggle({
   multi,
   subreddit,
+  memberLabel = `r/${subreddit}`,
   member,
   label,
   variant = 'check',
@@ -48,14 +52,18 @@ export function MembershipToggle({
       {variant === 'check' ? (
         <button aria-busy={isPending} aria-pressed={view} className={styles.check} type="submit">
           <span aria-hidden="true" className={styles.mark}>
-            {view ? '✓' : ''}
+            {view ? (
+              <svg focusable="false" height="12" viewBox="0 0 12 12" width="12">
+                <path d="M2.5 6.5l2.5 2.5 4.5-5.5" />
+              </svg>
+            ) : null}
           </span>
           {label}
         </button>
       ) : (
         <button
           aria-busy={isPending}
-          aria-label={`${view ? 'Remove' : 'Add'} r/${subreddit} ${view ? 'from' : 'to'} ${label}`}
+          aria-label={`${view ? 'Remove' : 'Add'} ${memberLabel} ${view ? 'from' : 'to'} ${label}`}
           className={`${styles.button} ${view ? styles.remove : styles.add}`}
           type="submit"
         >

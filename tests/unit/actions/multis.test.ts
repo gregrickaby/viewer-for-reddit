@@ -1,15 +1,32 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as MultisModule from '@/lib/reddit/multis'
+import type { ProfileView } from '@/lib/view-models'
 import { multiView, subredditView } from '@/tests/helpers/views'
 
 const createMulti = vi.fn(async () => multiView({ name: 'my_news' }))
 const updateMulti = vi.fn(async () => {})
 const deleteMulti = vi.fn(async () => {})
 const setMultiMembership = vi.fn(async () => {})
+const profileUser = {
+  name: 'spez',
+  fullname: 't2_1' as const,
+  icon: null,
+  karma: { total: 1, post: 1, comment: 0 },
+  createdUtc: 1_118_000_000,
+  verified: true,
+  premium: false,
+  followed: false,
+  bio: null,
+  nsfw: false,
+}
 const getSubreddit = vi.fn(async (name: string) =>
   subredditView({ name: name === 'PICS' ? 'pics' : name }),
 )
+const getProfile = vi.fn(async (name: string): Promise<ProfileView> => ({
+  kind: 'active',
+  user: { ...profileUser, name: name === 'SPEZ' ? 'spez' : name },
+}))
 const refresh = vi.fn()
 const redirect = vi.fn((url: string) => {
   throw new Error(`NEXT_REDIRECT ${url}`)
@@ -23,6 +40,7 @@ vi.mock('@/lib/reddit/multis', async (importOriginal) => ({
   setMultiMembership,
 }))
 vi.mock('@/lib/reddit/reads', () => ({ getSubreddit }))
+vi.mock('@/lib/reddit/people', () => ({ getProfile }))
 vi.mock('next/cache', () => ({ refresh }))
 vi.mock('next/navigation', () => ({
   redirect,
@@ -162,6 +180,38 @@ describe('setMembership', () => {
     expect(getSubreddit).toHaveBeenCalledWith('PICS')
     expect(setMultiMembership).toHaveBeenCalledWith('news', 'pics', true)
     expect(refresh).toHaveBeenCalledOnce()
+  })
+
+  it.each(['u/SPEZ', '/u/SPEZ/', '/user/SPEZ/', 'u_SPEZ'])(
+    'adds the person %s through getProfile',
+    async (input) => {
+      expect(
+        await actions.setMembership(form({ multi: 'news', subreddit: input, member: 'true' })),
+      ).toEqual({ ok: true, data: { subreddit: 'u_spez', member: true } })
+      expect(getProfile).toHaveBeenCalledWith('SPEZ')
+      expect(getSubreddit).not.toHaveBeenCalled()
+      expect(setMultiMembership).toHaveBeenCalledWith('news', 'u_spez', true)
+    },
+  )
+
+  it("names a person who doesn't exist or is suspended, and writes nothing", async () => {
+    getProfile.mockRejectedValueOnce(new RedditNotFoundError())
+    expect(
+      await actions.setMembership(form({ multi: 'news', subreddit: 'u/ghost', member: 'true' })),
+    ).toEqual({ ok: false, error: { code: 'REDDIT', message: "u/ghost doesn't exist." } })
+    getProfile.mockResolvedValueOnce({ kind: 'suspended', name: 'gone' })
+    expect(
+      await actions.setMembership(form({ multi: 'news', subreddit: 'u/gone', member: 'true' })),
+    ).toEqual({ ok: false, error: { code: 'REDDIT', message: 'u/gone is suspended.' } })
+    expect(setMultiMembership).not.toHaveBeenCalled()
+  })
+
+  it('removes a person without a lookup', async () => {
+    await actions.setMembership(
+      form({ multi: 'news', subreddit: 'u_funsized-fucktoy', member: 'false' }),
+    )
+    expect(getProfile).not.toHaveBeenCalled()
+    expect(setMultiMembership).toHaveBeenCalledWith('news', 'u_funsized-fucktoy', false)
   })
 
   it('removes without a lookup', async () => {

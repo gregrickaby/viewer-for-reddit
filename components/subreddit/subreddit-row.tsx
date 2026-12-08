@@ -82,7 +82,7 @@ export function SubredditRowItems({
             subscribed={item.subscribed}
           />
           {multis && item.kind === 'community' ? (
-            <AddToMultiMenu multis={multis} subreddit={item.name} />
+            <AddToMultiMenu label={`r/${item.name}`} member={item.name} multis={multis} />
           ) : null}
         </div>
       </li>

@@ -12,8 +12,15 @@ vi.mock('next/navigation', () => ({
 
 const { handleReadError } = await import('@/lib/reddit/read-errors')
 const errors = await import('@/lib/reddit/errors')
-const { isMultiName, isSubredditName, isUsername, isVotableFullname } =
-  await import('@/lib/reddit/names')
+const {
+  isMultiMember,
+  isMultiName,
+  isSubredditName,
+  isUsername,
+  isVotableFullname,
+  memberUsername,
+  profileMember,
+} = await import('@/lib/reddit/names')
 
 describe('handleReadError', () => {
   it('signs out, 404s, returns forbidden reasons, and rethrows the rest', () => {
@@ -43,6 +50,19 @@ describe('names', () => {
       true,
       false,
       false,
+    ])
+    expect([
+      isMultiMember('pics'),
+      isMultiMember('u_spez'),
+      isMultiMember('u_funsized-fucktoy'),
+      isMultiMember('u_'),
+      isMultiMember('u_a b'),
+      isMultiMember('../x'),
+    ]).toEqual([true, true, true, false, false, false])
+    expect([profileMember('spez'), memberUsername('u_spez'), memberUsername('pics')]).toEqual([
+      'u_spez',
+      'spez',
+      null,
     ])
     expect([
       isVotableFullname('t3_abc'),

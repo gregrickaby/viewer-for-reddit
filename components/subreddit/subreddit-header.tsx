@@ -71,7 +71,9 @@ export async function SubredditHeader({ params }: { params: Promise<{ subreddit:
             name={subreddit.name}
             subscribed={subreddit.subscribed}
           />
-          {multis ? <AddToMultiMenu multis={multis} subreddit={subreddit.name} /> : null}
+          {multis ? (
+            <AddToMultiMenu label={`r/${subreddit.name}`} member={subreddit.name} multis={multis} />
+          ) : null}
         </div>
       </div>
       {subreddit.description ? (

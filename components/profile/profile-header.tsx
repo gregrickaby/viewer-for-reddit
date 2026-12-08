@@ -1,22 +1,28 @@
 /* oxlint-disable nextjs/no-img-element -- a Reddit-hosted avatar; see components/media/post-media.tsx */
+
 import { SubscribeButton } from '@/components/islands/subscribe-button'
+import { AddToMultiMenu } from '@/components/multi/add-to-multi-menu'
 import { absoluteTime, compactNumber } from '@/lib/format'
-import type { ProfileView } from '@/lib/view-models'
+import { profileMember } from '@/lib/reddit/names'
+import type { MultiView, ProfileView } from '@/lib/view-models'
 
 import styles from './profile-header.module.css'
 
 const cakeDay = new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 'UTC' })
 
 /**
- * Avatar, karma, cake day, and Follow. A suspended account
+ * Avatar, karma, cake day, Follow, and "+ Multi". A suspended account
  * gets a plain explanation instead.
  */
 export function ProfileHeader({
   profile,
   viewer,
+  multis,
 }: {
   profile: ProfileView
   viewer: string | null
+  /** The viewer's multis, or null when they couldn't be loaded. */
+  multis: MultiView[] | null
 }) {
   if (profile.kind === 'suspended') {
     return (
@@ -50,12 +56,21 @@ export function ProfileHeader({
           </p>
         </div>
         {isMe ? null : (
-          <SubscribeButton
-            key={String(user.followed)}
-            kind="user"
-            name={user.name}
-            subscribed={user.followed}
-          />
+          <div className={styles.actions}>
+            <SubscribeButton
+              key={String(user.followed)}
+              kind="user"
+              name={user.name}
+              subscribed={user.followed}
+            />
+            {multis ? (
+              <AddToMultiMenu
+                label={`u/${user.name}`}
+                member={profileMember(user.name)}
+                multis={multis}
+              />
+            ) : null}
+          </div>
         )}
       </div>
       {user.bio ? <p className={styles.bio}>{user.bio}</p> : null}

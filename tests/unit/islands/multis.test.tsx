@@ -31,7 +31,7 @@ describe('MembershipToggle', () => {
       member: 'true',
     })
     await act(async () => resolve({ ok: true, data: { subreddit: 'pics', member: true } }))
-    expect(screen.getByRole('button').textContent).toContain('✓')
+    expect(screen.getByRole('button').querySelector('svg')).not.toBeNull()
   })
 
   it('rolls back with the reason on failure', async () => {
