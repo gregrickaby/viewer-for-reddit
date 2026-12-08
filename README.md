@@ -1,6 +1,6 @@
 # Viewer for Reddit
 
-Browse Reddit without ads or algorithms: **<https://reddit-viewer.com>**
+Browse Reddit without ads, algorithms, or age verification: **<https://reddit-viewer.com>**
 
 Viewer for Reddit is a Reddit client built on Next.js and React Server Components. It signs in with Reddit's official OAuth. The browser never calls Reddit's API: the server makes every read and write, through Server Components and Server Actions, and sends pages already rendered.
 

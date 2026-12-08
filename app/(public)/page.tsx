@@ -71,7 +71,7 @@ export default function LandingPage({ searchParams }: PageProps<'/'>) {
         <div className={styles.heroText}>
           <p className={site.eyebrow}>Free and open source</p>
           <h1 className={site.title} id="landing-title">
-            Reddit without ads or algorithms.
+            Reddit without ads, algorithms, or age verification.
           </h1>
           <p className={site.lede}>
             {SITE.name} shows your home feed, communities, and saved posts with no ads or promoted

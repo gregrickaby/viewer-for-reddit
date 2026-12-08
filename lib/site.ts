@@ -8,9 +8,9 @@ import type { Metadata } from 'next'
 
 export const SITE = {
   name: 'Viewer for Reddit',
-  tagline: 'Browse Reddit without ads or algorithms',
+  tagline: 'Browse Reddit without ads, algorithms, or age verification',
   description:
-    'Viewer for Reddit is a free, open-source way to browse Reddit without ads or algorithms. Sign in with your Reddit account and pick your own sort.',
+    'Viewer for Reddit is a free, open-source way to browse Reddit without ads, algorithms, or age verification. Sign in with your Reddit account.',
   author: { name: 'Greg Rickaby', url: 'https://gregrickaby.com' },
   links: {
     github: 'https://github.com/gregrickaby/viewer-for-reddit',
