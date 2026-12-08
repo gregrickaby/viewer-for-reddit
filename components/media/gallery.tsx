@@ -2,6 +2,7 @@
 import { AutoplayVideo } from '@/components/islands/autoplay-video'
 import { GalleryLightbox } from '@/components/islands/gallery-lightbox'
 import { RedditVideo } from '@/components/islands/reddit-video'
+import { ExternalIcon } from '@/components/ui/external-icon'
 import type { GalleryItem } from '@/lib/view-models'
 
 import styles from './gallery.module.css'
@@ -122,7 +123,7 @@ export function Gallery({
                       rel="noopener noreferrer nofollow ugc"
                       target="_blank"
                     >
-                      {hostOf(item.outboundUrl)} ↗
+                      {hostOf(item.outboundUrl)} <ExternalIcon />
                     </a>
                   </>
                 ) : null}
@@ -157,7 +158,7 @@ export function Gallery({
                 <p className={styles.lightboxCaption}>
                   {item.caption ? `${item.caption} · ` : null}
                   <a href={item.media.image.src} rel="noopener" target="_blank">
-                    Open original ↗
+                    Open original <ExternalIcon />
                   </a>
                 </p>
               </li>

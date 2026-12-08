@@ -1,0 +1,14 @@
+@layer components {
+  /* Sized to the text, unless a caller gives an explicit size. */
+  .icon {
+    display: inline-block;
+    inline-size: 1em;
+    block-size: 1em;
+    vertical-align: -0.125em;
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}

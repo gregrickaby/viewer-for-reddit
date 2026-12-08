@@ -2,6 +2,7 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 
 import { Logo } from '@/components/brand/logo'
+import { ExternalIcon } from '@/components/ui/external-icon'
 import { DISCLAIMER, SITE } from '@/lib/site'
 
 import { SiteLinks } from './site-links'
@@ -28,7 +29,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
             rel="noopener noreferrer"
             target="_blank"
           >
-            GitHub <span aria-hidden="true">↗</span>
+            GitHub <ExternalIcon />
           </a>
         </nav>
       </header>

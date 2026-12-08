@@ -1,5 +1,6 @@
 import Link from 'next/link'
 
+import { ExternalIcon } from '@/components/ui/external-icon'
 import { SITE } from '@/lib/site'
 
 import styles from './site-links.module.css'
@@ -29,7 +30,7 @@ export function SiteLinks({
         rel="noopener noreferrer"
         target="_blank"
       >
-        GitHub <span aria-hidden="true">↗</span>
+        GitHub <ExternalIcon />
       </a>
     </nav>
   )

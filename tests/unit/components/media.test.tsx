@@ -97,7 +97,7 @@ describe('PostMedia', () => {
     expect(out).toContain('alt="First"')
     expect(out).toContain('alt="Title, image 4 of 4"')
     expect(out).toContain('First<!-- --> · <a href="https://www.example.com/a"')
-    expect(out).toContain('example.com<!-- --> ↗')
+    expect(out).toContain('example.com<!-- --> <svg aria-hidden="true" class="icon"')
     expect(out).toContain('<p class="caption">Clip</p>')
     // The frame's ratio is clamped to 4:5 … 16:9 from the first item.
     expect(out).toContain('aspect-ratio:1.3333333333333333')

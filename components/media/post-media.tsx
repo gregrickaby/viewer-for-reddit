@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { AutoplayVideo } from '@/components/islands/autoplay-video'
 import { EmbedFacade } from '@/components/islands/embed-facade'
 import { RedditVideo } from '@/components/islands/reddit-video'
+import { ExternalIcon } from '@/components/ui/external-icon'
 import type {
   AnimatedMedia,
   ImageSet,
@@ -228,7 +229,9 @@ function LinkCard({
         />
       ) : null}
       <span className={styles.linkText}>
-        <span className={styles.linkDomain}>{domain} ↗</span>
+        <span className={styles.linkDomain}>
+          {domain} <ExternalIcon />
+        </span>
         <span className={styles.linkUrl}>{url}</span>
       </span>
     </a>
