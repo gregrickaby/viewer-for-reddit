@@ -97,7 +97,7 @@ Coolify (Railpack) builds `main` and runs `npm start` on port 3000, with a healt
 - Push to `main`. If the branch isn't `main`, stop and report.
 - Types: `feat`, `fix`, `perf`, `refactor`, `test`, `docs`, `chore`. A plain dependency bump uses the subject `dependency bump`.
 - Tests go with their code, including e2e specs and `e2e/mock-reddit`. `lib/reddit/schemas/generated.ts` and its `fixtures/reddit/things` inputs go with the code that needed them.
-- `package.json` and `package-lock.json` get their own commit unless the dependency was added for a feature in the same change.
+- Dependency changes in `package.json` and `package-lock.json` get their own commit, unless the dependency was added for a feature in the same change. Other `package.json` edits go with the change that needs them.
 - A file with two changes gets split: write a version with only the first change to the scratchpad, stage it with `git update-index --add --cacheinfo 100644,$(git hash-object -w /path/to/partial),path/in/repo`, commit, then `git add` the real file. If that needs partial versions of more than a few files, group by feature and list the mixed files.
 - Cite an outside reason when there is one: a Dependabot alert number, a Node security release, a Reddit API change.
 
