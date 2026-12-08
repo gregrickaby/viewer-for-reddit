@@ -1,0 +1,122 @@
+@layer components {
+  /* A manual popover: top layer, bottom center, clear of the scroll-to-top button. */
+  .root {
+    position: fixed;
+    inset: auto;
+    inset-block-end: calc(
+      max(var(--space-4), env(safe-area-inset-bottom)) + 2.75rem + var(--space-2)
+    );
+    inset-inline: 0;
+    inline-size: min(26rem, 100% - 2 * var(--space-4));
+    margin: 0 auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    overflow: visible;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    pointer-events: none;
+    z-index: var(--z-overlay);
+
+    /*
+     * Rendered even while closed, so the live regions stay in the
+     * accessibility tree and the first toast is announced. Opening only lifts
+     * it into the top layer, above dialogs.
+     */
+    &:not(:popover-open) {
+      display: flex;
+    }
+  }
+
+  .region {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .toast {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    border: var(--border-width) solid var(--border-strong);
+    border-inline-start-width: 4px;
+    border-radius: var(--radius-2);
+    background: var(--surface-card);
+    box-shadow: var(--shadow-2);
+    color: var(--text-1);
+    font-size: var(--step-minus-1);
+    pointer-events: auto;
+    animation: toast-in var(--duration-enter) var(--ease-out);
+
+    &[data-tone='success'] {
+      border-inline-start-color: var(--success);
+    }
+
+    &[data-tone='error'] {
+      border-inline-start-color: var(--danger);
+    }
+  }
+
+  .message {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .close {
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: 2rem;
+    block-size: 2rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--text-2);
+    cursor: pointer;
+
+    & svg {
+      fill: none;
+      stroke: currentcolor;
+      stroke-width: 1.6;
+      stroke-linecap: round;
+    }
+
+    &:hover {
+      background: var(--surface-hover);
+      color: var(--text-1);
+    }
+  }
+
+  @keyframes toast-in {
+    from {
+      opacity: 0;
+      translate: 0 0.75rem;
+    }
+
+    to {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .toast {
+      animation-name: toast-fade;
+    }
+
+    @keyframes toast-fade {
+      from {
+        opacity: 0;
+      }
+
+      to {
+        opacity: 1;
+      }
+    }
+  }
+}

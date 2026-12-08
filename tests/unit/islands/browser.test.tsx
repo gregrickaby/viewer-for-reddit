@@ -102,7 +102,7 @@ describe('ThemeToggle', () => {
 })
 
 describe('PopoverDismiss', () => {
-  it('closes open popovers when the route changes', () => {
+  it('closes open auto popovers, not the manual toaster, when the route changes', () => {
     const hidePopover = vi.fn()
     const open = document.createElement('div')
     open.setAttribute('popover', 'auto')
@@ -111,7 +111,7 @@ describe('PopoverDismiss', () => {
     const query = vi
       .spyOn(document, 'querySelectorAll')
       .mockImplementation(((selector: string) =>
-        selector === '[popover]:popover-open'
+        selector === '[popover="auto"]:popover-open'
           ? [open]
           : []) as unknown as typeof document.querySelectorAll)
 

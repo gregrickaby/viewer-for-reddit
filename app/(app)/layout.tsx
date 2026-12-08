@@ -7,6 +7,7 @@ import { PopoverDismiss } from '@/components/islands/popover-dismiss'
 import { ScrollToTop } from '@/components/islands/scroll-to-top'
 import { SectionError } from '@/components/islands/section-error'
 import { SiteSearchFallback, SiteSearchInput } from '@/components/islands/site-search-input'
+import { Toaster } from '@/components/islands/toaster'
 import { SettingsMenu, SettingsMenuSkeleton } from '@/components/shell/settings-menu'
 import {
   SidebarFeeds,
@@ -87,6 +88,7 @@ export default function AppLayout({ children }: LayoutProps<'/'>) {
 
       <main className={styles.main}>{children}</main>
       <ScrollToTop />
+      <Toaster />
       <Suspense fallback={null}>
         <PopoverDismiss />
       </Suspense>
