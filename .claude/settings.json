@@ -22,14 +22,17 @@
       "mcp__claude-in-chrome__find",
       "mcp__claude-in-chrome__get_page_text",
       "mcp__claude-in-chrome__read_console_messages",
-      "mcp__claude-in-chrome__read_network_requests"
+      "mcp__claude-in-chrome__read_network_requests",
+      "Bash(npm run content)"
     ],
     "ask": ["Bash(npm install *)", "Bash(npm uninstall *)"],
     "deny": [
-      "Bash(npm run build)",
-      "Bash(npm run test:e2e)",
       "Bash(git push --force *)",
-      "Bash(git push -f *)"
+      "Bash(git push -f *)",
+      "Bash(npm run build *)",
+      "Bash(npm run build)",
+      "Bash(npm run test:e2e *)",
+      "Bash(npm run test:e2e)"
     ]
   },
   "hooks": {
