@@ -71,7 +71,7 @@ Unit tests live in `tests/unit/`. They run in Node; component tests add `// @vit
 
 ## Definition of done
 
-Work on an up-to-date `main`; `npm run format:check` and `npm run check` pass. CI runs `npm run test:e2e` on each push to `main`.
+Work on an up-to-date `main`; `npm run format:check` and `npm run check` pass. CI runs `npm run test:e2e` on each push to `main`, except pushes that change only Markdown, files under `docs/`, or files under `.claude/`.
 
 ## Deploy
 

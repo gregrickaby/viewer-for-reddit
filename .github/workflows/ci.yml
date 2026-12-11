@@ -6,7 +6,8 @@ on:
   pull_request:
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # PRs cancel their older runs; each push to main gets its own group, so none is replaced or cancelled.
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: true
 
 permissions:
@@ -26,8 +27,45 @@ jobs:
       - run: npm run format:check
       - run: npm run check
 
+  # Changes to only Markdown, or files under docs/ or .claude/, skip the Playwright build.
+  changes:
+    name: Changes
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.classify.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: classify
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE: ${{ github.event.before }}
+          SHA: ${{ github.sha }}
+        run: |
+          if [ "$EVENT" = pull_request ]; then
+            range="origin/${BASE_REF}...HEAD"
+          else
+            range="${BEFORE}..${SHA}"
+          fi
+          code=true
+          if [[ ! "$BEFORE" =~ ^0+$ || "$EVENT" = pull_request ]] && files=$(git diff --name-only "$range") && [ -n "$files" ]; then
+            code=false
+            while IFS= read -r file; do
+              [ -z "$file" ] && continue
+              case "$file" in
+                *.md | docs/* | .claude/*) ;;
+                *) code=true ;;
+              esac
+            done <<< "$files"
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
   e2e:
     name: E2E (Playwright)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
