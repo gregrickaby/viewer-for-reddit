@@ -10,86 +10,89 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 # Viewer for Reddit
 
-Version 10 of [Viewer for Reddit](https://github.com/gregrickaby/viewer-for-reddit), live at <https://reddit-viewer.com>. Version 9 (Mantine) is preserved in the `9.1.0` tag; don't port code from it.
+Version 10 of [Viewer for Reddit](https://github.com/gregrickaby/viewer-for-reddit), live at <https://reddit-viewer.com>. Version 9 (Mantine) is in tag `9.1.0`; don't port code from it.
 
 ## Stack
 
-Next.js 16 (App Router, Cache Components, Partial Prerendering, typed routes, React Compiler) · React 19.3 · TypeScript (strict) · CSS Modules with cascade layers · Zod 4 · iron-session (sealed cookies) · sanitize-html · hls.js · Vitest 5 + Testing Library + happy-dom · Playwright · Oxlint + Stylelint + Oxfmt.
+Next.js 16 (App Router, Cache Components, PPR, typed routes, React Compiler) · React 19.3 · TypeScript (strict) · CSS Modules with cascade layers · Zod 4 · iron-session (sealed cookies) · sanitize-html · hls.js · Vitest 5 + Testing Library + happy-dom · Playwright · Oxlint + Stylelint + Oxfmt.
 
 ## Not what you know
 
-- **Reddit API**: Reddit disabled public, unauthenticated REST access in June 2026. Every request here is authenticated through `oauth.reddit.com`. Differs from your training data. Docs: <https://www.reddit.com/dev/api>.
+- **Reddit API**: Reddit disabled unauthenticated REST in June 2026; all requests use `oauth.reddit.com` ([ADR 0001](docs/adr/0001-one-reddit-client.md)). Docs: <https://www.reddit.com/dev/api>.
 
 ## Commands
 
 ```bash
-npm run check         # CSS module types + typecheck + lint + unit tests with coverage. REQUIRED before done
+npm run check         # CSS types, typecheck, lint, unit tests, coverage. REQUIRED before done
 npm run format        # Oxfmt (CI runs format:check)
 npm run test:watch    # Vitest in watch mode
-npm run test:e2e      # Playwright: builds the app and runs it against e2e/mock-reddit (no credentials)
+npm run test:e2e      # Playwright: builds and runs against e2e/mock-reddit (no credentials)
 npm run build         # Production build
 ```
 
-**Secrets**: copy `.env.example` to `.env.local`. `lib/env.ts` validates them at startup, except `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY`, which Next reads itself.
+**Secrets**: copy `.env.example` to `.env.local`. `lib/env.ts` validates them at startup, except `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` (Next reads it).
 
-**Logging**: server code logs through `lib/datadog/server.ts` (never `console`, except as that file's fallback); browser code through `lib/datadog/client.ts`. Every level ships to Datadog, so log at `info` only for explicit user actions (sign-in, sign-out) and real warnings or errors. Delete per-request or per-navigation logs rather than downgrading them, even if docs call them intentional.
+**Logging** ([ADR 0003](docs/adr/0003-observability.md)): server code logs through `lib/datadog/server.ts` (never `console`, except as that file's fallback); browser code through `lib/datadog/client.ts`. Log at `info` only for explicit user actions (sign-in, sign-out) and real warnings or errors. Delete per-request or per-navigation logs instead of downgrading them, even if docs call them intentional.
 
 ## Architecture
 
-- **Server-first.** The browser never fetches Reddit or JSON: reads happen in Server Components, writes in Server Actions (`app/actions/`). Client components are small islands (`components/islands/`) for optimistic UI and media playback.
-- **One Reddit client.** `lib/reddit/client.ts` `redditFetch()` is the only place that calls Reddit. It adds auth, the User-Agent, and `raw_json=1`, tracks the rate-limit budget, and throws typed errors (`lib/reddit/errors.ts`). Callers validate the JSON with a Zod schema (`lib/reddit/schemas/`) and map it to view models (`lib/view-models.ts`).
-- **The session derives the token.** Reads and writes call `requireAuth()` themselves, so no caller can act as someone else. Validate every name or id from the URL or a form with `lib/reddit/names.ts` before it reaches an API path.
-- **Failed reads** go through `handleReadError()` (`lib/reddit/read-errors.ts`): 401 signs out, 404 is `notFound()`, 403 returns a reason for `ForbiddenPanel`, anything else reaches the section's `SectionError` boundary.
-- **Server Actions** validate input, run their work in `runAction()`, and return an `ActionResult`. Nothing raw reaches the client. Forms that must show errors without JavaScript use a `…Form` action with `ActionForm` (`useActionState`); optimistic islands use `useEnhancedForm`, which reports errors and confirmations as toasts (`lib/toasts.ts`, shown by `Toaster` in the app layout).
+- **Server-first.** The browser never fetches Reddit or JSON: reads run in Server Components, writes in Server Actions (`app/actions/`). Client components are small islands (`components/islands/`).
+- **One Reddit client** ([ADR 0001](docs/adr/0001-one-reddit-client.md)). Only `redditFetch()` (`lib/reddit/client.ts`) calls Reddit; callers validate with Zod and map to view models. Every read and write calls `requireAuth()`. Validate every name or id with `lib/reddit/names.ts` before it reaches an API path.
+- **Failed reads** go through `handleReadError()` (`lib/reddit/read-errors.ts`): 401 signs out, 404 is `notFound()`, 403 gives `ForbiddenPanel` a reason, anything else reaches the section's `SectionError`.
+- **Server Actions** validate input, run their work in `runAction()`, and return an `ActionResult`; nothing raw reaches the client. Forms that must show errors without JavaScript use a `…Form` action with `ActionForm` (`useActionState`); optimistic islands use `useEnhancedForm`, which reports results as toasts (`lib/toasts.ts`).
 - **Reddit HTML** reaches the page only as `SafeHtml` from `sanitizeRedditHtml()`, rendered by `RedditHtml`. Every media URL passes `safeMediaUrl()` / `safeLinkUrl()` (`lib/media/url.ts`).
-- **Infinite scroll.** Feeds render the first page; the `InfiniteFeed` island appends pages that `loadMoreFeed` (`app/actions/feed.tsx`) renders on the server. The Previous and Next links stay in the HTML, with Next inside `<noscript>`.
-- **Live updates.** Islands poll through Server Actions (`pollThreadLive`, `pollLive` in `app/actions/`) with `usePolling`, which slows on quiet threads and pauses in hidden tabs. Reddit's budget is about 100 requests a minute for all readers, so `lib/reddit/thread-live.ts` caches a public thread's newest comments for 10 seconds; private and quarantined threads are never shared. A client component or CSS module a Server Action renders first must also be imported by the page, or production fails with a missing client-manifest entry; only `npm run test:e2e` catches it.
-- **URL state.** Sorts, cursors, tabs, and expanded comments live in the URL (`lib/url-state.ts`), so every view is a link.
-- **SEO.** Only `/`, `/about`, and `/donate` are indexable (`PUBLIC_PAGES` in `lib/site.ts`, shared by `proxy.ts`, `app/robots.ts`, and `app/sitemap.ts`). The signed-in shell is `noindex`. Site name, copy, and links live in `lib/site.ts`.
+- **Infinite scroll.** Feeds render the first page; the `InfiniteFeed` island appends pages that `loadMoreFeed` (`app/actions/feed.tsx`) renders. Previous and Next links stay in the HTML, Next inside `<noscript>`.
+- **Live updates** ([ADR 0002](docs/adr/0002-live-updates-and-reddit-budget.md)). New polling uses `usePolling`. A client component or CSS module a Server Action renders first must also be imported by the page; only `npm run test:e2e` catches a miss.
+- **URL state.** Sorts, cursors, tabs, and expanded comments live in the URL (`lib/url-state.ts`).
+- **SEO.** Only `/`, `/about`, and `/donate` are indexable (`PUBLIC_PAGES` in `lib/site.ts`, used by `proxy.ts`, `app/robots.ts`, `app/sitemap.ts`). The signed-in shell is `noindex`. Site name, copy, and links live in `lib/site.ts`.
 
 ## Rules
 
-Read `docs/code-standards.md` before writing or reviewing code. It covers TypeScript, modules, naming, comments, styles, errors, tests, and writing.
+Read `docs/code-standards.md` before writing or reviewing code. It covers TypeScript, modules, naming, comments, styles, errors, tests, writing.
 
 Never:
 
 - Fetch from the client, or call Reddit anywhere but `redditFetch()`.
 - Use the `NEXT_PUBLIC_` env prefix.
 - Render HTML with `dangerouslySetInnerHTML` outside `RedditHtml` and the root layout's theme script.
-- Commit plans. Keep them in the session scratchpad or `.plans/` (gitignored).
+- Commit plans. Keep them in the scratchpad or `.plans/` (gitignored).
 
 Always:
 
-- Keep links and forms working without JavaScript where they do today.
-- Follow the writing rules in `docs/code-standards.md` for UI copy, docs, and commit messages.
+- Keep links and forms working without JavaScript where they do now.
+- Follow `docs/code-standards.md` writing rules for UI copy, docs, and commits.
 
 Ask before changing the auth flow or adding dependencies.
 
 ## Testing
 
-Unit tests live in `tests/unit/`. They run in Node; component tests add `// @vitest-environment happy-dom`. Render server components with `tests/helpers/render-server.tsx`, load scrubbed Reddit samples with `tests/helpers/fixtures.ts`, build view models with `tests/helpers/views.ts`, and fake `cookies()` with `tests/helpers/cookie-jar.ts`.
+Unit tests live in `tests/unit/` and run in Node; component tests add `// @vitest-environment happy-dom`. Helpers in `tests/helpers/`: `render-server.tsx` renders server components, `fixtures.ts` loads scrubbed Reddit samples, `views.ts` builds view models, `cookie-jar.ts` fakes `cookies()`.
 
 ## Definition of done
 
-Work on an up-to-date `main`; `npm run format:check` and `npm run check` pass. CI runs `npm run test:e2e` on each push to `main`, except pushes that change only Markdown, files under `docs/`, or files under `.claude/`.
+Work on an up-to-date `main`; `npm run format:check` and `npm run check` pass. CI runs `npm run test:e2e` on each push to `main`, except pushes changing only Markdown, `docs/`, or `.claude/`.
 
 ## Deploy
 
-Coolify (Railpack) builds `main` and runs `npm start` on port 3000, with a health check on `/api/health`. `npm start` preloads `dd-trace` with `NODE_OPTIONS='--require dd-trace/init'` (it must patch Node's module loader before Next loads) and sends traces to the Datadog Agent beside the app. Cloudflare sits in front, and requests reach the origin only through a Cloudflare Tunnel.
+Coolify (Railpack) builds `main` and runs `npm start` on port 3000, with a health check on `/api/health`. `npm start` preloads `dd-trace` and sends traces to the Datadog Agent beside the app ([ADR 0003](docs/adr/0003-observability.md)). Requests reach the origin only through a Cloudflare Tunnel.
+
+## Decisions
+
+Architecture decision records live in `docs/adr/`, from `docs/adr/template.md`, named `NNNN-short-slug.md`. Write one for a new decision that future work must respect, and link it here; `tests/unit/adr.test.ts` fails until you do. When a decision replaces another, update the old record in place instead of adding a superseding one. Read a record before changing what it covers.
 
 ## Review
 
-`code-review` reads this section with the rules above.
+`code-review` reads this with the rules above.
 
-- Review `.ts`, `.tsx`, and `.css`. Skip `*.module.css.d.ts`, `coverage/`, and `test-results/`. Review the inputs and scripts behind `lib/reddit/schemas/generated.ts`, not the file.
+- Review `.ts`, `.tsx`, and `.css`. Skip `*.module.css.d.ts`, `coverage/`, `test-results/`. Review the inputs and scripts behind `lib/reddit/schemas/generated.ts`, not the file.
 - Reddit budget: flag new calls per render, per poll, or per list item, and calls that could reuse data the page already has.
-- Boundaries: deleted or removed posts and comments, suspended users, private, quarantined, and NSFW subreddits, empty listings, the last page of a cursor, null oembed fields, expired sessions, rate-limit responses. Before trusting a date, count, or format, grep how `lib/format.ts` handles it.
-- A client component or CSS module first rendered by a Server Action is also imported by the page. New polling uses `usePolling`. A new indexable page is in `PUBLIC_PAGES`.
-- Error handling includes rejected Server Action promises in islands.
+- Boundaries: deleted or removed posts and comments, suspended users, private, quarantined, NSFW subreddits, empty listings, the last page of a cursor, null oembed fields, expired sessions, rate-limit responses. Before trusting a date, count, or format, grep `lib/format.ts`.
+- ADR 0002's rules hold (page imports, `usePolling`). A new indexable page is in `PUBLIC_PAGES`.
+- Error handling covers rejected Server Action promises in islands.
 - Auth: report a needed flow change as a Blocker for the user.
 - Every Blocker, Suggestion, and Nit fails the review. Fix them and re-review until a round is clean.
 - Checks: see Definition of done.
-- QA: light and dark, real-size screenshots at 375, 768, and 1280px (never judge a downscaled image), the main interaction, console errors. Claude in Chrome is signed in, so check signed-out pages (landing, About, Donate) in a fresh Playwright context with `ignoreHTTPSErrors` against `https://localhost:3000`. Save a screenshot of each visual change and list the paths.
+- QA: light and dark, real-size screenshots at 375, 768, and 1280px (never judge a downscaled image), the main interaction, console errors. Claude in Chrome is signed in, so check signed-out pages (landing, About, Donate) in a fresh Playwright context (`ignoreHTTPSErrors`) on `https://localhost:3000`. Save a screenshot of each visual change; list the paths.
 - Copy: About is first person. Never claim "no analytics": Datadog RUM records page views, clicks, errors, and IP-based location.
 
 ## Commits
@@ -98,11 +101,11 @@ Coolify (Railpack) builds `main` and runs `npm start` on port 3000, with a healt
 
 - Push to `main`. If the branch isn't `main`, stop and report.
 - Types: `feat`, `fix`, `perf`, `refactor`, `test`, `docs`, `chore`. A plain dependency bump uses the subject `dependency bump`.
-- Tests go with their code, including e2e specs and `e2e/mock-reddit`. `lib/reddit/schemas/generated.ts` and its `tests/fixtures/reddit/things` inputs go with the code that needed them.
-- Dependency changes in `package.json` and `package-lock.json` get their own commit, unless the dependency was added for a feature in the same change. Other `package.json` edits go with the change that needs them.
-- A file with two changes gets split: write a version with only the first change to the scratchpad, stage it with `git update-index --add --cacheinfo 100644,$(git hash-object -w /path/to/partial),path/in/repo`, commit, then `git add` the real file. If that needs partial versions of more than a few files, group by feature and list the mixed files.
-- Commits and tags are signed and must show Verified. Tags are `10.0.0` (no `v`), made with `git tag -s`. To move a tag that has a release, force-push it (`git push origin +refs/tags/X:refs/tags/X`); deleting it drafts the release. Don't rewrite history to sign old commits unless asked.
-- Cite an outside reason when there is one: a Dependabot alert number, a Node security release, a Reddit API change.
+- Tests go with their code, including e2e specs and `e2e/mock-reddit`. `lib/reddit/schemas/generated.ts` and its `tests/fixtures/reddit/things` inputs go with the code needing them.
+- Dependency changes in `package.json` and the lockfile get their own commit, unless added for a feature in the change. Other `package.json` edits go with the change that needs them.
+- A file with two changes gets split: write a version with only the first change to the scratchpad, stage it with `git update-index --add --cacheinfo 100644,$(git hash-object -w /path/to/partial),path/in/repo`, commit, then `git add` the real file. For more than a few such files, group by feature and list the mixed files.
+- Commits and tags are signed and must show Verified. Tags are `10.0.0` (no `v`), made with `git tag -s`. Moving a tag that has a release needs a force push, which the settings deny: ask Greg to run `git push origin +refs/tags/X:refs/tags/X`. Deleting the tag drafts the release. Don't rewrite history to sign old commits unless asked.
+- Cite an outside reason if there is one: a Dependabot alert, a Node security release, a Reddit API change.
 
 <!-- BEGIN:nextjs-agent-upgrade -->
 

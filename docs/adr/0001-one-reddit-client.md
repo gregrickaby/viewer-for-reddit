@@ -1,0 +1,25 @@
+# 0001. One Reddit client
+
+- Date: 2026-09-29
+- Status: Accepted
+
+## Context
+
+Reddit disabled public, unauthenticated REST access in June 2026. Every request must be authenticated and go through `oauth.reddit.com`. This differs from most documentation and training data. Docs: <https://www.reddit.com/dev/api>.
+
+Reddit allows about 100 requests a minute per OAuth client, shared by every reader of the app. Reddit's responses come in shapes that change with the endpoint, and a crafted name or id could reach another API path. No other reason for the layout was recorded.
+
+## Decision
+
+`redditFetch()` in `lib/reddit/client.ts` is the only code that calls Reddit. It adds auth, the User-Agent, and `raw_json=1`, tracks the rate-limit budget (`lib/reddit/rate-limit.ts`), and throws typed errors (`lib/reddit/errors.ts`). Callers validate the JSON with a Zod schema (`lib/reddit/schemas/`) and map it to view models (`lib/view-models.ts`).
+
+The session derives the token. Reads and writes call `requireAuth()` themselves, so no caller can act as someone else. Every name or id from the URL or a form is validated with `lib/reddit/names.ts` before it reaches an API path.
+
+## Consequences
+
+- Never call Reddit anywhere but `redditFetch()`, and never fetch from the client.
+- Every read and write calls `requireAuth()`.
+- Validate every name or id with `lib/reddit/names.ts` first.
+- Parse every response with a Zod schema, then map it to a view model.
+- Changing the auth flow needs Greg's approval.
+- The budget is shared by all readers, so new calls per render, per poll, or per list item need a reason (see ADR 0002).
