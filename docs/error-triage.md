@@ -10,7 +10,7 @@ The global `triage-errors` skill reads this file. It holds what's specific to re
 
 ## Cloudflare
 
-A browser `Fetch error POST` whose stack is HTML titled `502: Bad gateway` and matches no deploy points at the origin or the path to it.
+A browser `Fetch error POST` whose stack is HTML titled `502: Bad gateway` and matches no deploy points at the origin or the path to it: the app, or the Cloudflare Tunnel in front of it.
 
 ## Known non-issues
 

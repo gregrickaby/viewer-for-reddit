@@ -75,7 +75,7 @@ Work on an up-to-date `main`; `npm run format:check` and `npm run check` pass. C
 
 ## Deploy
 
-Coolify (Railpack) builds `main` and runs `npm start` on port 3000, with a health check on `/api/health`. `npm start` preloads `dd-trace` with `NODE_OPTIONS='--require dd-trace/init'` (it must patch Node's module loader before Next loads) and sends traces to the Datadog Agent beside the app. Cloudflare sits in front.
+Coolify (Railpack) builds `main` and runs `npm start` on port 3000, with a health check on `/api/health`. `npm start` preloads `dd-trace` with `NODE_OPTIONS='--require dd-trace/init'` (it must patch Node's module loader before Next loads) and sends traces to the Datadog Agent beside the app. Cloudflare sits in front, and requests reach the origin only through a Cloudflare Tunnel.
 
 ## Review
 
