@@ -70,7 +70,7 @@ Unit tests live in `tests/unit/` and run in Node; component tests add `// @vites
 
 ## Definition of done
 
-Work on an up-to-date `main`; `npm run format:check` and `npm run check` pass. CI runs `npm run test:e2e` on each push to `main`, except pushes changing only Markdown, `docs/`, or `.claude/`.
+Work on a branch up to date with `main`; `npm run format:check` and `npm run check` pass. CI runs `npm run test:e2e` on each push to `main`, except pushes changing only Markdown, `docs/`, or `.claude/`.
 
 ## Deploy
 
@@ -99,7 +99,7 @@ Architecture decision records live in `docs/adr/`, from `docs/adr/template.md`, 
 
 `commit` reads this section.
 
-- Push to `main`. If the branch isn't `main`, stop and report.
+- Ships by PR: work on a branch (`issue-<n>` for an issue), open a PR with `gh pr create`, and never commit or push to `main`. Greg reviews and merges. CI runs on each PR.
 - Types: `feat`, `fix`, `perf`, `refactor`, `test`, `docs`, `chore`. A plain dependency bump uses the subject `dependency bump`.
 - Tests go with their code, including e2e specs and `e2e/mock-reddit`. `lib/reddit/schemas/generated.ts` and its `tests/fixtures/reddit/things` inputs go with the code needing them.
 - Dependency changes in `package.json` and the lockfile get their own commit, unless added for a feature in the change. Other `package.json` edits go with the change that needs them.
