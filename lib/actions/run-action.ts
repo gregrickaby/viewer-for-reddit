@@ -3,7 +3,7 @@ import 'server-only'
 import { redirect, unstable_rethrow } from 'next/navigation'
 
 import { SessionUnavailableError } from '@/lib/auth/session'
-import { logger } from '@/lib/datadog/server'
+import { logger } from '@/lib/logger'
 import {
   RedditApiError,
   RedditAuthError,

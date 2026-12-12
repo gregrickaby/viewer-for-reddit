@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const warnLog = vi.fn()
-vi.mock('@/lib/datadog/client', () => ({ logger: { warn: warnLog } }))
+vi.mock('@datadog/browser-logs', () => ({ datadogLogs: { logger: { warn: warnLog } } }))
 
 /* A controllable IntersectionObserver: tests decide what is in view. */
 interface Observer {

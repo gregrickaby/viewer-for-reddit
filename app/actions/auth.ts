@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation'
 
 import { ACCESS_COOKIE, REFRESH_COOKIE, unsealRefresh } from '@/lib/auth/cookies'
 import { revokeToken } from '@/lib/auth/oauth'
-import { logger } from '@/lib/datadog/server'
+import { logger } from '@/lib/logger'
 
 /**
  * User-initiated sign-out: revoke at Reddit (best-effort),

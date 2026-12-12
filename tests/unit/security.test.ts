@@ -68,6 +68,13 @@ describe('content security policy with Datadog', () => {
       'https://browser-intake-us5-datadoghq.com',
     )
   })
+
+  it('uses the us5 intake when DD_SITE is unset or empty', async () => {
+    const configured = { DD_APPLICATION_ID: 'app', DD_CLIENT_TOKEN: 'token' }
+    expect(await connectSrc({ ...configured, DD_SITE: '' })).toContain(
+      'https://browser-intake-us5-datadoghq.com',
+    )
+  })
 })
 
 describe('security headers', () => {

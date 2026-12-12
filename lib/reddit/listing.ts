@@ -2,7 +2,7 @@ import 'server-only'
 
 import * as z from 'zod'
 
-import { logger } from '@/lib/datadog/server'
+import { logger } from '@/lib/logger'
 
 import { RedditSchemaError } from './errors'
 import { ListingEnvelope } from './schemas/things'

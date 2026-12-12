@@ -1,18 +1,13 @@
 import type { NextConfig } from 'next'
+import { datadogEnv } from '@gregrickaby/next-datadog/config'
 
 /*
- * Datadog's browser SDK needs these at build time. `env` inlines them, which
- * the `NEXT_PUBLIC_` prefix would do too, but the project forbids it. The
- * client token is public by design; the API key stays server-side.
+ * `datadogEnv` inlines the DD_* values the browser SDK needs at build time. `env` does
+ * the job of the `NEXT_PUBLIC_` prefix, which the project forbids. The client token is
+ * public by design; the API key stays server-side.
  */
 const nextConfig: NextConfig = {
-  env: {
-    DD_APPLICATION_ID: process.env.DD_APPLICATION_ID ?? '',
-    DD_CLIENT_TOKEN: process.env.DD_CLIENT_TOKEN ?? '',
-    DD_SITE: process.env.DD_SITE || 'datadoghq.com',
-    DD_SERVICE: process.env.DD_SERVICE || 'viewer-for-reddit',
-    DD_ENV: process.env.DD_ENV || process.env.NODE_ENV || 'production',
-  },
+  env: datadogEnv({ service: 'viewer-for-reddit' }),
   reactCompiler: true,
   cacheComponents: true,
   partialPrefetching: true,

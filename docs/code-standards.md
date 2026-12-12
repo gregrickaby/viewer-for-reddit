@@ -53,7 +53,7 @@ How code in this repo is written. `AGENTS.md` covers the architecture: the singl
 - Reddit failures are the typed errors in `lib/reddit/errors.ts`. Reads hand them to `handleReadError()`; Server Actions wrap their work in `runAction()` and return an `ActionResult`.
 - Server Actions validate every input before doing anything, and return `invalid()` with a message a reader can act on.
 - Client code that awaits a Server Action also handles a rejected promise (a dropped connection, a 5xx from the proxy), so nothing stays stuck in a loading state.
-- App code logs through `lib/datadog/server.ts` on the server and `lib/datadog/client.ts` in the browser, never `console`. Scripts in `scripts/` may print to the console.
+- App code logs through `lib/logger.ts` on the server and `datadogLogs.logger` (`@datadog/browser-logs`) in the browser, never `console`. Scripts in `scripts/` may print to the console.
 
 ## Tests
 

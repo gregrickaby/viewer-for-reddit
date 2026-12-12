@@ -11,13 +11,13 @@ APM tracing was added with the Datadog work, removed the same day (Vercel functi
 
 ## Decision
 
-Server code logs through `lib/datadog/server.ts`, which posts to the Logs Intake API in production and writes to the console otherwise. Browser code logs through `lib/datadog/client.ts`; browser monitoring starts only when `DD_APPLICATION_ID` and `DD_CLIENT_TOKEN` are set.
+The app uses the `@gregrickaby/next-datadog` package for Datadog. Server code logs through `lib/logger.ts`, which builds a logger from the package. It posts to the Logs Intake API in production and writes to the console otherwise. `instrumentation.ts` logs request errors through the package, with query strings stripped from request paths. Browser code logs through `datadogLogs.logger` from `@datadog/browser-logs`. `instrumentation-client.ts` starts browser monitoring through the package, only when `DD_APPLICATION_ID` and `DD_CLIENT_TOKEN` are set. It stays off for bots and headless browsers. Before sending, it drops console errors (the error boundaries report them), cancelled RSC prefetches, the ResizeObserver loop notice, Chrome intervention reports, and uncaught errors with no stack frame from the site's origin.
 
-`npm start` preloads `dd-trace` with `NODE_OPTIONS='--require dd-trace/init'`, because it must patch Node's module loader before Next loads. Traces go to the Datadog Agent beside the app. Log entries carry the active span's `dd.trace_id` and `dd.span_id`.
+`npm start` preloads `dd-trace` with `NODE_OPTIONS="$NODE_OPTIONS --require dd-trace/init"`, because it must patch Node's module loader before Next loads. Traces go to the Datadog Agent beside the app. Log entries carry the active span's `dd.trace_id` and `dd.span_id`. The server also logs a heartbeat at `info` in production, at startup and every 15 minutes, so a monitor can tell a dead intake key from a quiet site.
 
 ## Consequences
 
-- Never use `console`, except as the fallback inside `lib/datadog/server.ts`.
-- Log at `info` only for explicit user actions (sign-in, sign-out) and real warnings or errors.
+- Never use `console`, except as the fallback inside the package.
+- Log at `info` only for explicit user actions (sign-in, sign-out), the heartbeat, and real warnings or errors.
 - Delete per-request or per-navigation logs rather than downgrading them, even if docs call them intentional.
 - Keep the `dd-trace` preload in `npm start`.

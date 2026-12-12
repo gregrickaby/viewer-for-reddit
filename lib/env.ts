@@ -22,7 +22,7 @@ const Env = z.object({
   DD_CLIENT_TOKEN: optional,
   DD_SITE: z.preprocess(
     (value) => (value === '' ? undefined : value),
-    z.string().default('datadoghq.com'),
+    z.string().default('us5.datadoghq.com'),
   ),
   DD_SERVICE: z.preprocess(
     (value) => (value === '' ? undefined : value),

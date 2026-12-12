@@ -17,7 +17,7 @@
   "scripts": {
     "dev": "next dev --experimental-https",
     "build": "next build",
-    "start": "NODE_OPTIONS='--require dd-trace/init' next start",
+    "start": "NODE_OPTIONS=\"$NODE_OPTIONS --require dd-trace/init\" next start",
     "lint": "oxlint --deny-warnings && stylelint \"**/*.css\"",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
@@ -34,8 +34,9 @@
   },
   "dependencies": {
     "@datadog/browser-logs": "^7.21.0",
-    "@datadog/browser-rum": "^7.21.0",
     "@datadog/browser-rum-nextjs": "^7.21.0",
+    "@datadog/browser-rum-slim": "^7.21.0",
+    "@gregrickaby/next-datadog": "^1.0.0",
     "dd-trace": "^6.28.0",
     "hls.js": "^1.7.5",
     "iron-session": "^9.1.1",

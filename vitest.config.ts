@@ -14,6 +14,8 @@ export default defineConfig({
     environment: 'node',
     include: ['tests/unit/**/*.test.{ts,tsx}'],
     setupFiles: ['tests/setup-env.ts'],
+    // The package imports `server-only`; inlining lets the alias above stub it.
+    server: { deps: { inline: [/@gregrickaby\/next-datadog/] } },
     restoreMocks: true,
     unstubGlobals: true,
     // CSS Modules resolve to their plain class names so markup assertions stay readable.
@@ -28,6 +30,7 @@ export default defineConfig({
         'stylelint/**/*.ts',
         'oxlint/**/*.ts',
         'proxy.ts',
+        'instrumentation.ts',
       ],
       exclude: [
         // quicktype output: exercised through the curated schemas, not hand-written logic.

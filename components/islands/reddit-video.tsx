@@ -2,8 +2,7 @@
 
 /* oxlint-disable nextjs/no-img-element -- the poster is Reddit's own resized preview */
 import { useEffect, useRef, useState } from 'react'
-
-import { logger } from '@/lib/datadog/client'
+import { datadogLogs } from '@datadog/browser-logs'
 
 import { claimAudio, registerPlayer } from './player-registry'
 import styles from './players.module.css'
@@ -58,7 +57,7 @@ export function RedditVideo({ hls, mp4Fallback, width, height, poster, label }: 
     const fallBack = (reason: unknown) => {
       player?.destroy()
       player = null
-      logger.warn('[media:video_error]', { hls, reason: String(reason) })
+      datadogLogs.logger.warn('[media:video_error]', { hls, reason: String(reason) })
       if (mp4Fallback) {
         video.src = mp4Fallback
         setNoAudio(true)

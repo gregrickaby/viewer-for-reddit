@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { logger } from '@/lib/datadog/server'
+import { logger } from '@/lib/logger'
 import { crosspostParent, type RedditLink } from '@/lib/reddit/schemas/link'
 import type { PostMedia } from '@/lib/view-models'
 

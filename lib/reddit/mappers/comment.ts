@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { logger } from '@/lib/datadog/server'
+import { logger } from '@/lib/logger'
 import { parseListing } from '@/lib/reddit/listing'
 import { isPostFullname } from '@/lib/reddit/names'
 import { sanitizeRedditHtml } from '@/lib/reddit/sanitize'

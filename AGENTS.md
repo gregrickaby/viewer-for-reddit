@@ -32,7 +32,7 @@ npm run build         # Production build
 
 **Secrets**: copy `.env.example` to `.env.local`. `lib/env.ts` validates them at startup, except `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` (Next reads it).
 
-**Logging** ([ADR 0003](docs/adr/0003-observability.md)): server code logs through `lib/datadog/server.ts` (never `console`, except as that file's fallback); browser code through `lib/datadog/client.ts`. Log at `info` only for explicit user actions (sign-in, sign-out) and real warnings or errors. Delete per-request or per-navigation logs instead of downgrading them, even if docs call them intentional.
+**Logging** ([ADR 0003](docs/adr/0003-observability.md)): server code logs through `lib/logger.ts`, built on `@gregrickaby/next-datadog` (never `console`); browser code through `datadogLogs.logger` from `@datadog/browser-logs`. Log at `info` only for explicit user actions (sign-in, sign-out), the heartbeat, and real warnings or errors. Delete per-request or per-navigation logs instead of downgrading them, even if docs call them intentional.
 
 ## Architecture
 
@@ -74,7 +74,7 @@ Work on an up-to-date `main`; `npm run format:check` and `npm run check` pass. C
 
 ## Deploy
 
-Coolify (Railpack) builds `main` and runs `npm start` on port 3000, with a health check on `/api/health`. `npm start` preloads `dd-trace` and sends traces to the Datadog Agent beside the app ([ADR 0003](docs/adr/0003-observability.md)). Requests reach the origin only through a Cloudflare Tunnel.
+Coolify (Railpack) builds `main` and runs `npm start` on port 3000, with a health check on `/api/health`. `npm start` preloads `dd-trace` (`NODE_OPTIONS="$NODE_OPTIONS --require dd-trace/init"`) and sends traces to the Datadog Agent beside the app ([ADR 0003](docs/adr/0003-observability.md)). Requests reach the origin only through a Cloudflare Tunnel.
 
 ## Decisions
 
