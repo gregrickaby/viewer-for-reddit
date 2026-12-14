@@ -58,6 +58,25 @@ const LINKS: Json[] = samples('Link').map((link, index) => ({
   permalink: `/r/${String(link.subreddit)}/comments/e2e${index.toString(36)}/post_${index}/`,
   crosspost_parent_list: [],
 }))
+/**
+ * The home feed. `MOCK_FEED_REPEAT=7` repeats the samples under new ids, enough for a
+ * 200-post scroll (`tools/measure-feed-memory.ts`); e2e runs keep the default of 1.
+ */
+const HOME_LINKS = Array.from({ length: Number(process.env.MOCK_FEED_REPEAT ?? 1) }, (_, round) =>
+  LINKS.map((link) =>
+    round === 0
+      ? link
+      : {
+          ...link,
+          id: `${String(link.id)}r${round}`,
+          name: `${String(link.name)}r${round}`,
+          permalink: String(link.permalink).replace(
+            /\/comments\/(\w+)\//,
+            `/comments/$1r${round}/`,
+          ),
+        },
+  ),
+).flat()
 const COMMENTS = samples('Comment')
 const SUBREDDITS = samples('Subreddit')
 const MULTIS = samples('LabeledMulti')
@@ -403,7 +422,8 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
   if (p === '/api/v1/me') return send(response, 200, ME)
 
   let match: RegExpExecArray | null
-  if ((match = /^\/(best|hot|new|top|rising)$/.exec(p))) return send(response, 200, page(LINKS, q))
+  if ((match = /^\/(best|hot|new|top|rising)$/.exec(p)))
+    return send(response, 200, page(HOME_LINKS, q))
   if ((match = /^\/r\/([^/]+)\/(hot|new|top|rising)$/.exec(p))) {
     const name = match[1]!.toLowerCase()
     const own = LINKS.filter((link) => String(link.subreddit).toLowerCase() === name)
