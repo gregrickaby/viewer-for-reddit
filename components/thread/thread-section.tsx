@@ -10,6 +10,7 @@ import { PostCard, PostCardSkeleton } from '@/components/feed/post-card'
 import { CommentComposer } from '@/components/islands/comment-composer'
 import { LinkPendingHint } from '@/components/islands/link-pending-hint'
 import { LiveComments, LiveCount, LiveThread } from '@/components/islands/live-thread'
+import { ThreadBackLink } from '@/components/islands/thread-back-link'
 import { ContentReveal } from '@/components/motion/transitions'
 import { getUsername } from '@/lib/auth/session'
 import { handleReadError } from '@/lib/reddit/read-errors'
@@ -67,13 +68,7 @@ export async function ThreadSection({ params, searchParams }: ThreadSectionProps
   const content = (
     <>
       <nav aria-label="Breadcrumb">
-        <Link
-          className={styles.breadcrumb}
-          href={`/r/${post.subreddit}` as Route}
-          transitionTypes={['nav-back']}
-        >
-          ← r/{post.subreddit}
-        </Link>
+        <ThreadBackLink className={styles.breadcrumb} postId={post.id} subreddit={post.subreddit} />
       </nav>
 
       <PostCard blurNsfw={blurNsfw} now={now} post={post} showSubreddit={false} variant="detail" />

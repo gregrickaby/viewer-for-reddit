@@ -1,4 +1,10 @@
-import { test as base, expect, type Page } from '@playwright/test'
+import {
+  test as base,
+  expect,
+  type APIRequestContext,
+  type APIResponse,
+  type Page,
+} from '@playwright/test'
 
 export const MOCK_URL = 'http://localhost:4010'
 
@@ -32,6 +38,38 @@ async function blockExternal(page: Page) {
   await page.route(/^https?:\/\/(?!localhost[:/])/, (route) => route.abort())
 }
 
+/** The `name=value` pairs a response sets, leaving out cookies it deletes. */
+function setCookies(response: APIResponse): Array<{ name: string; value: string }> {
+  return response
+    .headersArray()
+    .filter(({ name }) => name.toLowerCase() === 'set-cookie')
+    .map(({ value }) => {
+      const pair = value.split(';')[0]!
+      const eq = pair.indexOf('=')
+      return { name: pair.slice(0, eq), value: pair.slice(eq + 1) }
+    })
+    .filter((cookie) => cookie.value !== '')
+}
+
+/**
+ * Signs in by following the OAuth redirects with the request client, then gives
+ * the page the session cookies without their `Secure` flag. WebKit on Linux drops
+ * `Secure` cookies on http://localhost, so the browser flow loses its state cookie.
+ */
+async function signInWithoutSecure(page: Page, request: APIRequestContext, baseURL: string) {
+  const login = await request.get(`${baseURL}/api/auth/login`, { maxRedirects: 0 })
+  const authorize = await request.get(login.headers().location!, { maxRedirects: 0 })
+  const state = setCookies(login).map(({ name, value }) => `${name}=${value}`)
+  const callback = await request.get(authorize.headers().location!, {
+    headers: { cookie: state.join('; ') },
+    maxRedirects: 0,
+  })
+  const session = setCookies(callback)
+  expect(session.map(({ name }) => name).sort()).toEqual(['rv_at', 'rv_rt'])
+  await page.context().addCookies(session.map((cookie) => ({ ...cookie, url: baseURL })))
+  await page.goto('/home')
+}
+
 export async function signIn(page: Page) {
   await page.goto('/')
   await page.getByRole('button', { name: 'Sign in with Reddit' }).first().click()
@@ -53,9 +91,10 @@ export const test = base.extend<Fixtures>({
         (await request.get(`${MOCK_URL}/__mock/state`)).json() as Promise<MockState>,
     })
   },
-  signedIn: async ({ page, mock }, provide) => {
+  signedIn: async ({ page, mock, request, browserName, baseURL }, provide) => {
     void mock
-    await signIn(page)
+    if (browserName === 'webkit') await signInWithoutSecure(page, request, baseURL!)
+    else await signIn(page)
     await provide(page)
   },
 })

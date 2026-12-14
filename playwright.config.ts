@@ -45,6 +45,8 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], javaScriptEnabled: false },
       grep: /@nojs/,
     },
+    // Safari's engine on an iPhone viewport, for behavior that differs in WebKit.
+    { name: 'webkit', use: { ...devices['iPhone 13'] }, grep: /@webkit/ },
   ],
   webServer: [
     {
