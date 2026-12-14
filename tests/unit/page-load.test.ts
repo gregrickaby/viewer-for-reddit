@@ -20,7 +20,8 @@ function hidden(value: boolean) {
 }
 
 function posts(count: number) {
-  document.body.innerHTML = `<main>${'<article></article>'.repeat(count)}</main>`
+  // A comment is an article too, and must not count.
+  document.body.innerHTML = `<main>${'<article aria-labelledby="post-x-title"></article>'.repeat(count)}<article aria-labelledby="c-x-h"></article></main>`
 }
 
 let stop: (() => void) | undefined

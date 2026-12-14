@@ -86,7 +86,8 @@ function write(end: PageEnd) {
   const state: PageState = {
     path: location.pathname,
     end,
-    posts: document.querySelectorAll('main article').length,
+    // Comments and About cards are articles too; only post cards are labelled by `post-<id>-title`.
+    posts: document.querySelectorAll('main article[aria-labelledby^="post-"]').length,
     height: document.documentElement.scrollHeight,
     scrollY: Math.round(window.scrollY),
     at: Date.now(),
