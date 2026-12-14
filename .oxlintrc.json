@@ -73,7 +73,7 @@
   },
   "overrides": [
     {
-      "files": ["{app,components,lib,scripts,stylelint,oxlint}/**/*.{ts,tsx}", "./*.ts"],
+      "files": ["{app,components,lib,scripts,stylelint,oxlint,tools}/**/*.{ts,tsx}", "./*.ts"],
       "excludeFiles": ["*.config.ts"],
       "rules": {
         "viewer-for-reddit/function-declarations": "error",
