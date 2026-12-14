@@ -7,35 +7,62 @@ const css = readFileSync(
   'utf8',
 )
 
-/** The declarations of one rule, by its exact selector. */
-function rule(selector: string): Map<string, string> {
+/** Only WebKit supports `hanging-punctuation`, so this condition leaves Safari out. */
+const NOT_WEBKIT = '@supports not (hanging-punctuation: first)'
+
+/** The text inside the braces that open at `start`. */
+function body(source: string, start: number): string {
+  const open = source.indexOf('{', start)
+  let depth = 0
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === '{') depth++
+    if (source[i] === '}' && --depth === 0) return source.slice(open + 1, i)
+  }
+  throw new Error('Unclosed block')
+}
+
+/** The declarations of the first rule for `selector` in `source`. */
+function rule(source: string, selector: string): Map<string, string> {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  const block = new RegExp(`^\\s*${escaped}\\s*\\{([^}]*)\\}`, 'm').exec(css)
-  if (!block) throw new Error(`No rule for ${selector}`)
+  const match = new RegExp(`^\\s*${escaped}\\s*\\{`, 'm').exec(source)
+  if (!match) throw new Error(`No rule for ${selector}`)
   const declarations = new Map<string, string>()
-  for (const match of block[1]!.matchAll(/([a-z-]+):\s*([^;]+);/g)) {
-    declarations.set(match[1]!, match[2]!.trim())
+  for (const declaration of body(source, match.index).matchAll(/([a-z-]+):\s*([^;]+);/g)) {
+    declarations.set(declaration[1]!, declaration[2]!.trim())
   }
   return declarations
 }
 
+function notWebKit(): string {
+  const start = css.indexOf(NOT_WEBKIT)
+  if (start === -1) throw new Error(`No ${NOT_WEBKIT} block`)
+  return body(css, start)
+}
+
 describe('feed post items', () => {
   it('let the browser skip layout and paint for posts off screen', () => {
-    expect(rule('.post').get('content-visibility')).toBe('auto')
+    expect(rule(notWebKit(), '.post').get('content-visibility')).toBe('auto')
   })
 
   it('remember each post height once it renders, with a placeholder until then', () => {
-    expect(rule('.post').get('contain-intrinsic-block-size')).toMatch(/^auto \d+(\.\d+)?rem$/)
+    expect(rule(notWebKit(), '.post').get('contain-intrinsic-block-size')).toMatch(
+      /^auto \d+(\.\d+)?rem$/,
+    )
   })
 
   it('leave the width to the list, so a skipped post never widens the page', () => {
-    const post = rule('.post')
+    const post = rule(notWebKit(), '.post')
     expect(post.has('contain-intrinsic-size')).toBe(false)
     expect(post.has('contain-intrinsic-inline-size')).toBe(false)
   })
 
+  it('stay rendered in WebKit, where skipped posts load images and players late', () => {
+    const outside = css.replace(notWebKit(), '')
+    expect(outside).not.toMatch(/content-visibility|contain-intrinsic/)
+  })
+
   it('stay off the list itself, which has to lay out to place its posts', () => {
-    expect(rule('.posts').has('content-visibility')).toBe(false)
-    expect(rule('.items').has('content-visibility')).toBe(false)
+    expect(rule(css, '.posts').has('content-visibility')).toBe(false)
+    expect(rule(css, '.items').has('content-visibility')).toBe(false)
   })
 })

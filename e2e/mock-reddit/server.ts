@@ -50,7 +50,7 @@ function galleryMetadata(link: Json): Json {
 }
 
 /** `MOCK_FEED_COPIES=6` repeats the samples so a feed can scroll through 200 posts. */
-const COPIES = Math.max(1, Number(process.env.MOCK_FEED_COPIES ?? 1))
+const COPIES = Math.max(1, Math.floor(Number(process.env.MOCK_FEED_COPIES)) || 1)
 const LINK_SAMPLES = samples('Link')
 
 const LINKS: Json[] = Array.from({ length: COPIES }, () => LINK_SAMPLES)

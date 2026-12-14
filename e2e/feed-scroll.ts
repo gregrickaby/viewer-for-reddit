@@ -11,12 +11,14 @@
  *   npx tsx e2e/feed-scroll.ts jump   # WebKit: scrolling up from post 150 never jumps
  *   npx tsx e2e/feed-scroll.ts jump --cold   # the same, after skipping past most posts
  *   npx tsx e2e/feed-scroll.ts perf   # Chromium: render cost of a 200-post scroll, A/B
- *   Add --chromium to run `jump` in Chromium.
+ *   npx tsx e2e/feed-scroll.ts lazy   # WebKit: how far ahead lazy images load, A/B
+ *   Add --chromium to run `jump` or `lazy` in Chromium.
  *
  * `jump` prints `ok` or the first sample where the page moved on its own.
  * `perf` prints layout, style, script, and total task time, frame times, and frames
  * over 50ms, with the feed as shipped and with `content-visibility` forced off, at
- * 4x CPU throttling.
+ * 4x CPU throttling. `lazy` forces `content-visibility` on and off, since the
+ * stylesheet leaves WebKit out, and prints where image requests start.
  */
 import { chromium, webkit, type Browser, type Page } from '@playwright/test'
 
@@ -24,9 +26,19 @@ const APP_URL = process.env.APP_URL ?? 'http://localhost:3100'
 const POSTS = 'ol[role="list"] > li:has(> article[aria-labelledby])'
 const TARGET = 200
 
-async function signIn(page: Page) {
-  // Media hosts are blocked, as in e2e, so runs are hermetic.
-  await page.route(/^https?:\/\/(?!localhost[:/])/, (route) => route.abort())
+/** A 1x1 PNG served for every media request in `lazy` mode. */
+const PIXEL = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+  'base64',
+)
+
+async function signIn(page: Page, onMedia?: (url: string) => void) {
+  // Media hosts never reach the network, as in e2e, so runs are hermetic.
+  await page.route(/^https?:\/\/(?!localhost[:/])/, (route) => {
+    if (!onMedia) return route.abort()
+    onMedia(route.request().url())
+    return route.fulfill({ body: PIXEL, contentType: 'image/png' })
+  })
   // tsx names functions with a `__name` helper the browser doesn't have.
   await page.addInitScript('globalThis.__name = (fn) => fn')
   await page.goto(`${APP_URL}/`)
@@ -180,9 +192,49 @@ async function perf(browser: Browser): Promise<boolean> {
   return true
 }
 
+/** The median distance below the viewport at which lazy images start loading. */
+async function lazyDistance(browser: Browser, visibility: 'auto' | 'visible') {
+  const page = await browser.newPage({ viewport: { width: 375, height: 812 } })
+  let requested: string[] = []
+  await signIn(page, (url) => requested.push(url))
+  await page.addStyleTag({
+    content: `${POSTS} { content-visibility: ${visibility} !important; contain-intrinsic-block-size: auto 40rem; }`,
+  })
+  await page.waitForTimeout(1500)
+  requested = []
+  const distances: number[] = []
+  for (let step = 0; step < 60; step++) {
+    const seen = requested.length
+    await page.evaluate(() => window.scrollBy(0, 40))
+    await page.waitForTimeout(80)
+    for (const url of requested.slice(seen)) {
+      const distance = await page.evaluate((src) => {
+        const image = [...document.images].find((img) => img.currentSrc === src || img.src === src)
+        return image ? image.getBoundingClientRect().top - window.innerHeight : null
+      }, url)
+      if (distance !== null) distances.push(Math.round(distance))
+    }
+  }
+  await page.close()
+  distances.sort((a, b) => a - b)
+  return distances[Math.floor(distances.length / 2)] ?? null
+}
+
+async function lazy(browser: Browser): Promise<boolean> {
+  for (const visibility of ['visible', 'auto'] as const) {
+    const distance = await lazyDistance(browser, visibility)
+    console.log(
+      `${browser.browserType().name()}, content-visibility: ${visibility}:`,
+      `lazy images start loading a median ${distance ?? '?'}px below the viewport`,
+    )
+  }
+  console.log('ok')
+  return true
+}
+
 const mode = process.argv[2]
-if (mode !== 'jump' && mode !== 'perf') {
-  console.log('usage: npx tsx e2e/feed-scroll.ts jump|perf')
+if (mode !== 'jump' && mode !== 'perf' && mode !== 'lazy') {
+  console.log('usage: npx tsx e2e/feed-scroll.ts jump|perf|lazy [--cold] [--chromium]')
   process.exit(1)
 }
 const browser = await (
@@ -190,7 +242,12 @@ const browser = await (
 ).launch()
 try {
   const cold = process.argv.includes('--cold')
-  const passed = mode === 'jump' ? await jump(browser, cold) : await perf(browser)
+  const passed =
+    mode === 'jump'
+      ? await jump(browser, cold)
+      : mode === 'perf'
+        ? await perf(browser)
+        : await lazy(browser)
   process.exitCode = passed ? 0 : 1
 } finally {
   await browser.close()

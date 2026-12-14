@@ -27,16 +27,23 @@
     gap: 0;
   }
 
+  .post {
+    padding-block: var(--space-1);
+    border-block-end: var(--border-width) solid var(--border);
+  }
+
   /*
    * A long feed holds up to 200 posts, so the browser skips layout and paint for
    * those off screen. Until a post first renders it holds a typical post's height;
    * `auto` keeps its real height after that, so scrolling back up doesn't jump.
+   * WebKit, the only engine with `hanging-punctuation`, is left out: in a skipped
+   * post it loads lazy images and attaches players only once they're on screen.
    */
-  .post {
-    padding-block: var(--space-1);
-    border-block-end: var(--border-width) solid var(--border);
-    content-visibility: auto;
-    contain-intrinsic-block-size: auto 40rem;
+  @supports not (hanging-punctuation: first) {
+    .post {
+      content-visibility: auto;
+      contain-intrinsic-block-size: auto 40rem;
+    }
   }
 
   .toolbar {
