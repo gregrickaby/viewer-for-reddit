@@ -87,8 +87,8 @@ test.describe('feeds', () => {
     await page.locator('main article h2 a').first().click()
     await expect(page.getByRole('heading', { level: 1, name: title!.trim() })).toBeVisible()
     await expect(page.locator('#comments article').first()).toBeVisible()
-    await page.getByRole('link', { name: /^← r\// }).click()
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('r/')
+    await page.getByRole('link', { name: '← Home' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible()
   })
 
   test('sign-in keeps working across a reload', async ({ page, mock }) => {

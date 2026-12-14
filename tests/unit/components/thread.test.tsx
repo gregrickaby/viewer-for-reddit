@@ -247,7 +247,7 @@ describe('ThreadSection', () => {
       query: { sort: null, more: [] },
       focusCommentId: null,
     })
-    expect(out).toContain('← r/<!-- -->pics')
+    expect(out).toMatch(/<a [^>]*href="\/r\/pics"[^>]*>← r\/pics<\/a>/)
     expect(out).toMatch(/<h1 [^>]*id="post-abc-title"/)
     expect(out).toContain('href="#comments"')
     expect(out).toContain('12 comments</h2>')
