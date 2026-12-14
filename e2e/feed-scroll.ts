@@ -1,6 +1,9 @@
 /**
  * Scroll checks for long feeds, against a dev server talking to the mock Reddit.
  *
+ * WebKit modes run on macOS only: WebKit on Linux drops the app's `Secure` cookies on
+ * http://localhost, so the browser sign-in fails (see `signInWithoutSecure` in fixtures.ts).
+ *
  * Start both first:
  *   MOCK_FEED_COPIES=6 npx tsx e2e/mock-reddit/server.ts
  *   BASE_URL=http://localhost:3100 REDDIT_API_BASE=http://localhost:4010 \
@@ -132,6 +135,14 @@ async function scrollCost(browser: Browser, forceVisible: boolean) {
   const page = await browser.newPage({ viewport: { width: 375, height: 812 } })
   await signIn(page)
   const count = await loadFeed(page)
+  const visibility = await page
+    .locator(POSTS)
+    .first()
+    .evaluate((post) => getComputedStyle(post).contentVisibility)
+  if (visibility !== 'auto') {
+    await page.close()
+    throw new Error(`Chromium posts have content-visibility: ${visibility}, not auto`)
+  }
   if (forceVisible) {
     await page.addStyleTag({
       content: `${POSTS} { content-visibility: visible !important; }`,
