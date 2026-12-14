@@ -12,7 +12,7 @@ const MOCK_PORT = 4010
 export const APP_URL = `http://localhost:${APP_PORT}`
 export const MOCK_URL = `http://localhost:${MOCK_PORT}`
 
-const appEnv = {
+export const appEnv = {
   BASE_URL: APP_URL,
   REDDIT_REDIRECT_URI: `${APP_URL}/api/auth/callback/reddit`,
   REDDIT_API_BASE: MOCK_URL,

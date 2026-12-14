@@ -1,5 +1,7 @@
 import { initDatadog } from '@gregrickaby/next-datadog/client'
 
+import { pageLoadContext, trackPageState } from '@/lib/page-load'
+
 export { onRouterTransitionStart } from '@gregrickaby/next-datadog/client'
 
 /* The values come from `next.config.ts`, which inlines them at build time. */
@@ -10,4 +12,7 @@ initDatadog({
   service: process.env.DD_SERVICE,
   env: process.env.DD_ENV,
   version: process.env.DD_VERSION,
+  // Why this document loaded, read before this page starts writing its own note.
+  context: { page_load: pageLoadContext() },
 })
+trackPageState()
