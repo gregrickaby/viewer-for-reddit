@@ -49,15 +49,21 @@ function galleryMetadata(link: Json): Json {
   )
 }
 
-const LINKS: Json[] = samples('Link').map((link, index) => ({
-  ...link,
-  ...(link.is_gallery && link.gallery_data ? { media_metadata: galleryMetadata(link) } : {}),
-  // Unique, stable ids so paging and votes are predictable.
-  id: `e2e${index.toString(36)}`,
-  name: `t3_e2e${index.toString(36)}`,
-  permalink: `/r/${String(link.subreddit)}/comments/e2e${index.toString(36)}/post_${index}/`,
-  crosspost_parent_list: [],
-}))
+/** `MOCK_FEED_COPIES=6` repeats the samples so a feed can scroll through 200 posts. */
+const COPIES = Math.max(1, Number(process.env.MOCK_FEED_COPIES ?? 1))
+const LINK_SAMPLES = samples('Link')
+
+const LINKS: Json[] = Array.from({ length: COPIES }, () => LINK_SAMPLES)
+  .flat()
+  .map((link, index) => ({
+    ...link,
+    ...(link.is_gallery && link.gallery_data ? { media_metadata: galleryMetadata(link) } : {}),
+    // Unique, stable ids so paging and votes are predictable.
+    id: `e2e${index.toString(36)}`,
+    name: `t3_e2e${index.toString(36)}`,
+    permalink: `/r/${String(link.subreddit)}/comments/e2e${index.toString(36)}/post_${index}/`,
+    crosspost_parent_list: [],
+  }))
 const COMMENTS = samples('Comment')
 const SUBREDDITS = samples('Subreddit')
 const MULTIS = samples('LabeledMulti')

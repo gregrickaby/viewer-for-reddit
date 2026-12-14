@@ -27,9 +27,16 @@
     gap: 0;
   }
 
+  /*
+   * A long feed holds up to 200 posts, so the browser skips layout and paint for
+   * those off screen. Until a post first renders it holds a typical post's height;
+   * `auto` keeps its real height after that, so scrolling back up doesn't jump.
+   */
   .post {
     padding-block: var(--space-1);
     border-block-end: var(--border-width) solid var(--border);
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 40rem;
   }
 
   .toolbar {
