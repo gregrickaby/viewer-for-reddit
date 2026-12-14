@@ -11,13 +11,15 @@
  *   (the rest of the env is `appEnv` in playwright.config.ts)
  *
  * Usage:
- *   npx tsx e2e/feed-scroll.ts jump   # WebKit: scrolling up from post 150 never jumps
+ *   npx tsx e2e/feed-scroll.ts jump   # Chromium: scrolling up from post 150 never jumps
  *   npx tsx e2e/feed-scroll.ts jump --cold   # the same, after skipping past most posts
  *   npx tsx e2e/feed-scroll.ts perf   # Chromium: render cost of a 200-post scroll, A/B
  *   npx tsx e2e/feed-scroll.ts lazy   # WebKit: how far ahead lazy images load, A/B
- *   Add --chromium to run `jump` or `lazy` in Chromium.
+ *   Add --webkit or --chromium to pick the other engine for `jump` or `lazy`.
  *
- * `jump` prints `ok` or the first sample where the page moved on its own.
+ * `jump` prints `ok` or the first sample where the page moved on its own. It first
+ * checks the stylesheet's split: posts are `content-visibility: auto` in Chromium
+ * and `visible` in WebKit.
  * `perf` prints layout, style, script, and total task time, frame times, and frames
  * over 50ms, with the feed as shipped and with `content-visibility` forced off, at
  * 4x CPU throttling. `lazy` forces `content-visibility` on and off, since the
@@ -82,6 +84,11 @@ async function jump(browser: Browser, cold: boolean): Promise<boolean> {
     .locator(POSTS)
     .first()
     .evaluate((post) => getComputedStyle(post).contentVisibility)
+  const expected = browser.browserType() === webkit ? 'visible' : 'auto'
+  if (visibility !== expected) {
+    console.log(`posts have content-visibility: ${visibility}, expected ${expected}`)
+    return false
+  }
   if (count < 150) {
     console.log(`only ${count} posts loaded; start the mock with MOCK_FEED_COPIES=6`)
     return false
@@ -245,12 +252,13 @@ async function lazy(browser: Browser): Promise<boolean> {
 
 const mode = process.argv[2]
 if (mode !== 'jump' && mode !== 'perf' && mode !== 'lazy') {
-  console.log('usage: npx tsx e2e/feed-scroll.ts jump|perf|lazy [--cold] [--chromium]')
+  console.log('usage: npx tsx e2e/feed-scroll.ts jump|perf|lazy [--cold] [--webkit|--chromium]')
   process.exit(1)
 }
-const browser = await (
-  mode === 'perf' || process.argv.includes('--chromium') ? chromium : webkit
-).launch()
+const useWebKit =
+  mode !== 'perf' &&
+  (process.argv.includes('--webkit') || (mode === 'lazy' && !process.argv.includes('--chromium')))
+const browser = await (useWebKit ? webkit : chromium).launch()
 try {
   const cold = process.argv.includes('--cold')
   const passed =
