@@ -162,12 +162,34 @@ function listing(kind: string, items: Json[], after: string | null = null): Json
   }
 }
 
+/** With `sr_detail=true`, Reddit adds the community's icon and color; some communities have no icon. */
+function withSrDetail(link: Json, query: URLSearchParams): Json {
+  if (query.get('sr_detail') !== 'true') return link
+  const name = String(link.subreddit)
+  const hasIcon = [...name].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 2 === 0
+  return {
+    ...link,
+    sr_detail: {
+      community_icon: hasIcon
+        ? `https://styles.redditmedia.com/t5_e2e/styles/communityIcon_${name}.png?width=256&amp;s=e2e`
+        : '',
+      icon_img: '',
+      primary_color: '',
+      key_color: '#ff4500',
+    },
+  }
+}
+
 function page(items: Json[], query: URLSearchParams): Json {
   const after = query.get('after')
   const start = after ? items.findIndex((item) => item.name === after) + 1 : 0
   const slice = items.slice(start, start + PAGE)
   const next = start + PAGE < items.length ? String(slice.at(-1)?.name) : null
-  return listing('t3', slice.map(withViewerState), next)
+  return listing(
+    't3',
+    slice.map((link) => withSrDetail(withViewerState(link), query)),
+    next,
+  )
 }
 
 function subreddit(name: string): Json {
@@ -486,7 +508,7 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     const link = LINKS.find((candidate) => candidate.id === match![1])
     if (!link) return send(response, 404, { message: 'Not Found' })
     return send(response, 200, [
-      listing('t3', [withViewerState(link)]),
+      listing('t3', [withSrDetail(withViewerState(link), q)]),
       listing('t1', threadComments(link)),
     ])
   }

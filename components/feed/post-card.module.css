@@ -108,6 +108,9 @@
   }
 
   .meta .subreddit {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     color: var(--text-1);
     font-weight: 700;
   }

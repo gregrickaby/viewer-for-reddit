@@ -535,3 +535,49 @@ describe('communities, people, and multis', () => {
     expect(mapMulti(bare, 'x')).toMatchObject({ descriptionMd: '', nsfw: false })
   })
 })
+
+describe('mapPost subreddit icon and color', () => {
+  const withDetail = (detail: unknown) => {
+    const value = sample('Link', () => true)
+    value.sr_detail = detail
+    return mapPost(Link.parse(value))
+  }
+
+  it('picks the community icon, decoding &amp;', () => {
+    const view = withDetail({
+      community_icon: 'https://styles.redditmedia.com/t5_1/i.png?width=256&amp;s=abc',
+      icon_img: 'https://styles.redditmedia.com/t5_1/old.png',
+    })
+    expect(view.subredditIcon).toBe('https://styles.redditmedia.com/t5_1/i.png?width=256&s=abc')
+  })
+
+  it('falls back to icon_img when the community icon is empty or unsafe', () => {
+    const view = withDetail({
+      community_icon: 'https://evil.example/i.png',
+      icon_img: 'https://styles.redditmedia.com/t5_1/old.png',
+    })
+    expect(view.subredditIcon).toBe('https://styles.redditmedia.com/t5_1/old.png')
+  })
+
+  it('drops an unsafe icon and a bad color', () => {
+    const view = withDetail({
+      community_icon: 'https://evil.example/i.png',
+      icon_img: '',
+      primary_color: 'red',
+      key_color: '#fff',
+    })
+    expect(view).toMatchObject({ subredditIcon: null, subredditColor: null })
+  })
+
+  it('prefers the primary color, then the key color', () => {
+    expect(withDetail({ primary_color: '#AABBCC', key_color: '#112233' }).subredditColor).toBe(
+      '#AABBCC',
+    )
+    expect(withDetail({ primary_color: '', key_color: '#112233' }).subredditColor).toBe('#112233')
+  })
+
+  it('has neither without sr_detail', () => {
+    expect(withDetail(undefined)).toMatchObject({ subredditIcon: null, subredditColor: null })
+    expect(withDetail('junk')).toMatchObject({ subredditIcon: null, subredditColor: null })
+  })
+})

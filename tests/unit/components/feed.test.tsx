@@ -96,6 +96,30 @@ describe('PostCard', () => {
     expect(out).toContain('>1.2k</span>')
   })
 
+  it('shows the subreddit icon as a decorative image, or its letter on the brand color', async () => {
+    const icon = await card(postView({ subredditIcon: 'https://styles.redditmedia.com/i.png' }))
+    expect(icon).toMatch(
+      /<img (?=[^>]*alt="")(?=[^>]*width="20")(?=[^>]*height="20")(?=[^>]*loading="lazy")/,
+    )
+    const letter = await card(postView({ subredditColor: '#ff4500' }))
+    expect(letter).not.toContain('<img')
+    expect(letter).toMatch(
+      /<span (?=[^>]*aria-hidden="true")(?=[^>]*background-color:\s*#ff4500)[^>]*>P<\/span>/,
+    )
+    const plain = await card(postView())
+    expect(plain).toMatch(/<span (?=[^>]*aria-hidden="true")(?![^>]*style=)[^>]*>P<\/span>/)
+  })
+
+  it('leaves the avatar out when the subreddit is hidden', async () => {
+    const out = await card(
+      postView({ subredditIcon: 'https://styles.redditmedia.com/i.png' }),
+      true,
+      false,
+    )
+    expect(out).not.toContain('styles.redditmedia.com/i.png')
+    expect(out).not.toContain('>P</span>')
+  })
+
   it('omits the subreddit on its own page and handles deleted authors', async () => {
     const out = await card(postView({ author: null }), true, false)
     expect(out).not.toContain('href="/r/pics"')

@@ -54,6 +54,7 @@ export async function getFeed(source: FeedSource, query: FeedQuery): Promise<Pag
       before: query.before,
       count: query.count || undefined,
       include_over_18: 'on',
+      sr_detail: true,
     },
   })
   const listing = parseListing(json, LinkThing, path)

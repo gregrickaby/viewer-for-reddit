@@ -52,6 +52,16 @@ export const Link = LinkSchema.pick({
   crosspost_parent: true,
 }).extend({
   suggested_sort: z.string().nullish(),
+  // Decoration: the community's icon and color, sent with `sr_detail=true`.
+  sr_detail: z
+    .object({
+      community_icon: z.string().nullish(),
+      icon_img: z.string().nullish(),
+      primary_color: z.string().nullish(),
+      key_color: z.string().nullish(),
+    })
+    .nullish()
+    .catch(null),
   subreddit_type: z.string().nullish(),
   quarantine: z.boolean().nullish(),
   selftext: z.string().optional(),

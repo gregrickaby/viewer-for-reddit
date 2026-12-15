@@ -132,6 +132,10 @@ export interface PostView {
   id: string
   fullname: `t3_${string}`
   subreddit: string
+  /** The community's icon, when Reddit sent one. */
+  subredditIcon: string | null
+  /** The community's brand color as `#rrggbb`, when Reddit sent one. */
+  subredditColor: string | null
   /** null when the account is deleted. */
   author: string | null
   title: string

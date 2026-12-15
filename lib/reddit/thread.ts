@@ -42,6 +42,7 @@ export async function getThread({ id, query, focusCommentId }: ThreadRequest): P
       depth: 8,
       comment: focus,
       context: focus ? 3 : undefined,
+      sr_detail: true,
     },
   })
   const [postListing, commentListing] = parseResponse(json, CommentsResponse, path)

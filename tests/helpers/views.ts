@@ -25,6 +25,8 @@ export function postView(overrides: Partial<PostView> = {}): PostView {
     id: 'abc',
     fullname: 't3_abc',
     subreddit: 'pics',
+    subredditIcon: null,
+    subredditColor: null,
     author: 'spez',
     title: 'A post',
     permalink: '/r/pics/comments/abc/a_post',

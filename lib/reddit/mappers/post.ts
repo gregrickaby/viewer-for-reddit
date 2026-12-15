@@ -1,6 +1,7 @@
 import 'server-only'
 
 import { resolveMedia } from '@/lib/media/detect'
+import { safeMediaUrl } from '@/lib/media/url'
 import { sanitizeRedditHtml } from '@/lib/reddit/sanitize'
 import { crosspostParent, type RedditLink } from '@/lib/reddit/schemas/link'
 import { COMMENT_SORTS, type CommentSort } from '@/lib/url-state'
@@ -21,14 +22,26 @@ function suggestedSort(value: string | null | undefined): CommentSort | null {
   return value === 'live' ? 'new' : (COMMENT_SORTS.find((sort) => sort === value) ?? null)
 }
 
+/** Reddit HTML-escapes the ampersands in these URLs. */
+function decodedMediaUrl(value: string | null | undefined): string | null {
+  return safeMediaUrl(value?.replaceAll('&amp;', '&'))
+}
+
+function brandColor(value: string | null | undefined): string | null {
+  return value && /^#[0-9a-f]{6}$/i.test(value) ? value : null
+}
+
 export function mapPost(link: RedditLink): PostView {
   const parent = crosspostParent(link)
   const removal = removalFrom(link.removed_by_category)
+  const detail = link.sr_detail
 
   return {
     id: link.id,
     fullname: `t3_${link.id}`,
     subreddit: link.subreddit,
+    subredditIcon: decodedMediaUrl(detail?.community_icon) ?? decodedMediaUrl(detail?.icon_img),
+    subredditColor: brandColor(detail?.primary_color) ?? brandColor(detail?.key_color),
     author: authorName(link.author),
     title: link.title,
     permalink: postPath(link),

@@ -20,6 +20,7 @@ import type { Layout } from '@/lib/settings'
 import type { ImageSet, PostMedia as PostMediaView, PostView, SafeHtml } from '@/lib/view-models'
 
 import styles from './post-card.module.css'
+import { SubredditAvatar } from './subreddit-avatar'
 
 /** Self text longer than this gets a "Read more" (the clamp is ~12 lines). */
 const EXCERPT_CHARS = 900
@@ -191,6 +192,11 @@ function PostMeta({
           interestfor={HOVER_CARD_ID}
           transitionTypes={['nav-forward']}
         >
+          <SubredditAvatar
+            color={post.subredditColor}
+            icon={post.subredditIcon}
+            name={post.subreddit}
+          />
           r/{post.subreddit}
         </Link>
       ) : null}

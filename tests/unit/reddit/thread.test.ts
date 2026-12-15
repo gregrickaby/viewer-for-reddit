@@ -42,7 +42,14 @@ describe('getThread', () => {
 
     expect(redditFetch).toHaveBeenCalledWith('/comments/abc123', {
       token: 'tok',
-      query: { sort: undefined, limit: 200, depth: 8, comment: null, context: undefined },
+      query: {
+        sort: undefined,
+        limit: 200,
+        depth: 8,
+        comment: null,
+        context: undefined,
+        sr_detail: true,
+      },
     })
     expect(thread.sort).toBe('confidence')
     expect(thread.post.id).toBe(post.id)

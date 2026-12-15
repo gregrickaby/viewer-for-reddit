@@ -40,6 +40,7 @@ describe('getFeed', () => {
         before: null,
         count: undefined,
         include_over_18: 'on',
+        sr_detail: true,
       },
     })
     expect(page.items.map((post) => post.id)).toEqual(posts.map((post) => post.id))
