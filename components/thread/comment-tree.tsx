@@ -70,6 +70,10 @@ function Comment({
     <article
       aria-labelledby={headingId}
       className={styles.comment}
+      // What the thread summary reads; removed comments have nothing to say.
+      data-comment-author={gone ? undefined : (comment.author ?? '')}
+      data-comment-depth={gone ? undefined : comment.depth}
+      data-comment-score={gone || comment.scoreHidden ? undefined : comment.score}
       data-focus={comment.id === ctx.focusCommentId ? '' : undefined}
       id={`c-${comment.id}`}
     >
