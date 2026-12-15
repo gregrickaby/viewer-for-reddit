@@ -29,13 +29,22 @@ test.describe('a game thread', () => {
   })
 
   test('pauses and resumes, and says what is paused', async ({ signedIn: page, mock }) => {
+    // A fake clock jumps past the polling interval instead of waiting it out.
+    await page.clock.install()
     await page.goto(GAME)
     await page.getByRole('button', { name: 'Pause' }).click()
     await expect(page.getByText('Not watching for new comments')).toBeVisible()
 
+    const polls: string[] = []
+    page.on('request', (request) => {
+      if (request.method() === 'POST' && request.headers()['next-action']) {
+        polls.push(request.url())
+      }
+    })
     await mock.control({ addLiveComment: 'While paused' })
-    await page.waitForTimeout(17_000)
+    await page.clock.fastForward(20_000)
     await expect(page.getByText('While paused')).toBeHidden()
+    expect(polls).toEqual([])
 
     await page.getByRole('button', { name: 'Resume' }).click()
     await expect(page.getByText('Watching for new comments')).toBeVisible()
