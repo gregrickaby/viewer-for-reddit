@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { resolveMedia } from '@/lib/media/detect'
 import { metadataMedia } from '@/lib/media/resolvers/gallery'
@@ -44,11 +44,6 @@ function gallery(items: Sample[]): RedditLink {
     },
   )
 }
-
-let info: ReturnType<typeof vi.spyOn>
-beforeEach(() => {
-  info = vi.spyOn(console, 'info').mockImplementation(() => {})
-})
 
 describe('resolveMedia: real posts', () => {
   it('renders an i.redd.it image with a responsive srcset', () => {
@@ -113,7 +108,7 @@ describe('resolveMedia: real posts', () => {
     expect(resolveMedia(post((v) => Boolean(v.removed_by_category)))).toEqual({ type: 'none' })
   })
 
-  it('falls back to a link card and reports media it could not resolve', () => {
+  it('falls back to a link card for media it could not resolve', () => {
     const unknown = expectType(
       resolveMedia(
         post(
@@ -132,11 +127,6 @@ describe('resolveMedia: real posts', () => {
       'link',
     )
     expect(unknown.thumbnail?.src).toMatch(/^https:\/\/external-preview\.redd\.it\//)
-    expect(info).toHaveBeenCalledWith('[media:unresolved]', {
-      domain: 'video.example',
-      post_hint: 'rich:video',
-      media_type: 'video.example',
-    })
   })
 
   it('keeps plain links quiet', () => {
@@ -157,7 +147,6 @@ describe('resolveMedia: real posts', () => {
       'link',
     )
     expect(article.domain).toBe('news.example')
-    expect(info).not.toHaveBeenCalled()
   })
 })
 
