@@ -10,6 +10,7 @@ import {
   RedditForbiddenError,
   RedditNotFoundError,
   RedditRateLimitError,
+  RedditTimeoutError,
 } from '@/lib/reddit/errors'
 
 import type { ActionError, ActionResult } from './result'
@@ -57,6 +58,12 @@ function describe(error: unknown): ActionError {
     return {
       code: 'RATE_LIMITED',
       message: `Reddit is rate-limiting us. Try again in ${error.resetSeconds}s.`,
+    }
+  }
+  if (error instanceof RedditTimeoutError) {
+    return {
+      code: 'UNAVAILABLE',
+      message: 'Reddit took too long to answer. Reload to see whether it went through.',
     }
   }
   if (error instanceof RedditForbiddenError) {

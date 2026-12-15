@@ -8,8 +8,10 @@ import {
   RedditApiError,
   RedditAuthError,
   RedditForbiddenError,
+  RedditError,
   RedditNotFoundError,
   RedditRateLimitError,
+  RedditTimeoutError,
   type ForbiddenReason,
 } from './errors'
 import { recordRateLimit, secondsUntilAllowed } from './rate-limit'
@@ -23,6 +25,8 @@ export interface RedditRequest {
   form?: Record<string, QueryValue>
   signal?: AbortSignal
 }
+
+const REQUEST_TIMEOUT_MS = 10_000
 
 const ForbiddenBody = z.object({ reason: z.string().optional() }).loose()
 
@@ -53,7 +57,21 @@ function toSearchParams(values: Record<string, QueryValue> = {}): URLSearchParam
  * `unknown`: callers must validate it with a schema.
  */
 export async function redditFetch(path: string, request: RedditRequest): Promise<unknown> {
-  const { token, method = 'GET', query, form, signal } = request
+  const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+  const combined = request.signal ? AbortSignal.any([request.signal, timeout]) : timeout
+  try {
+    return await send(path, request, combined)
+  } catch (error) {
+    // The timer also covers reading the body; a caller's own abort is not ours to relabel.
+    if (!(error instanceof RedditError) && timeout.aborted && !request.signal?.aborted) {
+      throw new RedditTimeoutError()
+    }
+    throw error
+  }
+}
+
+async function send(path: string, request: RedditRequest, signal: AbortSignal): Promise<unknown> {
+  const { token, method = 'GET', query, form } = request
 
   const wait = secondsUntilAllowed()
   if (wait > 0) throw new RedditRateLimitError(wait)

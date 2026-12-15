@@ -23,6 +23,11 @@ describe('runAction', () => {
     [new SessionUnavailableError(), 'UNAVAILABLE', /could not be refreshed/],
     [new errors.RedditRateLimitError(8), 'RATE_LIMITED', /Try again in 8s/],
     [new errors.RedditForbiddenError('banned'), 'FORBIDDEN', /doesn't allow/],
+    [
+      new errors.RedditTimeoutError(),
+      'UNAVAILABLE',
+      /took too long to answer\. Reload to see whether it went through\./,
+    ],
     [new errors.RedditNotFoundError(), 'NOT_FOUND', /no longer exists/],
     [new errors.RedditApiError('locked', 200, 'THREAD_LOCKED'), 'REDDIT', /locked/],
     [new errors.RedditApiError('odd', 500, 'SOMETHING_NEW'), 'REDDIT', /couldn't do that/],

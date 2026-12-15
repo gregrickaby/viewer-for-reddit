@@ -8,6 +8,7 @@ import {
   RedditNotFoundError,
   RedditRateLimitError,
   RedditSchemaError,
+  RedditTimeoutError,
 } from '@/lib/reddit/errors'
 import { MIN_REMAINING, resetRateLimit } from '@/lib/reddit/rate-limit'
 
@@ -138,5 +139,63 @@ describe('error classes', () => {
     const schema = new RedditSchemaError('/best', [{ path: ['data'] }])
     expect(schema).toMatchObject({ name: 'RedditSchemaError', status: 502, endpoint: '/best' })
     expect(schema.message).toContain('/best')
+  })
+})
+
+describe('redditFetch timeouts', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  /** A fetch that never answers and rejects when its signal aborts. */
+  function stall() {
+    const fn = vi.fn(
+      (_url: URL, init: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          init.signal?.addEventListener('abort', () => reject(init.signal?.reason))
+        }),
+    )
+    vi.stubGlobal('fetch', fn)
+    return fn
+  }
+
+  it('gives up with a RedditTimeoutError when Reddit does not answer', async () => {
+    const timeout = new AbortController()
+    const spy = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(timeout.signal)
+    stall()
+    const pending = redditFetch('/r/pics/hot', { token: 't' })
+    timeout.abort(new DOMException('timed out', 'TimeoutError'))
+    const error = await pending.catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(RedditTimeoutError)
+    expect(error).toMatchObject({ status: 504 })
+    expect(spy).toHaveBeenCalledWith(10_000)
+  })
+
+  it('times out while reading the body', async () => {
+    const timeout = new AbortController()
+    vi.spyOn(AbortSignal, 'timeout').mockReturnValue(timeout.signal)
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: URL, init: RequestInit) => {
+        const body = new ReadableStream({
+          start(controller) {
+            init.signal?.addEventListener('abort', () => controller.error(init.signal?.reason))
+          },
+        })
+        return new Response(body, { status: 200 })
+      }),
+    )
+    const pending = redditFetch('/r/pics/hot', { token: 't' })
+    await Promise.resolve()
+    timeout.abort(new DOMException('timed out', 'TimeoutError'))
+    await expect(pending).rejects.toBeInstanceOf(RedditTimeoutError)
+  })
+
+  it("leaves the caller's own abort alone", async () => {
+    const caller = new AbortController()
+    stall()
+    const pending = redditFetch('/r/pics/hot', { token: 't', signal: caller.signal })
+    caller.abort(new Error('navigated away'))
+    const error = await pending.catch((e: unknown) => e)
+    expect(error).not.toBeInstanceOf(RedditTimeoutError)
+    expect(error).toMatchObject({ message: 'navigated away' })
   })
 })
