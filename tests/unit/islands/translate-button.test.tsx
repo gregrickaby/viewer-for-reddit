@@ -1,0 +1,372 @@
+// @vitest-environment happy-dom
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { renderToString } from 'react-dom/server'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import type { TranslateButton as TranslateButtonType } from '@/components/islands/translate-button'
+
+const toast = vi.fn()
+vi.mock('@/lib/toasts', () => ({ toast }))
+const warnLog = vi.fn()
+vi.mock('@datadog/browser-logs', () => ({ datadogLogs: { logger: { warn: warnLog } } }))
+
+let TranslateButton: typeof TranslateButtonType
+
+interface Observed {
+  callback: IntersectionObserverCallback
+  targets: Set<Element>
+}
+const observers: Observed[] = []
+class FakeObserver {
+  observed: Observed
+  constructor(callback: IntersectionObserverCallback) {
+    this.observed = { callback, targets: new Set() }
+    observers.push(this.observed)
+  }
+  observe(target: Element) {
+    this.observed.targets.add(target)
+  }
+  unobserve(target: Element) {
+    this.observed.targets.delete(target)
+  }
+  disconnect() {
+    this.observed.targets.clear()
+  }
+}
+
+const SPANISH: Record<string, string> = {
+  '¿Dónde está la biblioteca? Mira': 'Where is the library? Look at',
+  'este mapa': 'this map',
+  'para llegar.': 'to get there.',
+  'Una pregunta sobre libros': 'A question about books',
+}
+
+let detected = [{ detectedLanguage: 'es', confidence: 0.98 }]
+let pairAvailability = 'available'
+let detectorAvailability = 'available'
+let translate = vi.fn(async (text: string) => SPANISH[text] ?? `[${text}]`)
+let progress: ((event: Event & { loaded: number }) => void) | null = null
+const create = vi.fn(async ({ monitor }: { monitor?: (m: EventTarget) => void }) => {
+  const target = new EventTarget()
+  monitor?.(target)
+  progress = (event) => target.dispatchEvent(event)
+  return { translate: (text: string) => translate(text) }
+})
+
+function stubApis() {
+  vi.stubGlobal('LanguageDetector', {
+    availability: async () => detectorAvailability,
+    create: async () => ({ detect: async () => detected }),
+  })
+  vi.stubGlobal('Translator', {
+    availability: async () => pairAvailability,
+    create,
+  })
+}
+
+beforeEach(async () => {
+  vi.resetModules()
+  ;({ TranslateButton } = await import('@/components/islands/translate-button'))
+  observers.length = 0
+  detected = [{ detectedLanguage: 'es', confidence: 0.98 }]
+  pairAvailability = 'available'
+  detectorAvailability = 'available'
+  translate = vi.fn(async (text: string) => SPANISH[text] ?? `[${text}]`)
+  progress = null
+  create.mockClear()
+  toast.mockClear()
+  warnLog.mockClear()
+  vi.stubGlobal('IntersectionObserver', FakeObserver)
+  vi.stubGlobal('navigator', { ...navigator, language: 'en-US', languages: ['en-US'] })
+  stubApis()
+})
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+function Comment({ id = 't1_es', iconOnly = false }: { id?: string; iconOnly?: boolean }) {
+  return (
+    <article>
+      <h1 data-translate="">Una pregunta sobre libros</h1>
+      <div data-translate="">
+        <p>
+          ¿Dónde está la biblioteca? Mira <a href="https://example.com/map">este mapa</a> para
+          llegar.
+        </p>
+        <pre>
+          <code>const libro = 1</code>
+        </pre>
+      </div>
+      <footer>
+        <TranslateButton fullname={id} iconOnly={iconOnly} />
+      </footer>
+      <article>
+        <div data-translate="">
+          <p>Una respuesta anidada que no se toca.</p>
+        </div>
+      </article>
+    </article>
+  )
+}
+
+async function nearViewport() {
+  await act(async () => {
+    for (const { callback, targets } of observers) {
+      const entries = [...targets].map(
+        (target) => ({ isIntersecting: true, target }) as unknown as IntersectionObserverEntry,
+      )
+      if (entries.length > 0) callback(entries, {} as IntersectionObserver)
+    }
+  })
+}
+
+const tap = (name: RegExp | string) =>
+  act(async () => {
+    fireEvent.click(screen.getByRole('button', { name }))
+  })
+
+describe('TranslateButton', () => {
+  it('offers Translate for a Spanish comment and swaps the text, keeping links', async () => {
+    const { container } = render(<Comment />)
+    expect(screen.queryByRole('button')).toBeNull()
+
+    await nearViewport()
+    const button = screen.getByRole('button', { name: 'Translate' })
+    expect(button.title).toBe('Translate from Spanish')
+
+    await tap('Translate')
+    const [paragraph] = container.querySelectorAll('p')
+    expect(paragraph!.textContent).toBe('Where is the library? Look at this map to get there.')
+    expect(container.querySelector('h1')!.textContent).toBe('A question about books')
+    expect(container.querySelector('a')!.getAttribute('href')).toBe('https://example.com/map')
+    expect(container.querySelector('a')!.textContent).toBe('this map')
+    expect(container.querySelector('code')!.textContent).toBe('const libro = 1')
+    expect(container.querySelectorAll('p')[1]!.textContent).toBe(
+      'Una respuesta anidada que no se toca.',
+    )
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({ sourceLanguage: 'es', targetLanguage: 'en' }),
+    )
+
+    await tap('Show original')
+    expect(paragraph!.textContent).toBe('¿Dónde está la biblioteca? Mira este mapa para llegar.')
+
+    translate.mockClear()
+    await tap('Show translation')
+    expect(paragraph!.textContent).toBe('Where is the library? Look at this map to get there.')
+    expect(translate).not.toHaveBeenCalled()
+  })
+
+  it('renders nothing on the server', () => {
+    expect(renderToString(<TranslateButton fullname="t1_x" />)).not.toContain('<button')
+  })
+
+  it('renders nothing and observes nothing when the browser lacks the APIs', async () => {
+    vi.stubGlobal('Translator', undefined)
+    vi.stubGlobal('LanguageDetector', undefined)
+    render(<Comment />)
+    expect(observers).toHaveLength(0)
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  it('offers nothing when the comment is already in the reader language', async () => {
+    detected = [{ detectedLanguage: 'en', confidence: 0.99 }]
+    vi.stubGlobal('navigator', { ...navigator, language: 'en-GB' })
+    render(<Comment />)
+    await nearViewport()
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  it('offers nothing when the language pair is unavailable', async () => {
+    pairAvailability = 'unavailable'
+    render(<Comment />)
+    await nearViewport()
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  it('offers nothing when detection is unsure', async () => {
+    detected = [{ detectedLanguage: 'es', confidence: 0.4 }]
+    render(<Comment />)
+    await nearViewport()
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  it('offers nothing for an undetermined language', async () => {
+    detected = [{ detectedLanguage: 'und', confidence: 0.99 }]
+    render(<Comment />)
+    await nearViewport()
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  it('skips detection when its model would have to download without a tap', async () => {
+    detectorAvailability = 'downloadable'
+    render(<Comment />)
+    await nearViewport()
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  it('offers nothing for text too short to detect', async () => {
+    render(
+      <article>
+        <div data-translate="">ola</div>
+        <TranslateButton fullname="t1_short" />
+      </article>,
+    )
+    await nearViewport()
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  it('keeps the original text and shows a toast when translating fails', async () => {
+    translate = vi.fn(async (text: string) => {
+      if (text === 'este mapa') throw new Error('boom')
+      return SPANISH[text] ?? text
+    })
+    const { container } = render(<Comment />)
+    await nearViewport()
+    await tap('Translate')
+    expect(container.querySelector('h1')!.textContent).toBe('Una pregunta sobre libros')
+    expect(container.querySelector('a')!.textContent).toBe('este mapa')
+    expect(toast).toHaveBeenCalledWith({ tone: 'error', message: "Couldn't translate this." })
+    expect(warnLog).toHaveBeenCalledWith('[translate:failed]', { name: 'Error', source: 'es' })
+    expect(screen.getByRole('button', { name: 'Translate' })).toBeTruthy()
+  })
+
+  it('tries again after the translator fails to load', async () => {
+    create.mockRejectedValueOnce(new DOMException('No activation', 'NotAllowedError'))
+    const { container } = render(<Comment />)
+    await nearViewport()
+    await tap('Translate')
+    expect(toast).toHaveBeenCalledTimes(1)
+    await tap('Translate')
+    expect(container.querySelector('h1')!.textContent).toBe('A question about books')
+  })
+
+  it('creates the translator inside the tap, before anything else awaits', async () => {
+    render(<Comment />)
+    await nearViewport()
+    fireEvent.click(screen.getByRole('button', { name: 'Translate' }))
+    expect(create).toHaveBeenCalledTimes(1)
+    await act(async () => {})
+  })
+
+  it('shows download progress while the model downloads', async () => {
+    let finish: () => void = () => {}
+    create.mockImplementationOnce(async ({ monitor }) => {
+      const target = new EventTarget()
+      monitor?.(target)
+      progress = (event) => target.dispatchEvent(event)
+      await new Promise<void>((resolve) => (finish = resolve))
+      return { translate: (text: string) => translate(text) }
+    })
+    render(<Comment iconOnly />)
+    await nearViewport()
+    await tap('Translate')
+    await act(async () => {
+      progress!(Object.assign(new Event('downloadprogress'), { loaded: 0.42 }))
+    })
+    expect(screen.getByRole('button').textContent).toContain('Downloading 42%')
+    await act(async () => finish())
+    expect(screen.getByRole('button', { name: 'Show original' }).title).toBe('Show original')
+  })
+
+  it('starts from the original everywhere when a live update replaced part of the text', async () => {
+    const { container } = render(<Comment />)
+    await nearViewport()
+    await tap('Translate')
+    const heading = container.querySelector('h1')!
+    expect(heading.textContent).toBe('A question about books')
+    // LiveBody swaps the post body for new nodes; the title keeps its translated node.
+    container
+      .querySelector('p')!
+      .replaceChildren(document.createTextNode('Una respuesta nueva con este mapa'))
+    await tap('Show original')
+    expect(heading.textContent).toBe('A question about books')
+    expect(container.querySelector('p')!.textContent).toBe('[Una respuesta nueva con este mapa]')
+    await tap('Show original')
+    expect(heading.textContent).toBe('Una pregunta sobre libros')
+  })
+
+  it('shares one observer between every button', async () => {
+    render(
+      <>
+        <Comment id="t1_one" />
+        <Comment id="t1_two" />
+      </>,
+    )
+    expect(observers).toHaveLength(1)
+    await nearViewport()
+    expect(screen.getAllByRole('button', { name: 'Translate' })).toHaveLength(2)
+  })
+
+  it('offers nothing in a language the reader also lists', async () => {
+    vi.stubGlobal('navigator', { ...navigator, language: 'en-US', languages: ['en-US', 'es-MX'] })
+    render(<Comment />)
+    await nearViewport()
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  it('translates into Traditional Chinese for a reader in Taiwan, Simplified otherwise', async () => {
+    vi.stubGlobal('navigator', { ...navigator, language: 'zh-TW', languages: [] })
+    const first = render(<Comment id="t1_tw" />)
+    await nearViewport()
+    await tap('Translate')
+    expect(create).toHaveBeenLastCalledWith(
+      expect.objectContaining({ sourceLanguage: 'es', targetLanguage: 'zh-Hant' }),
+    )
+    first.unmount()
+
+    vi.stubGlobal('navigator', { ...navigator, language: 'zh-CN', languages: ['zh-CN'] })
+    render(<Comment id="t1_cn" />)
+    await nearViewport()
+    await tap('Translate')
+    expect(create).toHaveBeenLastCalledWith(
+      expect.objectContaining({ sourceLanguage: 'es', targetLanguage: 'zh' }),
+    )
+  })
+
+  it('tries detection again after the detector fails to load', async () => {
+    const detectorCreate = vi
+      .fn()
+      .mockRejectedValueOnce(new DOMException('No model', 'NotSupportedError'))
+      .mockResolvedValue({ detect: async () => detected })
+    vi.stubGlobal('LanguageDetector', {
+      availability: async () => 'available',
+      create: detectorCreate,
+    })
+    const first = render(<Comment id="t1_retry" />)
+    await nearViewport()
+    expect(screen.queryByRole('button')).toBeNull()
+    first.unmount()
+
+    render(<Comment id="t1_retry" />)
+    await nearViewport()
+    expect(screen.getByRole('button', { name: 'Translate' })).toBeTruthy()
+    expect(detectorCreate).toHaveBeenCalledTimes(2)
+  })
+
+  it('detects each item once, even after it remounts', async () => {
+    const detect = vi.fn(async () => detected)
+    vi.stubGlobal('LanguageDetector', {
+      availability: async () => 'available',
+      create: async () => ({ detect }),
+    })
+    const first = render(<Comment id="t1_same" />)
+    await nearViewport()
+    first.unmount()
+    render(<Comment id="t1_same" />)
+    await nearViewport()
+    expect(screen.getByRole('button', { name: 'Translate' })).toBeTruthy()
+    expect(detect).toHaveBeenCalledTimes(1)
+  })
+
+  it('falls back to the language code when the browser cannot name it', async () => {
+    detected = [{ detectedLanguage: 'xx-invalid-tag-!!', confidence: 0.99 }]
+    render(<Comment />)
+    await nearViewport()
+    expect(screen.getByRole('button', { name: 'Translate' }).title).toBe(
+      'Translate from xx-invalid-tag-!!',
+    )
+  })
+})

@@ -41,12 +41,18 @@ vi.mock('@/components/islands/copy-markdown', () => ({
     <i data-copy={fullname} data-post={post ?? 'none'} />
   ),
 }))
+vi.mock('@/components/islands/translate-button', () => ({
+  TranslateButton: ({ fullname, iconOnly }: { fullname: string; iconOnly?: boolean }) => (
+    <i data-icon-only={iconOnly ? '' : undefined} data-translate-for={fullname} />
+  ),
+}))
 vi.mock('next/navigation', () => ({
   redirect: vi.fn(),
   notFound: vi.fn(() => {
     throw new Error('NEXT_NOT_FOUND')
   }),
   unstable_rethrow: vi.fn(),
+  useRouter: () => ({ replace: vi.fn() }),
 }))
 
 const { PostCard, PostCardSkeleton } = await import('@/components/feed/post-card')
@@ -71,6 +77,12 @@ beforeEach(() => {
 })
 
 describe('PostCard', () => {
+  it('points the subreddit and author links at the hover card', async () => {
+    const out = await card(postView())
+    expect(out).toMatch(/<a (?=[^>]*interestfor="hover-card")(?=[^>]*href="\/r\/pics")/)
+    expect(out).toMatch(/<a (?=[^>]*interestfor="hover-card")(?=[^>]*href="\/user\/spez")/)
+  })
+
   it('shows the essentials with forward links', async () => {
     const out = await card(postView())
     expect(out).toContain('href="/r/pics"')
@@ -201,6 +213,30 @@ describe('PostCard', () => {
     )
     expect(await card(postView({ removal: 'removed' }))).not.toContain('data-copy')
     expect(await card(postView({ removal: 'deleted' }))).not.toContain('data-copy')
+  })
+
+  it('offers translation on the post page only, for the title and full body', async () => {
+    const post = postView({ fullname: 't3_xyz', body: html('<p>Hola a todos</p>') })
+    const detail = await renderServer(
+      <PostCard blurNsfw now={now} post={post} showSubreddit={false} variant="detail" />,
+    )
+    expect(detail).toContain('<i data-icon-only="" data-translate-for="t3_xyz"></i>')
+    expect(detail).toMatch(/<h1 [^>]*data-translate=""/)
+    expect(detail).toMatch(/<div [^>]*data-translate=""><p>Hola a todos<\/p>/)
+
+    const feed = await card(post)
+    expect(feed).not.toContain('data-translate')
+
+    const removed = await renderServer(
+      <PostCard
+        blurNsfw
+        now={now}
+        post={postView({ removal: 'removed' })}
+        showSubreddit={false}
+        variant="detail"
+      />,
+    )
+    expect(removed).not.toContain('data-translate-for')
   })
 
   it('has a matching skeleton', async () => {
@@ -383,6 +419,8 @@ describe('FeedSection', () => {
       expect.objectContaining({ sort: 'best' }),
     )
     expect(out.match(/<article/g)).toHaveLength(2)
+    // A reload restores to the post at the top of the screen by its fullname.
+    expect(out).toMatch(/<li [^>]*data-fullname="t3_def"/)
     expect(out).toContain('aria-current="page"')
     expect(out).toContain('href="/home?after=t3_def&amp;count=25"')
     expect(out).not.toContain('rel="prev"')
@@ -454,6 +492,8 @@ describe('FeedSection', () => {
     state.page = { items: [], after: null, before: null }
     const empty = await section({})
     expect(empty).toContain('Nothing here yet')
+    // A reload restoring to a cursor that left the listing falls back on this marker.
+    expect(empty).toMatch(/<div [^>]*data-feed-empty/)
     expect(empty).not.toContain('reached the end')
   })
 

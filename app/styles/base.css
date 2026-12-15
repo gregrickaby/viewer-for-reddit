@@ -5,6 +5,12 @@
     font-family: var(--font-sans);
     font-size: 100%;
     accent-color: var(--accent);
+
+    /*
+     * HDR photos and videos show no brighter than the page's white, so they don't glare
+     * while scrolling. It inherits, so it covers every image and video; the lightbox lifts it.
+     */
+    dynamic-range-limit: standard;
   }
 
   body {

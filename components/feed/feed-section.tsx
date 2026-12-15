@@ -62,7 +62,7 @@ export async function FeedSection({
               />
             </ol>
           ) : (
-            <div className={styles.notice}>
+            <div className={styles.notice} data-feed-empty>
               <p className={styles.noticeTitle}>Nothing here yet</p>
               <p>There are no posts to show for this sort.</p>
             </div>

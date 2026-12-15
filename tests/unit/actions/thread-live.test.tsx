@@ -75,6 +75,7 @@ describe('pollThreadLive', () => {
     const markup = await renderServer(<ol>{result.data.items[0]?.node}</ol>)
     expect(markup).toContain('What a goal')
     expect(markup).toContain('Replying to u/')
+    expect(markup).toMatch(/<div [^>]*data-translate="">/)
   })
 
   it('sends the body only when it changed since the page rendered it', async () => {

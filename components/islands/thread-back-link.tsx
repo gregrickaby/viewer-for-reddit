@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useSyncExternalStore } from 'react'
 
 import { backLabel, isPostPath } from '@/lib/back-label'
+import { HOVER_CARD_ID, hoverCardTarget } from '@/lib/hover-card'
 
 /** The page a reader came from: its name, its address, and how many entries back it is. */
 interface Previous {
@@ -69,11 +70,14 @@ export function ThreadBackLink({
     () => null,
   )
   const previous = snapshot ? (JSON.parse(snapshot) as Previous) : null
+  const href = previous?.href ?? `/r/${subreddit}`
 
   return (
     <Link
       className={className}
-      href={(previous?.href ?? `/r/${subreddit}`) as Route}
+      href={href as Route}
+      // A card only for a link back to a subreddit or user, not to Home or a search.
+      interestfor={hoverCardTarget(href.split('?')[0]!) ? HOVER_CARD_ID : undefined}
       onClick={(event) => {
         // A modified or middle click opens `href` in a new tab, as any link would.
         const modified = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey

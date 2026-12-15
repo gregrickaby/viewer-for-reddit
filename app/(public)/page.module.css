@@ -106,6 +106,12 @@
     padding-block-start: var(--space-7);
     counter-increment: step;
 
+    /* Steps side by side share the grid's two rows, so their text lines up. */
+    @supports (grid-template-rows: subgrid) {
+      grid-row: span 2;
+      grid-template-rows: subgrid;
+    }
+
     &::before {
       content: counter(step);
       position: absolute;

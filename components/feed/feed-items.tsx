@@ -21,6 +21,7 @@ export function FeedItems({
   return posts.map((post) => (
     <li
       className={`${styles.item} ${styles.post}${layout === 'compact' ? ` ${styles.compactPost}` : ''}`}
+      data-fullname={post.fullname}
       key={post.id}
     >
       <PostCard

@@ -25,9 +25,12 @@ export function recordRateLimit(headers: Headers, now = Date.now()): void {
   }
 }
 
-/** Seconds to wait before the next request, or 0 if we're clear to send. */
-export function secondsUntilAllowed(now = Date.now()): number {
-  if (!budget || budget.remaining >= MIN_REMAINING || budget.resetAt <= now) return 0
+/**
+ * Seconds to wait before the next request, or 0 if we're clear to send.
+ * Optional reads pass a larger `reserve`, so they stop first and leave the rest to page loads.
+ */
+export function secondsUntilAllowed(now = Date.now(), reserve = MIN_REMAINING): number {
+  if (!budget || budget.remaining >= reserve || budget.resetAt <= now) return 0
   return Math.ceil((budget.resetAt - now) / 1000)
 }
 
