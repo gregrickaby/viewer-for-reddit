@@ -119,4 +119,13 @@
     background: var(--accent-fill);
     color: var(--accent-contrast);
   }
+
+  /* Rounded media corners get the native squircle where the browser has it. */
+  @supports (corner-shape: squircle) {
+    .frame,
+    .embed,
+    .facade {
+      corner-shape: squircle;
+    }
+  }
 }

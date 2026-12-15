@@ -188,4 +188,14 @@
       flex: 1;
     }
   }
+
+  /* Rounded media corners get the native squircle where the browser has it. */
+  @supports (corner-shape: squircle) {
+    .frame,
+    .reveal,
+    .revealSummary,
+    .linkPreview {
+      corner-shape: squircle;
+    }
+  }
 }
