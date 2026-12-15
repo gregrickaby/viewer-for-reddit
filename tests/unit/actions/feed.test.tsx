@@ -37,7 +37,8 @@ vi.mock('@/lib/reddit/people', () => ({
 }))
 vi.mock('@/app/actions/subscriptions', () => ({ setSubscription: vi.fn() }))
 vi.mock('@/app/actions/multis', () => ({ setMembership: vi.fn() }))
-vi.mock('@/lib/settings', () => ({ getSettings: vi.fn(async () => ({ blurNsfw: false })) }))
+const settings = { blurNsfw: false, layout: 'full-bleed' }
+vi.mock('@/lib/settings', () => ({ getSettings: vi.fn(async () => settings) }))
 vi.mock('@/app/actions/things', () => ({ vote: vi.fn(), setSaved: vi.fn() }))
 vi.mock('next/navigation', () => ({ redirect: vi.fn(), unstable_rethrow: vi.fn() }))
 vi.mock('@/lib/auth/session', () => ({ SessionUnavailableError: class extends Error {} }))
@@ -54,7 +55,10 @@ const request = {
   showSubreddit: false,
 }
 
-beforeEach(() => vi.clearAllMocks())
+beforeEach(() => {
+  vi.clearAllMocks()
+  settings.layout = 'full-bleed'
+})
 
 describe('loadMoreFeed', () => {
   it('renders the next page on the server and returns the next cursor', async () => {
@@ -66,6 +70,15 @@ describe('loadMoreFeed', () => {
     if (!result.ok) throw new Error('expected success')
     expect(result.data.after).toBe('t3_b')
     expect(await renderServer(<>{result.data.items}</>)).toContain('<article')
+  })
+
+  it('renders later pages in the saved layout, for posts and mixed lists alike', async () => {
+    settings.layout = 'compact'
+    const feed = await loadMoreFeed(request)
+    const saved = await loadMoreFeed({ ...request, source: { type: 'saved', filter: 'all' } })
+    if (!feed.ok || !saved.ok) throw new Error('expected success')
+    expect(await renderServer(<>{feed.data.items}</>)).toMatch(/class="card compact/)
+    expect(await renderServer(<>{saved.data.items}</>)).toMatch(/class="card compact/)
   })
 
   it.each([

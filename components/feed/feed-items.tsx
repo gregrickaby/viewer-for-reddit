@@ -1,3 +1,4 @@
+import type { Layout } from '@/lib/settings'
 import type { PostView } from '@/lib/view-models'
 
 import styles from './feed.module.css'
@@ -9,15 +10,26 @@ export function FeedItems({
   showSubreddit,
   blurNsfw,
   now,
+  layout,
 }: {
   posts: PostView[]
   showSubreddit: boolean
   blurNsfw: boolean
   now: number
+  layout: Layout
 }) {
   return posts.map((post) => (
-    <li className={`${styles.item} ${styles.post}`} key={post.id}>
-      <PostCard blurNsfw={blurNsfw} now={now} post={post} showSubreddit={showSubreddit} />
+    <li
+      className={`${styles.item} ${styles.post}${layout === 'compact' ? ` ${styles.compactPost}` : ''}`}
+      key={post.id}
+    >
+      <PostCard
+        blurNsfw={blurNsfw}
+        layout={layout}
+        now={now}
+        post={post}
+        showSubreddit={showSubreddit}
+      />
     </li>
   ))
 }

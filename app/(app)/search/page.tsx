@@ -79,10 +79,10 @@ async function Results({ searchParams }: Pick<PageProps<'/search'>, 'searchParam
   } catch (error) {
     return <ForbiddenPanel reason={handleReadError(error)} />
   }
-  const [{ blurNsfw }, now] =
+  const [{ blurNsfw, layout }, now] =
     found.tab === 'posts'
       ? await Promise.all([getSettings(), requestTime()])
-      : [{ blurNsfw: false }, 0]
+      : [{ blurNsfw: false, layout: 'full-bleed' as const }, 0]
   const { items } = found.page
   const first =
     found.tab === 'posts' ? firstFullname(found.page.items) : found.page.items[0]?.fullname
@@ -112,6 +112,7 @@ async function Results({ searchParams }: Pick<PageProps<'/search'>, 'searchParam
                 detail: 'Try a shorter or different word.',
               }}
               items={found.page.items}
+              layout={layout}
               now={now}
             />
           ) : items.length > 0 ? (
@@ -133,7 +134,7 @@ async function Results({ searchParams }: Pick<PageProps<'/search'>, 'searchParam
           base="/search"
           defaultSort="new"
           extra={extra}
-          key={`${q}:${tab}:${query.after ?? query.before ?? 'first'}:${blurNsfw}`}
+          key={`${q}:${tab}:${query.after ?? query.before ?? 'first'}:${blurNsfw}:${layout}`}
           request={{
             source: { type: 'search', q, tab },
             sort: query.sort,

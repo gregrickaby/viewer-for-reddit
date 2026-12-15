@@ -22,14 +22,18 @@
     container-type: inline-size;
   }
 
-  /* Posts are rows split by a hairline, like reddit.com; the card inside lifts on hover. */
+  /*
+   * Posts are split per layout: an 8px band (Full Bleed), a gap between cards
+   * (Grouped), or a hairline (Compact). On a phone in Full Bleed the list
+   * reaches the screen edges.
+   */
   .posts {
-    gap: 0;
+    gap: var(--post-gap);
+    margin-inline: calc(-1 * var(--gutter, 0px) * var(--bleed));
   }
 
   .post {
-    padding-block: var(--space-1);
-    border-block-end: var(--border-width) solid var(--border);
+    border-block-end: var(--post-separator);
   }
 
   /*
@@ -45,6 +49,11 @@
     .post {
       content-visibility: auto;
       contain-intrinsic-block-size: auto 40rem;
+    }
+
+    /* Compact rows are a thumbnail high, not a photo. */
+    .compactPost {
+      contain-intrinsic-block-size: auto 8rem;
     }
   }
 

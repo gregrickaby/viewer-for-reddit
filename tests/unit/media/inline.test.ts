@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import { hasInlineMedia, inlineFor, inlineMedia } from '@/lib/media/inline'
+import { hasInlineMedia, inlineFor, inlineMedia, stripInlineMedia } from '@/lib/media/inline'
 import { sanitizeRedditHtml } from '@/lib/reddit/sanitize'
+import type { SafeHtml } from '@/lib/view-models'
 import { sample, samples } from '@/tests/helpers/fixtures'
 
 const bare = (url: string) =>
@@ -149,5 +150,14 @@ describe('hasInlineMedia', () => {
     expect(hasInlineMedia(`<p>${bare(url).replace(`>${url}<`, '>a picture<')}</p>`)).toBe(false)
     const forged = sanitizeRedditHtml('<p><span data-inline-media>not media</span></p>')
     expect(hasInlineMedia(forged!)).toBe(false)
+  })
+})
+
+describe('stripInlineMedia', () => {
+  it('removes inline images and loops and keeps the text around them', () => {
+    const image = inlineMedia(`<p>Look ${bare('https://i.redd.it/abc.png')} here</p>`, {})
+    const loop = inlineMedia(`<p>${bare('https://i.imgur.com/xyz.gifv')}</p><p>After</p>`, {})
+    expect(stripInlineMedia(image as SafeHtml)).toBe('<p>Look  here</p>')
+    expect(stripInlineMedia(loop as SafeHtml)).toBe('<p></p><p>After</p>')
   })
 })

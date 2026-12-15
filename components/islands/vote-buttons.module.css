@@ -11,8 +11,8 @@
   .arrow {
     display: grid;
     place-items: center;
-    inline-size: 2rem;
-    block-size: 2rem;
+    inline-size: var(--tap);
+    block-size: var(--tap);
     padding: 0;
     border: 0;
     border-radius: var(--radius-pill);

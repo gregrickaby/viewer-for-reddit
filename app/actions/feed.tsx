@@ -71,13 +71,19 @@ async function renderPage(
     }
   }
 
-  const { blurNsfw } = await getSettings()
+  const { blurNsfw, layout } = await getSettings()
   const now = Date.now()
   if (source.type === 'home' || source.type === 'subreddit' || source.type === 'multi') {
     const page = await getFeed(source, query)
     return {
       items: (
-        <FeedItems blurNsfw={blurNsfw} now={now} posts={page.items} showSubreddit={showSubreddit} />
+        <FeedItems
+          blurNsfw={blurNsfw}
+          layout={layout}
+          now={now}
+          posts={page.items}
+          showSubreddit={showSubreddit}
+        />
       ),
       after: page.after,
     }
@@ -89,7 +95,7 @@ async function renderPage(
         ? await getUserListing(source.name, source.tab, query)
         : await searchPosts(source.q, query)
   return {
-    items: <ListItems blurNsfw={blurNsfw} items={page.items} now={now} />,
+    items: <ListItems blurNsfw={blurNsfw} items={page.items} layout={layout} now={now} />,
     after: page.after,
   }
 }

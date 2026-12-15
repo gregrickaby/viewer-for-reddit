@@ -4,9 +4,13 @@
     position: relative;
     display: grid;
     place-items: center;
+
+    /* Full Bleed phones: out to the screen edges (see `--media-bleed` in post-card.module.css). */
+    inline-size: calc(100% + 2 * var(--card-padding-inline) * var(--media-bleed, 0));
+    margin-inline: calc(-1 * var(--card-padding-inline) * var(--media-bleed, 0));
     max-block-size: 80vh;
     overflow: hidden;
-    border-radius: var(--radius-2);
+    border-radius: var(--radius-media);
     background: var(--surface-sunken);
   }
 
@@ -51,10 +55,13 @@
   .facade {
     position: relative;
     display: block;
-    inline-size: 100%;
+
+    /* Full Bleed phones: out to the screen edges (see `--media-bleed` in post-card.module.css). */
+    inline-size: calc(100% + 2 * var(--card-padding-inline) * var(--media-bleed, 0));
+    margin-inline: calc(-1 * var(--card-padding-inline) * var(--media-bleed, 0));
     max-block-size: 80vh;
     overflow: hidden;
-    border-radius: var(--radius-2);
+    border-radius: var(--radius-media);
     background: var(--surface-sunken);
   }
 

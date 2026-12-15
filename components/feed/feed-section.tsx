@@ -44,7 +44,7 @@ export async function FeedSection({
   } catch (error) {
     return <ForbiddenPanel reason={handleReadError(error)} />
   }
-  const [{ blurNsfw }, now] = await Promise.all([getSettings(), requestTime()])
+  const [{ blurNsfw, layout }, now] = await Promise.all([getSettings(), requestTime()])
 
   return (
     <section aria-label="Posts" className={styles.feed}>
@@ -55,6 +55,7 @@ export async function FeedSection({
             <ol className={`${styles.items} ${styles.posts}`} role="list">
               <FeedItems
                 blurNsfw={blurNsfw}
+                layout={layout}
                 now={now}
                 posts={page.items}
                 showSubreddit={showSubreddit}
@@ -71,10 +72,10 @@ export async function FeedSection({
       {page.after ? (
         <InfiniteFeed
           // Appended pages are rendered once and held in client state, so a
-          // changed blur setting has to restart them.
+          // changed blur or layout setting has to restart them.
           base={base}
           defaultSort={sorts[0]!}
-          key={`${feedKey(query)}:${blurNsfw}`}
+          key={`${feedKey(query)}:${blurNsfw}:${layout}`}
           request={{
             source,
             sort: query.sort,

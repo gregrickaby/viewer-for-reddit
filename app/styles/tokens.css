@@ -116,6 +116,39 @@
     --radius-media: 0;
     --radius-thumb: 10px;
     --radius-segment: 9px;
+
+    /* Feed structure per layout. Full Bleed: edge-to-edge posts split by a band. */
+    --card-fill: transparent;
+    --card-padding-inline: var(--space-4);
+    --card-margin-inline: 0;
+    --post-gap: 0;
+    --post-separator: 8px solid var(--surface-band);
+
+    /* 1 lets media and the feed reach the screen edges on phones; 0 keeps them inset. */
+    --bleed: 1;
+
+    /* Feed media taller than 5:4 is cropped to 5:4. */
+    --feed-media-max: 80cqi;
+    --feed-media-fit: cover;
+
+    /* Action pills: transparent in Full Bleed, tinted in Grouped; Compact tints them on the post page only. */
+    --feed-pill: transparent;
+    --detail-pill: transparent;
+    --actions-justify: space-between;
+    --action-icon: 22px;
+
+    /* Apple's minimum touch target. */
+    --tap: 2.75rem;
+
+    /* The tab bar, below 64rem: a floating capsule in Full Bleed. */
+    --tab-bar-display: flex;
+    --tab-bar-height: 3.5rem;
+    --tab-bar-inset: 14px;
+    --tab-bar-radius: var(--radius-pill);
+    --tab-bar-space: calc(
+      var(--tab-bar-height) + var(--tab-bar-inset) + env(safe-area-inset-bottom)
+    );
+    --top-bar-height: 3rem;
     --border-width: 1px;
     --shadow-1: 0 1px 2px color-mix(in srgb, #000 12%, transparent);
     --shadow-2: 0 8px 24px color-mix(in srgb, #000 20%, transparent);
@@ -146,6 +179,21 @@
     --radius-card: 16px;
     --radius-media: 12px;
     --border-width: 0.5px;
+    --card-fill: var(--surface-card);
+    --card-margin-inline: var(--space-3);
+    --post-gap: var(--space-3);
+    --post-separator: 0 solid transparent;
+    --bleed: 0;
+    --feed-media-max: 80vh;
+    --feed-media-fit: contain;
+    --feed-pill: color-mix(in srgb, var(--text-1) 7%, transparent);
+    --detail-pill: color-mix(in srgb, var(--text-1) 7%, transparent);
+    --actions-justify: flex-start;
+    --action-icon: 18px;
+    --tab-bar-height: 3.0625rem;
+    --tab-bar-inset: 0px;
+    --tab-bar-radius: 0;
+    --top-bar-height: 2.75rem;
   }
 
   /* Compact: Reddit's own palette, an orangered header, and denser rows. */
@@ -165,6 +213,34 @@
     --comment-size: 0.9063rem;
     --radius-card: 10px;
     --radius-media: 10px;
+    --card-padding-inline: var(--space-3);
+    --post-separator: var(--border-width) solid var(--border);
+    --bleed: 0;
+    --feed-media-max: 80vh;
+    --feed-media-fit: contain;
+    --detail-pill: color-mix(in srgb, var(--text-1) 8%, transparent);
+    --actions-justify: flex-start;
+    --action-icon: 18px;
+    --tab-bar-display: none;
+    --tab-bar-space: 0px;
+    --top-bar-height: 3.5rem;
+  }
+
+  /* Beside the sidebar there is no tab bar, and the feed stays inside its column. */
+  @media (width >= 64rem) {
+    :root,
+    :root[data-layout] {
+      --tab-bar-display: none;
+      --tab-bar-space: 0px;
+      --top-bar-height: 3.5rem;
+    }
+  }
+
+  @media (width >= 40rem) {
+    :root,
+    :root[data-layout] {
+      --bleed: 0;
+    }
   }
 
   :root[data-theme='light'] {

@@ -6,6 +6,10 @@
     position: relative; /* the carousel buttons position against the gallery */
     display: grid;
     gap: var(--space-2);
+
+    /* Full Bleed phones: out to the screen edges (see `--media-bleed` in post-card.module.css). */
+    inline-size: calc(100% + 2 * var(--card-padding-inline) * var(--media-bleed, 0));
+    margin-inline: calc(-1 * var(--card-padding-inline) * var(--media-bleed, 0));
   }
 
   /* A `<ul role="region">` isn't covered by the list reset, so it keeps the browser's 40px indent. */
@@ -25,7 +29,7 @@
     overflow: auto hidden; /* x only: a y scroller would swallow page scrolling */
     overscroll-behavior-x: contain;
     scroll-snap-type: x mandatory;
-    border-radius: var(--radius-2);
+    border-radius: var(--radius-media);
     background: var(--surface-sunken);
     scrollbar-width: none;
 

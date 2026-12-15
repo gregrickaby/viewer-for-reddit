@@ -1,3 +1,4 @@
+import type { Layout } from '@/lib/settings'
 import type { ListItem } from '@/lib/view-models'
 
 import { CommentCard } from './comment-card'
@@ -9,11 +10,13 @@ export function ItemList({
   items,
   now,
   blurNsfw,
+  layout,
   empty,
 }: {
   items: ListItem[]
   now: number
   blurNsfw: boolean
+  layout: Layout
   empty: { title: string; detail: string }
 }) {
   if (items.length === 0) {
@@ -26,7 +29,7 @@ export function ItemList({
   }
   return (
     <ol className={styles.items} role="list">
-      <ListItems blurNsfw={blurNsfw} items={items} now={now} />
+      <ListItems blurNsfw={blurNsfw} items={items} layout={layout} now={now} />
     </ol>
   )
 }
@@ -36,18 +39,24 @@ export function ListItems({
   items,
   now,
   blurNsfw,
+  layout,
 }: {
   items: ListItem[]
   now: number
   blurNsfw: boolean
+  layout: Layout
 }) {
   return items.map((item) => (
     <li
-      className={item.kind === 'post' ? `${styles.item} ${styles.post}` : styles.item}
+      className={
+        item.kind === 'post'
+          ? `${styles.item} ${styles.post}${layout === 'compact' ? ` ${styles.compactPost}` : ''}`
+          : styles.item
+      }
       key={item.kind === 'post' ? item.post.fullname : item.comment.fullname}
     >
       {item.kind === 'post' ? (
-        <PostCard blurNsfw={blurNsfw} now={now} post={item.post} showSubreddit />
+        <PostCard blurNsfw={blurNsfw} layout={layout} now={now} post={item.post} showSubreddit />
       ) : (
         <CommentCard comment={item.comment} now={now} />
       )}

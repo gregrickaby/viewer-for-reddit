@@ -17,7 +17,7 @@ export async function ActiveSection() {
   } catch (error) {
     return <ForbiddenPanel reason={handleReadError(error)} />
   }
-  const { blurNsfw } = await getSettings()
+  const { blurNsfw, layout } = await getSettings()
 
   if (posts.length === 0) {
     return (
@@ -30,7 +30,7 @@ export async function ActiveSection() {
   return (
     <section aria-label="Active threads" className={styles.feed}>
       <ol className={`${styles.items} ${styles.posts}`} role="list">
-        <FeedItems blurNsfw={blurNsfw} now={now} posts={posts} showSubreddit />
+        <FeedItems blurNsfw={blurNsfw} layout={layout} now={now} posts={posts} showSubreddit />
       </ol>
     </section>
   )

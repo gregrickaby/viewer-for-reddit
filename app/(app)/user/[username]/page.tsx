@@ -81,7 +81,7 @@ async function Activity({ params, searchParams }: Pick<Props, 'params' | 'search
       </div>
     )
   }
-  const [{ blurNsfw }, now] = await Promise.all([getSettings(), requestTime()])
+  const [{ blurNsfw, layout }, now] = await Promise.all([getSettings(), requestTime()])
 
   return (
     <section aria-label="Activity" className={feed.feed}>
@@ -103,6 +103,7 @@ async function Activity({ params, searchParams }: Pick<Props, 'params' | 'search
               detail: "This account hasn't posted anything here.",
             }}
             items={page.items}
+            layout={layout}
             now={now}
           />
         </div>
@@ -112,7 +113,7 @@ async function Activity({ params, searchParams }: Pick<Props, 'params' | 'search
           base={base}
           defaultSort="new"
           extra={extra}
-          key={`${tab}:${feedKey(query)}:${blurNsfw}`}
+          key={`${tab}:${feedKey(query)}:${blurNsfw}:${layout}`}
           request={{
             source: { type: 'user', name: username, tab },
             sort: query.sort,

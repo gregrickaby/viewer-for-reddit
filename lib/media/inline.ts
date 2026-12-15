@@ -1,6 +1,6 @@
 import 'server-only'
 
-import type { GalleryItem, ImageSet } from '@/lib/view-models'
+import type { GalleryItem, ImageSet, SafeHtml } from '@/lib/view-models'
 
 import { giphy } from './providers/animated-hosts'
 import { metadataMedia } from './resolvers/gallery'
@@ -156,6 +156,15 @@ function render(inline: Inline): string {
  */
 export function hasInlineMedia(html: string): boolean {
   return html.includes('<span data-inline-media>')
+}
+
+/**
+ * Sanitized HTML without its inline media, for excerpts that show text only.
+ * `render` above emits each wrapper whole, with escaped attributes and no
+ * nested `<span>`, so removing it leaves the rest of the HTML intact.
+ */
+export function stripInlineMedia(html: SafeHtml): SafeHtml {
+  return html.replace(/<span data-inline-media>.*?<\/span>/g, '') as SafeHtml
 }
 
 /** Replaces bare media links in sanitized HTML with inline images and GIF loops. */

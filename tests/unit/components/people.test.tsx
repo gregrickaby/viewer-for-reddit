@@ -199,7 +199,13 @@ describe('ItemList', () => {
 
   it('renders posts and comments in order', async () => {
     const out = await renderServer(
-      <ItemList blurNsfw empty={{ title: 'x', detail: 'y' }} items={items} now={now} />,
+      <ItemList
+        blurNsfw
+        empty={{ title: 'x', detail: 'y' }}
+        items={items}
+        layout="full-bleed"
+        now={now}
+      />,
     )
     expect(out.indexOf('post-abc-title')).toBeLessThan(out.indexOf('View context'))
     expect(firstFullname(items)).toBe('t3_abc')
@@ -209,7 +215,13 @@ describe('ItemList', () => {
 
   it('has an empty state', async () => {
     const out = await renderServer(
-      <ItemList blurNsfw empty={{ title: 'Empty', detail: 'None' }} items={[]} now={now} />,
+      <ItemList
+        blurNsfw
+        empty={{ title: 'Empty', detail: 'None' }}
+        items={[]}
+        layout="full-bleed"
+        now={now}
+      />,
     )
     expect(out).toContain('Empty')
   })

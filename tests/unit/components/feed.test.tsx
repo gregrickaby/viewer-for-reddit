@@ -4,13 +4,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FeedSort } from '@/lib/url-state'
 import type { Page, PostView } from '@/lib/view-models'
 import { renderServer } from '@/tests/helpers/render-server'
-import { html, postView, subredditView } from '@/tests/helpers/views'
+import { blurred, html, imageSet, postView, subredditView } from '@/tests/helpers/views'
 
 const state = {
   page: { items: [] as PostView[], after: null as string | null, before: null as string | null },
   feedError: null as unknown,
   subredditError: null as unknown,
   blurNsfw: true,
+  layout: 'full-bleed' as 'full-bleed' | 'grouped' | 'compact',
 }
 const getFeed = vi.fn(async (): Promise<Page<PostView>> => {
   if (state.feedError) throw state.feedError
@@ -25,7 +26,11 @@ vi.mock('@/lib/reddit/reads', () => ({ getFeed, getSubreddit, getMyMultis }))
 vi.mock('@/app/actions/multis', () => ({ setMembership: vi.fn() }))
 vi.mock('@/app/actions/subscriptions', () => ({ setSubscription: vi.fn() }))
 vi.mock('@/lib/settings', () => ({
-  getSettings: vi.fn(async () => ({ theme: 'system', blurNsfw: state.blurNsfw })),
+  getSettings: vi.fn(async () => ({
+    theme: 'system',
+    blurNsfw: state.blurNsfw,
+    layout: state.layout,
+  })),
 }))
 vi.mock('@/lib/request-time', () => ({
   requestTime: vi.fn(async () => 1_700_000_000_000 + 3 * 3600_000),
@@ -62,6 +67,7 @@ beforeEach(() => {
   state.feedError = null
   state.subredditError = null
   state.blurNsfw = true
+  state.layout = 'full-bleed'
 })
 
 describe('PostCard', () => {
@@ -202,6 +208,153 @@ describe('PostCard', () => {
   })
 })
 
+describe('PostCard in Compact', () => {
+  const compact = (post: PostView, blurNsfw = true) =>
+    renderServer(
+      <PostCard blurNsfw={blurNsfw} layout="compact" now={now} post={post} showSubreddit />,
+    )
+  const SMALL = 'https://preview.redd.it/a.jpg?width=320'
+  const FULL = 'https://i.redd.it/a.jpg'
+
+  it('shows an image as a 72px thumbnail from the smallest rendition, never the full image', async () => {
+    const out = await compact(postView({ media: { type: 'image', image: imageSet() } }))
+    expect(out).toMatch(/<article [^>]*class="card compact/)
+    expect(out).toMatch(/<img [^>]*sizes="72px"/)
+    expect(out).toContain(`src="${SMALL}"`)
+    expect(out).not.toContain(`src="${FULL}"`)
+    expect(out).not.toContain('class="frame"')
+    // The thumbnail opens the post, like the title.
+    expect(out).toMatch(/<a [^>]*class="thumb"[^>]*href="\/r\/pics\/comments\/abc\/a_post"/)
+  })
+
+  it('shows a video by its poster and never renders the player', async () => {
+    const out = await compact(
+      postView({
+        media: {
+          type: 'video',
+          video: {
+            hls: 'https://v.redd.it/x/HLSPlaylist.m3u8',
+            mp4Fallback: null,
+            width: 1,
+            height: 1,
+            durationSec: 10,
+          },
+          poster: imageSet(),
+        },
+      }),
+    )
+    expect(out).not.toContain('<video')
+    expect(out).not.toContain('v.redd.it')
+    expect(out).toContain(`src="${SMALL}"`)
+    expect(out).toContain('data-kind="video"')
+  })
+
+  it('shows a gallery by its first image with a count', async () => {
+    const item = {
+      media: { type: 'image' as const, image: imageSet() },
+      caption: null,
+      outboundUrl: null,
+    }
+    const out = await compact(postView({ media: { type: 'gallery', items: [item, item, item] } }))
+    expect(out).toContain(`src="${SMALL}"`)
+    expect(out).toContain('>3</span>')
+    expect(out).not.toContain('scroll-snap')
+  })
+
+  it('uses a placeholder when media has no still image', async () => {
+    const out = await compact(
+      postView({
+        media: {
+          type: 'video',
+          video: {
+            hls: 'https://v.redd.it/x/HLSPlaylist.m3u8',
+            mp4Fallback: null,
+            width: 1,
+            height: 1,
+            durationSec: 10,
+          },
+          poster: null,
+        },
+      }),
+    )
+    expect(out).not.toContain('<img')
+    expect(out).toContain('data-kind="video"')
+  })
+
+  it('blurs NSFW and spoiler thumbnails, never showing the clear image', async () => {
+    const nsfw = await compact(
+      postView({
+        flags: { nsfw: true, spoiler: false, stickied: false, locked: false, archived: false },
+        media: { type: 'image', image: imageSet({ blurred }) },
+      }),
+    )
+    expect(nsfw).toContain(`src="${blurred.src}"`)
+    expect(nsfw).not.toContain(SMALL)
+    expect(nsfw).not.toContain('<details')
+    const spoiler = await compact(
+      postView({
+        flags: { nsfw: false, spoiler: true, stickied: false, locked: false, archived: false },
+        media: { type: 'image', image: imageSet() },
+      }),
+    )
+    expect(spoiler).not.toContain('<img')
+    expect(spoiler).toContain('data-reveal="spoiler"')
+    // With the blur setting off, NSFW thumbnails show.
+    const shown = await compact(
+      postView({
+        flags: { nsfw: true, spoiler: false, stickied: false, locked: false, archived: false },
+        media: { type: 'image', image: imageSet({ blurred }) },
+      }),
+      false,
+    )
+    expect(shown).toContain(`src="${SMALL}"`)
+  })
+
+  it('puts the domain and URL of a link post under the title, with a badged thumbnail', async () => {
+    const link = { type: 'link' as const, url: 'https://example.com/story', domain: 'example.com' }
+    const out = await compact(postView({ media: { ...link, thumbnail: imageSet() } }))
+    expect(out).toMatch(/<a [^>]*class="linkLine"[^>]*href="https:\/\/example.com\/story"/)
+    expect(out).toContain('example.com')
+    expect(out).toContain('data-kind="link"')
+    expect(out).toContain(`src="${SMALL}"`)
+    const bare = await compact(postView({ media: { ...link, thumbnail: null } }))
+    expect(bare).not.toContain('<img')
+    expect(bare).toContain('data-kind="link"')
+  })
+
+  it('shows no thumbnail for a text post, and clamps the excerpt without its inline media', async () => {
+    const body = html(
+      '<p>Hello there</p><p><span data-inline-media><a href="https://i.redd.it/x.png" target="_blank" rel="noopener noreferrer"><img src="https://i.redd.it/x.png" alt="" loading="lazy" decoding="async"></a></span></p>',
+    )
+    const out = await compact(postView({ body }))
+    expect(out).not.toContain('class="thumb"')
+    expect(out).toContain('Hello there')
+    expect(out).not.toContain('i.redd.it/x.png')
+    expect(out).toContain('class="compactExcerpt"')
+  })
+
+  it('keeps full media on the post page', async () => {
+    const out = await renderServer(
+      <PostCard
+        blurNsfw
+        layout="compact"
+        now={now}
+        post={postView({ media: { type: 'image', image: imageSet() } })}
+        showSubreddit={false}
+        variant="detail"
+      />,
+    )
+    expect(out).toContain(`src="${FULL}"`)
+    expect(out).not.toContain('compact')
+  })
+
+  it('handles removed posts', async () => {
+    const out = await compact(postView({ removal: 'removed', author: null }))
+    expect(out).toContain('Removed.')
+    expect(out).not.toContain('data-copy')
+  })
+})
+
 describe('FeedSection', () => {
   const section = (
     params: Record<string, string>,
@@ -254,12 +407,30 @@ describe('FeedSection', () => {
       showSubreddit: true,
     } as const
     state.blurNsfw = true
-    const blurred = infiniteKey(await FeedSection(props))
+    const blurredKey = infiniteKey(await FeedSection(props))
     state.blurNsfw = false
     const revealed = infiniteKey(await FeedSection(props))
-    expect(blurred).toBeTruthy()
+    expect(blurredKey).toBeTruthy()
     expect(revealed).toBeTruthy()
-    expect(blurred).not.toBe(revealed)
+    expect(blurredKey).not.toBe(revealed)
+    // Compact pages carry their own markup, so a layout change restarts them too.
+    state.layout = 'compact'
+    expect(infiniteKey(await FeedSection(props))).not.toBe(revealed)
+  })
+
+  it('renders Compact cards when that layout is saved', async () => {
+    state.layout = 'compact'
+    state.page = { items: [postView()], after: null, before: null }
+    const out = await renderServer(
+      await FeedSection({
+        source: { type: 'home' },
+        base: '/home',
+        sorts: HOME_SORTS,
+        searchParams: Promise.resolve({}),
+        showSubreddit: true,
+      }),
+    )
+    expect(out).toMatch(/<article [^>]*class="card compact/)
   })
 
   it('keeps Previous in view and puts only Next behind noscript', async () => {

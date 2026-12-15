@@ -5,27 +5,60 @@
    * grid so the votes, which come first in the markup, sit beside the actions.
    * The feed list item is the size container.
    */
+
+  /*
+   * The layout tokens (app/styles/tokens.css) set the shape: square and edge to
+   * edge in Full Bleed, a rounded filled card in Grouped, a hairline row in Compact.
+   */
   .card {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
     gap: var(--space-2);
-    padding: var(--space-3) var(--space-4);
-    border-radius: var(--radius-3);
+    margin-inline: var(--card-margin-inline);
+    padding: var(--space-3) var(--card-padding-inline);
+    border-radius: var(--radius-card);
+    background: var(--card-fill);
 
     /* Translucent, so the pills stay visible on the hovered card in both themes. */
-    --pill: color-mix(in srgb, var(--text-1) 8%, transparent);
+    --pill: var(--detail-pill);
     --pill-hover: color-mix(in srgb, var(--text-1) 14%, transparent);
   }
 
-  /* A feed card lifts slightly under the pointer, like reddit.com. */
+  /* On a phone in Full Bleed the post page reaches the screen edges, like the feed. */
+  .card:not(.interactive) {
+    margin-inline: calc(var(--card-margin-inline) - var(--gutter, 0px) * var(--bleed));
+  }
+
+  /* A feed card lifts slightly under the pointer, like reddit.com, and dims under a finger. */
   .interactive {
-    transition: background-color var(--duration-exit) var(--ease-out);
+    --pill: var(--feed-pill);
+    --media-max: var(--feed-media-max);
+    --media-fit: var(--feed-media-fit);
+
+    transition:
+      background-color var(--duration-exit) var(--ease-out),
+      opacity var(--duration-exit) var(--ease-out);
 
     @media (hover: hover) {
       &:hover {
-        background: color-mix(in srgb, var(--text-1) 4%, transparent);
+        background: color-mix(in srgb, var(--text-1) 4%, var(--card-fill));
       }
+    }
+  }
+
+  .interactive:active:not(:has(a:active, button:active)) {
+    opacity: 0.85;
+  }
+
+  @supports (corner-shape: squircle) {
+    .card,
+    .thumb,
+    .group,
+    .action,
+    .actions button,
+    .votes form {
+      corner-shape: squircle;
     }
   }
 
@@ -35,6 +68,13 @@
 
   .body > * {
     grid-column: 1 / -1;
+
+    /* Only the post's own media bleeds, not media nested inside it. */
+    --media-bleed: var(--bleed);
+  }
+
+  .body > * * {
+    --media-bleed: 0;
   }
 
   /* Top-aligned, so it stays beside the first row if the actions wrap. */
@@ -46,7 +86,7 @@
     --vote-direction: row;
 
     & form {
-      padding: var(--space-1);
+      padding: 0;
       border-radius: var(--radius-pill);
       background: var(--pill);
     }
@@ -60,7 +100,7 @@
     align-items: center;
     gap: var(--space-1) var(--space-2);
     color: var(--text-3);
-    font-size: var(--step-minus-1);
+    font-size: var(--post-meta-size);
 
     & a {
       color: var(--text-2);
@@ -118,9 +158,10 @@
   }
 
   .title {
-    font-size: var(--step-1);
-    font-weight: 600;
-    line-height: 1.3;
+    font-size: var(--post-title-size);
+    font-weight: var(--post-title-weight);
+    letter-spacing: var(--post-title-tracking);
+    line-height: 1.25;
     text-wrap: balance;
     overflow-wrap: anywhere;
 
@@ -134,7 +175,8 @@
   }
 
   .detailTitle {
-    font-size: var(--step-3);
+    font-size: var(--detail-title-size);
+    font-weight: var(--detail-title-weight);
   }
 
   .crosspost,
@@ -181,6 +223,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    justify-content: var(--actions-justify);
     gap: var(--space-2);
   }
 
@@ -188,26 +231,39 @@
   .actions button {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: var(--space-1);
-    min-block-size: 2.5rem;
+    min-inline-size: var(--tap);
+    min-block-size: var(--tap);
     padding-inline: var(--space-3);
     border-radius: var(--radius-pill);
     background: var(--pill);
     color: var(--text-2);
-    font-size: var(--step-minus-1);
+    font-size: var(--action-size);
     font-weight: 600;
+    transition:
+      background-color var(--duration-exit) var(--ease-out),
+      opacity var(--duration-exit) var(--ease-out);
 
     & svg {
+      inline-size: var(--action-icon);
+      block-size: var(--action-icon);
       fill: none;
       stroke: currentcolor;
       stroke-width: 1.6;
       stroke-linejoin: round;
     }
 
-    &:hover {
-      background: var(--pill-hover);
-      color: var(--text-1);
-      text-decoration: none;
+    &:active {
+      opacity: 0.6;
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--pill-hover);
+        color: var(--text-1);
+        text-decoration: none;
+      }
     }
   }
 
@@ -225,10 +281,185 @@
       padding-inline: var(--space-2);
       background: transparent;
 
-      &:hover {
-        background: var(--pill-hover);
+      @media (hover: hover) {
+        &:hover {
+          background: var(--pill-hover);
+        }
       }
     }
+  }
+
+  /*
+   * Compact: meta, title, and excerpt beside the thumbnail, with the votes
+   * leading the action row. The class comes from the server, so the row keeps
+   * its shape even before (or without) the head script setting `data-layout`.
+   */
+  .compact {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'main thumb'
+      'actions actions';
+    align-items: start;
+    gap: var(--space-1) var(--space-3);
+    padding-block: var(--space-2);
+  }
+
+  .compactMain {
+    grid-area: main;
+    display: grid;
+    gap: var(--space-1);
+    min-inline-size: 0;
+
+    & .meta {
+      margin: 0;
+    }
+  }
+
+  .compactExcerpt {
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--text-2);
+    font-size: var(--step-minus-1);
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+
+    & > * {
+      display: inline;
+    }
+  }
+
+  /*
+   * The vote pill, comments, and the save/copy/share group take fixed columns,
+   * so the counts line up from row to row whatever their width.
+   */
+  .compactActions {
+    grid-area: actions;
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 8.5rem 5rem auto minmax(0, 1fr);
+    justify-content: start;
+    gap: var(--space-1);
+
+    & > .action {
+      justify-content: flex-start;
+      padding-inline: var(--space-2);
+    }
+
+    & .status {
+      justify-self: end;
+    }
+  }
+
+  .compactVotes {
+    --vote-direction: row;
+
+    & form {
+      inline-size: fit-content;
+      border-radius: var(--radius-pill);
+      background: var(--pill);
+    }
+  }
+
+  .linkLine {
+    display: flex;
+    gap: var(--space-2);
+    min-inline-size: 0;
+    color: var(--text-3);
+    font-size: var(--step-minus-2);
+
+    &:hover {
+      text-decoration: none;
+    }
+  }
+
+  .linkDomain {
+    flex: none;
+    color: var(--text-2);
+    font-weight: 600;
+  }
+
+  .linkUrl {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .thumb {
+    grid-area: thumb;
+    position: relative;
+    display: grid;
+    place-items: center;
+    inline-size: 4.5rem;
+    block-size: 4.5rem;
+    overflow: hidden;
+    border-radius: var(--radius-thumb);
+    background: var(--surface-sunken);
+    color: var(--text-3);
+
+    &:hover {
+      text-decoration: none;
+    }
+
+    /* A play glyph for videos, GIFs, and embeds. */
+    &[data-kind='video']::after {
+      content: '';
+      position: absolute;
+      inline-size: 1.5rem;
+      block-size: 1.5rem;
+      border-radius: 50%;
+      background: color-mix(in srgb, var(--surface-card) 85%, transparent);
+      box-shadow: var(--shadow-1);
+    }
+
+    &[data-kind='video']::before {
+      content: '';
+      position: absolute;
+      z-index: 1;
+      inline-size: 0;
+      block-size: 0;
+      margin-inline-start: 0.125rem;
+      border-block: 0.3rem solid transparent;
+      border-inline-start: 0.5rem solid var(--text-1);
+    }
+
+    /* Spoilers without a blurred image: a label instead of a picture. */
+    &[data-reveal]:not(:has(img))::after {
+      content: 'Hidden';
+      color: var(--text-3);
+      font-size: var(--step-minus-2);
+      font-weight: 700;
+    }
+  }
+
+  .thumbImage {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+
+  .thumbCount,
+  .thumbBadge {
+    position: absolute;
+    inset-block-end: var(--space-1);
+    inset-inline-end: var(--space-1);
+    display: grid;
+    place-items: center;
+    min-inline-size: 1.25rem;
+    block-size: 1.25rem;
+    padding-inline: var(--space-1);
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--surface-card) 85%, transparent);
+    color: var(--text-1);
+    font-size: var(--step-minus-2);
+    font-weight: 700;
+  }
+
+  .thumb .thumbBadge svg {
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
   }
 
   /* Skeleton shapes: same boxes as the card */
@@ -258,13 +489,7 @@
     display: block;
     inline-size: 100%;
     aspect-ratio: 16 / 9;
-    border-radius: var(--radius-2);
-  }
-
-  @container (inline-size < 30rem) {
-    .card {
-      padding-inline: var(--space-3);
-    }
+    border-radius: var(--radius-media);
   }
 
   /* The counts and icons carry the meaning; the words stay for screen readers. */

@@ -49,7 +49,7 @@ async function SavedSection({ searchParams }: Pick<PageProps<'/saved'>, 'searchP
   } catch (error) {
     return <ForbiddenPanel reason={handleReadError(error)} />
   }
-  const [{ blurNsfw }, now] = await Promise.all([getSettings(), requestTime()])
+  const [{ blurNsfw, layout }, now] = await Promise.all([getSettings(), requestTime()])
   const extra = { type: type === 'all' ? null : type }
 
   return (
@@ -74,6 +74,7 @@ async function SavedSection({ searchParams }: Pick<PageProps<'/saved'>, 'searchP
               detail: 'Save posts and comments to find them here.',
             }}
             items={page.items}
+            layout={layout}
             now={now}
           />
         </div>
@@ -83,7 +84,7 @@ async function SavedSection({ searchParams }: Pick<PageProps<'/saved'>, 'searchP
           base="/saved"
           defaultSort="new"
           extra={extra}
-          key={`${type}:${query.after ?? query.before ?? 'first'}:${blurNsfw}`}
+          key={`${type}:${query.after ?? query.before ?? 'first'}:${blurNsfw}:${layout}`}
           request={{
             source: { type: 'saved', filter: type },
             sort: query.sort,

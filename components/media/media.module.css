@@ -3,24 +3,31 @@
   .frame {
     display: grid;
     place-items: center;
-    inline-size: 100%;
-    max-block-size: 80vh;
+
+    /* Full Bleed phones: out to the screen edges (see `--media-bleed` in post-card.module.css). */
+    inline-size: calc(100% + 2 * var(--card-padding-inline) * var(--media-bleed, 0));
+    margin-inline: calc(-1 * var(--card-padding-inline) * var(--media-bleed, 0));
+    max-block-size: var(--media-max, 80vh);
     overflow: hidden;
-    border-radius: var(--radius-3);
+    border-radius: var(--radius-media);
     background: var(--surface-sunken);
   }
 
+  /* Feed cards crop tall media in Full Bleed (`--media-fit: cover`); elsewhere it shows whole. */
   .media {
     display: block;
     inline-size: 100%;
     block-size: 100%;
-    max-block-size: 80vh;
-    object-fit: contain;
+    max-block-size: var(--media-max, 80vh);
+    object-fit: var(--media-fit, contain);
   }
 
   /* NSFW / spoiler reveal */
   .reveal {
-    border-radius: var(--radius-2);
+    /* Full Bleed phones: out to the screen edges (see `--media-bleed` in post-card.module.css). */
+    inline-size: calc(100% + 2 * var(--card-padding-inline) * var(--media-bleed, 0));
+    margin-inline: calc(-1 * var(--card-padding-inline) * var(--media-bleed, 0));
+    border-radius: var(--radius-media);
     overflow: hidden;
   }
 
@@ -30,7 +37,7 @@
     place-items: center;
     max-block-size: 60vh;
     overflow: hidden;
-    border-radius: var(--radius-2);
+    border-radius: var(--radius-media);
     background: var(--surface-sunken);
     cursor: pointer;
     list-style: none;
@@ -95,7 +102,7 @@
     overflow: auto hidden; /* x only: a y scroller would swallow page scrolling */
     overscroll-behavior-x: contain;
     scroll-snap-type: x mandatory;
-    border-radius: var(--radius-2);
+    border-radius: var(--radius-media);
     background: var(--surface-sunken);
     scrollbar-width: thin;
   }
