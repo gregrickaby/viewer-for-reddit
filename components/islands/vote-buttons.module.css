@@ -66,8 +66,9 @@
     text-align: center;
   }
 
+  /* Scores sit on a pill in posts, which lowers contrast: the ink token keeps 4.5:1 on it. */
   .root[data-vote='1'] .score {
-    color: var(--upvote);
+    color: var(--upvote-ink);
   }
 
   .root[data-vote='-1'] .score {

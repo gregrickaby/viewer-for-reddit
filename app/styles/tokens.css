@@ -17,9 +17,15 @@
     --orangered-8: #cb3400;
     --orangered-9: #b22900;
 
-    /* Surfaces & text */
-    --surface-page: light-dark(#fff, #0e0e10);
-    --surface-card: light-dark(#fff, #1a1a1b);
+    /* Surfaces & text. Full Bleed is the default layout: white or true black, edge to edge. */
+    --surface-page: light-dark(#fff, #000);
+    --surface-card: light-dark(#fff, #000);
+
+    /* The 8px band between Full Bleed posts. */
+    --surface-band: light-dark(#ebecef, #161618);
+
+    /* Top and tab bars, drawn translucent where the browser can blur behind them. */
+    --surface-bar: light-dark(#fff, #000);
     --surface-sunken: light-dark(#f6f7f8, #0a0a0b);
     --surface-hover: light-dark(#f6f7f8, #272729);
     --border: light-dark(#dadde1, #343536);
@@ -40,6 +46,16 @@
     /* Votes: Reddit orangered (up) and periwinkle (down), darkened in light mode for AA */
     --upvote: light-dark(#cb3400, #ff4500);
     --downvote: light-dark(#4d62d6, #7193ff);
+
+    /* An upvoted score on a pill: the pill's tint lowers contrast, so this is a step darker (light) or lighter (dark). */
+    --upvote-ink: light-dark(#b22900, #fe6d37);
+
+    /* The header: the same as the bars, except in Compact, where it's orangered. */
+    --chrome: var(--surface-bar);
+    --chrome-ink: var(--text-1);
+
+    /* The track behind a segmented control. */
+    --segment-track: color-mix(in srgb, var(--text-1) 8%, transparent);
 
     /* Status */
     --focus-ring: light-dark(#0079d3, #4fbcff);
@@ -69,6 +85,16 @@
     --step-4: clamp(2rem, 1.7rem + 1.5vw, 2.8rem);
     --measure: 70ch;
 
+    /* Post type, set per layout (Full Bleed values at 375px: 20/26/13/14px). */
+    --post-title-size: var(--step-2);
+    --post-title-weight: 750;
+    --post-title-tracking: -0.01em;
+    --detail-title-size: var(--step-3);
+    --detail-title-weight: 800;
+    --post-meta-size: var(--step-minus-1);
+    --action-size: 0.875rem;
+    --comment-size: var(--step-0);
+
     /* Space (4px base) */
     --space-1: 0.25rem;
     --space-2: 0.5rem;
@@ -84,6 +110,12 @@
     --radius-2: 8px;
     --radius-3: 16px;
     --radius-pill: 999px;
+
+    /* Shape per layout: Full Bleed is square. */
+    --radius-card: 0;
+    --radius-media: 0;
+    --radius-thumb: 10px;
+    --radius-segment: 9px;
     --border-width: 1px;
     --shadow-1: 0 1px 2px color-mix(in srgb, #000 12%, transparent);
     --shadow-2: 0 8px 24px color-mix(in srgb, #000 20%, transparent);
@@ -97,6 +129,42 @@
     --duration-enter: 210ms;
     --duration-move: 400ms;
     --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  /* Grouped: iOS grouped lists, cards on a grey page. */
+  :root[data-layout='grouped'] {
+    --surface-page: light-dark(#f2f2f7, #000);
+    --surface-card: light-dark(#fff, #1c1c1e);
+    --surface-bar: light-dark(#f9f9f9, #161618);
+    --post-title-size: var(--step-1);
+    --post-title-weight: 650;
+    --post-title-tracking: normal;
+    --detail-title-size: var(--step-2);
+    --detail-title-weight: 750;
+    --post-meta-size: 0.8125rem;
+    --comment-size: var(--step-0);
+    --radius-card: 16px;
+    --radius-media: 12px;
+    --border-width: 0.5px;
+  }
+
+  /* Compact: Reddit's own palette, an orangered header, and denser rows. */
+  :root[data-layout='compact'] {
+    --surface-page: light-dark(#fff, #0e0e10);
+    --surface-card: light-dark(#fff, #1a1a1b);
+    --surface-bar: light-dark(#fff, #1a1a1b);
+    --chrome: light-dark(var(--orangered-8), #1a1a1b);
+    --chrome-ink: light-dark(#fff, var(--text-1));
+    --post-title-size: var(--step-0);
+    --post-title-weight: 650;
+    --post-title-tracking: normal;
+    --detail-title-size: var(--step-2);
+    --detail-title-weight: 750;
+    --post-meta-size: 0.75rem;
+    --action-size: var(--step-minus-1);
+    --comment-size: 0.9063rem;
+    --radius-card: 10px;
+    --radius-media: 10px;
   }
 
   :root[data-theme='light'] {

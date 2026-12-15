@@ -12,28 +12,64 @@ const css = readFileSync(
   'utf8',
 )
 
-const declarations = new Map<string, string>()
-for (const match of css.matchAll(/(--[a-z0-9-]+):\s*([^;]+);/g)) {
-  declarations.set(match[1]!, match[2]!.trim())
-}
-
 type Theme = 'light' | 'dark'
+type Layout = 'full-bleed' | 'grouped' | 'compact'
+const LAYOUTS: Layout[] = ['full-bleed', 'grouped', 'compact']
 
-function resolve(token: string, theme: Theme): string {
-  const raw = declarations.get(token)
-  if (!raw) throw new Error(`Unknown token ${token}`)
-  return resolveValue(raw, theme)
+/** The declarations inside the first rule whose selector is exactly `selector`. */
+function block(selector: string): Map<string, string> {
+  const start = css.indexOf(`${selector} {`)
+  if (start === -1) return new Map()
+  const open = css.indexOf('{', start)
+  let depth = 0
+  let end = open
+  for (; end < css.length; end++) {
+    if (css[end] === '{') depth++
+    if (css[end] === '}' && --depth === 0) break
+  }
+  const declarations = new Map<string, string>()
+  for (const match of css.slice(open + 1, end).matchAll(/(--[a-z0-9-]+):\s*([^;]+);/g)) {
+    declarations.set(match[1]!, match[2]!.trim())
+  }
+  return declarations
 }
 
-function resolveValue(value: string, theme: Theme): string {
+/** Full Bleed is the base `:root`; the other layouts override some tokens. */
+const declarations: Record<Layout, Map<string, string>> = {
+  'full-bleed': block(':root'),
+  grouped: new Map([...block(':root'), ...block(":root[data-layout='grouped']")]),
+  compact: new Map([...block(':root'), ...block(":root[data-layout='compact']")]),
+}
+
+function resolve(token: string, theme: Theme, layout: Layout = 'full-bleed'): string {
+  const raw = declarations[layout].get(token)
+  if (!raw) throw new Error(`Unknown token ${token}`)
+  return resolveValue(raw, theme, layout)
+}
+
+function resolveValue(value: string, theme: Theme, layout: Layout): string {
   const lightDark = /^light-dark\((.+)\)$/.exec(value)
   if (lightDark) {
     const [light, dark] = splitArgs(lightDark[1]!)
-    return resolveValue(theme === 'light' ? light! : dark!, theme)
+    return resolveValue(theme === 'light' ? light! : dark!, theme, layout)
   }
   const variable = /^var\((--[a-z0-9-]+)\)$/.exec(value)
-  if (variable) return resolve(variable[1]!, theme)
+  if (variable) return resolve(variable[1]!, theme, layout)
   return value
+}
+
+/** `foreground` at `alpha` over `background`, as `#rrggbb`: a translucent pill on a card. */
+function composite(foreground: string, background: string, alpha: number): string {
+  const channels = (hex: string) => [1, 3, 5].map((i) => parseInt(expand(hex).slice(i, i + 2), 16))
+  const [f, b] = [channels(foreground), channels(background)]
+  return `#${f
+    .map((c, i) => Math.round(c * alpha + b[i]! * (1 - alpha)))
+    .map((c) => c.toString(16).padStart(2, '0'))
+    .join('')}`
+}
+
+function expand(hex: string): string {
+  return hex.length === 4 ? `#${hex[1]}${hex[1]}${hex[2]}${hex[2]}${hex[3]}${hex[3]}` : hex
 }
 
 function splitArgs(args: string): string[] {
@@ -55,7 +91,7 @@ function splitArgs(args: string): string[] {
 }
 
 function luminance(hex: string): number {
-  const full = hex.length === 4 ? `#${hex[1]}${hex[1]}${hex[2]}${hex[2]}${hex[3]}${hex[3]}` : hex
+  const full = expand(hex)
   const channels = [1, 3, 5].map((i) => parseInt(full.slice(i, i + 2), 16) / 255)
   const [r, g, b] = channels.map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
   return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
@@ -93,11 +129,41 @@ const pairs: Array<[foreground: string, background: string, minimum: number]> = 
   ['--border-strong', '--surface-card', UI],
 ]
 
-describe.each<Theme>(['light', 'dark'])('%s theme contrast', (theme) => {
+const layoutThemes = LAYOUTS.flatMap((layout) =>
+  (['light', 'dark'] as const).map((theme) => [layout, theme] as const),
+)
+
+describe.each(layoutThemes)('%s layout, %s theme contrast', (layout, theme) => {
   it.each(pairs)('%s on %s ≥ %d:1', (foreground, background, minimum) => {
-    const ratio = contrast(resolve(foreground, theme), resolve(background, theme))
+    const ratio = contrast(resolve(foreground, theme, layout), resolve(background, theme, layout))
     expect(ratio, `${foreground} on ${background} = ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(
       minimum,
     )
+  })
+
+  it('header text on the header ≥ 4.5:1', () => {
+    const ratio = contrast(
+      resolve('--chrome-ink', theme, layout),
+      resolve('--chrome', theme, layout),
+    )
+    expect(ratio).toBeGreaterThanOrEqual(TEXT)
+  })
+
+  // Pills tint the card with up to 8% of the text color.
+  it('an upvoted score on a pill ≥ 4.5:1', () => {
+    const card = resolve('--surface-card', theme, layout)
+    const pill = composite(resolve('--text-1', theme, layout), card, 0.08)
+    const ratio = contrast(resolve('--upvote-ink', theme, layout), pill)
+    expect(ratio, `--upvote-ink on ${pill} = ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(TEXT)
+  })
+})
+
+describe('layout overrides', () => {
+  it('only override tokens the base defines', () => {
+    for (const layout of ['grouped', 'compact'] as const) {
+      for (const token of block(`:root[data-layout='${layout}']`).keys()) {
+        expect(declarations['full-bleed'].has(token), `${layout} ${token}`).toBe(true)
+      }
+    }
   })
 })
