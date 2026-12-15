@@ -1,0 +1,83 @@
+import type { Page } from '@playwright/test'
+
+import { expect, test } from './fixtures'
+
+/*
+ * Hover cards use interest invokers (`interestfor`), which Chromium supports and
+ * WebKit doesn't. The card is rendered by a Server Action, so this also catches a
+ * card component or CSS module missing from the production build (ADR 0002).
+ */
+
+const CARD = '#hover-card'
+const SUBREDDIT_LINK = 'main article a[interestfor="hover-card"][href^="/r/"]'
+const USER_LINK = 'main article a[interestfor="hover-card"][href^="/user/"]'
+
+/** Hovers the first link matching `selector` and waits for its card to finish loading. */
+async function openCard(page: Page, selector: string) {
+  await page.locator(selector).first().hover()
+  const card = page.locator(`${CARD}:popover-open`)
+  await expect(card).toBeVisible()
+  await expect(card.locator('[aria-busy="true"]')).toHaveCount(0)
+  return card
+}
+
+async function moveAway(page: Page) {
+  // The page heading: nothing there has a card.
+  await page.locator('main h1').first().hover()
+  await expect(page.locator(`${CARD}:popover-open`)).toHaveCount(0)
+}
+
+test.describe('hover cards', () => {
+  test('hovering a subreddit or author shows its card, once per name', async ({
+    signedIn: page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 900 })
+    const actions: string[] = []
+    page.on('request', (request) => {
+      // Only card requests: the feed may run other Server Actions while the test hovers.
+      if (request.headers()['next-action'] && request.postData()?.includes('"kind":')) {
+        actions.push(request.postData()!)
+      }
+    })
+    await page.goto('/home')
+    await expect(page.locator('main article').first()).toBeVisible()
+    await expect(page.locator(CARD)).toBeAttached()
+
+    await expect(await openCard(page, SUBREDDIT_LINK)).toContainText('members')
+    await moveAway(page)
+    await expect(await openCard(page, USER_LINK)).toContainText('karma')
+    await moveAway(page)
+    expect(actions).toHaveLength(2)
+
+    await expect(await openCard(page, SUBREDDIT_LINK)).toContainText('members')
+    expect(actions).toHaveLength(2)
+  })
+})
+
+test.describe('hover cards on a narrow window', () => {
+  test('the card stays inside the viewport', async ({ signedIn: page }) => {
+    await page.setViewportSize({ width: 375, height: 800 })
+    await page.goto('/home')
+    await expect(page.locator('main article').first()).toBeVisible()
+    await expect(page.locator(CARD)).toBeAttached()
+    for (const selector of [SUBREDDIT_LINK, USER_LINK]) {
+      const box = await (await openCard(page, selector)).boundingBox()
+      expect(box!.x).toBeGreaterThanOrEqual(0)
+      expect(box!.x + box!.width).toBeLessThanOrEqual(375)
+      await moveAway(page)
+    }
+  })
+})
+
+test.describe('without interest invokers @webkit', () => {
+  test('links stay plain links @webkit', async ({ signedIn: page, browserName }) => {
+    test.skip(browserName !== 'webkit', 'Chromium supports interest invokers')
+    await page.goto('/home')
+    await expect(page.locator('main article').first()).toBeVisible()
+    await expect(page.locator(CARD)).toHaveCount(0)
+    const link = page.locator(SUBREDDIT_LINK).first()
+    const href = await link.getAttribute('href')
+    await link.click()
+    await page.waitForURL(`**${href}`)
+  })
+})

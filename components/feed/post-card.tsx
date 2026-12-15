@@ -11,6 +11,7 @@ import { RedditHtml } from '@/components/reddit-html'
 import { ExternalIcon } from '@/components/ui/external-icon'
 import { FlairText } from '@/components/ui/flair-text'
 import { absoluteTime, compactNumber, isoTime, timeAgo } from '@/lib/format'
+import { HOVER_CARD_ID } from '@/lib/hover-card'
 import { hasInlineMedia } from '@/lib/media/inline'
 import type { PostView, SafeHtml } from '@/lib/view-models'
 
@@ -65,6 +66,7 @@ export function PostCard({ post, showSubreddit, blurNsfw, now, variant = 'feed' 
             <Link
               className={styles.subreddit}
               href={`/r/${post.subreddit}` as Route}
+              interestfor={HOVER_CARD_ID}
               transitionTypes={['nav-forward']}
             >
               r/{post.subreddit}
@@ -72,7 +74,11 @@ export function PostCard({ post, showSubreddit, blurNsfw, now, variant = 'feed' 
           ) : null}
           <span>
             {post.author ? (
-              <Link href={`/user/${post.author}` as Route} transitionTypes={['nav-forward']}>
+              <Link
+                href={`/user/${post.author}` as Route}
+                interestfor={HOVER_CARD_ID}
+                transitionTypes={['nav-forward']}
+              >
                 u/{post.author}
               </Link>
             ) : (

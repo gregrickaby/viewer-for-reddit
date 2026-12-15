@@ -70,6 +70,12 @@ beforeEach(() => {
 })
 
 describe('PostCard', () => {
+  it('points the subreddit and author links at the hover card', async () => {
+    const out = await card(postView())
+    expect(out).toMatch(/<a (?=[^>]*interestfor="hover-card")(?=[^>]*href="\/r\/pics")/)
+    expect(out).toMatch(/<a (?=[^>]*interestfor="hover-card")(?=[^>]*href="\/user\/spez")/)
+  })
+
   it('shows the essentials with forward links', async () => {
     const out = await card(postView())
     expect(out).toContain('href="/r/pics"')

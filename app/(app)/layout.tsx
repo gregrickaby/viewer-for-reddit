@@ -3,7 +3,9 @@ import Link from 'next/link'
 import { Suspense } from 'react'
 
 import { Logo } from '@/components/brand/logo'
+import { HoverCardRoot } from '@/components/hover-card/hover-card-root'
 import { PopoverDismiss } from '@/components/islands/popover-dismiss'
+import { ScrollRestore } from '@/components/islands/scroll-restore'
 import { ScrollToTop } from '@/components/islands/scroll-to-top'
 import { SectionError } from '@/components/islands/section-error'
 import { SiteSearchFallback, SiteSearchInput } from '@/components/islands/site-search-input'
@@ -90,7 +92,11 @@ export default function AppLayout({ children }: LayoutProps<'/'>) {
       <ScrollToTop />
       <Toaster />
       <Suspense fallback={null}>
+        <HoverCardRoot />
+      </Suspense>
+      <Suspense fallback={null}>
         <PopoverDismiss />
+        <ScrollRestore />
       </Suspense>
     </div>
   )
