@@ -8,9 +8,9 @@ import { PUBLIC_PAGES } from '@/lib/site'
  * a build date would claim every page changed on every deploy.
  */
 const UPDATED = {
-  '/': '2026-09-29',
-  '/about': '2026-09-29',
-  '/donate': '2026-09-29',
+  '/': '2026-12-15',
+  '/about': '2026-12-15',
+  '/donate': '2026-12-15',
 } as const satisfies Record<(typeof PUBLIC_PAGES)[number], string>
 
 /** The public pages. Reddit content needs a session, so it never appears here. */

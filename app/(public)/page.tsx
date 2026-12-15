@@ -90,9 +90,9 @@ export default function LandingPage({ searchParams }: PageProps<'/'>) {
             Reddit without ads, algorithms, or age verification.
           </h1>
           <p className={site.lede}>
-            {SITE.name} is a free website for reading Reddit. See your home feed, communities, and
-            saved posts in the order you choose. Sign in with your Reddit account to vote, comment,
-            and follow people.
+            {SITE.name} is a free website for reading Reddit. Sign in with your Reddit account to
+            see your home feed, communities, and saved posts in the order you choose. You can vote,
+            comment, and follow people too.
           </p>
 
           <Suspense fallback={<SignInForm />}>
