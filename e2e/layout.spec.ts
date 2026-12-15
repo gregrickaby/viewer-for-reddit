@@ -1,3 +1,5 @@
+import type { Page } from '@playwright/test'
+
 import { expect, test } from './fixtures'
 
 test.describe('feed', () => {
@@ -117,6 +119,55 @@ test.describe('gallery', () => {
   }
 })
 
+// Chromium only: WebKit on Linux, where CI runs, has no `dynamic-range-limit`.
+test.describe('HDR media', () => {
+  // Post ids are the mock's sample index in base 36.
+  const post = (page: Page, id: string) =>
+    page.locator(`article[aria-labelledby="post-${id}-title"]`)
+
+  test('feed media shows no brighter than the page white', async ({ signedIn: page }) => {
+    await page.goto('/home')
+    // An image post and a Reddit-hosted video.
+    await expect(post(page, 'e2e0').locator('img').first()).toHaveCSS(
+      'dynamic-range-limit',
+      'standard',
+    )
+    // The video replaces its poster only once it nears the viewport.
+    await post(page, 'e2e6').scrollIntoViewIfNeeded()
+    await expect(post(page, 'e2e6').locator('video').first()).toHaveCSS(
+      'dynamic-range-limit',
+      'standard',
+    )
+  })
+
+  test('a post page caps its media, and only the full-screen gallery shows full HDR', async ({
+    signedIn: page,
+  }) => {
+    await page.goto('/r/mildlyinteresting/comments/e2e0/post_0')
+    await expect(post(page, 'e2e0').locator('img').first()).toHaveCSS(
+      'dynamic-range-limit',
+      'standard',
+    )
+
+    // A spoiler's blurred preview.
+    await page.goto('/r/Marvel/comments/e2eo/post_24')
+    await expect(post(page, 'e2eo').locator('summary img')).toHaveCSS(
+      'dynamic-range-limit',
+      'standard',
+    )
+
+    await page.goto('/r/Damnthatsinteresting/comments/e2eh/post_17')
+    const gallery = page.locator('section[data-gallery]').first()
+    await expect(gallery.locator('a[data-index] img').first()).toHaveCSS(
+      'dynamic-range-limit',
+      'standard',
+    )
+    // Read from the closed lightbox: the value is computed either way, and opening it
+    // would race the island's click handler.
+    await expect(gallery.locator('dialog img').first()).toHaveCSS('dynamic-range-limit', 'no-limit')
+  })
+})
+
 test.describe('comments', () => {
   test('a long unbroken link wraps inside the column on a phone', async ({
     signedIn: page,
@@ -217,4 +268,59 @@ test.describe('navigation helpers', () => {
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(5)
     await expect(button).toHaveAttribute('data-visible', 'false')
   })
+})
+
+test.describe('public page cards', () => {
+  // Cards side by side share row tracks, so a card whose title wraps pushes the
+  // text and buttons of its whole row down with it.
+  const grids = [
+    { path: '/', region: 'Why use Viewer for Reddit' },
+    { path: '/', region: 'How it works' },
+    { path: '/donate', region: 'What donations pay for' },
+    { path: '/donate', region: 'Ways to give' },
+    { path: '/donate', region: 'Not ready to donate?' },
+    { path: '/about', region: 'What you can do' },
+    { path: '/about', region: 'Frequently asked questions' },
+  ]
+
+  for (const width of [768, 1280]) {
+    for (const { path, region } of grids) {
+      test(`at ${width}px, "${region}" on ${path} lines up row by row`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 })
+        await page.goto(path)
+        const section = page.getByRole('region', { name: region })
+        await section
+          .getByRole('heading', { level: 3 })
+          .first()
+          .evaluate((title) => {
+            title.textContent += ' with a title far longer than the cards beside it'
+          })
+
+        // Each card's children, as offsets from the card's top, grouped by row.
+        const rows = await section.evaluate((el) => {
+          const grid = el.querySelector(':scope > :is(ul, ol, div):has(h3)')!
+          const byTop = new Map<number, number[][]>()
+          for (const card of grid.children) {
+            const top = Math.round(card.getBoundingClientRect().top)
+            const offsets = [...card.children].map((child) =>
+              Math.round(child.getBoundingClientRect().top - top),
+            )
+            byTop.set(top, [...(byTop.get(top) ?? []), offsets])
+          }
+          return [...byTop.values()]
+        })
+
+        expect(rows.some((row) => row.length > 1)).toBe(true)
+        for (const [first = [], ...rest] of rows) {
+          // A card spans four rows, so a fifth child would overlap the fourth.
+          for (const card of [first, ...rest]) expect(card.length).toBeLessThanOrEqual(4)
+          // Cards in a row can hold different counts; the children they share line up.
+          for (const card of rest) {
+            const shared = Math.min(first.length, card.length)
+            expect(card.slice(0, shared)).toEqual(first.slice(0, shared))
+          }
+        }
+      })
+    }
+  }
 })
