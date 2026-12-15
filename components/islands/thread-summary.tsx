@@ -45,7 +45,8 @@ interface SummarizerApi {
   create(options: SummarizerOptions): Promise<Summarizer>
 }
 
-// Without an output language Chrome warns in the console on every call.
+// The model reads and writes en, es, ja, de, and fr; naming the languages up front lets Chrome
+// say early whether this device can serve them.
 const OPTIONS: SummarizerOptions = {
   type: 'key-points',
   format: 'plain-text',
