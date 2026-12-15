@@ -54,6 +54,7 @@ export const Link = LinkSchema.pick({
   suggested_sort: z.string().nullish(),
   subreddit_type: z.string().nullish(),
   quarantine: z.boolean().nullish(),
+  can_mod_post: z.boolean().nullish(),
   selftext: z.string().optional(),
   selftext_html: z.string().nullish(),
   thumbnail: z.string().optional(),

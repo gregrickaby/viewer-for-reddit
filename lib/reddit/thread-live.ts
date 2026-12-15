@@ -32,7 +32,7 @@ const POLL_LIMIT = 100
  * by everyone watching it.
  *
  * They were fetched with one reader's token, so only threads anyone may read are kept
- * (a public, non-quarantined community), and the per-reader fields are cleared first.
+ * (a public, non-quarantined community, read by someone who isn't its moderator), and the per-reader fields are cleared first.
  */
 const CACHE_MS = 10_000
 const CACHE_MAX = 200
@@ -48,8 +48,9 @@ export function clearThreadCache(): void {
   cache.clear()
 }
 
+/** A moderator's read can include text that readers never see, such as removed comments. */
 function readableByAnyone(link: RedditLink): boolean {
-  return link.subreddit_type === 'public' && link.quarantine !== true
+  return link.subreddit_type === 'public' && link.quarantine !== true && link.can_mod_post !== true
 }
 
 function cached(id: string, now: number): Snapshot | null {
