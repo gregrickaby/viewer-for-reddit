@@ -32,12 +32,15 @@ export async function postComment(
   if (!isVotableFullname(parent)) return invalid()
   if (!text) return invalid('Write something first (up to 10,000 characters).')
 
-  return runAction(async () => {
-    const { id, postId } = await submitComment(parent, text)
-    if (id && postId) await waitForComment(postId, id)
-    refresh()
-    return { id }
-  })
+  return runAction(
+    async () => {
+      const { id, postId } = await submitComment(parent, text)
+      if (id && postId) await waitForComment(postId, id)
+      refresh()
+      return { id }
+    },
+    { write: true },
+  )
 }
 
 export async function editComment(formData: FormData): Promise<ActionResult> {
@@ -47,10 +50,13 @@ export async function editComment(formData: FormData): Promise<ActionResult> {
   if (!isCommentFullname(thing)) return invalid()
   if (!text) return invalid('Write something first (up to 10,000 characters).')
 
-  return runAction(async () => {
-    await editRedditComment(thing, text)
-    refresh()
-  })
+  return runAction(
+    async () => {
+      await editRedditComment(thing, text)
+      refresh()
+    },
+    { write: true },
+  )
 }
 
 export async function deleteComment(formData: FormData): Promise<ActionResult> {
@@ -59,13 +65,16 @@ export async function deleteComment(formData: FormData): Promise<ActionResult> {
   const post = formText(formData, 'post')
   if (!isCommentFullname(thing)) return invalid()
 
-  return runAction(async () => {
-    await deleteRedditComment(thing)
-    // The post id comes from the permalink and only drives the poll for the
-    // deletion, so one that doesn't parse skips the poll, not the delete.
-    if (isThingId(post)) await waitForComment(post, thing.slice(3), 'deleted')
-    refresh()
-  })
+  return runAction(
+    async () => {
+      await deleteRedditComment(thing)
+      // The post id comes from the permalink and only drives the poll for the
+      // deletion, so one that doesn't parse skips the poll, not the delete.
+      if (isThingId(post)) await waitForComment(post, thing.slice(3), 'deleted')
+      refresh()
+    },
+    { write: true },
+  )
 }
 
 /** `deleteComment` with `useActionState`'s previous state first, so `ActionForm` shows errors. */

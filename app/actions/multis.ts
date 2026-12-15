@@ -59,7 +59,7 @@ export async function createMultiForm(_: FormState, formData: FormData): Promise
     return invalid('Use at least two letters or numbers in the name.')
   }
 
-  const result = await runAction(() => createRedditMulti(details))
+  const result = await runAction(() => createRedditMulti(details), { write: true })
   if (!result.ok) return result
   redirect(`/multis/${result.data.name}`)
 }
@@ -72,18 +72,21 @@ export async function updateMultiForm(_: FormState, formData: FormData): Promise
   if (!isMultiName(name) || !visibility) return invalid()
   if (!details) return invalid('Give it a name (up to 50 characters) and a shorter description.')
 
-  return runAction(async () => {
-    await updateRedditMulti(name, { ...details, visibility })
-    refresh()
-    return { saved: true }
-  })
+  return runAction(
+    async () => {
+      await updateRedditMulti(name, { ...details, visibility })
+      refresh()
+      return { saved: true }
+    },
+    { write: true },
+  )
 }
 
 export async function deleteMulti(formData: FormData): Promise<ActionResult> {
   if (!(formData instanceof FormData)) return invalid()
   const name = text(formData, 'name')
   if (!isMultiName(name)) return invalid()
-  const result = await runAction(() => deleteRedditMulti(name))
+  const result = await runAction(() => deleteRedditMulti(name), { write: true })
   if (!result.ok) return result
   redirect('/multis')
 }
@@ -109,12 +112,15 @@ export async function setMembership(
     return invalid('Enter a community or person, like r/pics or u/spez.')
   }
 
-  return runAction(async () => {
-    const canonical = member === 'true' ? await canonicalName(subreddit) : subreddit
-    await setMultiMembership(name, canonical, member === 'true')
-    refresh()
-    return { subreddit: canonical, member: member === 'true' }
-  })
+  return runAction(
+    async () => {
+      const canonical = member === 'true' ? await canonicalName(subreddit) : subreddit
+      await setMultiMembership(name, canonical, member === 'true')
+      refresh()
+      return { subreddit: canonical, member: member === 'true' }
+    },
+    { write: true },
+  )
 }
 
 /** The member's own capitalization, or an error naming it if it doesn't exist. */

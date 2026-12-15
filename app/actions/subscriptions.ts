@@ -23,9 +23,12 @@ export async function setSubscription(
     return invalid()
   }
 
-  return runAction(async () => {
-    await setRedditSubscription(kind === 'user' ? `u_${name}` : name, subscribe === 'true')
-    refresh()
-    return { subscribed: subscribe === 'true' }
-  })
+  return runAction(
+    async () => {
+      await setRedditSubscription(kind === 'user' ? `u_${name}` : name, subscribe === 'true')
+      refresh()
+      return { subscribed: subscribe === 'true' }
+    },
+    { write: true },
+  )
 }

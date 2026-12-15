@@ -31,10 +31,13 @@ export async function vote(formData: FormData): Promise<ActionResult<{ likes: Vo
   if (!isVotableFullname(id) || !target || current === undefined) return invalid()
 
   const likes: Vote = current === target ? 0 : target
-  return runAction(async () => {
-    await castVote(id, likes)
-    return { likes }
-  })
+  return runAction(
+    async () => {
+      await castVote(id, likes)
+      return { likes }
+    },
+    { write: true },
+  )
 }
 
 /** `saved` is the state to set, as `"true"` or `"false"`. */
@@ -44,10 +47,13 @@ export async function setSaved(formData: FormData): Promise<ActionResult<{ saved
   const saved = formData.get('saved')
   if (!isVotableFullname(id) || (saved !== 'true' && saved !== 'false')) return invalid()
 
-  return runAction(async () => {
-    await saveThing(id, saved === 'true')
-    return { saved: saved === 'true' }
-  })
+  return runAction(
+    async () => {
+      await saveThing(id, saved === 'true')
+      return { saved: saved === 'true' }
+    },
+    { write: true },
+  )
 }
 
 /**
