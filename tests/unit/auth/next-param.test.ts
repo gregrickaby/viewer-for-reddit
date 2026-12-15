@@ -34,6 +34,17 @@ describe('safeNext', () => {
     expect(safeNext(input)).toBe('/home')
   })
 
+  it.each(['/..//example.org/x', '/.//example.org', '/%2e%2e//example.org', '/a/..//example.org'])(
+    'rejects %j after normalizing',
+    (input) => {
+      expect(safeNext(input)).toBe('/home')
+    },
+  )
+
+  it('keeps a query string on a normalized path', () => {
+    expect(safeNext('/a/../r/pics?sort=top')).toBe('/r/pics?sort=top')
+  })
+
   it('uses the provided fallback', () => {
     expect(safeNext('//evil.com', '/saved')).toBe('/saved')
   })
