@@ -8,7 +8,7 @@ import {
   sealRefresh,
   unsealAccess,
 } from '@/lib/auth/cookies'
-import { proxy } from '@/proxy'
+import { config, proxy } from '@/proxy'
 
 const ORIGIN = 'https://localhost:3000'
 
@@ -194,5 +194,35 @@ describe('proxy: posts opened over the page', () => {
     const response = await navigate(`${post}?sort=new`, post)
     expect(forwarded(response)).not.toContain('next-url')
     expect(forwarded(response)).toContain('cookie')
+  })
+})
+
+describe('proxy matcher', () => {
+  const [pattern] = config.matcher
+  const matches = (path: string) => new RegExp(`^${pattern}$`).test(path)
+
+  it.each([
+    '/r/pics/comments/e2e0/slug.png',
+    '/user/spez.txt',
+    '/r/pics/sitemap.xml',
+    '/r/pics/a.svg',
+    '/home',
+    '/r/pics',
+  ])('runs on %s', (path) => {
+    expect(matches(path)).toBe(true)
+  })
+
+  it.each([
+    '/favicon.ico',
+    '/icon.png',
+    '/apple-icon.png',
+    '/social-share.png',
+    '/robots.txt',
+    '/sitemap.xml',
+    '/icons/icon-192.png',
+    '/_next/static/chunks/a.js',
+    '/_next/image',
+  ])('skips %s', (path) => {
+    expect(matches(path)).toBe(false)
   })
 })

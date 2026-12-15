@@ -124,7 +124,7 @@ function withSecurityHeaders(response: NextResponse): NextResponse {
 
 export const config = {
   matcher: [
-    // Everything except build assets and static files.
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml)$).*)',
+    // Everything except build assets, `/icons/*`, and static files at the root.
+    '/((?!_next/static|_next/image|icons/|[^/]+\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml)$).*)',
   ],
 }
