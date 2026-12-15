@@ -57,7 +57,7 @@ export const Link = LinkSchema.pick({
   can_mod_post: z.boolean().nullish(),
   selftext: z.string().optional(),
   selftext_html: z.string().nullish(),
-  thumbnail: z.string().optional(),
+  thumbnail: z.string().nullish().catch(null),
   thumbnail_width: z.number().nullish(),
   thumbnail_height: z.number().nullish(),
   distinguished: z.string().nullish(),
@@ -83,9 +83,9 @@ export const Link = LinkSchema.pick({
     })
     .nullish()
     .catch(null),
-  media_metadata: MediaMetadata.nullish(),
+  media_metadata: MediaMetadata.nullish().catch(null),
   // Parsed on demand by `crosspostParent`, one level deep.
-  crosspost_parent_list: z.array(z.unknown()).optional(),
+  crosspost_parent_list: z.array(z.unknown()).nullish().catch(null),
 })
 
 export const LinkThing = thing('t3', Link)

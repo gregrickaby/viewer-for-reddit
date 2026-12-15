@@ -47,6 +47,11 @@ describe('curated schemas over the committed samples', () => {
     expect(link).toHaveProperty('title')
   })
 
+  it('keeps a comment whose media metadata is malformed', () => {
+    const result = Comment.safeParse({ ...sample('Comment'), media_metadata: 'nope' })
+    expect(result.error?.issues).toBeUndefined()
+  })
+
   it('keeps media_metadata as an unparsed map so one bad entry cannot fail a post', () => {
     const gallery = sample('Link', (value) => value.is_gallery === true)
     gallery.media_metadata = { good: { status: 'valid' }, bad: 42 }
@@ -69,6 +74,12 @@ describe('odd media fields', () => {
       { gallery_data: { items: [{ media_id: 'a', caption: null, outbound_url: null }] } },
     ],
     ['a malformed gallery', { gallery_data: { items: 'nope' } }],
+    ['null media metadata', { media_metadata: null }],
+    ['malformed media metadata', { media_metadata: 'nope' }],
+    ['a null thumbnail', { thumbnail: null }],
+    ['a malformed thumbnail', { thumbnail: 42 }],
+    ['a null crosspost list', { crosspost_parent_list: null }],
+    ['a malformed crosspost list', { crosspost_parent_list: 'nope' }],
   ]
 
   it.each(oddFields)('keeps the post when it has %s', (_name, odd) => {
