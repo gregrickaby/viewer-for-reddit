@@ -17,7 +17,7 @@
  * nearest the top of the screen (`--tap=sub` taps that post's subreddit link instead) and samples the footprint every 100ms for 4 seconds,
  * then goes back to the feed and samples again.
  * Variants change the feed just before the tap: `noimages` points every image at a
- * 1x1 GIF, `noplayers` unloads every video, `novt` turns off view transitions. `sort` taps the Top
+ * 1x1 GIF, `noplayers` unloads every video, `novt` turns off view transitions. `backlink` goes /settings to /home by its breadcrumb. `sort` taps the Top
  * sort link instead of a post, which crossfades the feed (`ContentReveal`). Prints one line per run, then `ok`.
  */
 import { execFileSync } from 'node:child_process'
@@ -127,6 +127,7 @@ const CHANGES: Record<string, string> = {
     }`,
   novt: 'delete Document.prototype.startViewTransition',
   sort: '',
+  backlink: '',
   noplayers: `
     for (const video of document.querySelectorAll('main video')) {
       video.pause()
@@ -164,6 +165,28 @@ async function run(variant: string, media: { photo: Buffer; clip: Buffer }) {
     await page.getByRole('button', { name: 'Sign in with Reddit' }).first().click()
     await page.waitForURL('**/home')
     await page.locator(POSTS).first().waitFor()
+
+    if (variant === 'backlink') {
+      // /settings, then its breadcrumb back to the first page of the feed.
+      await page.goto(`${APP_URL}/settings`)
+      const crumb = page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link')
+      await crumb.waitFor()
+      await page.waitForTimeout(2000)
+      const before = footprintMb()
+      await crumb.click()
+      await page.waitForURL(/\/home$/)
+      await page.locator(POSTS).first().waitFor()
+      let peak = before
+      for (let i = 0; i < 40; i++) {
+        await page.waitForTimeout(100)
+        peak = Math.max(peak, footprintMb())
+      }
+      const shown = await page.locator(POSTS).count()
+      console.log(
+        `${variant.padEnd(9)} posts=${shown} settings=${before}MB home=${peak}MB (+${peak - before})`,
+      )
+      return
+    }
 
     const posts = await loadFeed(page)
     const counts = await page.evaluate(() => ({

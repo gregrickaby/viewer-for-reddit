@@ -5,7 +5,7 @@
  * `document.startViewTransition` to record the transition types, every element with a
  * `view-transition-name` (and its size), and the animations on the root snapshots.
  *
- *   npx tsx tools/qa/view-transitions.ts [engine: webkit|chromium] [width] [--reuse]
+ *   npx tsx tools/qa/view-transitions.ts [engine: webkit|chromium] [width] [--reuse] [--flows=open-post,back,subreddit-link,back-link,sort]
  *
  * Starts the mock Reddit on port 4013 and `next dev` on port 3103. Saves a screenshot
  * taken mid-transition per flow and engine (375 light, 1280 dark) under /tmp/s838/qa/.
@@ -29,6 +29,11 @@ const argv = process.argv.slice(2)
 /** `--reuse`: use servers already running on the ports above, and leave them up. */
 const REUSE = argv.includes('--reuse')
 const [onlyEngine, onlyWidth] = argv.filter((arg) => !arg.startsWith('--'))
+/** `--flows=open-post,sort`: run only these flows. */
+const ONLY_FLOWS = argv
+  .find((arg) => arg.startsWith('--flows='))
+  ?.slice(8)
+  .split(',')
 const WIDTHS = onlyWidth ? [Number(onlyWidth)] : [375, 768, 1280]
 
 const children: ChildProcess[] = []
@@ -78,6 +83,8 @@ interface Named {
   name: string
   width: number
   height: number
+  /** Tag, class, data attributes, and parent, to find the component. */
+  desc: string
 }
 
 interface Capture {
@@ -109,7 +116,23 @@ const INSTRUMENT = `
       const name = getComputedStyle(el).getPropertyValue('view-transition-name')
       if (name && name !== 'none') {
         const box = el.getBoundingClientRect()
-        found.push({ name, width: Math.round(box.width), height: Math.round(box.height) })
+        const data = [...el.attributes]
+          .filter((a) => a.name.startsWith('data-') || a.name === 'id')
+          .map((a) => a.name + '=' + a.value.slice(0, 30))
+        const parent = el.parentElement
+        found.push({
+          name,
+          width: Math.round(box.width),
+          height: Math.round(box.height),
+          desc:
+            el.tagName.toLowerCase() +
+            '.' +
+            String(el.className).slice(0, 60) +
+            ' [' +
+            data.join(' ') +
+            '] in ' +
+            (parent ? parent.tagName.toLowerCase() + '.' + String(parent.className).slice(0, 40) : ''),
+        })
       }
     }
     return found
@@ -179,6 +202,12 @@ async function runFlow(
   action: () => Promise<void>,
   problems: string[],
 ) {
+  if (ONLY_FLOWS && !ONLY_FLOWS.includes(flow)) {
+    // Still run the step, so the next flow starts where it expects to.
+    await action()
+    await page.waitForTimeout(1500)
+    return
+  }
   const tag = `${combo.engine} ${combo.scheme} ${combo.width} ${flow}`
   const shoot =
     (combo.width === 375 && combo.scheme === 'light') ||
@@ -230,6 +259,7 @@ async function runFlow(
         largest = { name: named.name, height: named.height, where: tag }
       }
       if (named.height > viewport * 2) {
+        console.log(`  tall: ${named.name} ${named.height}px ${named.desc}`)
         flowProblems.push(`${named.name} is ${named.height}px tall`)
       }
     }
@@ -328,7 +358,9 @@ async function runCombo(combo: Combo) {
       page,
       combo,
       'open-post',
-      'slide',
+      // Main starts no view transition here: a post opens in `PostStack` or over the page
+      // (ADR 0004). The flow only checks that nothing named is taller than 2x the viewport.
+      'any',
       async () => {
         await press(await visibleTitle())
         await page.waitForURL(/\/comments\//)
