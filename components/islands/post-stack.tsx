@@ -74,15 +74,30 @@ function Stack({ children, postId }: { children: ReactNode; postId: string }) {
     for (const el of page) el.inert = true
 
     let gone = false
+    // Going back arms once the strip has scrolled to the post. Its styles can arrive
+    // after this effect, while it isn't a sideways scroller yet: then each resize
+    // moves it to the post, and a fully shown empty view does the same.
+    const atPost = () =>
+      strip.scrollWidth > strip.clientWidth &&
+      strip.scrollLeft >= strip.scrollWidth - strip.clientWidth - 1
+    let shown = atPost()
+    const toPost = () => {
+      if (shown) return
+      strip.scrollLeft = strip.scrollWidth
+      shown = atPost()
+    }
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (gone || entry!.intersectionRatio < BACK_AT) return
+        if (!shown) return toPost()
         gone = true
         window.history.go(-stepsBack(postId))
       },
       { root: strip, threshold: BACK_AT },
     )
     observer.observe(gap.current!)
+    const resize = new ResizeObserver(toPost)
+    resize.observe(strip)
     // A traversal that stays on this post (no Navigation API to count the post's
     // own entries) brings the post back into view, ready for another swipe.
     const onPopState = () => {
@@ -94,6 +109,7 @@ function Stack({ children, postId }: { children: ReactNode; postId: string }) {
     return () => {
       window.removeEventListener('popstate', onPopState)
       observer.disconnect()
+      resize.disconnect()
       for (const el of page) el.inert = false
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true })
     }

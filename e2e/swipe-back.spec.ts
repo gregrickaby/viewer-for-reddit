@@ -41,8 +41,11 @@ async function openPostMidFeed(page: Page) {
     })
     expect(tapped).toBe(true)
   }).toPass()
+  // The click scrolls a title above the screen into view; the spot is where it leaves the feed.
+  const link = page.locator('main article h2 a[data-tap]')
+  await link.scrollIntoViewIfNeeded()
   const left = await page.evaluate(() => window.scrollY)
-  await page.locator('main article h2 a[data-tap]').click()
+  await link.click()
   await page.waitForURL(/\/comments\//)
   await expect(strip(page).locator('#comments article').first()).toBeVisible()
   return left

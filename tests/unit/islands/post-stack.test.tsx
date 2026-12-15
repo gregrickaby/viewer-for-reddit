@@ -12,22 +12,31 @@ const { useUnderPost } = await import('@/components/islands/post-open')
 interface Observer {
   callback: IntersectionObserverCallback
   options: IntersectionObserverInit | undefined
-  target: Element | null
+  targets: Element[]
   disconnected: boolean
 }
 let observers: Observer[] = []
 class FakeObserver {
   record: Observer
   constructor(callback: IntersectionObserverCallback, options?: IntersectionObserverInit) {
-    this.record = { callback, options, target: null, disconnected: false }
+    this.record = { callback, options, targets: [], disconnected: false }
     observers.push(this.record)
   }
   observe(target: Element) {
-    this.record.target = target
+    this.record.targets.push(target)
   }
   disconnect() {
     this.record.disconnected = true
   }
+}
+
+let resized: Array<() => void> = []
+class FakeResizeObserver {
+  constructor(callback: () => void) {
+    resized.push(callback)
+  }
+  observe() {}
+  disconnect() {}
 }
 
 /** The strip's observer on its empty view, if it made one. */
@@ -44,6 +53,11 @@ function inSight(ratio: number) {
       {} as IntersectionObserver,
     ),
   )
+}
+
+/** The strip's width with its styles: 800 for the empty view and the post, or 0 before they load. */
+function setStripWidth(width: number) {
+  Object.defineProperty(HTMLElement.prototype, 'scrollWidth', { configurable: true, value: width })
 }
 
 /** A feed with a post opened over it, the way the layout renders the slot first in `<main>`. */
@@ -73,12 +87,14 @@ function open() {
 beforeEach(() => {
   coarse = true
   observers = []
+  resized = []
   route.pathname = '/r/pics/comments/abc/a_post'
   vi.stubGlobal('IntersectionObserver', FakeObserver)
+  vi.stubGlobal('ResizeObserver', FakeResizeObserver)
   vi.stubGlobal('matchMedia', (query: string) => ({
     matches: query === '(pointer: coarse)' && coarse,
   }))
-  Object.defineProperty(HTMLElement.prototype, 'scrollWidth', { configurable: true, value: 800 })
+  setStripWidth(800)
   go = vi.spyOn(window.history, 'go').mockImplementation(() => {})
 })
 
@@ -108,7 +124,7 @@ describe('PostStack', () => {
 
   it('goes back once a swipe lands on the empty view', () => {
     const { strip } = open()
-    expect(stripObserver()?.target).toBe(strip.firstElementChild)
+    expect(stripObserver()?.targets).toEqual([strip.firstElementChild])
     expect(stripObserver()?.options).toMatchObject({ root: strip, threshold: 0.99 })
     inSight(0)
     inSight(0.6)
@@ -117,6 +133,34 @@ describe('PostStack', () => {
     expect(go).toHaveBeenCalledExactlyOnceWith(-1)
     inSight(1)
     expect(go).toHaveBeenCalledOnce()
+  })
+
+  it('waits for the strip to reach the post when its styles arrive late, instead of going back', () => {
+    setStripWidth(0)
+    const { strip } = open()
+    inSight(1)
+    expect(go).not.toHaveBeenCalled()
+    setStripWidth(800)
+    act(() => resized.forEach((callback) => callback()))
+    expect(strip.scrollLeft).toBe(800)
+    inSight(1)
+    expect(go).toHaveBeenCalledOnce()
+  })
+
+  it('moves to the post when a fully shown empty view comes before any resize', () => {
+    setStripWidth(0)
+    const { strip } = open()
+    setStripWidth(800)
+    inSight(1)
+    expect(strip.scrollLeft).toBe(800)
+    expect(go).not.toHaveBeenCalled()
+  })
+
+  it('leaves the strip where the reader put it once it has reached the post', () => {
+    const { strip } = open()
+    strip.scrollLeft = 300
+    act(() => resized.forEach((callback) => callback()))
+    expect(strip.scrollLeft).toBe(300)
   })
 
   it("goes back past the post's own entries, such as a comment sort, to the page under it", () => {

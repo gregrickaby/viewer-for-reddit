@@ -3,6 +3,7 @@
  * emulation. Opens a post from the middle of the feed, then: a short drag that snaps
  * back, and a long one that goes back. Screenshots each step, light and dark. Then
  * with reduced motion: the page under the post stays still, and a swipe still goes back.
+ * Last, the strip's styles arriving after it opens: the post comes into view, no going back.
  * Needs the app running against the mock Reddit (e2e/mock-reddit).
  *
  * Usage: npx tsx tools/qa/swipe-back.ts <app url> <screenshot dir> [width, default 412]
@@ -310,10 +311,43 @@ async function runReduced() {
   await browser.close()
 }
 
+/** The strip's layout held back until after the post opens, as a slow stylesheet would. */
+async function runLateStyles() {
+  const browser = await chromium.launch()
+  const context = await browser.newContext({ ...devices['Pixel 7'], baseURL: app })
+  const page = await context.newPage()
+  await page.route(/^https?:\/\/(?!localhost[:/])/, (route) => route.abort())
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Sign in with Reddit' }).first().click()
+  await page.waitForURL('**/home', { timeout: 120_000 })
+  await page.locator('main article h2 a').first().waitFor()
+  const late = await page.addStyleTag({
+    content:
+      '[data-post-stack]{position:static!important;display:block!important;overflow:visible!important}',
+  })
+  await page.locator('main article h2 a').first().click()
+  await page.waitForURL(/\/comments\//)
+  await page.locator('[data-post-stack] #comments article').first().waitFor()
+  await page.waitForTimeout(500)
+  await late.evaluate((el) => (el as Element).remove())
+  await page.waitForTimeout(1500)
+  const after = await page.evaluate(() => ({
+    path: location.pathname,
+    strip: document.querySelector<HTMLElement>('[data-post-stack]')?.scrollLeft ?? null,
+  }))
+  check(
+    'late styles: the post comes into view and stays open',
+    after.path.includes('/comments/') && after.strip !== null && after.strip > 0,
+    JSON.stringify(after),
+  )
+  await browser.close()
+}
+
 mkdirSync(out, { recursive: true })
 await run('light')
 await run('dark')
 await runReduced()
+await runLateStyles()
 console.log(results.join('\n'))
 if (problems.length) {
   console.log(problems.filter((problem) => problem.startsWith('console')).join('\n'))
