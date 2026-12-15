@@ -217,8 +217,45 @@
     margin-inline: auto;
     padding: var(--space-4) var(--space-3) var(--space-7);
 
+    /* A post over the page scrolls sideways on this timeline (post-stack.module.css). */
+    timeline-scope: --post-stack;
+
     @media (width >= 40rem) {
       padding-inline: var(--space-5);
+    }
+  }
+
+  /* With a mouse, a post over the page takes its place (post-stack.module.css). */
+  @media (pointer: fine) {
+    .main:has(> [data-post-stack]) > :not([data-post-stack]) {
+      display: none;
+    }
+  }
+
+  /* A post over the page has its own button for its own scroll (post-stack.tsx). */
+  @media (pointer: coarse) {
+    .shell:has(> .main > [data-post-stack]) > [data-scroll-to-top] {
+      display: none;
+    }
+  }
+
+  /*
+   * On a touch screen the page waits under the post, slid left and dimmed, and
+   * follows the swipe back on the strip's scroll timeline.
+   */
+  @media (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: scroll()) {
+      .main:has(> [data-post-stack]) > :not([data-post-stack]) {
+        animation: under-post linear both;
+        animation-timeline: --post-stack;
+      }
+    }
+  }
+
+  @keyframes under-post {
+    to {
+      filter: brightness(0.85);
+      translate: -30% 0;
     }
   }
 }

@@ -8,7 +8,6 @@ import { ScrollRestore } from '@/components/islands/scroll-restore'
 import { ScrollToTop } from '@/components/islands/scroll-to-top'
 import { SectionError } from '@/components/islands/section-error'
 import { SiteSearchFallback, SiteSearchInput } from '@/components/islands/site-search-input'
-import { SwipeBack } from '@/components/islands/swipe-back'
 import { Toaster } from '@/components/islands/toaster'
 import { SettingsMenu, SettingsMenuSkeleton } from '@/components/shell/settings-menu'
 import {
@@ -36,8 +35,10 @@ export const ensureStatic = 'shell'
  * the user menu and sidebar lists stream in behind their own boundaries.
  * The sidebar is one element: a static column on wide screens and a
  * `popover` drawer on narrow ones, so it needs no JavaScript either way.
+ * A post opened from inside the app renders in the `post` slot, first in
+ * `<main>`, over the page it came from.
  */
-export default function AppLayout({ children }: LayoutProps<'/'>) {
+export default function AppLayout({ children, post }: LayoutProps<'/'>) {
   return (
     <div className={styles.shell}>
       <header className={styles.header}>
@@ -88,8 +89,10 @@ export default function AppLayout({ children }: LayoutProps<'/'>) {
         <SidebarSiteLinks />
       </aside>
 
-      <main className={styles.main}>{children}</main>
-      <SwipeBack />
+      <main className={styles.main}>
+        {post}
+        {children}
+      </main>
       <ScrollToTop />
       <Toaster />
       <Suspense fallback={null}>

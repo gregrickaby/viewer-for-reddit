@@ -11,7 +11,8 @@ const folders = (dir: string) =>
 
 describe('private route prefixes', () => {
   it('cover every folder of signed-in routes, so none is shown to a signed-out reader as a 404', () => {
-    for (const name of folders('app/(app)')) {
+    // A slot (`@post`) is not a URL segment: its routes are the URLs of the folders beside it.
+    for (const name of folders('app/(app)').filter((folder) => !folder.startsWith('@'))) {
       expect(isPrivatePath(`/${name}`), `/${name}`).toBe(true)
       expect(isPrivatePath(`/${name}/example`), `/${name}/example`).toBe(true)
     }

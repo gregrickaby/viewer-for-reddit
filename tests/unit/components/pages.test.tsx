@@ -145,7 +145,7 @@ describe('landing page', () => {
 describe('root layout', () => {
   it('ships the no-flash theme script and font variables on a static <html>', async () => {
     const html = await renderServer(
-      <RootLayout params={Promise.resolve({})}>
+      <RootLayout params={Promise.resolve({})} post={null}>
         <p>x</p>
       </RootLayout>,
     )

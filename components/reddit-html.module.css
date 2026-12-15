@@ -64,6 +64,7 @@
 
     & pre {
       overflow-x: auto;
+      overscroll-behavior-x: contain;
       padding: var(--space-3);
       border-radius: var(--radius-2);
       background: var(--surface-hover);
@@ -80,6 +81,7 @@
     & table {
       display: block;
       overflow-x: auto;
+      overscroll-behavior-x: contain;
       max-inline-size: 100%;
       border-collapse: collapse;
       font-size: var(--step-minus-1);

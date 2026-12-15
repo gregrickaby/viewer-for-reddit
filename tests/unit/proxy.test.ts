@@ -32,8 +32,16 @@ async function cookieHeader({
   return parts.join('; ')
 }
 
-function request(path: string, cookie = '', method = 'GET') {
-  return new NextRequest(new URL(path, ORIGIN), { method, headers: cookie ? { cookie } : {} })
+function request(path: string, cookie = '', method = 'GET', extra: Record<string, string> = {}) {
+  return new NextRequest(new URL(path, ORIGIN), {
+    method,
+    headers: { ...(cookie ? { cookie } : {}), ...extra },
+  })
+}
+
+/** The request headers the proxy hands on to the page, by name. */
+function forwarded(response: Response): string[] {
+  return (response.headers.get('x-middleware-override-headers') ?? '').split(',')
 }
 
 function mockTokenResponse(body: unknown, status = 200) {
@@ -163,5 +171,28 @@ describe('proxy: token refresh', () => {
     )
     expect(response.headers.get('location')).toBeNull()
     expect(response.cookies.get(ACCESS_COOKIE)).toBeUndefined()
+  })
+})
+
+describe('proxy: posts opened over the page', () => {
+  const post = '/r/aww/comments/abc/a_post'
+
+  async function navigate(path: string, from: string) {
+    const cookie = await cookieHeader({ access: 'fresh', refresh: true })
+    return proxy(request(path, cookie, 'GET', { 'next-url': from }))
+  }
+
+  it('lets a post opened from a feed open over it', async () => {
+    expect(forwarded(await navigate(post, '/home'))).toContain('next-url')
+  })
+
+  it('lets a post opened from another post open over it', async () => {
+    expect(forwarded(await navigate(post, '/r/aww/comments/xyz/other'))).toContain('next-url')
+  })
+
+  it('keeps a full post page in place when one of its own links (a sort, more replies) changes it', async () => {
+    const response = await navigate(`${post}?sort=new`, post)
+    expect(forwarded(response)).not.toContain('next-url')
+    expect(forwarded(response)).toContain('cookie')
   })
 })

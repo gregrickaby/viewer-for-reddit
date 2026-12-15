@@ -17,6 +17,7 @@ import { POLL_MS, usePolling } from '@/components/islands/use-polling'
 import styles from '@/components/live/live.module.css'
 import { Button } from '@/components/ui/button'
 import { compactNumber, plural } from '@/lib/format'
+import { scrollRoot } from '@/lib/scroll-root'
 
 /** Past this scroll offset, the reader is mid-page: new comments must not move what they see. */
 const READING_OFFSET = 240
@@ -206,8 +207,10 @@ export function LiveComments() {
     height.current = next
     if (previous === null) return
     const anchored = 'overflowAnchor' in document.documentElement.style
-    if (next > previous && !anchored && window.scrollY > READING_OFFSET) {
-      window.scrollBy(0, next - previous)
+    const scroller = scrollRoot(root.current)
+    const scrolled = scroller ? scroller.scrollTop : window.scrollY
+    if (next > previous && !anchored && scrolled > READING_OFFSET) {
+      ;(scroller ?? window).scrollBy(0, next - previous)
     }
   })
 

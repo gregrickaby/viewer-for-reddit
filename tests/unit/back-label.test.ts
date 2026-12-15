@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { backLabel, isPostPath } from '@/lib/back-label'
+import { backLabel, isPostPath, postIdOf, stepsBeforePost } from '@/lib/back-label'
 
 describe('backLabel', () => {
   it('names the feeds and pages a post is opened from', () => {
@@ -44,5 +44,44 @@ describe('backLabel', () => {
     expect(isPostPath('/r/aww/comments/abc/a_post/c1/', 'abc')).toBe(true)
     expect(isPostPath('/r/aww/comments/xyz/a_post', 'abc')).toBe(false)
     expect(isPostPath('/r/aww', 'abc')).toBe(false)
+  })
+
+  it('reads the post id from a post address, and nothing from any other page', () => {
+    expect(postIdOf('/r/aww/comments/abc/a_post')).toBe('abc')
+    expect(postIdOf('/r/aww/comments/abc')).toBe('abc')
+    expect(postIdOf('/r/aww/comments/abc/a_post/c1/')).toBe('abc')
+    expect(postIdOf('/r/aww')).toBeNull()
+    expect(postIdOf('/r/aww/comments')).toBeNull()
+    expect(postIdOf('/user/spez/comments/abc')).toBeNull()
+    expect(postIdOf('/')).toBeNull()
+  })
+
+  describe('stepsBeforePost', () => {
+    const origin = 'https://example.test'
+    const entry = (path: string, sameDocument = true) => ({ url: origin + path, sameDocument })
+    const post = (search = '') => entry(`/r/aww/comments/abc/a_post${search}`)
+
+    it("counts back past the post's own entries to the page before it", () => {
+      const entries = [entry('/home'), post(), post('?sort=new'), post('?sort=top')]
+      expect(stepsBeforePost(entries, 3, 'abc', origin)).toBe(3)
+      expect(stepsBeforePost([entry('/home'), post()], 1, 'abc', origin)).toBe(1)
+    })
+
+    it('gives null when the page before is another document, another site, or missing', () => {
+      expect(stepsBeforePost([entry('/home', false), post()], 1, 'abc', origin)).toBeNull()
+      expect(
+        stepsBeforePost(
+          [{ url: 'https://elsewhere.test/', sameDocument: true }, post()],
+          1,
+          'abc',
+          origin,
+        ),
+      ).toBeNull()
+      expect(
+        stepsBeforePost([{ url: null, sameDocument: true }, post()], 1, 'abc', origin),
+      ).toBeNull()
+      expect(stepsBeforePost([post(), post('?sort=new')], 1, 'abc', origin)).toBeNull()
+      expect(stepsBeforePost([post()], 0, 'abc', origin)).toBeNull()
+    })
   })
 })
