@@ -32,19 +32,35 @@ test.describe('feed scrolling', () => {
     })
     await expect(page.locator('main article').first()).toBeVisible()
     await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight * 0.7))
-    await page.waitForTimeout(500)
+    // Wait until the scroll position and the page height stop changing.
+    await page.evaluate(async () => {
+      let last = ''
+      for (let same = 0; same < 3;) {
+        await new Promise((resolve) => setTimeout(resolve, 100))
+        const now = `${scrollY}/${document.documentElement.scrollHeight}`
+        same = now === last ? same + 1 : 0
+        last = now
+      }
+    })
 
     const drift: number[] = []
+    let scrolled = 0
     for (let step = 0; step < 40; step += 1) {
       const moved = await page.evaluate(async () => {
         const target = document.elementFromPoint(innerWidth / 2, innerHeight / 2)!
         const [y, top] = [scrollY, target.getBoundingClientRect().top]
         scrollBy(0, -60)
         await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 50)))
-        return target.getBoundingClientRect().top - top - (y - scrollY)
+        return {
+          drift: target.getBoundingClientRect().top - top - (y - scrollY),
+          scrolled: y - scrollY,
+        }
       })
-      if (Math.abs(moved) > 1) drift.push(Math.round(moved))
+      scrolled += moved.scrolled
+      if (Math.abs(moved.drift) > 1) drift.push(Math.round(moved.drift))
     }
+    // A page that never scrolls would show no drift either.
+    expect(scrolled).toBeGreaterThan(0)
     expect(drift).toEqual([])
   })
 })
