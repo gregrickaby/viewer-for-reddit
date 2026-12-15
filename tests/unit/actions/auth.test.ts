@@ -65,9 +65,12 @@ describe('signOut', () => {
   it('skips revocation when there is no session', async () => {
     const fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {})
     await expect(signOut()).rejects.toMatchObject({
       digest: expect.stringContaining('NEXT_REDIRECT'),
     })
     expect(fetchMock).not.toHaveBeenCalled()
+    expect(info).not.toHaveBeenCalled()
+    info.mockRestore()
   })
 })

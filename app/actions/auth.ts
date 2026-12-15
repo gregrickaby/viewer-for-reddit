@@ -21,6 +21,6 @@ export async function signOut(): Promise<void> {
 
   jar.delete(ACCESS_COOKIE)
   jar.delete(REFRESH_COOKIE)
-  logger.info('[auth] signed out')
+  if (refresh) logger.info('[auth] signed out')
   redirect('/')
 }
