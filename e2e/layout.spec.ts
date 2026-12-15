@@ -1,3 +1,5 @@
+import type { Page } from '@playwright/test'
+
 import { expect, test } from './fixtures'
 
 test.describe('feed', () => {
@@ -115,6 +117,55 @@ test.describe('gallery', () => {
       expect(picture!.y + picture!.height).toBeLessThanOrEqual(frame!.y + frame!.height + 1)
     })
   }
+})
+
+// Chromium only: WebKit on Linux, where CI runs, has no `dynamic-range-limit`.
+test.describe('HDR media', () => {
+  // Post ids are the mock's sample index in base 36.
+  const post = (page: Page, id: string) =>
+    page.locator(`article[aria-labelledby="post-${id}-title"]`)
+
+  test('feed media shows no brighter than the page white', async ({ signedIn: page }) => {
+    await page.goto('/home')
+    // An image post and a Reddit-hosted video.
+    await expect(post(page, 'e2e0').locator('img').first()).toHaveCSS(
+      'dynamic-range-limit',
+      'standard',
+    )
+    // The video replaces its poster only once it nears the viewport.
+    await post(page, 'e2e6').scrollIntoViewIfNeeded()
+    await expect(post(page, 'e2e6').locator('video').first()).toHaveCSS(
+      'dynamic-range-limit',
+      'standard',
+    )
+  })
+
+  test('a post page caps its media, and only the full-screen gallery shows full HDR', async ({
+    signedIn: page,
+  }) => {
+    await page.goto('/r/mildlyinteresting/comments/e2e0/post_0')
+    await expect(post(page, 'e2e0').locator('img').first()).toHaveCSS(
+      'dynamic-range-limit',
+      'standard',
+    )
+
+    // A spoiler's blurred preview.
+    await page.goto('/r/Marvel/comments/e2eo/post_24')
+    await expect(post(page, 'e2eo').locator('summary img')).toHaveCSS(
+      'dynamic-range-limit',
+      'standard',
+    )
+
+    await page.goto('/r/Damnthatsinteresting/comments/e2eh/post_17')
+    const gallery = page.locator('section[data-gallery]').first()
+    await expect(gallery.locator('a[data-index] img').first()).toHaveCSS(
+      'dynamic-range-limit',
+      'standard',
+    )
+    // Read from the closed lightbox: the value is computed either way, and opening it
+    // would race the island's click handler.
+    await expect(gallery.locator('dialog img').first()).toHaveCSS('dynamic-range-limit', 'no-limit')
+  })
 })
 
 test.describe('comments', () => {
