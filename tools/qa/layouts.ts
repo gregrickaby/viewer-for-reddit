@@ -80,6 +80,11 @@ async function signIn(page: Page, onMedia?: (url: string) => void) {
   await page.locator('main article h2 a').first().waitFor()
 }
 
+/** The dev server's corner badge isn't part of the app. */
+async function hideDevIndicator(page: Page) {
+  await page.addStyleTag({ content: 'nextjs-portal { display: none !important }' })
+}
+
 /** A post with comments: the first feed post whose title links to a comments page. */
 async function postPath(page: Page): Promise<string> {
   const href = await page.locator('main article h2 a').first().getAttribute('href')
@@ -98,12 +103,14 @@ async function shots() {
         const page = await ctx.newPage()
         await signIn(page)
         await page.waitForTimeout(400)
+        await hideDevIndicator(page)
         const feed = path.join(out, `${layout}-${theme}-${width}-feed.png`)
         await page.screenshot({ path: feed })
         const post = await postPath(page)
         await page.goto(post)
         await page.locator('main h1').first().waitFor()
         await page.waitForTimeout(400)
+        await hideDevIndicator(page)
         const detail = path.join(out, `${layout}-${theme}-${width}-post.png`)
         await page.screenshot({ path: detail })
         saved.push(feed, detail)

@@ -61,18 +61,21 @@
   }
 
   ::view-transition-group(site-header),
-  ::view-transition-group(sidebar) {
+  ::view-transition-group(sidebar),
+  ::view-transition-group(tab-bar) {
     animation: none;
     z-index: var(--z-overlay);
   }
 
   ::view-transition-old(site-header),
-  ::view-transition-old(sidebar) {
+  ::view-transition-old(sidebar),
+  ::view-transition-old(tab-bar) {
     display: none;
   }
 
   ::view-transition-new(site-header),
-  ::view-transition-new(sidebar) {
+  ::view-transition-new(sidebar),
+  ::view-transition-new(tab-bar) {
     animation: none;
   }
 
