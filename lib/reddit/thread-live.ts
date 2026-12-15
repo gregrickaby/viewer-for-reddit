@@ -32,7 +32,8 @@ const POLL_LIMIT = 100
  * by everyone watching it.
  *
  * They were fetched with one reader's token, so only threads anyone may read are kept
- * (a public, non-quarantined community, read by someone who isn't its moderator), and the per-reader fields are cleared first.
+ * (a public, non-quarantined community, read by someone who isn't its moderator), and the
+ * per-reader fields are cleared first.
  */
 const CACHE_MS = 10_000
 const CACHE_MAX = 200

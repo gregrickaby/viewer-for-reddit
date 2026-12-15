@@ -17,7 +17,10 @@ export const THING_ID_PATTERN = /^[a-z0-9]{1,12}$/
 export const LIVE_ID_PATTERN = /^[a-z0-9]{10,16}$/
 export const LIVE_CURSOR_PATTERN = /^LiveUpdate_[0-9a-f-]{36}$/
 
-/** A community, or a person's profile subreddit, `u_<username>`, whose name can be longer and hold hyphens. */
+/**
+ * A community, or a person's profile subreddit, `u_<username>`, whose name can be longer
+ * and hold hyphens.
+ */
 export function isSubredditName(value: string): boolean {
   return SUBREDDIT.test(value) || memberUsername(value) !== null
 }
@@ -46,7 +49,10 @@ export function memberUsername(member: string): string | null {
   return isUsername(username) ? username : null
 }
 
-/** How a multi member reads and where it links: `u/spez` and `/user/spez`, or `r/pics` and `/r/pics`. */
+/**
+ * How a multi member reads and where it links: `u/spez` and `/user/spez`, or `r/pics` and
+ * `/r/pics`.
+ */
 export function memberDisplay(member: string): { label: string; href: string } {
   const username = memberUsername(member)
   return username

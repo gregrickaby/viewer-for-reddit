@@ -80,7 +80,7 @@ async function fetchMoreChildren(
     },
   })
   const response = parseResponse(json, FormResponse, path).json
-  // Reddit answers 200 with errors (a rate limit, say): keep the link instead of dropping the replies.
+  // Reddit answers 200 with errors (a rate limit, say): keep the link, don't drop the replies.
   if (response.errors.length > 0) return null
   const things = response.data?.things ?? []
   return parseItems(things, CommentOrMore, path).map((thing) =>

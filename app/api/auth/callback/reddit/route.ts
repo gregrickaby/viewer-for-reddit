@@ -17,7 +17,10 @@ import { logger } from '@/lib/logger'
 
 type LandingError = 'denied' | 'state' | 'exchange'
 
-/** The error codes OAuth defines. Reddit's `error` parameter is logged only when it is one of these. */
+/**
+ * The error codes OAuth defines. Reddit's `error` parameter is logged only when it is one
+ * of these.
+ */
 const KNOWN_OAUTH_ERRORS = new Set([
   'access_denied',
   'invalid_request',
