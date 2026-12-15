@@ -218,6 +218,35 @@ describe('getThread', () => {
     expect(root?.kind === 'comment' && root.replies).toEqual([])
   })
 
+  it('keeps the load more link when Reddit answers a morechildren call with errors', async () => {
+    const more = {
+      kind: 'more',
+      data: {
+        id: 'm1',
+        name: 't1_m1',
+        parent_id: `t1_${String(first!.id)}`,
+        count: 1,
+        depth: 1,
+        children: ['r1'],
+      },
+    }
+    first!.replies = listing([more])
+    redditFetch
+      .mockResolvedValueOnce([
+        listing([{ kind: 't3', data: post }]),
+        listing([{ kind: 't1', data: first }]),
+      ])
+      .mockResolvedValueOnce({ json: { errors: [['RATELIMIT', 'slow down', 'ratelimit']] } })
+    const thread = await getThread({
+      id: 'abc',
+      query: parseThreadQuery({ more: 'm1' }),
+      focusCommentId: null,
+    })
+    const [root] = thread.comments
+    const replies = root?.kind === 'comment' ? root.replies : []
+    expect(replies).toEqual([expect.objectContaining({ kind: 'more', id: 'm1', count: 1 })])
+  })
+
   it('404s bad ids and empty post listings', async () => {
     await expect(
       getThread({ id: 'A-B', query: parseThreadQuery({}), focusCommentId: null }),

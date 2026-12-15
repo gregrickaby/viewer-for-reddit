@@ -19,7 +19,8 @@ export interface FlatNode {
   node: CommentNode
 }
 
-export type FetchChildren = (childIds: string[]) => Promise<FlatNode[]>
+/** Resolves to null when Reddit refused the call: the `more` nodes then stay, to be tried again. */
+export type FetchChildren = (childIds: string[]) => Promise<FlatNode[] | null>
 
 export async function resolveMore(
   tree: CommentNode[],
@@ -45,8 +46,9 @@ export async function resolveMore(
       if (leftover.length === 0) wanted.delete(target.id)
     }
 
-    const fetched = assemble(await fetchChildren(childIds))
-    current = splice(current, resolving, fetched)
+    const flat = await fetchChildren(childIds)
+    if (!flat) break
+    current = splice(current, resolving, assemble(flat))
   }
 
   return current

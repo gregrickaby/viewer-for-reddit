@@ -67,7 +67,7 @@ async function fetchMoreChildren(
   linkId: string,
   children: string[],
   sort: CommentSort,
-): Promise<FlatNode[]> {
+): Promise<FlatNode[] | null> {
   const path = '/api/morechildren'
   const json = await redditFetch(path, {
     token,
@@ -79,7 +79,10 @@ async function fetchMoreChildren(
       limit_children: false,
     },
   })
-  const things = parseResponse(json, FormResponse, path).json.data?.things ?? []
+  const response = parseResponse(json, FormResponse, path).json
+  // Reddit answers 200 with errors (a rate limit, say): keep the link instead of dropping the replies.
+  if (response.errors.length > 0) return null
+  const things = response.data?.things ?? []
   return parseItems(things, CommentOrMore, path).map((thing) =>
     thing.kind === 'more'
       ? { parentId: thing.data.parent_id, node: mapMore(thing.data) }
