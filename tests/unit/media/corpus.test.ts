@@ -64,8 +64,16 @@ describe('media corpus', () => {
   )
 
   it('leaves under 2% of posts unresolved', () => {
-    const info = vi.spyOn(console, 'info').mockImplementation(() => {})
-    for (const [, entry] of corpus) resolveMedia(Link.parse(entry.post))
-    expect(info.mock.calls.length / corpus.length).toBeLessThan(0.02)
+    // A post that hints at media (an image, a video, a player) but falls back to a link card.
+    const hinted = corpus
+      .map(([, entry]) => Link.parse(entry.post))
+      .filter(
+        (post) =>
+          ['image', 'hosted:video', 'rich:video'].includes(post.post_hint ?? '') ||
+          Boolean(post.secure_media),
+      )
+    const unresolved = hinted.filter((post) => resolveMedia(post).type === 'link')
+    expect(hinted.length).toBeGreaterThan(0)
+    expect(unresolved.length / corpus.length).toBeLessThan(0.02)
   })
 })

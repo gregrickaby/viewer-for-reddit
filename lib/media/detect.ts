@@ -1,6 +1,5 @@
 import 'server-only'
 
-import { logger } from '@/lib/logger'
 import { crosspostParent, type RedditLink } from '@/lib/reddit/schemas/link'
 import type { PostMedia } from '@/lib/view-models'
 
@@ -33,9 +32,6 @@ const CHAIN: readonly Resolver[] = [
   (link) => (link.is_self ? NONE : null), // 11
 ]
 
-/** Signals that a post had media we couldn't render: the next provider to add. */
-const MEDIA_HINTS = new Set(['image', 'hosted:video', 'rich:video'])
-
 /**
  * The richest media for a post, as a pure function of validated Reddit data.
  * Crossposts (resolver 1) resolve through their original post.
@@ -49,12 +45,5 @@ export function resolveMedia(link: RedditLink): PostMedia {
     if (media) return media
   }
 
-  if (MEDIA_HINTS.has(target.post_hint ?? '') || target.secure_media) {
-    logger.info('[media:unresolved]', {
-      domain: target.domain,
-      post_hint: target.post_hint ?? '-',
-      media_type: target.secure_media?.type ?? '-',
-    })
-  }
   return resolveLinkCard(target)
 }

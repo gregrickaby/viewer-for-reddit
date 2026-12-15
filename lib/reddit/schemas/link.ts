@@ -54,9 +54,10 @@ export const Link = LinkSchema.pick({
   suggested_sort: z.string().nullish(),
   subreddit_type: z.string().nullish(),
   quarantine: z.boolean().nullish(),
+  can_mod_post: z.boolean().nullish(),
   selftext: z.string().optional(),
   selftext_html: z.string().nullish(),
-  thumbnail: z.string().optional(),
+  thumbnail: z.string().nullish().catch(null),
   thumbnail_width: z.number().nullish(),
   thumbnail_height: z.number().nullish(),
   distinguished: z.string().nullish(),
@@ -66,23 +67,25 @@ export const Link = LinkSchema.pick({
   link_flair_text_color: z.string().nullish(),
   // Decoration: an unexpected shape drops the emoji, not the whole thing.
   link_flair_richtext: z.array(FlairRichtextSchema).nullish().catch(null),
-  preview: Preview.optional(),
-  media: MediaObject.nullish(),
-  secure_media: MediaObject.nullish(),
+  // Media is decoration for the post: one odd field drops that media, not the post.
+  preview: Preview.nullish().catch(null),
+  media: MediaObject.nullish().catch(null),
+  secure_media: MediaObject.nullish().catch(null),
   gallery_data: z
     .object({
       items: z.array(
         z.object({
           media_id: z.string(),
-          caption: z.string().optional(),
-          outbound_url: z.string().optional(),
+          caption: z.string().nullish(),
+          outbound_url: z.string().nullish(),
         }),
       ),
     })
-    .nullish(),
-  media_metadata: MediaMetadata.nullish(),
+    .nullish()
+    .catch(null),
+  media_metadata: MediaMetadata.nullish().catch(null),
   // Parsed on demand by `crosspostParent`, one level deep.
-  crosspost_parent_list: z.array(z.unknown()).optional(),
+  crosspost_parent_list: z.array(z.unknown()).nullish().catch(null),
 })
 
 export const LinkThing = thing('t3', Link)

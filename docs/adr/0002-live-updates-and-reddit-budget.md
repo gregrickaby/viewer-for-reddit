@@ -13,14 +13,14 @@ A client component or CSS module that a Server Action renders first, and that th
 
 Islands poll through Server Actions (`pollThreadLive`, `pollLive` in `app/actions/`) with `usePolling` (`components/islands/use-polling.ts`), which slows on quiet threads and pauses in hidden tabs.
 
-`lib/reddit/thread-live.ts` caches a public thread's newest comments for 10 seconds and shares them across watchers. The cache is fetched with one reader's token, so only threads anyone may read are kept, and per-reader fields are cleared first. Private and quarantined threads are never shared.
+`lib/reddit/thread-live.ts` caches a public thread's newest comments for 10 seconds and shares them across watchers. The cache is fetched with one reader's token, so only threads anyone may read are kept, and per-reader fields are cleared first. Private and quarantined threads are never shared, and neither is a read by a moderator of the community, since Reddit can show moderators text that other readers never see.
 
 Hover cards (`lib/reddit/cards.ts`) are optional reads, so they get tighter limits. A card holds public fields only and is shared by every reader for 6 hours; private and quarantined subreddits are never shared. One reader loads at most 10 cards from Reddit a minute, and cards stop while fewer than 25 requests remain in Reddit's window. The island asks for each name once per page.
 
 ## Consequences
 
 - New polling uses `usePolling`.
-- Never share private or quarantined thread data between readers.
+- Never share private or quarantined thread data, or a moderator's read, between readers.
 - A client component or CSS module a Server Action renders first must also be imported by the page.
 - Review flags new Reddit calls per render, per poll, or per list item.
 - Revisit the 10 second cache and the hover card limits if the budget changes.

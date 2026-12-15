@@ -9,16 +9,20 @@ import 'server-only'
 const SUBREDDIT = /^[A-Za-z0-9_]{2,21}$/
 const USERNAME = /^[A-Za-z0-9_-]{3,20}$/
 const MULTI = /^[A-Za-z0-9_]{2,50}$/
-const VOTABLE = /^t[13]_[a-z0-9]+$/
-const COMMENT = /^t1_[a-z0-9]+$/
-const POST = /^t3_[a-z0-9]+$/
+const VOTABLE = /^t[13]_[a-z0-9]{1,12}$/
+const COMMENT = /^t1_[a-z0-9]{1,12}$/
+const POST = /^t3_[a-z0-9]{1,12}$/
 /** Exported for Server Action schemas, which validate the same shapes with Zod. */
 export const THING_ID_PATTERN = /^[a-z0-9]{1,12}$/
 export const LIVE_ID_PATTERN = /^[a-z0-9]{10,16}$/
 export const LIVE_CURSOR_PATTERN = /^LiveUpdate_[0-9a-f-]{36}$/
 
+/**
+ * A community, or a person's profile subreddit, `u_<username>`, whose name can be longer
+ * and hold hyphens.
+ */
 export function isSubredditName(value: string): boolean {
-  return SUBREDDIT.test(value)
+  return SUBREDDIT.test(value) || memberUsername(value) !== null
 }
 
 export function isUsername(value: string): boolean {
@@ -45,7 +49,10 @@ export function memberUsername(member: string): string | null {
   return isUsername(username) ? username : null
 }
 
-/** How a multi member reads and where it links: `u/spez` and `/user/spez`, or `r/pics` and `/r/pics`. */
+/**
+ * How a multi member reads and where it links: `u/spez` and `/user/spez`, or `r/pics` and
+ * `/r/pics`.
+ */
 export function memberDisplay(member: string): { label: string; href: string } {
   const username = memberUsername(member)
   return username

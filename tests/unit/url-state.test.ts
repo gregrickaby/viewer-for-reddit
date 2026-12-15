@@ -145,6 +145,9 @@ describe('thread query', () => {
     )
     const full = parseThreadQuery({ more: Array.from({ length: 20 }, (_, i) => `m${i}`).join(',') })
     expect(expandMoreHref('/p', full, 'z', 'comments')).toBeNull()
+    // A node already in the list keeps its link at the cap, and does not grow the list.
+    expect(expandMoreHref('/p', full, 'm3', 'comments')).toMatch(/#comments$/)
+    expect(expandMoreHref('/p', full, 'm3', 'comments')?.split('%2C')).toHaveLength(20)
   })
 
   it('lists every comment sort', () => {
@@ -184,5 +187,13 @@ describe('list state', () => {
     expect(sortHref('/user/spez', 'top', 'week', 'new', { tab: 'comments' })).toBe(
       '/user/spez?tab=comments&sort=top&t=week',
     )
+  })
+})
+
+describe('Fullname', () => {
+  it('caps the id part at 12 characters', async () => {
+    const { Fullname } = await import('@/lib/url-state')
+    expect(Fullname.safeParse(`t3_${'a'.repeat(12)}`).success).toBe(true)
+    expect(Fullname.safeParse(`t3_${'a'.repeat(13)}`).success).toBe(false)
   })
 })

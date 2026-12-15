@@ -23,6 +23,7 @@ describe('runAction', () => {
     [new SessionUnavailableError(), 'UNAVAILABLE', /could not be refreshed/],
     [new errors.RedditRateLimitError(8), 'RATE_LIMITED', /Try again in 8s/],
     [new errors.RedditForbiddenError('banned'), 'FORBIDDEN', /doesn't allow/],
+    [new errors.RedditTimeoutError(), 'UNAVAILABLE', /took too long to answer\. Try again\./],
     [new errors.RedditNotFoundError(), 'NOT_FOUND', /no longer exists/],
     [new errors.RedditApiError('locked', 200, 'THREAD_LOCKED'), 'REDDIT', /locked/],
     [new errors.RedditApiError('odd', 500, 'SOMETHING_NEW'), 'REDDIT', /couldn't do that/],
@@ -31,6 +32,23 @@ describe('runAction', () => {
     const result = await fail(error)
     expect(result).toMatchObject({ ok: false, error: { code } })
     expect(!result.ok && result.error.message).toMatch(message)
+  })
+
+  it('tells a reader of a slow Reddit to try again, and a writer to check first', async () => {
+    const timeout = new errors.RedditTimeoutError()
+    const read = await runAction(async () => Promise.reject(timeout))
+    expect(read).toEqual({
+      ok: false,
+      error: { code: 'UNAVAILABLE', message: 'Reddit took too long to answer. Try again.' },
+    })
+    const write = await runAction(async () => Promise.reject(timeout), { write: true })
+    expect(write).toEqual({
+      ok: false,
+      error: {
+        code: 'UNAVAILABLE',
+        message: 'Reddit took too long to answer. Reload to see whether it went through.',
+      },
+    })
   })
 
   it('logs unexpected failures without leaking them', async () => {

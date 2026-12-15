@@ -154,3 +154,37 @@ describe('fetchIdentity', () => {
     })
   })
 })
+
+describe('oauth timeouts', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it('treats a stalled refresh as a temporary failure, not a revoked sign-in', async () => {
+    const timeout = new AbortController()
+    const spy = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(timeout.signal)
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        (_url: URL, init: RequestInit) =>
+          new Promise<Response>((_resolve, reject) => {
+            init.signal?.addEventListener('abort', () => reject(init.signal?.reason))
+          }),
+      ),
+    )
+    const pending = refreshAccessToken('rt')
+    timeout.abort(new DOMException('timed out', 'TimeoutError'))
+    expect(await pending).toMatchObject({ kind: 'error', status: 0 })
+    expect(spy).toHaveBeenCalledWith(5_000)
+  })
+
+  it.each([
+    ['revokeToken', () => revokeToken('rt')],
+    ['fetchIdentity', () => fetchIdentity('at')],
+  ])('%s sends a 5 second timeout signal', async (_name, call) => {
+    const fn = mockFetch({ name: 'spez' })
+    const spy = vi.spyOn(AbortSignal, 'timeout')
+    await call()
+    expect(spy).toHaveBeenCalledWith(5_000)
+    const [, init] = fn.mock.calls[0] as unknown as [URL, RequestInit]
+    expect(init.signal).toBeInstanceOf(AbortSignal)
+  })
+})

@@ -29,17 +29,35 @@ test.describe('a game thread', () => {
   })
 
   test('pauses and resumes, and says what is paused', async ({ signedIn: page, mock }) => {
+    // A fake clock jumps past the polling interval instead of waiting it out.
+    await page.clock.install()
     await page.goto(GAME)
     await page.getByRole('button', { name: 'Pause' }).click()
     await expect(page.getByText('Not watching for new comments')).toBeVisible()
 
+    const polls: string[] = []
+    page.on('request', (request) => {
+      if (request.method() === 'POST' && request.headers()['next-action']) {
+        polls.push(request.url())
+      }
+    })
     await mock.control({ addLiveComment: 'While paused' })
-    await page.waitForTimeout(17_000)
+    await page.clock.fastForward(20_000)
     await expect(page.getByText('While paused')).toBeHidden()
+    expect(polls).toEqual([])
 
     await page.getByRole('button', { name: 'Resume' }).click()
     await expect(page.getByText('Watching for new comments')).toBeVisible()
-    await expect(page.locator('#comments').getByText('While paused')).toBeVisible(POLL)
+    // The server keeps a thread's newest comments for 10 real seconds, and the fake clock
+    // does not move that. A poll right after Resume can still get the previous test's
+    // snapshot, so each retry jumps the page past a polling interval and the retries
+    // together outlast the server's 10 seconds.
+    await expect(async () => {
+      await page.clock.fastForward(120_000)
+      await expect(page.locator('#comments').getByText('While paused')).toBeVisible({
+        timeout: 2_000,
+      })
+    }).toPass({ timeout: 45_000, intervals: [1_000, 2_000, 3_000] })
   })
 
   test('does not watch when sorted by best', async ({ signedIn: page }) => {

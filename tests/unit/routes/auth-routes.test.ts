@@ -125,6 +125,117 @@ describe('GET /api/auth/callback/reddit', () => {
   })
 })
 
+describe('callback logging', () => {
+  const SECRETS = ['secret-code-1', 'at-secret', 'rt-secret', 'spez-the-user', '/private-return']
+
+  function logged() {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {})
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    return { info, warn }
+  }
+
+  const text = (spies: ReturnType<typeof logged>) =>
+    JSON.stringify([...spies.info.mock.calls, ...spies.warn.mock.calls])
+
+  function mockReddit(status = 200) {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: URL) => {
+        if (String(url).endsWith('/api/v1/access_token')) {
+          return status === 200
+            ? Response.json({
+                access_token: 'at-secret',
+                token_type: 'bearer',
+                expires_in: 86400,
+                scope: 'read',
+                refresh_token: 'rt-secret',
+              })
+            : new Response('{}', { status })
+        }
+        return Response.json({ name: 'spez-the-user' })
+      }),
+    )
+  }
+
+  const stateCookie = async () =>
+    `${OAUTH_COOKIE}=${await sealOAuthState({ state: STATE, next: '/private-return' })}`
+
+  afterEach(() => vi.restoreAllMocks())
+
+  it('logs a sign-in without the code, tokens, name, or return path', async () => {
+    const spies = logged()
+    mockReddit()
+    const response = await callback(
+      get(`/api/auth/callback/reddit?code=secret-code-1&state=${STATE}`, await stateCookie()),
+    )
+    expect(location(response).pathname).toBe('/private-return')
+    expect(spies.info).toHaveBeenCalledTimes(1)
+    for (const secret of [...SECRETS, STATE]) expect(text(spies)).not.toContain(secret)
+  })
+
+  it('warns with a fixed reason and Reddit status when the exchange fails', async () => {
+    const spies = logged()
+    mockReddit(503)
+    await callback(
+      get(`/api/auth/callback/reddit?code=secret-code-1&state=${STATE}`, await stateCookie()),
+    )
+    expect(spies.warn).toHaveBeenCalledTimes(1)
+    expect(text(spies)).toContain('exchange')
+    expect(text(spies)).toContain('503')
+    for (const secret of [...SECRETS, STATE]) expect(text(spies)).not.toContain(secret)
+  })
+
+  it('says whether the exchange was refused or came back without a refresh token', async () => {
+    const answer = (body: unknown) =>
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => Response.json(body)),
+      )
+    const attempt = async () => {
+      const spies = logged()
+      await callback(
+        get(`/api/auth/callback/reddit?code=secret-code-1&state=${STATE}`, await stateCookie()),
+      )
+      const entry = text(spies)
+      vi.restoreAllMocks()
+      return entry
+    }
+
+    answer({ error: 'invalid_grant' })
+    expect(await attempt()).toContain('invalid_grant')
+
+    answer({ access_token: 'at-secret', token_type: 'bearer', expires_in: 60, scope: 'read' })
+    const noRefresh = await attempt()
+    expect(noRefresh).toContain('no_refresh_token')
+    expect(noRefresh).not.toContain('at-secret')
+  })
+
+  it('warns when the state does not match, without the values', async () => {
+    const spies = logged()
+    await callback(
+      get(
+        `/api/auth/callback/reddit?code=secret-code-1&state=${'x'.repeat(43)}`,
+        await stateCookie(),
+      ),
+    )
+    expect(text(spies)).toContain('state')
+    expect(text(spies)).not.toContain('secret-code-1')
+    expect(text(spies)).not.toContain('x'.repeat(43))
+  })
+
+  it("logs Reddit's error only when it is a known code", async () => {
+    const known = logged()
+    await callback(get('/api/auth/callback/reddit?error=access_denied'))
+    expect(text(known)).toContain('access_denied')
+    vi.restoreAllMocks()
+
+    const unknown = logged()
+    await callback(get('/api/auth/callback/reddit?error=%3Cscript%3Eevil'))
+    expect(unknown.warn).toHaveBeenCalledTimes(1)
+    expect(text(unknown)).not.toContain('evil')
+  })
+})
+
 describe('GET /api/auth/signout', () => {
   it('clears the session and explains an expiry', async () => {
     const response = signout(get('/api/auth/signout?reason=expired&next=/r/pics'))

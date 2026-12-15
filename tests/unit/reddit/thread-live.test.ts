@@ -202,6 +202,21 @@ describe('the shared read', () => {
     expect(redditFetch).toHaveBeenCalledTimes(2)
   })
 
+  it("does not share a moderator's read, which can include removed comments", async () => {
+    redditFetch.mockResolvedValue([
+      listing([
+        {
+          kind: 't3',
+          data: { ...post, subreddit_type: 'public', quarantine: false, can_mod_post: true },
+        },
+      ]),
+      listing([comment('a', 100)]),
+    ])
+    await pollThread(ID, fresh)
+    await pollThread(ID, fresh)
+    expect(redditFetch).toHaveBeenCalledTimes(2)
+  })
+
   it('keeps each thread separate, and forgets the oldest when it holds too many', async () => {
     readers()
     await pollThread('first', fresh)

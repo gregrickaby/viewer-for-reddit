@@ -65,7 +65,7 @@ export function contentSecurityPolicy({ dev, https }: HeaderOptions): string {
     ['font-src', ["'self'"]],
     ['frame-src', cspSources('frameSrc')],
     ['object-src', ["'none'"]],
-    ['base-uri', ["'self'"]],
+    ['base-uri', ["'none'"]],
     // Sign-in is a GET form to /api/auth/login, which redirects to Reddit's authorize page.
     ['form-action', ["'self'", reddit]],
     ['frame-ancestors', ["'none'"]],

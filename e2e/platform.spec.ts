@@ -43,6 +43,11 @@ test.describe('network and security', () => {
       (url) => url.startsWith('http://localhost:4010') && !url.includes('/api/v1/authorize'),
     )
     expect(apiCalls).toEqual([])
+    const redditHosts = requests.filter((url) => {
+      const { hostname } = new URL(url)
+      return hostname === 'reddit.com' || hostname.endsWith('.reddit.com')
+    })
+    expect(redditHosts).toEqual([])
     const appRequests = requests.filter((url) => url.startsWith('http://localhost:3100'))
     expect(appRequests.length).toBeGreaterThan(0)
   })

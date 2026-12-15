@@ -48,7 +48,7 @@ export const Comment = CommentSchema.pick({
   // Decoration: an unexpected shape drops the emoji, not the whole thing.
   author_flair_richtext: z.array(FlairRichtextSchema).nullish().catch(null),
   replies: z.unknown(),
-  media_metadata: MediaMetadata.nullish(),
+  media_metadata: MediaMetadata.nullish().catch(null),
 })
 
 /** A "load more" or "continue this thread" (count 0) placeholder. */

@@ -27,6 +27,9 @@ const TokenOk = z.object({
   scope: z.string(),
   refresh_token: z.string().min(1).optional(),
 })
+/** Sign-in and token refresh wait on these, so a stalled Reddit must not hold them long. */
+const OAUTH_TIMEOUT_MS = 5000
+
 const TokenError = z.object({ error: z.string() })
 const Identity = z.object({ name: z.string().min(1) })
 
@@ -72,6 +75,7 @@ async function postToken(body: Record<string, string>): Promise<TokenResult> {
       },
       body: new URLSearchParams(body),
       cache: 'no-store',
+      signal: AbortSignal.timeout(OAUTH_TIMEOUT_MS),
     })
   } catch (cause) {
     return { kind: 'error', status: 0, error: cause instanceof Error ? cause.message : 'network' }
@@ -125,6 +129,7 @@ export async function revokeToken(refreshToken: string): Promise<boolean> {
       },
       body: new URLSearchParams({ token: refreshToken, token_type_hint: 'refresh_token' }),
       cache: 'no-store',
+      signal: AbortSignal.timeout(OAUTH_TIMEOUT_MS),
     })
     return response.ok
   } catch {
@@ -145,6 +150,7 @@ export async function fetchIdentity(accessToken: string): Promise<{ name: string
         Accept: 'application/json',
       },
       cache: 'no-store',
+      signal: AbortSignal.timeout(OAUTH_TIMEOUT_MS),
     })
     if (!response.ok) return null
     const parsed = Identity.safeParse(await response.json())

@@ -10,6 +10,7 @@ import {
   RedditForbiddenError,
   RedditNotFoundError,
   RedditRateLimitError,
+  RedditTimeoutError,
 } from '@/lib/reddit/errors'
 
 import type { ActionError, ActionResult } from './result'
@@ -30,6 +31,12 @@ const REDDIT_MESSAGES: Record<string, string> = {
   MULTI_TOO_MANY: 'Reddit limits how many multireddits you can have.',
 }
 
+/** A text field from a form. A file or a missing field reads as an empty string. */
+export function formText(formData: FormData, key: string): string {
+  const value = formData.get(key)
+  return typeof value === 'string' ? value : ''
+}
+
 export function invalid(message = "That request wasn't valid."): ActionResult<never> {
   return { ok: false, error: { code: 'INVALID', message } }
 }
@@ -37,19 +44,23 @@ export function invalid(message = "That request wasn't valid."): ActionResult<ne
 /**
  * Runs a Server Action's work and turns every failure into an `ActionResult`
  *: nothing raw reaches the client. An expired session signs the
- * user out; Next's own control-flow errors pass through.
+ * user out; Next's own control-flow errors pass through. A `write` that times out may
+ * still have gone through, and its message says so.
  */
-export async function runAction<T>(work: () => Promise<T>): Promise<ActionResult<T>> {
+export async function runAction<T>(
+  work: () => Promise<T>,
+  { write = false }: { write?: boolean } = {},
+): Promise<ActionResult<T>> {
   try {
     return { ok: true, data: await work() }
   } catch (error) {
     unstable_rethrow(error)
     if (error instanceof RedditAuthError) redirect('/api/auth/signout?reason=expired')
-    return { ok: false, error: describe(error) }
+    return { ok: false, error: describe(error, write) }
   }
 }
 
-function describe(error: unknown): ActionError {
+function describe(error: unknown, write: boolean): ActionError {
   if (error instanceof SessionUnavailableError) {
     return { code: 'UNAVAILABLE', message: error.message }
   }
@@ -57,6 +68,14 @@ function describe(error: unknown): ActionError {
     return {
       code: 'RATE_LIMITED',
       message: `Reddit is rate-limiting us. Try again in ${error.resetSeconds}s.`,
+    }
+  }
+  if (error instanceof RedditTimeoutError) {
+    return {
+      code: 'UNAVAILABLE',
+      message: write
+        ? 'Reddit took too long to answer. Reload to see whether it went through.'
+        : 'Reddit took too long to answer. Try again.',
     }
   }
   if (error instanceof RedditForbiddenError) {

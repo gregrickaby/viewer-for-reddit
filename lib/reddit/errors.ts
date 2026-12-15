@@ -64,3 +64,10 @@ export class RedditSchemaError extends RedditError {
     super(`Unexpected response shape from ${endpoint}`, 502)
   }
 }
+
+/** Reddit did not answer in time. */
+export class RedditTimeoutError extends RedditError {
+  constructor() {
+    super('Reddit took too long to answer', 504)
+  }
+}

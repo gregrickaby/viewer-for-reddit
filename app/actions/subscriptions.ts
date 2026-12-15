@@ -3,7 +3,7 @@
 import { refresh } from 'next/cache'
 
 import type { ActionResult } from '@/lib/actions/result'
-import { invalid, runAction } from '@/lib/actions/run-action'
+import { formText, invalid, runAction } from '@/lib/actions/run-action'
 import { isSubredditName, isUsername } from '@/lib/reddit/names'
 import { setSubscription as setRedditSubscription } from '@/lib/reddit/writes'
 
@@ -14,7 +14,8 @@ import { setSubscription as setRedditSubscription } from '@/lib/reddit/writes'
 export async function setSubscription(
   formData: FormData,
 ): Promise<ActionResult<{ subscribed: boolean }>> {
-  const name = String(formData.get('name') ?? '')
+  if (!(formData instanceof FormData)) return invalid()
+  const name = formText(formData, 'name')
   const kind = formData.get('kind')
   const subscribe = formData.get('subscribe')
   if (subscribe !== 'true' && subscribe !== 'false') return invalid()
@@ -22,9 +23,12 @@ export async function setSubscription(
     return invalid()
   }
 
-  return runAction(async () => {
-    await setRedditSubscription(kind === 'user' ? `u_${name}` : name, subscribe === 'true')
-    refresh()
-    return { subscribed: subscribe === 'true' }
-  })
+  return runAction(
+    async () => {
+      await setRedditSubscription(kind === 'user' ? `u_${name}` : name, subscribe === 'true')
+      refresh()
+      return { subscribed: subscribe === 'true' }
+    },
+    { write: true },
+  )
 }

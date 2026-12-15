@@ -8,7 +8,7 @@ import {
   sealRefresh,
   unsealAccess,
 } from '@/lib/auth/cookies'
-import { proxy } from '@/proxy'
+import { config, proxy } from '@/proxy'
 
 const ORIGIN = 'https://localhost:3000'
 
@@ -114,6 +114,34 @@ describe('proxy: auth gating', () => {
   })
 })
 
+describe('proxy: security headers', () => {
+  function expectHeaders(response: Response) {
+    expect(response.headers.get('content-security-policy')).toContain("default-src 'self'")
+    expect(response.headers.get('x-content-type-options')).toBe('nosniff')
+  }
+
+  it('sets them on a page', async () => {
+    expectHeaders(await proxy(request('/about')))
+  })
+
+  it('sets them on a redirect', async () => {
+    const response = await proxy(request('/r/nextjs'))
+    expect(response.status).toBe(307)
+    expectHeaders(response)
+  })
+
+  it('sets them on the redirect for an expired session', async () => {
+    mockTokenResponse({ error: 'invalid_grant' }, 400)
+    const response = await proxy(
+      request('/home', await cookieHeader({ access: 'stale', refresh: true })),
+    )
+    expect(new URL(response.headers.get('location')!).searchParams.get('error')).toBe(
+      'session_expired',
+    )
+    expectHeaders(response)
+  })
+})
+
 describe('proxy: token refresh', () => {
   it('refreshes a stale token and forwards it to this request and the browser', async () => {
     mockTokenResponse({
@@ -194,5 +222,35 @@ describe('proxy: posts opened over the page', () => {
     const response = await navigate(`${post}?sort=new`, post)
     expect(forwarded(response)).not.toContain('next-url')
     expect(forwarded(response)).toContain('cookie')
+  })
+})
+
+describe('proxy matcher', () => {
+  const [pattern] = config.matcher
+  const matches = (path: string) => new RegExp(`^${pattern}$`).test(path)
+
+  it.each([
+    '/r/pics/comments/e2e0/slug.png',
+    '/user/spez.txt',
+    '/r/pics/sitemap.xml',
+    '/r/pics/a.svg',
+    '/home',
+    '/r/pics',
+  ])('runs on %s', (path) => {
+    expect(matches(path)).toBe(true)
+  })
+
+  it.each([
+    '/favicon.ico',
+    '/icon.png',
+    '/apple-icon.png',
+    '/social-share.png',
+    '/robots.txt',
+    '/sitemap.xml',
+    '/icons/icon-192.png',
+    '/_next/static/chunks/a.js',
+    '/_next/image',
+  ])('skips %s', (path) => {
+    expect(matches(path)).toBe(false)
   })
 })

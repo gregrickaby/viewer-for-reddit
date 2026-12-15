@@ -3,9 +3,10 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import type * as z from 'zod'
 
+import { parseListing } from '@/lib/reddit/listing'
 import { Account, Me } from '@/lib/reddit/schemas/account'
 import { Comment, CommentOrMore, More } from '@/lib/reddit/schemas/comment'
-import { crosspostParent, Link } from '@/lib/reddit/schemas/link'
+import { crosspostParent, Link, LinkThing } from '@/lib/reddit/schemas/link'
 import { MediaMetadataItem, Oembed } from '@/lib/reddit/schemas/media'
 import { Multi, MultiThing } from '@/lib/reddit/schemas/multi'
 import {
@@ -46,6 +47,11 @@ describe('curated schemas over the committed samples', () => {
     expect(link).toHaveProperty('title')
   })
 
+  it('keeps a comment whose media metadata is malformed', () => {
+    const result = Comment.safeParse({ ...sample('Comment'), media_metadata: 'nope' })
+    expect(result.error?.issues).toBeUndefined()
+  })
+
   it('keeps media_metadata as an unparsed map so one bad entry cannot fail a post', () => {
     const gallery = sample('Link', (value) => value.is_gallery === true)
     gallery.media_metadata = { good: { status: 'valid' }, bad: 42 }
@@ -54,6 +60,44 @@ describe('curated schemas over the committed samples', () => {
 
   it('accepts an oembed with null sizes', () => {
     expect(Oembed.parse({ width: 600, height: null })).toEqual({ width: 600, height: null })
+  })
+})
+
+describe('odd media fields', () => {
+  const oddFields: [string, Record<string, unknown>][] = [
+    ['a null preview', { preview: null }],
+    ['a malformed preview', { preview: { images: 'nope' } }],
+    ['a malformed media object', { media: 'nope', secure_media: { oembed: 5 } }],
+    ['null oembed strings', { media: { type: 'x.com', oembed: { html: null, title: null } } }],
+    [
+      'a gallery caption of null',
+      { gallery_data: { items: [{ media_id: 'a', caption: null, outbound_url: null }] } },
+    ],
+    ['a malformed gallery', { gallery_data: { items: 'nope' } }],
+    ['null media metadata', { media_metadata: null }],
+    ['malformed media metadata', { media_metadata: 'nope' }],
+    ['a null thumbnail', { thumbnail: null }],
+    ['a malformed thumbnail', { thumbnail: 42 }],
+    ['a null crosspost list', { crosspost_parent_list: null }],
+    ['a malformed crosspost list', { crosspost_parent_list: 'nope' }],
+  ]
+
+  it.each(oddFields)('keeps the post when it has %s', (_name, odd) => {
+    const result = Link.safeParse({ ...sample('Link'), ...odd })
+    expect(result.error?.issues).toBeUndefined()
+    expect(result.data?.title).toBeTruthy()
+  })
+
+  it.each(oddFields)('keeps the post in a listing when it has %s', (_name, odd) => {
+    const page = {
+      kind: 'Listing',
+      data: {
+        after: null,
+        before: null,
+        children: [{ kind: 't3', data: { ...sample('Link'), ...odd } }],
+      },
+    }
+    expect(parseListing(page, LinkThing, '/best').items).toHaveLength(1)
   })
 })
 
