@@ -36,16 +36,17 @@ describe('TabBar', () => {
   })
 
   it.each([
-    ['/home', 'Home'],
-    ['/subreddits', 'Subreddits'],
-    ['/r/pics', 'Subreddits'],
-    ['/search', 'Search'],
-    ['/saved', 'Saved'],
-    ['/settings', 'Settings'],
-  ])('marks the current section on %s', (pathname, name) => {
+    ['/home', 'Home', 'page'],
+    ['/subreddits', 'Subreddits', 'page'],
+    ['/r/pics', 'Subreddits', 'true'],
+    ['/r/pics/comments/abc/title', 'Subreddits', 'true'],
+    ['/search', 'Search', 'page'],
+    ['/saved', 'Saved', 'page'],
+    ['/settings', 'Settings', 'page'],
+  ])('marks the current section on %s', (pathname, name, current) => {
     nav.pathname = pathname
     render(<TabBar />)
-    expect(tab(name).getAttribute('aria-current')).toBe('page')
+    expect(tab(name).getAttribute('aria-current')).toBe(current)
     expect(
       screen.getAllByRole('link').filter((link) => link.hasAttribute('aria-current')),
     ).toHaveLength(1)
@@ -64,6 +65,14 @@ describe('TabBar', () => {
     const event = fireEvent.click(tab('Home'))
     expect(event).toBe(false)
     expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' })
+  })
+
+  it("returns to the section's first page from deeper in it", () => {
+    nav.pathname = '/r/pics/comments/abc/title'
+    render(<TabBar />)
+    const event = fireEvent.click(tab('Subreddits'))
+    expect(event).toBe(true)
+    expect(scrollTo).not.toHaveBeenCalled()
   })
 
   it('jumps without animation when motion is reduced', () => {

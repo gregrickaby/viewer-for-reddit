@@ -35,8 +35,10 @@
       opacity: 0.5;
     }
 
-    &:hover:not(:disabled) {
-      background: var(--surface-hover);
+    @media (hover: hover) {
+      &:hover:not(:disabled) {
+        background: var(--surface-hover);
+      }
     }
   }
 
@@ -44,14 +46,23 @@
     rotate: 180deg;
   }
 
-  .up:hover:not(:disabled),
   .up[aria-pressed='true'] {
     color: var(--upvote);
   }
 
-  .down:hover:not(:disabled),
   .down[aria-pressed='true'] {
     color: var(--downvote);
+  }
+
+  /* Hover only where there is a pointer: on touch it sticks after a tap and looks like a vote. */
+  @media (hover: hover) {
+    .up:hover:not(:disabled) {
+      color: var(--upvote);
+    }
+
+    .down:hover:not(:disabled) {
+      color: var(--downvote);
+    }
   }
 
   .arrow[aria-pressed='true'] svg {

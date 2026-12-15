@@ -1,10 +1,11 @@
 @layer components {
-  /* A manual popover: top layer, bottom center, clear of the scroll-to-top button. */
+  /* A manual popover: top layer, bottom center, clear of the tab bar and the scroll-to-top button. */
   .root {
     position: fixed;
     inset: auto;
     inset-block-end: calc(
-      max(var(--space-4), env(safe-area-inset-bottom)) + 2.75rem + var(--space-2)
+      max(var(--space-4), env(safe-area-inset-bottom)) + 2.75rem + var(--space-2) +
+        var(--tab-bar-space)
     );
     inset-inline: 0;
     inline-size: min(26rem, 100% - 2 * var(--space-4));

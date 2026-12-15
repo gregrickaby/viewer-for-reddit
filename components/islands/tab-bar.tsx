@@ -65,15 +65,23 @@ function sectionOf(pathname: string): Section | null {
 }
 
 /**
- * The phone tab bar: the five sections, with the current one marked. Tapping
- * the current tab scrolls to the top, as in iOS apps. The shell renders
- * `TabBarNav` with nothing marked until this hydrates.
+ * The phone tab bar: the five sections, with the current one marked. As in iOS
+ * apps, a tab returns to its section's first page from deeper in it (a
+ * community or a post under Subreddits), and scrolls to the top when already
+ * there. The shell renders `TabBarNav` with nothing marked until this hydrates.
  */
 export function TabBar() {
-  return <TabBarNav current={sectionOf(usePathname())} />
+  const pathname = usePathname()
+  return <TabBarNav current={sectionOf(pathname)} pathname={pathname} />
 }
 
-export function TabBarNav({ current }: { current: Section | null }) {
+export function TabBarNav({
+  current,
+  pathname = null,
+}: {
+  current: Section | null
+  pathname?: string | null
+}) {
   function toTop(event: MouseEvent<HTMLAnchorElement>) {
     event.preventDefault()
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -84,11 +92,11 @@ export function TabBarNav({ current }: { current: Section | null }) {
     <nav aria-label="Sections" className={styles.bar}>
       {TABS.map((tab) => (
         <Link
-          aria-current={tab.id === current ? 'page' : undefined}
+          aria-current={tab.id === current ? (pathname === tab.href ? 'page' : 'true') : undefined}
           className={styles.tab}
           href={tab.href}
           key={tab.id}
-          onClick={tab.id === current ? toTop : undefined}
+          onClick={pathname === tab.href ? toTop : undefined}
         >
           <svg aria-hidden="true" focusable="false" height="24" viewBox="0 0 20 20" width="24">
             {tab.icon}

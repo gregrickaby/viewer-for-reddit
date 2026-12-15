@@ -141,12 +141,16 @@ describe.each(layoutThemes)('%s layout, %s theme contrast', (layout, theme) => {
     )
   })
 
+  // The header is translucent (`--bar-alpha`); check it as drawn over the page.
   it('header text on the header ≥ 4.5:1', () => {
-    const ratio = contrast(
-      resolve('--chrome-ink', theme, layout),
+    const alpha = Number.parseFloat(resolve('--bar-alpha', theme, layout)) / 100
+    const header = composite(
       resolve('--chrome', theme, layout),
+      resolve('--surface-page', theme, layout),
+      alpha,
     )
-    expect(ratio).toBeGreaterThanOrEqual(TEXT)
+    const ratio = contrast(resolve('--chrome-ink', theme, layout), header)
+    expect(ratio, `--chrome-ink on ${header} = ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(TEXT)
   })
 
   // Pills tint the card with up to 8% of the text color.

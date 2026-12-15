@@ -17,8 +17,10 @@
     color: var(--chrome-ink);
     cursor: pointer;
 
-    &:hover {
-      background: var(--surface-hover);
+    @media (hover: hover) {
+      &:hover {
+        background: var(--chrome-hover);
+      }
     }
 
     & svg {

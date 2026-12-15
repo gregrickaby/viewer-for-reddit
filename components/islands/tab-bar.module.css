@@ -35,7 +35,7 @@
      * so the solid case is the override, not the default.
      */
     @supports (backdrop-filter: blur(1px)) {
-      background: color-mix(in srgb, var(--surface-bar) 72%, transparent);
+      background: color-mix(in srgb, var(--surface-bar) var(--bar-alpha), transparent);
       backdrop-filter: blur(20px) saturate(180%);
 
       @media (prefers-reduced-transparency: reduce) {
@@ -82,7 +82,7 @@
     }
 
     /* The current tab differs by weight as well as color (WCAG 1.4.1). */
-    &[aria-current='page'] {
+    &[aria-current] {
       color: var(--accent);
 
       & svg {
@@ -96,7 +96,7 @@
     font-weight: 500;
     line-height: 1;
 
-    [aria-current='page'] > & {
+    [aria-current] > & {
       font-weight: 750;
     }
   }

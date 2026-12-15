@@ -54,11 +54,21 @@ export async function ThreadSection({ params, searchParams }: ThreadSectionProps
   } catch (error) {
     return <ForbiddenPanel reason={handleReadError(error)} />
   }
-  const [{ blurNsfw }, now, me] = await Promise.all([getSettings(), requestTime(), getUsername()])
+  const [{ blurNsfw, layout }, now, me] = await Promise.all([
+    getSettings(),
+    requestTime(),
+    getUsername(),
+  ])
 
   const { post, comments, focusCommentId, sort: current } = thread
   const defaultSort = post.suggestedSort ?? 'confidence'
   const readOnly = post.flags.locked || post.flags.archived
+  const composer =
+    readOnly || !me ? null : (
+      <div className={styles.composer}>
+        <CommentComposer label="Comment" me={me} mode="reply" parent={post.fullname} />
+      </div>
+    )
   const threadBase = focusCommentId ? `${post.permalink}/${focusCommentId}` : post.permalink
   // New comments only make sense in the order they arrive, and only on a thread still moving.
   const watching =
@@ -76,7 +86,14 @@ export async function ThreadSection({ params, searchParams }: ThreadSectionProps
         </span>
       </nav>
 
-      <PostCard blurNsfw={blurNsfw} now={now} post={post} showSubreddit={false} variant="detail" />
+      <PostCard
+        blurNsfw={blurNsfw}
+        layout={layout}
+        now={now}
+        post={post}
+        showSubreddit={false}
+        variant="detail"
+      />
 
       {readOnly ? (
         <p className={styles.banner} role="status">
@@ -124,11 +141,7 @@ export async function ThreadSection({ params, searchParams }: ThreadSectionProps
           title={post.title}
         />
 
-        {readOnly || !me ? null : (
-          <div className={styles.composer}>
-            <CommentComposer label="Comment" me={me} mode="reply" parent={post.fullname} />
-          </div>
-        )}
+        {layout === 'grouped' ? null : composer}
 
         {watching ? <LiveComments /> : null}
 
@@ -152,6 +165,9 @@ export async function ThreadSection({ params, searchParams }: ThreadSectionProps
             )}
           </div>
         </ContentReveal>
+
+        {/* Grouped pins the composer below the comments, so it comes after them in reading order too. */}
+        {layout === 'grouped' ? composer : null}
       </section>
     </>
   )

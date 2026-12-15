@@ -1,6 +1,14 @@
 /* Design tokens. Reddit-native palette: brand orangered
    and reddit.com's near-black dark chrome. Semantic colors are defined once
    with light-dark(); `data-theme` only switches `color-scheme`. */
+
+/* Set on a post body's direct children only (post-card.module.css); media nested deeper keeps 0. */
+@property --media-bleed {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
 @layer tokens {
   :root {
     color-scheme: light dark; /* data-theme="system" */
@@ -54,6 +62,12 @@
     --chrome: var(--surface-bar);
     --chrome-ink: var(--text-1);
     --chrome-rule: var(--border);
+
+    /* How much of the bar color translucent bars keep; Compact's orangered stays solid for contrast. */
+    --bar-alpha: 72%;
+
+    /* Hover on header controls: a tint of the header's own ink, so it reads on any `--chrome`. */
+    --chrome-hover: color-mix(in srgb, var(--chrome-ink) 12%, transparent);
 
     /* The track behind a segmented control. */
     --segment-track: color-mix(in srgb, var(--text-1) 8%, transparent);
@@ -167,7 +181,6 @@
       var(--tab-bar-height) + var(--tab-bar-inset) + env(safe-area-inset-bottom)
     );
     --top-bar-height: 3rem;
-    --menu-button-display: grid;
     --border-width: 1px;
     --shadow-1: 0 1px 2px color-mix(in srgb, #000 12%, transparent);
     --shadow-2: 0 8px 24px color-mix(in srgb, #000 20%, transparent);
@@ -220,7 +233,6 @@
     --tab-bar-float: 0;
     --tab-bar-shadow: none;
     --top-bar-height: 2.75rem;
-    --menu-button-display: none;
   }
 
   /* Compact: Reddit's own palette, an orangered header, and denser rows. */
@@ -231,6 +243,7 @@
     --chrome: light-dark(var(--orangered-8), #1a1a1b);
     --chrome-ink: light-dark(#fff, var(--text-1));
     --chrome-rule: light-dark(var(--orangered-8), var(--orangered-6));
+    --bar-alpha: 100%;
     --post-title-size: var(--step-0);
     --post-title-weight: 650;
     --post-title-tracking: normal;

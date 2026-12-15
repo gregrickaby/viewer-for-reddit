@@ -71,12 +71,8 @@
   .body > * {
     grid-column: 1 / -1;
 
-    /* Only the post's own media bleeds, not media nested inside it. */
+    /* Only the post's own media bleeds: `--media-bleed` doesn't inherit. */
     --media-bleed: var(--bleed);
-  }
-
-  .body > * * {
-    --media-bleed: 0;
   }
 
   /* Top-aligned, so it stays beside the first row if the actions wrap. */
@@ -347,7 +343,7 @@
     grid-area: actions;
     grid-column: 1 / -1;
     display: grid;
-    grid-template-columns: 8rem 4.25rem auto minmax(0, 1fr);
+    grid-template-columns: 8rem 4.25rem auto;
     justify-content: start;
     gap: var(--space-1);
 
@@ -356,8 +352,18 @@
       padding-inline: var(--space-2);
     }
 
+    /* "Archived" or "Comments locked" gets its own line, so it never covers a button. */
     & .status {
-      justify-self: end;
+      grid-column: 1 / -1;
+    }
+
+    /* Below 360px the three buttons move to a second line instead of overflowing. */
+    @media (width < 22.5rem) {
+      grid-template-columns: 8rem 4.25rem;
+
+      & > .group {
+        grid-column: 1 / -1;
+      }
     }
   }
 
@@ -412,8 +418,8 @@
       text-decoration: none;
     }
 
-    /* A play glyph for videos, GIFs, and embeds. */
-    &[data-kind='video']::after {
+    /* A play glyph for videos, GIFs, and embeds, unless "Hidden" takes its place. */
+    &[data-kind='video']:not([data-reveal]:not(:has(img)))::after {
       content: '';
       position: absolute;
       inline-size: 1.5rem;
@@ -423,7 +429,7 @@
       box-shadow: var(--shadow-1);
     }
 
-    &[data-kind='video']::before {
+    &[data-kind='video']:not([data-reveal]:not(:has(img)))::before {
       content: '';
       position: absolute;
       z-index: 1;

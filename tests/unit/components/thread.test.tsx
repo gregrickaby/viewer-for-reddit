@@ -8,6 +8,7 @@ const state = {
   thread: null as ThreadView | null,
   error: null as unknown,
   username: 'spez' as string | null,
+  layout: 'full-bleed' as 'full-bleed' | 'grouped' | 'compact',
 }
 const getThread = vi.fn(async () => {
   if (state.error) throw state.error
@@ -16,7 +17,7 @@ const getThread = vi.fn(async () => {
 vi.mock('@/lib/reddit/thread', () => ({ getThread }))
 vi.mock('@/lib/auth/session', () => ({ getUsername: vi.fn(async () => state.username) }))
 vi.mock('@/lib/settings', () => ({
-  getSettings: vi.fn(async () => ({ theme: 'system', blurNsfw: true })),
+  getSettings: vi.fn(async () => ({ theme: 'system', blurNsfw: true, layout: state.layout })),
 }))
 vi.mock('@/lib/request-time', () => ({ requestTime: vi.fn(async () => 1_700_003_600_000) }))
 vi.mock('@/app/actions/things', () => ({ vote: vi.fn(), setSaved: vi.fn() }))
@@ -292,6 +293,19 @@ describe('ThreadSection', () => {
     expect(out).toContain('placeholder="What are your thoughts?"')
     expect(out).toContain('id="c-c1"')
     expect(out).toContain('<i data-summary-count="1" data-summary-title="A post"></i>')
+  })
+
+  it('puts the composer before the comments, and after them in Grouped', async () => {
+    const at = (out: string) => [out.indexOf('What are your thoughts?'), out.indexOf('id="c-c1"')]
+    const [composer, comment] = at(await section(['a_post']))
+    expect(composer).toBeLessThan(comment!)
+    state.layout = 'grouped'
+    try {
+      const [pinned, first] = at(await section(['a_post']))
+      expect(pinned).toBeGreaterThan(first!)
+    } finally {
+      state.layout = 'full-bleed'
+    }
   })
 
   describe('watching for new comments', () => {

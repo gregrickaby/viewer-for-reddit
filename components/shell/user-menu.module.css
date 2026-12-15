@@ -20,8 +20,10 @@
     font: inherit;
     cursor: pointer;
 
-    &:hover {
-      background: var(--surface-hover);
+    @media (hover: hover) {
+      &:hover {
+        background: var(--chrome-hover);
+      }
     }
   }
 
@@ -48,7 +50,7 @@
   }
 
   .name {
-    color: var(--text-2);
+    color: inherit;
     font-size: var(--step-minus-1);
     font-weight: 600;
 

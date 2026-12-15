@@ -105,7 +105,6 @@
   }
 
   :global(:root[data-layout='grouped']) .composer {
-    order: 99;
     position: sticky;
     inset-block-end: calc(var(--tab-bar-space) + var(--space-2));
     z-index: 1;
