@@ -1,0 +1,90 @@
+// @vitest-environment happy-dom
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+const nav = { pathname: '/home' }
+vi.mock('next/navigation', () => ({ usePathname: () => nav.pathname }))
+
+const { TabBar, TabBarNav } = await import('@/components/islands/tab-bar')
+
+const scrollTo = vi.fn()
+let reduceMotion = false
+
+beforeEach(() => {
+  window.scrollTo = scrollTo as unknown as typeof window.scrollTo
+  window.matchMedia = ((query: string) => ({
+    matches: reduceMotion && query.includes('reduce'),
+  })) as unknown as typeof window.matchMedia
+})
+afterEach(() => {
+  cleanup()
+  scrollTo.mockClear()
+  reduceMotion = false
+  nav.pathname = '/home'
+})
+
+const tab = (name: string) => screen.getByRole('link', { name })
+
+describe('TabBar', () => {
+  it('links to the five sections', () => {
+    render(<TabBar />)
+    expect(tab('Home').getAttribute('href')).toBe('/home')
+    expect(tab('Subreddits').getAttribute('href')).toBe('/subreddits')
+    expect(tab('Search').getAttribute('href')).toBe('/search')
+    expect(tab('Saved').getAttribute('href')).toBe('/saved')
+    expect(tab('Settings').getAttribute('href')).toBe('/settings')
+  })
+
+  it.each([
+    ['/home', 'Home'],
+    ['/subreddits', 'Subreddits'],
+    ['/r/pics', 'Subreddits'],
+    ['/search', 'Search'],
+    ['/saved', 'Saved'],
+    ['/settings', 'Settings'],
+  ])('marks the current section on %s', (pathname, name) => {
+    nav.pathname = pathname
+    render(<TabBar />)
+    expect(tab(name).getAttribute('aria-current')).toBe('page')
+    expect(
+      screen.getAllByRole('link').filter((link) => link.hasAttribute('aria-current')),
+    ).toHaveLength(1)
+  })
+
+  it('marks nothing on a page outside the five sections', () => {
+    nav.pathname = '/user/spez'
+    render(<TabBar />)
+    expect(screen.getAllByRole('link').some((link) => link.hasAttribute('aria-current'))).toBe(
+      false,
+    )
+  })
+
+  it('scrolls to the top instead of reloading when the current tab is tapped', () => {
+    render(<TabBar />)
+    const event = fireEvent.click(tab('Home'))
+    expect(event).toBe(false)
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' })
+  })
+
+  it('jumps without animation when motion is reduced', () => {
+    reduceMotion = true
+    render(<TabBar />)
+    fireEvent.click(tab('Home'))
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'instant' })
+  })
+
+  it('navigates normally from another tab', () => {
+    render(<TabBar />)
+    fireEvent.click(tab('Saved'))
+    expect(scrollTo).not.toHaveBeenCalled()
+  })
+
+  it('has a static fallback with the same links and nothing marked', () => {
+    render(<TabBarNav current={null} />)
+    expect(screen.getAllByRole('link')).toHaveLength(5)
+    expect(screen.getAllByRole('link').some((link) => link.hasAttribute('aria-current'))).toBe(
+      false,
+    )
+    expect(screen.getByRole('navigation', { name: 'Sections' })).toBeTruthy()
+  })
+})

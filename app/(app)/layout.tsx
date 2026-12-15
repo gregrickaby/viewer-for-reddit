@@ -8,6 +8,7 @@ import { ScrollRestore } from '@/components/islands/scroll-restore'
 import { ScrollToTop } from '@/components/islands/scroll-to-top'
 import { SectionError } from '@/components/islands/section-error'
 import { SiteSearchFallback, SiteSearchInput } from '@/components/islands/site-search-input'
+import { TabBar, TabBarNav } from '@/components/islands/tab-bar'
 import { Toaster } from '@/components/islands/toaster'
 import { SettingsMenu, SettingsMenuSkeleton } from '@/components/shell/settings-menu'
 import {
@@ -35,6 +36,7 @@ export const ensureStatic = 'shell'
  * the user menu and sidebar lists stream in behind their own boundaries.
  * The sidebar is one element: a static column on wide screens and a
  * `popover` drawer on narrow ones, so it needs no JavaScript either way.
+ * Phones also get a tab bar, except in Compact.
  */
 export default function AppLayout({ children }: LayoutProps<'/'>) {
   return (
@@ -75,6 +77,10 @@ export default function AppLayout({ children }: LayoutProps<'/'>) {
             <UserMenu />
           </Suspense>
         </div>
+        {/* Grouped's large title on phones; it scrolls up under the bar. */}
+        <p aria-hidden="true" className={styles.largeTitle}>
+          {SITE.name}
+        </p>
       </header>
 
       <aside aria-label="Navigation" className={styles.sidebar} id="app-nav" popover="auto">
@@ -88,6 +94,9 @@ export default function AppLayout({ children }: LayoutProps<'/'>) {
       </aside>
 
       <main className={styles.main}>{children}</main>
+      <Suspense fallback={<TabBarNav current={null} />}>
+        <TabBar />
+      </Suspense>
       <ScrollToTop />
       <Toaster />
       <Suspense fallback={null}>

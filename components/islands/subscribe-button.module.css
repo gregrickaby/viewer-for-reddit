@@ -7,7 +7,7 @@
   }
 
   .button {
-    min-block-size: 2rem;
+    min-block-size: var(--tap);
     min-inline-size: 5.5rem;
     padding-inline: var(--space-3);
     border: var(--border-width) solid var(--border-strong);

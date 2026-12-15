@@ -67,8 +67,11 @@ export async function ThreadSection({ params, searchParams }: ThreadSectionProps
 
   const content = (
     <>
-      <nav aria-label="Breadcrumb">
+      <nav aria-label="Breadcrumb" className={styles.nav}>
         <ThreadBackLink className={styles.breadcrumb} postId={post.id} subreddit={post.subreddit} />
+        <span aria-hidden="true" className={styles.navTitle}>
+          r/{post.subreddit}
+        </span>
       </nav>
 
       <PostCard blurNsfw={blurNsfw} now={now} post={post} showSubreddit={false} variant="detail" />
@@ -112,7 +115,9 @@ export async function ThreadSection({ params, searchParams }: ThreadSectionProps
         </div>
 
         {readOnly || !me ? null : (
-          <CommentComposer label="Comment" me={me} mode="reply" parent={post.fullname} />
+          <div className={styles.composer}>
+            <CommentComposer label="Comment" me={me} mode="reply" parent={post.fullname} />
+          </div>
         )}
 
         {watching ? <LiveComments /> : null}

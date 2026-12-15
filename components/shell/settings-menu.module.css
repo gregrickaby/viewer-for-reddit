@@ -8,13 +8,13 @@
     anchor-name: --settings-menu;
     display: grid;
     place-items: center;
-    inline-size: 2.5rem;
-    block-size: 2.5rem;
+    inline-size: var(--tap);
+    block-size: var(--tap);
     padding: 0;
     border: 0;
     border-radius: var(--radius-pill);
     background: transparent;
-    color: var(--text-1);
+    color: var(--chrome-ink);
     cursor: pointer;
 
     &:hover {

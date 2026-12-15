@@ -9,7 +9,7 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
-    min-block-size: 2rem;
+    min-block-size: var(--tap);
     padding-inline: var(--space-2);
     border: 0;
     border-radius: var(--radius-pill);

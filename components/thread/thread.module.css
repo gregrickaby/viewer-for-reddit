@@ -1,7 +1,20 @@
 @layer components {
+  .nav {
+    display: flex;
+    align-items: center;
+  }
+
   .breadcrumb {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--tap);
     font-size: var(--step-minus-1);
     font-weight: 700;
+  }
+
+  /* Only Grouped's nav bar shows the community as its title. */
+  .navTitle {
+    display: none;
   }
 
   .banner {
@@ -41,7 +54,7 @@
   .tab {
     display: inline-flex;
     align-items: center;
-    min-block-size: 2rem;
+    min-block-size: var(--tap);
     padding-inline: var(--space-3);
     border-radius: var(--radius-pill);
     color: var(--text-2);
@@ -53,6 +66,52 @@
       background: var(--surface-hover);
       color: var(--text-1);
       text-decoration: none;
+    }
+  }
+
+  /*
+   * Grouped's post page, like an iOS detail screen: a 44px nav bar with the
+   * community as its title, the comments in one grouped card, and the
+   * composer pinned above the tab bar while the comments are on screen.
+   */
+  :global(:root[data-layout='grouped']) .nav {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    min-block-size: 2.75rem;
+  }
+
+  :global(:root[data-layout='grouped']) .navTitle {
+    display: block;
+    overflow: hidden;
+    font-size: var(--step-0);
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  :global(:root[data-layout='grouped']) .comments {
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-card);
+    background: var(--surface-card);
+  }
+
+  :global(:root[data-layout='grouped']) .composer {
+    order: 99;
+    position: sticky;
+    inset-block-end: calc(var(--tab-bar-space) + var(--space-2));
+    z-index: 1;
+    padding: var(--space-2);
+    border-radius: var(--radius-card);
+    background: var(--surface-bar);
+    box-shadow: var(--shadow-2);
+  }
+
+  @supports (corner-shape: squircle) {
+    .banner,
+    .tab,
+    .comments,
+    .composer {
+      corner-shape: squircle;
     }
   }
 

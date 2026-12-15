@@ -53,6 +53,7 @@
     /* The header: the same as the bars, except in Compact, where it's orangered. */
     --chrome: var(--surface-bar);
     --chrome-ink: var(--text-1);
+    --chrome-rule: var(--border);
 
     /* The track behind a segmented control. */
     --segment-track: color-mix(in srgb, var(--text-1) 8%, transparent);
@@ -145,10 +146,15 @@
     --tab-bar-height: 3.5rem;
     --tab-bar-inset: 14px;
     --tab-bar-radius: var(--radius-pill);
+
+    /* 1 floats the bar above the home indicator; 0 pads it down to the screen edge. */
+    --tab-bar-float: 1;
+    --tab-bar-shadow: var(--shadow-2);
     --tab-bar-space: calc(
       var(--tab-bar-height) + var(--tab-bar-inset) + env(safe-area-inset-bottom)
     );
     --top-bar-height: 3rem;
+    --menu-button-display: grid;
     --border-width: 1px;
     --shadow-1: 0 1px 2px color-mix(in srgb, #000 12%, transparent);
     --shadow-2: 0 8px 24px color-mix(in srgb, #000 20%, transparent);
@@ -193,7 +199,10 @@
     --tab-bar-height: 3.0625rem;
     --tab-bar-inset: 0px;
     --tab-bar-radius: 0;
+    --tab-bar-float: 0;
+    --tab-bar-shadow: none;
     --top-bar-height: 2.75rem;
+    --menu-button-display: none;
   }
 
   /* Compact: Reddit's own palette, an orangered header, and denser rows. */
@@ -203,6 +212,7 @@
     --surface-bar: light-dark(#fff, #1a1a1b);
     --chrome: light-dark(var(--orangered-8), #1a1a1b);
     --chrome-ink: light-dark(#fff, var(--text-1));
+    --chrome-rule: light-dark(var(--orangered-8), var(--orangered-6));
     --post-title-size: var(--step-0);
     --post-title-weight: 650;
     --post-title-tracking: normal;

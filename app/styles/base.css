@@ -12,6 +12,22 @@
     background: var(--surface-page);
   }
 
+  /*
+   * Native touch: no grey flash on tap (controls show their own :active state)
+   * and no double-tap zoom wait on controls.
+   */
+  a,
+  button,
+  summary,
+  label,
+  input,
+  select,
+  textarea,
+  [role='button'] {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
   a {
     color: var(--accent);
     text-decoration: none;

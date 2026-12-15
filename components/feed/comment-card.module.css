@@ -48,7 +48,7 @@
   .action {
     display: inline-flex;
     align-items: center;
-    min-block-size: 2rem;
+    min-block-size: var(--tap);
     padding-inline: var(--space-2);
     border-radius: var(--radius-pill);
     color: var(--text-2);

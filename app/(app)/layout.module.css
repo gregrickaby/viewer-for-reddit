@@ -1,11 +1,11 @@
 @layer components {
   .shell {
-    --header-height: 3.5rem;
+    --header-height: var(--top-bar-height);
     --sidebar-width: 16rem;
 
     min-block-size: 100dvh;
     display: grid;
-    grid-template: 'header' var(--header-height) 'main' 1fr / minmax(0, 1fr);
+    grid-template: 'header' auto 'main' 1fr / minmax(0, 1fr);
 
     @media (width >= 64rem) {
       grid-template:
@@ -14,24 +14,37 @@
     }
   }
 
+  /*
+   * The top bar: 48px in Full Bleed, 44px under a large title in Grouped, and
+   * orangered in Compact (`--chrome`). In Grouped the header sticks with its
+   * large title scrolled out of view, so only the bar stays.
+   */
   .header {
+    --large-title-height: 0px;
+
     grid-area: header;
     position: sticky;
-    inset-block-start: 0;
+    inset-block-start: calc(-1 * var(--large-title-height));
     z-index: var(--z-sticky);
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-3);
-    padding-inline: var(--space-3);
-    border-block-end: var(--border-width) solid var(--border);
-    background: color-mix(in srgb, var(--surface-card) 88%, transparent);
-    backdrop-filter: blur(12px);
+    column-gap: var(--space-3);
+    min-block-size: var(--top-bar-height);
+    padding-inline: max(var(--space-3), env(safe-area-inset-left))
+      max(var(--space-3), env(safe-area-inset-right));
+    border-block-end: var(--border-width) solid var(--chrome-rule);
+    background: var(--chrome);
+    color: var(--chrome-ink);
+    user-select: none;
     view-transition-name: site-header;
 
-    /* Phones re-blur everything under the header on every scroll frame: go solid there. */
-    @media (pointer: coarse) {
-      background: var(--surface-card);
-      backdrop-filter: none;
+    /* Translucent material where the browser can blur behind it and the reader allows it. */
+    @supports (backdrop-filter: blur(1px)) {
+      @media (prefers-reduced-transparency: no-preference) {
+        background: color-mix(in srgb, var(--chrome) 72%, transparent);
+        backdrop-filter: blur(20px) saturate(180%);
+      }
     }
 
     /*
@@ -59,15 +72,15 @@
   }
 
   .menuButton {
-    display: grid;
+    display: var(--menu-button-display);
     place-items: center;
-    inline-size: 2.5rem;
-    block-size: 2.5rem;
+    inline-size: var(--tap);
+    block-size: var(--tap);
     padding: 0;
     border: 0;
     border-radius: var(--radius-pill);
     background: transparent;
-    color: var(--text-1);
+    color: inherit;
     cursor: pointer;
 
     & svg {
@@ -76,12 +89,58 @@
       stroke-linecap: round;
     }
 
-    &:hover {
-      background: var(--surface-hover);
+    &:active {
+      opacity: 0.6;
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--surface-hover);
+      }
     }
 
     @media (width >= 64rem) {
       display: none;
+    }
+  }
+
+  /* Grouped phones only: the site name in large type, fading as it scrolls under the bar. */
+  .largeTitle {
+    display: none;
+  }
+
+  @media (width < 64rem) {
+    :global(:root[data-layout='grouped']) .header {
+      --large-title-height: 3.25rem;
+    }
+
+    :global(:root[data-layout='grouped']) .largeTitle {
+      display: block;
+      flex-basis: 100%;
+      order: 99;
+      block-size: var(--large-title-height);
+      overflow: hidden;
+      font-size: var(--step-4);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: var(--large-title-height);
+      transform-origin: left center;
+      white-space: nowrap;
+
+      @supports (animation-timeline: scroll()) {
+        @media (prefers-reduced-motion: no-preference) {
+          animation: large-title-out linear both;
+          animation-timeline: scroll(root);
+          animation-range: 0 var(--large-title-height);
+        }
+      }
+    }
+  }
+
+  @keyframes large-title-out {
+    to {
+      opacity: 0;
+      scale: 0.92;
     }
   }
 
@@ -134,7 +193,8 @@
 
   .searchInput {
     inline-size: 100%;
-    min-block-size: 2.5rem;
+    min-block-size: var(--tap);
+    user-select: text;
 
     /* Room for the logo on the left. */
     padding-inline: 3rem var(--space-2);
@@ -211,14 +271,17 @@
     }
   }
 
+  /* `--gutter` lets Full Bleed feeds cancel the padding to reach the screen edges on phones. */
   .main {
+    --gutter: var(--space-3);
+
     grid-area: main;
     inline-size: min(100%, 48rem);
     margin-inline: auto;
-    padding: var(--space-4) var(--space-3) var(--space-7);
+    padding: var(--space-4) var(--gutter) calc(var(--space-7) + var(--tab-bar-space));
 
     @media (width >= 40rem) {
-      padding-inline: var(--space-5);
+      --gutter: var(--space-5);
     }
   }
 }

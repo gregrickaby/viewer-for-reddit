@@ -1,0 +1,85 @@
+@layer components {
+  /*
+   * A floating capsule in Full Bleed, a bar along the bottom edge in Grouped,
+   * and hidden in Compact and beside the sidebar (`--tab-bar-*` tokens).
+   */
+  .bar {
+    position: fixed;
+    inset-inline: var(--tab-bar-inset);
+    inset-block-end: calc(
+      var(--tab-bar-inset) + env(safe-area-inset-bottom) * var(--tab-bar-float)
+    );
+    z-index: var(--z-sticky);
+    display: var(--tab-bar-display);
+    justify-content: space-around;
+    align-items: center;
+    block-size: calc(
+      var(--tab-bar-height) + env(safe-area-inset-bottom) * (1 - var(--tab-bar-float))
+    );
+    padding-inline: var(--space-2);
+    padding-block-end: calc(env(safe-area-inset-bottom) * (1 - var(--tab-bar-float)));
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--tab-bar-radius);
+    background: var(--surface-bar);
+    box-shadow: var(--tab-bar-shadow);
+    user-select: none;
+    view-transition-name: tab-bar;
+
+    /* Translucent material where the browser can blur behind it and the reader allows it. */
+    @supports (backdrop-filter: blur(1px)) {
+      @media (prefers-reduced-transparency: no-preference) {
+        background: color-mix(in srgb, var(--surface-bar) 72%, transparent);
+        backdrop-filter: blur(20px) saturate(180%);
+      }
+    }
+  }
+
+  .tab {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 0.125rem;
+    min-inline-size: var(--tap);
+    min-block-size: var(--tap);
+    padding-inline: var(--space-2);
+    border-radius: var(--radius-pill);
+    color: var(--text-3);
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    transition:
+      color var(--duration-exit) var(--ease-out),
+      scale var(--duration-exit) var(--ease-out);
+
+    & svg {
+      inline-size: 1.5rem;
+      block-size: 1.5rem;
+      fill: none;
+      stroke: currentcolor;
+      stroke-width: 1.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    &:hover {
+      text-decoration: none;
+    }
+
+    &:active {
+      scale: 0.92;
+    }
+
+    &[aria-current='page'] {
+      color: var(--accent);
+
+      & svg {
+        stroke-width: 2;
+      }
+    }
+  }
+
+  .label {
+    font-size: 0.625rem;
+    font-weight: 600;
+    line-height: 1;
+  }
+}

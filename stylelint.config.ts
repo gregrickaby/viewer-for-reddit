@@ -36,8 +36,14 @@ const config: Config = {
       },
     },
     {
-      // `:global` keeps Reddit's own markup classes unhashed inside a CSS Module.
-      files: ['components/reddit-html.module.css'],
+      // `:global` keeps Reddit's own markup classes unhashed inside a CSS Module,
+      // and lets a module key structural rules on the layout (`:root[data-layout]`).
+      files: [
+        'components/reddit-html.module.css',
+        'app/(app)/layout.module.css',
+        'components/feed/feed.module.css',
+        'components/thread/thread.module.css',
+      ],
       rules: { 'selector-pseudo-class-no-unknown': [true, { ignorePseudoClasses: ['global'] }] },
     },
     {

@@ -74,8 +74,9 @@
   .rangeButton {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: var(--space-1);
-    min-block-size: 2rem;
+    min-block-size: var(--tap);
     padding-inline: var(--space-3);
     border: 0;
     border-radius: var(--radius-pill);
@@ -86,10 +87,16 @@
     font-weight: 700;
     cursor: pointer;
 
-    &:hover {
-      background: var(--surface-hover);
-      color: var(--text-1);
-      text-decoration: none;
+    &:active {
+      opacity: 0.6;
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--surface-hover);
+        color: var(--text-1);
+        text-decoration: none;
+      }
     }
   }
 
@@ -98,9 +105,52 @@
     color: var(--text-1);
   }
 
+  @supports (corner-shape: squircle) {
+    .tab,
+    .rangeButton,
+    .tabs,
+    .menu,
+    .pageLink,
+    .notice {
+      corner-shape: squircle;
+    }
+  }
+
   .rangeButton {
     anchor-name: --time-range;
     border: var(--border-width) solid var(--border);
+  }
+
+  /* Compact: one full-width segmented control, with the time range as its last segment. */
+  :global(:root[data-layout='compact']) .toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-1);
+  }
+
+  :global(:root[data-layout='compact']) .tabs {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: 2px;
+    padding: 2px;
+    border-radius: var(--radius-segment);
+    background: var(--segment-track);
+  }
+
+  :global(:root[data-layout='compact']) .tab,
+  :global(:root[data-layout='compact']) .rangeButton {
+    padding-inline: var(--space-1);
+    border-radius: calc(var(--radius-segment) - 2px);
+  }
+
+  :global(:root[data-layout='compact']) .tab[aria-current='page'] {
+    background: var(--surface-card);
+    box-shadow: var(--shadow-1);
+  }
+
+  :global(:root[data-layout='compact']) .rangeButton {
+    border-radius: var(--radius-segment);
   }
 
   /* Time range menu: a popover anchored under its button. */
@@ -120,6 +170,8 @@
 
   .menuItem {
     display: flex;
+    align-items: center;
+    min-block-size: var(--tap);
     padding: var(--space-2) var(--space-3);
     border-radius: var(--radius-1);
     color: var(--text-1);
@@ -141,7 +193,7 @@
   .pageLink {
     display: inline-flex;
     align-items: center;
-    min-block-size: 2.5rem;
+    min-block-size: var(--tap);
     padding-inline: var(--space-4);
     border: var(--border-width) solid var(--border-strong);
     border-radius: var(--radius-pill);

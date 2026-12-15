@@ -89,6 +89,7 @@
     display: grid;
     gap: var(--space-1);
     padding-inline-start: calc(1.1rem + var(--space-2));
+    font-size: var(--comment-size);
   }
 
   .removed {
@@ -109,7 +110,7 @@
   .action {
     display: inline-flex;
     align-items: center;
-    min-block-size: 2rem;
+    min-block-size: var(--tap);
     padding-inline: var(--space-2);
     border: 0;
     border-radius: var(--radius-pill);
@@ -181,7 +182,7 @@
   .more {
     display: inline-flex;
     align-items: center;
-    min-block-size: 2rem;
+    min-block-size: var(--tap);
     font-size: var(--step-minus-1);
     font-weight: 700;
   }
