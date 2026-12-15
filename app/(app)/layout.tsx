@@ -4,6 +4,7 @@ import { Suspense } from 'react'
 
 import { Logo } from '@/components/brand/logo'
 import { PopoverDismiss } from '@/components/islands/popover-dismiss'
+import { ScrollRestore } from '@/components/islands/scroll-restore'
 import { ScrollToTop } from '@/components/islands/scroll-to-top'
 import { SectionError } from '@/components/islands/section-error'
 import { SiteSearchFallback, SiteSearchInput } from '@/components/islands/site-search-input'
@@ -93,6 +94,7 @@ export default function AppLayout({ children }: LayoutProps<'/'>) {
       <Toaster />
       <Suspense fallback={null}>
         <PopoverDismiss />
+        <ScrollRestore />
       </Suspense>
     </div>
   )
