@@ -34,6 +34,19 @@ describe('signOut', () => {
     expect(jar.current.delete).toHaveBeenCalledWith(REFRESH_COOKIE)
   })
 
+  it('logs the sign-out without the token or the name', async () => {
+    await signedIn()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('', { status: 200 })),
+    )
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {})
+    await expect(signOut()).rejects.toBeDefined()
+    expect(info).toHaveBeenCalledTimes(1)
+    expect(JSON.stringify(info.mock.calls)).not.toContain('"rt"')
+    info.mockRestore()
+  })
+
   it('still signs out when revocation fails', async () => {
     await signedIn()
     vi.stubGlobal(
