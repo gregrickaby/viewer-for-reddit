@@ -119,7 +119,8 @@ test.describe('gallery', () => {
   }
 })
 
-test.describe('HDR media @webkit', () => {
+// Chromium only: WebKit on Linux, where CI runs, has no `dynamic-range-limit`.
+test.describe('HDR media', () => {
   // Post ids are the mock's sample index in base 36.
   const post = (page: Page, id: string) =>
     page.locator(`article[aria-labelledby="post-${id}-title"]`)
