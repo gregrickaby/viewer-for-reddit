@@ -22,8 +22,12 @@ test.describe('feed scrolling', () => {
   }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     // Safari has no scroll anchoring: any post that changes height above the viewport
-    // moves the page. Turning it off here makes Chromium show the same jump.
-    await page.addStyleTag({ content: 'html, body { overflow-anchor: none !important }' })
+    // moves the page. Turning it off here makes Chromium show the same jump. The feed
+    // also leaves Safari out of `content-visibility`, so this turns that off too.
+    await page.addStyleTag({
+      content: `html, body { overflow-anchor: none !important }
+        main li { content-visibility: visible !important }`,
+    })
     await expect(page.locator('main article').first()).toBeVisible()
     await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight * 0.7))
     await page.waitForTimeout(500)

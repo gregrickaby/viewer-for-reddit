@@ -19,18 +19,40 @@ async function openPostMidFeed(page: Page) {
     await expect(end).toBeVisible({ timeout: 500 })
   }).toPass()
 
-  const left = await page.evaluate(() => {
-    window.scrollTo(0, Math.round(document.documentElement.scrollHeight / 2))
-    return window.scrollY
-  })
-  const index = await titles(page).evaluateAll((links) =>
-    links.findIndex((link) => {
-      const box = link.getBoundingClientRect()
-      return box.width > 0 && box.top > 80 && box.bottom < window.innerHeight - 80
-    }),
+  // Open the post under the middle of the screen, as a tap would. Chromium can report
+  // stale positions for posts it skipped (`content-visibility`), so a search by position
+  // can pick one far off screen. Hit testing finds nothing while a view transition
+  // runs, so this retries.
+  await page.evaluate(() =>
+    window.scrollTo(0, Math.round(document.documentElement.scrollHeight / 2)),
   )
-  expect(index).toBeGreaterThan(-1)
-  await titles(page).nth(index).click()
+  await expect(async () => {
+    const tapped = await page.evaluate(() => {
+      const post = document
+        .elementFromPoint(window.innerWidth / 2, window.innerHeight / 2)
+        ?.closest('ol[role="list"] > li')
+      const link = post?.querySelector('h2 a')
+      if (!link) return false
+      link.setAttribute('data-tap', '')
+      window.scrollBy(0, link.getBoundingClientRect().top - 200)
+      return true
+    })
+    expect(tapped).toBe(true)
+  }).toPass()
+  const link = page.locator('main article h2 a[data-tap]')
+  await expect(link).toBeInViewport()
+  // Skipped posts near the screen render at their real height, and scroll anchoring
+  // moves scrollY to keep the view still. Read the spot once that settles.
+  const left = await page.evaluate(async () => {
+    let last = -1
+    for (let same = 0; same < 3;) {
+      await new Promise((resolve) => setTimeout(resolve, 100))
+      same = window.scrollY === last ? same + 1 : 0
+      last = window.scrollY
+    }
+    return last
+  })
+  await link.click()
   await page.waitForURL(/\/comments\//)
   await expect(page.locator('#comments article').first()).toBeVisible()
   // Readers scroll into the comments before going back.
