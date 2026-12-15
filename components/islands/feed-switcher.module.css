@@ -1,37 +1,37 @@
 @layer components {
-  /* Shown in Full Bleed below 64rem (`--feed-switcher-display`). */
+  /*
+   * Phones only (`--feed-switcher-display`). Full Bleed takes it out of the bar's
+   * flow to centre it on the screen; the box lets taps through to the bar's
+   * buttons, and only the trigger takes them.
+   */
   .root {
+    position: var(--switcher-position);
+    inset: env(safe-area-inset-top) 0 0;
     display: var(--feed-switcher-display);
     flex: 1;
+    justify-content: var(--switcher-justify);
+    align-items: center;
     min-inline-size: 0;
+    pointer-events: none;
   }
 
   .trigger {
     anchor-name: --feed-switcher;
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
+    display: inline-grid;
+    grid-template-areas: var(--switcher-areas);
+    place-items: center center;
+    column-gap: var(--space-1);
     min-block-size: var(--tap);
     max-inline-size: 100%;
-    padding-inline: var(--space-2);
+    padding: 0 var(--space-3);
     border: 0;
     border-radius: var(--radius-pill);
-    background: transparent;
+    background: var(--switcher-fill);
     color: inherit;
     font: inherit;
-    font-size: var(--step-1);
-    font-weight: 750;
-    letter-spacing: -0.01em;
+    line-height: 1.15;
     cursor: pointer;
-
-    & svg {
-      flex: none;
-      fill: none;
-      stroke: currentcolor;
-      stroke-width: 2.2;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
+    pointer-events: auto;
 
     &:active {
       opacity: 0.6;
@@ -44,9 +44,30 @@
     }
   }
 
-  .separator,
+  .feed {
+    grid-area: feed;
+    display: var(--switcher-feed-display);
+    font-size: var(--step-1);
+    font-weight: 750;
+    letter-spacing: -0.01em;
+  }
+
+  .chevron {
+    grid-area: chevron;
+    flex: none;
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* Under the feed in Full Bleed; on its own in Grouped's pill, where it's the label. */
   .sort {
-    color: var(--text-2);
+    grid-area: sort;
+    display: var(--switcher-sort-display);
+    color: var(--switcher-sort-ink);
+    font-size: var(--switcher-sort-size);
     font-weight: 600;
   }
 

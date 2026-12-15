@@ -46,6 +46,7 @@ vi.mock('@/app/actions/settings', () => ({
 
 const { UserMenu, UserMenuSkeleton } = await import('@/components/shell/user-menu')
 const { SettingsMenu, SettingsMenuSkeleton } = await import('@/components/shell/settings-menu')
+const { MoreButton, MoreMenu } = await import('@/components/shell/more-menu')
 const { SidebarFeeds, SidebarLists, SidebarSkeleton } = await import('@/components/shell/sidebar')
 const { default: AppLayout } = await import('@/app/(app)/layout')
 const { default: HomePage, metadata: homeMetadata } = await import('@/app/(app)/home/page')
@@ -143,6 +144,34 @@ describe('Sidebar', () => {
   })
 })
 
+describe('MoreMenu', () => {
+  it("holds the gear's and the avatar's menus in one popover for phones", async () => {
+    const out = await renderServer(<MoreMenu />)
+    expect(out).toContain('id="more-menu" popover="auto"')
+    expect(out).toContain('u/spez')
+    for (const href of ['/user/spez', '/saved', '/multis', '/subreddits', '/settings']) {
+      expect(out).toContain(`href="${href}"`)
+    }
+    expect(out).toContain('Dark mode')
+    expect(out).toContain('Blur NSFW media')
+    expect(out).toContain('Sign out')
+  })
+
+  it('keeps the display settings without a session', async () => {
+    state.username = null
+    const out = await renderServer(<MoreMenu />)
+    expect(out).toContain('Dark mode')
+    expect(out).not.toContain('Sign out')
+    expect(out).not.toContain('href="/user/')
+  })
+
+  it('opens from a "More" button', async () => {
+    const out = await renderServer(<MoreButton />)
+    expect(out).toContain('aria-label="More"')
+    expect(out).toContain('popoverTarget="more-menu"')
+  })
+})
+
 describe('AppLayout', () => {
   it('lays out header, search, drawer sidebar, and content', async () => {
     const out = await renderServer(
@@ -151,6 +180,8 @@ describe('AppLayout', () => {
       </AppLayout>,
     )
     expect(out).toContain('popoverTarget="app-nav"')
+    expect(out).toContain('aria-label="More"')
+    expect(out).toContain('aria-label="Search" class="searchIcon" href="/search"')
     expect(out).toContain('<form class="search" role="search" action="/search" method="get">')
     expect(out).toContain('id="app-nav" popover="auto"')
     expect(out).toContain('<main class="main"><p>content</p></main>')
@@ -167,7 +198,7 @@ describe('feed pages', () => {
     const out = await renderServer(
       <HomePage params={Promise.resolve({})} searchParams={searchParams} />,
     )
-    expect(out).toContain('<h1 class="title">Home</h1>')
+    expect(out).toContain('<h1 class="title" data-switcher-title="">Home</h1>')
     expect(out).toContain('<article')
   })
 

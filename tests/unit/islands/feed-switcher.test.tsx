@@ -50,13 +50,38 @@ describe('FeedSwitcher', () => {
     expect(current).toEqual(['Home true', 'New page'])
   })
 
+  it('names the feed and sort in full, whatever the layout shows', () => {
+    render(<FeedSwitcher />)
+    expect(screen.getByRole('button').getAttribute('aria-label')).toBe('Home feed, sorted by Best')
+  })
+
+  it('lists the time ranges while the sort uses one', () => {
+    nav.search = 'sort=top&t=day'
+    render(<FeedSwitcher />)
+    const times = screen.getByRole('list', { name: 'Time' }).querySelectorAll('a')
+    expect([...times].map((a) => a.getAttribute('href'))).toEqual([
+      '/home?sort=top&t=hour',
+      '/home?sort=top&t=day',
+      '/home?sort=top&t=week',
+      '/home?sort=top&t=month',
+      '/home?sort=top&t=year',
+      '/home?sort=top&t=all',
+    ])
+    expect(screen.getByRole('link', { name: 'Today' }).getAttribute('aria-current')).toBe('page')
+  })
+
+  it('has no time ranges for sorts without one', () => {
+    render(<FeedSwitcher />)
+    expect(screen.queryByRole('list', { name: 'Time' })).toBeNull()
+  })
+
   it('offers Popular and All without Best, and keeps the time range on Top', () => {
     nav.pathname = '/r/popular'
     nav.search = 'sort=top&t=day'
     render(<FeedSwitcher />)
     expect(screen.getByRole('button', { name: /Popular.*Top/ })).toBeTruthy()
     const hrefs = [...links()].map((a) => a.getAttribute('href'))
-    expect(hrefs.slice(3)).toEqual([
+    expect(hrefs.slice(3, 7)).toEqual([
       '/r/popular',
       '/r/popular?sort=new',
       '/r/popular?sort=top&t=day',

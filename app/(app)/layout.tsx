@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import type { Metadata, Route } from 'next'
 import Link from 'next/link'
 import { Suspense } from 'react'
 
@@ -12,6 +12,7 @@ import { SectionError } from '@/components/islands/section-error'
 import { SiteSearchFallback, SiteSearchInput } from '@/components/islands/site-search-input'
 import { TabBar, TabBarNav } from '@/components/islands/tab-bar'
 import { Toaster } from '@/components/islands/toaster'
+import { MoreButton, MoreMenu } from '@/components/shell/more-menu'
 import { SettingsMenu, SettingsMenuSkeleton } from '@/components/shell/settings-menu'
 import {
   SidebarFeeds,
@@ -74,6 +75,13 @@ export default function AppLayout({ children }: LayoutProps<'/'>) {
             </Suspense>
           </div>
         </form>
+        {/* Phones: search moves to an icon where the feed switcher takes the bar. */}
+        <Link aria-label="Search" className={styles.searchIcon} href={'/search' as Route}>
+          <svg aria-hidden="true" focusable="false" height="22" viewBox="0 0 20 20" width="22">
+            <circle cx="9" cy="9" r="5.5" />
+            <path d="m13 13 4 4" />
+          </svg>
+        </Link>
         <div className={styles.actions}>
           <Suspense fallback={<SettingsMenuSkeleton />}>
             <SettingsMenu />
@@ -82,7 +90,11 @@ export default function AppLayout({ children }: LayoutProps<'/'>) {
             <UserMenu />
           </Suspense>
         </div>
+        <MoreButton />
       </header>
+      <Suspense fallback={null}>
+        <MoreMenu />
+      </Suspense>
 
       <aside aria-label="Navigation" className={styles.sidebar} id="app-nav" popover="auto">
         <SidebarFeeds />

@@ -5,6 +5,7 @@ import { RedditHtml } from '@/components/reddit-html'
 import { compactNumber } from '@/lib/format'
 import { handleReadError } from '@/lib/reddit/read-errors'
 import { getMyMultis, getSubreddit } from '@/lib/reddit/reads'
+import { SWITCHER_FEEDS } from '@/lib/url-state'
 import type { MultiView, SubredditView } from '@/lib/view-models'
 
 import styles from './subreddit-header.module.css'
@@ -22,7 +23,14 @@ export function isPseudoSubreddit(name: string): boolean {
  */
 export async function SubredditHeader({ params }: { params: Promise<{ subreddit: string }> }) {
   const { subreddit: name } = await params
-  if (isPseudoSubreddit(name)) return <PlainHeader title={`r/${name.toLowerCase()}`} />
+  if (isPseudoSubreddit(name)) {
+    return (
+      <PlainHeader
+        switcher={SWITCHER_FEEDS.includes(`/r/${name}`)}
+        title={`r/${name.toLowerCase()}`}
+      />
+    )
+  }
 
   let subreddit: SubredditView
   try {
@@ -83,9 +91,10 @@ export async function SubredditHeader({ params }: { params: Promise<{ subreddit:
   )
 }
 
-function PlainHeader({ title }: { title: string }) {
+/** `switcher`: the phone feed switcher names this feed, so layouts may hide the title. */
+function PlainHeader({ title, switcher = false }: { title: string; switcher?: boolean }) {
   return (
-    <header className={styles.plain}>
+    <header className={styles.plain} data-switcher-title={switcher ? '' : undefined}>
       <h1 className={styles.title}>{title}</h1>
     </header>
   )

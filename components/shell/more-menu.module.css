@@ -1,0 +1,67 @@
+@layer components {
+  /* Phones only: on wide screens the gear and the avatar have their own menus. */
+  .trigger {
+    anchor-name: --more-menu;
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: var(--tap);
+    block-size: var(--tap);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--more-fill);
+    color: var(--chrome-ink);
+    cursor: pointer;
+
+    & svg {
+      fill: currentcolor;
+    }
+
+    &:active {
+      opacity: 0.6;
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--chrome-hover);
+      }
+    }
+
+    @media (width >= 64rem) {
+      display: none;
+    }
+  }
+
+  .menu {
+    position-anchor: --more-menu;
+    position-area: bottom span-left;
+    position-try-fallbacks: flip-inline;
+    inline-size: min(21rem, calc(100vw - 2 * var(--space-4)));
+    margin: var(--space-2) 0 0;
+    padding: var(--space-2);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-2);
+    background: var(--surface-card);
+    box-shadow: var(--shadow-2);
+    color: var(--text-1);
+  }
+
+  .who {
+    padding: var(--space-2) var(--space-3);
+    color: var(--text-3);
+    font-size: var(--step-minus-1);
+    font-weight: 600;
+  }
+
+  .settings {
+    margin-block: var(--space-2);
+    padding: var(--space-3);
+    border-block: var(--border-width) solid var(--border);
+
+    &:first-child {
+      margin-block-start: 0;
+      border-block-start: 0;
+    }
+  }
+}

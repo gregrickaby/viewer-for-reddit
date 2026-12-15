@@ -46,30 +46,43 @@ export async function UserMenu() {
       </button>
 
       <div className={styles.menu} id="user-menu" popover="auto">
-        <nav aria-label="Account" className={styles.links}>
-          <Link className={styles.link} href={`/user/${username}` as Route}>
-            Profile
-          </Link>
-          <Link className={styles.link} href={'/saved' as Route}>
-            Saved
-          </Link>
-          <Link className={styles.link} href={'/multis' as Route}>
-            Multireddits
-          </Link>
-          <Link className={styles.link} href={'/subreddits' as Route}>
-            Subscriptions
-          </Link>
-          <Link className={styles.link} href={'/settings' as Route}>
-            Settings
-          </Link>
-        </nav>
-        <form action={signOut} className={styles.signOut}>
-          <Button size="sm" type="submit" variant="secondary">
-            Sign out
-          </Button>
-        </form>
+        <AccountNav username={username} />
+        <SignOutForm />
       </div>
     </div>
+  )
+}
+
+/** The account's pages, shared by this menu and the phone "More" menu. */
+export function AccountNav({ username }: { username: string }) {
+  return (
+    <nav aria-label="Account" className={styles.links}>
+      <Link className={styles.link} href={`/user/${username}` as Route}>
+        Profile
+      </Link>
+      <Link className={styles.link} href={'/saved' as Route}>
+        Saved
+      </Link>
+      <Link className={styles.link} href={'/multis' as Route}>
+        Multireddits
+      </Link>
+      <Link className={styles.link} href={'/subreddits' as Route}>
+        Subscriptions
+      </Link>
+      <Link className={styles.link} href={'/settings' as Route}>
+        Settings
+      </Link>
+    </nav>
+  )
+}
+
+export function SignOutForm() {
+  return (
+    <form action={signOut} className={styles.signOut}>
+      <Button size="sm" type="submit" variant="secondary">
+        Sign out
+      </Button>
+    </form>
   )
 }
 

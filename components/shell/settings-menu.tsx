@@ -1,6 +1,6 @@
 import { SettingSwitch } from '@/components/islands/setting-switch'
 import { ThemeToggle } from '@/components/islands/theme-toggle'
-import { getSettings } from '@/lib/settings'
+import { getSettings, type Settings } from '@/lib/settings'
 
 import styles from './settings-menu.module.css'
 
@@ -16,15 +16,22 @@ export async function SettingsMenu() {
       <GearButton />
       <div className={styles.menu} id="settings-menu" popover="auto">
         <h2 className={styles.title}>Settings</h2>
-        <div className={styles.rows}>
-          <ThemeToggle theme={settings.theme} />
-          <SettingSwitch
-            checked={settings.blurNsfw}
-            description="Hides adult images and videos until you choose to show them"
-            label="Blur NSFW media"
-          />
-        </div>
+        <SettingsRows settings={settings} />
       </div>
+    </div>
+  )
+}
+
+/** Theme and NSFW blur, shared by this menu and the phone "More" menu. */
+export function SettingsRows({ settings }: { settings: Settings }) {
+  return (
+    <div className={styles.rows}>
+      <ThemeToggle theme={settings.theme} />
+      <SettingSwitch
+        checked={settings.blurNsfw}
+        description="Hides adult images and videos until you choose to show them"
+        label="Blur NSFW media"
+      />
     </div>
   )
 }

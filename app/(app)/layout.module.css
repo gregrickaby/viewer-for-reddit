@@ -70,12 +70,14 @@
     }
   }
 
+  /* The gear and the avatar: wide screens only; phones get the "•••" menu instead. */
   .actions {
-    display: flex;
+    display: none;
     align-items: center;
     gap: var(--space-3);
 
     @media (width >= 64rem) {
+      display: flex;
       grid-area: 1 / 2;
       justify-self: end;
       padding-inline-end: var(--space-3);
@@ -150,6 +152,39 @@
 
   .header:has([data-feed-switcher]) .search {
     display: var(--search-beside-switcher);
+  }
+
+  /* Search as an icon on the right, where the switcher takes the field's place. */
+  .searchIcon {
+    display: none;
+    place-items: center;
+    flex: none;
+    margin-inline-start: auto;
+    inline-size: var(--tap);
+    block-size: var(--tap);
+    border-radius: var(--radius-pill);
+    color: inherit;
+
+    & svg {
+      fill: none;
+      stroke: currentcolor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+    }
+
+    &:active {
+      opacity: 0.6;
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--chrome-hover);
+      }
+    }
+  }
+
+  .header:has([data-feed-switcher]) .searchIcon {
+    display: var(--search-icon-display);
   }
 
   /* The logo sits inside the bar, like reddit.com; it links home. */

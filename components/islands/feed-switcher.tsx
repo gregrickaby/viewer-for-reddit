@@ -8,8 +8,11 @@ import {
   HOME_SORTS,
   LISTING_SORTS,
   parseFeedQuery,
+  RANGE_LABELS,
   SORT_LABELS,
   sortHref,
+  TIME_RANGES,
+  usesTimeRange,
   type FeedSort,
 } from '@/lib/url-state'
 
@@ -24,9 +27,11 @@ const FEEDS: readonly { href: string; label: string; sorts: readonly FeedSort[] 
 const MENU_ID = 'feed-switcher'
 
 /**
- * Full Bleed's "Home / Best" control in the phone top bar: names the feed and
- * its sort, and opens a popover to switch either. Only on the three main feeds;
- * elsewhere, and before it hydrates, the header keeps its search field.
+ * The feed and sort control in the phone top bar: Full Bleed centres "Home" over
+ * its sort, Grouped shows the sort in a pill, Compact shows "Home" (the
+ * `--switcher-*` tokens). It opens a popover to switch the feed, the sort, or the
+ * time range. Only on the three main feeds; elsewhere the header keeps its search
+ * field.
  */
 export function FeedSwitcher() {
   const pathname = usePathname()
@@ -44,15 +49,24 @@ export function FeedSwitcher() {
 
   return (
     <div className={styles.root} data-feed-switcher="">
-      <button className={styles.trigger} popoverTarget={MENU_ID} type="button">
-        <span>{feed.label}</span>
-        <span aria-hidden="true" className={styles.separator}>
-          /
-        </span>
-        <span className={styles.sort}>{SORT_LABELS[query.sort]}</span>
-        <svg aria-hidden="true" focusable="false" height="12" viewBox="0 0 20 20" width="12">
+      <button
+        aria-label={`${feed.label} feed, sorted by ${SORT_LABELS[query.sort]}`}
+        className={styles.trigger}
+        popoverTarget={MENU_ID}
+        type="button"
+      >
+        <span className={styles.feed}>{feed.label}</span>
+        <svg
+          aria-hidden="true"
+          className={styles.chevron}
+          focusable="false"
+          height="12"
+          viewBox="0 0 20 20"
+          width="12"
+        >
           <path d="M5 8l5 5 5-5" />
         </svg>
+        <span className={styles.sort}>{SORT_LABELS[query.sort]}</span>
       </button>
       <div className={styles.menu} id={MENU_ID} popover="auto">
         <nav aria-label="Feed and sort" className={styles.nav}>
@@ -86,6 +100,25 @@ export function FeedSwitcher() {
               </li>
             ))}
           </ul>
+          {usesTimeRange(query.sort) ? (
+            <>
+              <p className={styles.heading}>Time</p>
+              <ul aria-label="Time" className={styles.list}>
+                {TIME_RANGES.map((range) => (
+                  <li key={range}>
+                    <Link
+                      aria-current={range === query.t ? 'page' : undefined}
+                      className={styles.link}
+                      href={sortHref(feed.href, query.sort, range, defaultSort) as Route}
+                      onClick={close}
+                    >
+                      {RANGE_LABELS[range]}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
         </nav>
       </div>
     </div>

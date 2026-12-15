@@ -113,6 +113,7 @@
     .tab,
     .rangeButton,
     .tabs,
+    .toolbar,
     .menu,
     .pageLink,
     .notice {
@@ -123,13 +124,48 @@
   .rangeButton {
     anchor-name: --time-range;
     border: var(--border-width) solid var(--border);
+
+    /* Not Top or Controversial: only Compact's clock segment shows it. */
+    &[data-idle] {
+      display: var(--range-idle-display);
+    }
+  }
+
+  .rangeLabel {
+    display: var(--range-label-display);
+  }
+
+  .clock {
+    display: var(--range-clock-display);
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* The phone feed switcher holds the sort on its three feeds (`--switcher-sort-row`). */
+  @media (width < 64rem) {
+    .toolbar[data-switcher-feed] {
+      display: var(--switcher-sort-row);
+    }
+
+    /* Compact's segments: Rising lives in the switcher, the clock takes its place. */
+    :global(:root[data-layout='compact'])
+      .toolbar[data-switcher-feed]
+      .tab[data-sort='rising']:not([aria-current]) {
+      display: none;
+    }
   }
 
   /* Compact: one full-width segmented control, with the time range as its last segment. */
   :global(:root[data-layout='compact']) .toolbar {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: var(--space-1);
+    gap: 2px;
+    padding: 2px;
+    border-radius: var(--radius-segment);
+    background: var(--segment-track);
   }
 
   :global(:root[data-layout='compact']) .tabs {
@@ -137,9 +173,6 @@
     grid-auto-columns: minmax(0, 1fr);
     grid-auto-flow: column;
     gap: 2px;
-    padding: 2px;
-    border-radius: var(--radius-segment);
-    background: var(--segment-track);
   }
 
   :global(:root[data-layout='compact']) .tab,
@@ -154,7 +187,14 @@
   }
 
   :global(:root[data-layout='compact']) .rangeButton {
-    border-radius: var(--radius-segment);
+    min-inline-size: 3rem;
+    border: 0;
+  }
+
+  :global(:root[data-layout='compact']) .rangeButton:not([data-idle]) {
+    background: var(--surface-card);
+    box-shadow: var(--shadow-1);
+    color: var(--text-1);
   }
 
   /* Time range menu: a popover anchored under its button. */

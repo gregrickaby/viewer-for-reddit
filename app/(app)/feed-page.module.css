@@ -21,6 +21,17 @@
     }
   }
 
+  /* On phones the feed switcher names the feed; Grouped keeps its large title. */
+  @media (width < 64rem) {
+    .title[data-switcher-title] {
+      position: var(--switcher-title-position);
+      inline-size: var(--switcher-title-size);
+      block-size: var(--switcher-title-size);
+      overflow: clip;
+      clip-path: var(--switcher-title-clip);
+    }
+  }
+
   .subtitle {
     color: var(--text-3);
     font-size: var(--step-minus-1);

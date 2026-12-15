@@ -20,6 +20,18 @@ export const SORT_LABELS: Record<FeedSort, string> = {
 }
 export type TimeRange = (typeof TIME_RANGES)[number]
 
+/** The feeds the phone feed switcher covers, which stand in for their title and sort row. */
+export const SWITCHER_FEEDS: readonly string[] = ['/home', '/r/popular', '/r/all']
+
+export const RANGE_LABELS: Record<TimeRange, string> = {
+  hour: 'Now',
+  day: 'Today',
+  week: 'This week',
+  month: 'This month',
+  year: 'This year',
+  all: 'All time',
+}
+
 /** Page size for every feed. */
 export const PAGE_SIZE = 25
 

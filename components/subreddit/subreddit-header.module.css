@@ -13,6 +13,17 @@
     padding-block: var(--space-2);
   }
 
+  /* As the feed page's title: the phone feed switcher names r/popular and r/all. */
+  @media (width < 64rem) {
+    .plain[data-switcher-title] {
+      position: var(--switcher-title-position);
+      inline-size: var(--switcher-title-size);
+      block-size: var(--switcher-title-size);
+      overflow: clip;
+      clip-path: var(--switcher-title-clip);
+    }
+  }
+
   .banner {
     display: block;
     block-size: 6rem;

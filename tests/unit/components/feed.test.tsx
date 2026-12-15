@@ -524,9 +524,27 @@ describe('FeedSection', () => {
   it('shows the time-range menu for Top', async () => {
     state.page = { items: [postView()], after: null, before: null }
     const out = await section({ sort: 'top', t: 'week' }, LISTING_SORTS, '/r/pics')
-    expect(out).toContain('This week<span aria-hidden="true">▾</span>')
+    expect(out).toContain('aria-label="Time range, This week"')
+    expect(out).not.toContain('data-idle')
     expect(out).toContain('popover="auto"')
     expect(out).toContain('href="/r/pics?sort=top&amp;t=all"')
+  })
+
+  it('marks the sort row on the three feeds the phone switcher covers', async () => {
+    state.page = { items: [postView()], after: null, before: null }
+    expect(await section({})).toContain('data-switcher-feed=""')
+    expect(await section({}, LISTING_SORTS, '/r/popular')).toContain('data-switcher-feed=""')
+    const pics = await section({}, LISTING_SORTS, '/r/pics')
+    expect(pics).not.toContain('data-switcher-feed')
+    expect(pics).toContain('data-sort="rising"')
+  })
+
+  it('always has the time range, which switches to Top from other sorts', async () => {
+    state.page = { items: [postView()], after: null, before: null }
+    const out = await section({}, LISTING_SORTS, '/r/pics')
+    expect(out).toContain('aria-label="Time range, This week"')
+    expect(out).toContain('data-idle=""')
+    expect(out).toContain('href="/r/pics?sort=top&amp;t=day"')
   })
 
   it('shows why a community is off limits', async () => {
@@ -591,6 +609,9 @@ describe('SubredditHeader', () => {
   it('keeps r/popular and r/all as plain titles without calling Reddit', async () => {
     getSubreddit.mockClear()
     expect(await header('Popular')).toContain('r/popular')
+    // The phone switcher names these two only at their exact lowercase paths.
+    expect(await header('popular')).toContain('data-switcher-title=""')
+    expect(await header('Popular')).not.toContain('data-switcher-title')
     expect(getSubreddit).not.toHaveBeenCalled()
     expect(isPseudoSubreddit('ALL')).toBe(true)
   })

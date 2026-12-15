@@ -13,7 +13,9 @@ export default function HomePage({ searchParams }: PageProps<'/home'>) {
   return (
     <PageTransition>
       <div className={styles.page}>
-        <h1 className={styles.title}>Home</h1>
+        <h1 className={styles.title} data-switcher-title="">
+          Home
+        </h1>
         <SectionError title="Couldn't load your home feed">
           <Suspense
             fallback={
