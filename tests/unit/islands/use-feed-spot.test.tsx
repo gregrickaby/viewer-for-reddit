@@ -210,10 +210,26 @@ describe('useFeedSpot restore', () => {
     expect(replace).toHaveBeenCalledOnce()
   })
 
-  it('leaves a fresh visit alone, even with a saved spot', async () => {
+  it('restores when iOS brings back a killed page as a plain navigation', async () => {
     const hook = await load()
     saved({ after: 't3_abc', count: 60, post: 't3_xyz' })
     navigation('navigate')
+    render(<Feed hook={hook} ids={['b']} />)
+    expect(replace).toHaveBeenCalledOnce()
+  })
+
+  it('skips a prerendered page', async () => {
+    const hook = await load()
+    saved({ after: 't3_abc', count: 60, post: 't3_xyz' })
+    navigation('prerender')
+    render(<Feed hook={hook} ids={['b']} />)
+    expect(replace).not.toHaveBeenCalled()
+  })
+
+  it('skips a page without navigation timing', async () => {
+    const hook = await load()
+    saved({ after: 't3_abc', count: 60, post: 't3_xyz' })
+    vi.spyOn(performance, 'getEntriesByType').mockReturnValue([])
     render(<Feed hook={hook} ids={['b']} />)
     expect(replace).not.toHaveBeenCalled()
   })

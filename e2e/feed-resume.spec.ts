@@ -75,23 +75,12 @@ test.describe('reloading the feed @webkit', () => {
       .toBeLessThanOrEqual(8)
   })
 
-  test('a fresh visit opens the first page at the top, even with a saved spot @webkit', async ({
+  test('a load with no saved spot opens the first page at the top @webkit', async ({
     signedIn: page,
   }) => {
     await expect(posts(page).first()).toBeVisible()
-    await page.evaluate(() =>
-      sessionStorage.setItem(
-        'feed-spot',
-        JSON.stringify({
-          path: '/home',
-          after: 't3_e2e9',
-          count: 10,
-          post: 't3_e2ea',
-          at: Date.now(),
-        }),
-      ),
-    )
-    await page.goto('/home')
+    await page.evaluate(() => sessionStorage.clear())
+    await page.reload()
     await expect(posts(page).first()).toBeVisible()
     await page.waitForTimeout(1000)
     expect(new URL(page.url()).search).toBe('')
