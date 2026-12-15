@@ -208,6 +208,18 @@ describe('PostMedia', () => {
     )
     expect(out).not.toContain('<img')
     expect(out).not.toContain('<details')
+
+    // Full Bleed too: with the image hidden, the small card, not an empty preview.
+    const wide = await renderServer(
+      <PostMedia
+        layout="full-bleed"
+        media={{ type: 'link', url: 'https://x.com', domain: 'x.com', thumbnail: imageSet() }}
+        postId="abc"
+        reveal="nsfw"
+        title="Title"
+      />,
+    )
+    expect(wide).not.toContain('linkPreview')
   })
 
   it('shows embeds as a link to the original until the provider facade lands', async () => {

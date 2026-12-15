@@ -58,11 +58,12 @@ export function PostMedia({ media, title, reveal, postId, layout }: Props) {
   if (media.type === 'none') return null
   if (media.type === 'link') {
     // A link card's only media is its thumbnail; hide it rather than wrap the link.
+    const thumbnail = reveal ? null : media.thumbnail
     return (
       <LinkCard
         {...media}
-        preview={layout === 'full-bleed' && (media.thumbnail?.width ?? 0) >= PREVIEW_MIN_WIDTH}
-        thumbnail={reveal ? null : media.thumbnail}
+        preview={layout === 'full-bleed' && (thumbnail?.width ?? 0) >= PREVIEW_MIN_WIDTH}
+        thumbnail={thumbnail}
       />
     )
   }

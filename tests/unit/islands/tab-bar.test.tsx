@@ -41,8 +41,8 @@ describe('TabBar', () => {
 
   it.each([
     ['/home', 'Home', 'page'],
-    ['/r/popular', 'Home', 'true'],
-    ['/r/all', 'Home', 'true'],
+    ['/r/popular', 'Home', 'page'],
+    ['/r/all', 'Home', 'page'],
     ['/subreddits', 'Subreddits', 'page'],
     ['/r/pics', 'Subreddits', 'true'],
     ['/r/pics/comments/abc/title', 'Subreddits', 'true'],
@@ -81,13 +81,35 @@ describe('TabBar', () => {
     expect(scrollTo).not.toHaveBeenCalled()
   })
 
-  it('returns to page one from a later page of the same feed', () => {
-    nav.search = 'after=t3_x&count=25'
+  it('returns to page one from a later page, keeping the sort or query', () => {
+    nav.search = 'sort=top&t=week&after=t3_x&count=25'
     render(<TabBar />)
     expect(tab('Home').getAttribute('aria-current')).toBe('true')
+    expect(tab('Home').getAttribute('href')).toBe('/home?sort=top&t=week')
     const event = fireEvent.click(tab('Home'))
     expect(event).toBe(true)
     expect(scrollTo).not.toHaveBeenCalled()
+  })
+
+  it('keeps Popular and the search query when their tab returns to page one', () => {
+    nav.pathname = '/r/popular'
+    nav.search = 'after=t3_x'
+    render(<TabBar />)
+    expect(tab('Home').getAttribute('href')).toBe('/r/popular')
+    cleanup()
+    nav.pathname = '/search'
+    nav.search = 'q=pics&after=t3_x'
+    render(<TabBar />)
+    expect(tab('Search').getAttribute('href')).toBe('/search?q=pics')
+  })
+
+  it('scrolls to the top of a search instead of clearing it', () => {
+    nav.pathname = '/search'
+    nav.search = 'q=pics'
+    render(<TabBar />)
+    expect(tab('Search').getAttribute('href')).toBe('/search?q=pics')
+    expect(fireEvent.click(tab('Search'))).toBe(false)
+    expect(scrollTo).toHaveBeenCalled()
   })
 
   it('jumps without animation when motion is reduced', () => {

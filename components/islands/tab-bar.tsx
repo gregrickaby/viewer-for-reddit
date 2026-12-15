@@ -54,12 +54,15 @@ const TABS: Array<{ id: Section; href: Route; label: string; icon: ReactNode }> 
   },
 ]
 
-/**
- * Which tab a path belongs to. Popular and All sit beside Home in the feed
- * switcher, so they count as Home; any other community counts as Subreddits.
- */
+/** Home's feeds: Popular and All sit beside Home in the feed switcher. */
+const HOME_FEEDS = ['/home', '/r/popular', '/r/all']
+
+/** Query keys that mark a later page of a listing. */
+const CURSOR_KEYS = ['after', 'before', 'count']
+
+/** Which tab a path belongs to; a community other than Home's feeds counts as Subreddits. */
 function sectionOf(pathname: string): Section | null {
-  if (pathname === '/home' || pathname === '/r/popular' || pathname === '/r/all') return 'home'
+  if (HOME_FEEDS.includes(pathname)) return 'home'
   if (pathname === '/subreddits' || pathname.startsWith('/r/')) return 'subreddits'
   if (pathname === '/search') return 'search'
   if (pathname === '/saved') return 'saved'
@@ -77,17 +80,33 @@ function sectionOf(pathname: string): Section | null {
 export function TabBar() {
   const pathname = usePathname()
   const params = useSearchParams()
-  // A cursor page is deeper in the section, so its tab goes back to page one.
-  const paged = params.has('after') || params.has('before')
-  return <TabBarNav current={sectionOf(pathname)} pathname={paged ? null : pathname} />
+  const current = sectionOf(pathname)
+  const own =
+    current === 'home'
+      ? HOME_FEEDS.includes(pathname)
+      : TABS.some((tab) => tab.id === current && tab.href === pathname)
+  if (!own) return <TabBarNav current={current} />
+  // On the section's own page: page one keeps the sort or the search query.
+  const rest = new URLSearchParams(params)
+  for (const key of CURSOR_KEYS) rest.delete(key)
+  const query = rest.toString()
+  const here = {
+    href: (query ? `${pathname}?${query}` : pathname) as Route,
+    top: !params.has('after') && !params.has('before'),
+  }
+  return <TabBarNav current={current} here={here} />
 }
 
+/**
+ * `here` is the current tab's own page one, when the reader is on it (`top`)
+ * or on a later page of it; without it the current tab links to its section.
+ */
 export function TabBarNav({
   current,
-  pathname = null,
+  here = null,
 }: {
   current: Section | null
-  pathname?: string | null
+  here?: { href: Route; top: boolean } | null
 }) {
   function toTop(event: MouseEvent<HTMLAnchorElement>) {
     event.preventDefault()
@@ -97,20 +116,24 @@ export function TabBarNav({
 
   return (
     <nav aria-label="Sections" className={styles.bar}>
-      {TABS.map((tab) => (
-        <Link
-          aria-current={tab.id === current ? (pathname === tab.href ? 'page' : 'true') : undefined}
-          className={styles.tab}
-          href={tab.href}
-          key={tab.id}
-          onClick={pathname === tab.href ? toTop : undefined}
-        >
-          <svg aria-hidden="true" focusable="false" height="24" viewBox="0 0 20 20" width="24">
-            {tab.icon}
-          </svg>
-          <span className={styles.label}>{tab.label}</span>
-        </Link>
-      ))}
+      {TABS.map((tab) => {
+        const mine = tab.id === current
+        const top = mine && here?.top === true
+        return (
+          <Link
+            aria-current={mine ? (top ? 'page' : 'true') : undefined}
+            className={styles.tab}
+            href={(mine && here?.href) || tab.href}
+            key={tab.id}
+            onClick={top ? toTop : undefined}
+          >
+            <svg aria-hidden="true" focusable="false" height="24" viewBox="0 0 20 20" width="24">
+              {tab.icon}
+            </svg>
+            <span className={styles.label}>{tab.label}</span>
+          </Link>
+        )
+      })}
     </nav>
   )
 }
