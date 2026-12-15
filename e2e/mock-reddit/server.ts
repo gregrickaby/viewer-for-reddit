@@ -3,6 +3,7 @@
  * built from the committed samples in tests/fixtures/reddit/things. Writes are kept
  * in memory so later reads reflect them. Test controls:
  *   POST /__mock/control  {"delayMs": 1500, "failNext": 1}  slow down or fail writes
+ *   POST /__mock/control  {"feedCopies": 4}                 a longer front page, for deep scrolls
  *   POST /__mock/reset                                      back to the samples
  *   GET  /__mock/state                                      votes, saves, subscriptions, …
  */
@@ -53,17 +54,21 @@ function galleryMetadata(link: Json): Json {
 const COPIES = Math.max(1, Math.floor(Number(process.env.MOCK_FEED_COPIES)) || 1)
 const LINK_SAMPLES = samples('Link')
 
-const LINKS: Json[] = Array.from({ length: COPIES }, () => LINK_SAMPLES)
-  .flat()
-  .map((link, index) => ({
-    ...link,
-    ...(link.is_gallery && link.gallery_data ? { media_metadata: galleryMetadata(link) } : {}),
-    // Unique, stable ids so paging and votes are predictable.
-    id: `e2e${index.toString(36)}`,
-    name: `t3_e2e${index.toString(36)}`,
-    permalink: `/r/${String(link.subreddit)}/comments/e2e${index.toString(36)}/post_${index}/`,
-    crosspost_parent_list: [],
-  }))
+function links(copies: number): Json[] {
+  return Array.from({ length: copies }, () => LINK_SAMPLES)
+    .flat()
+    .map((link, index) => ({
+      ...link,
+      ...(link.is_gallery && link.gallery_data ? { media_metadata: galleryMetadata(link) } : {}),
+      // Unique, stable ids so paging and votes are predictable.
+      id: `e2e${index.toString(36)}`,
+      name: `t3_e2e${index.toString(36)}`,
+      permalink: `/r/${String(link.subreddit)}/comments/e2e${index.toString(36)}/post_${index}/`,
+      crosspost_parent_list: [],
+    }))
+}
+
+const LINKS = links(COPIES)
 const COMMENTS = samples('Comment')
 const SUBREDDITS = samples('Subreddit')
 const MULTIS = samples('LabeledMulti')
@@ -94,6 +99,8 @@ interface State {
   >
   delayMs: number
   failNext: number
+  /** The front page repeats the samples this many times (control `feedCopies`). */
+  frontPage: Json[]
   writes: Array<{ path: string; form: Json }>
 }
 
@@ -125,6 +132,7 @@ function freshState(): State {
     ),
     delayMs: 0,
     failNext: 0,
+    frontPage: LINKS,
     writes: [],
   }
 }
@@ -353,6 +361,7 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
   if (p === '/__mock/control') {
     state.delayMs = Number(form.delayMs ?? 0)
     state.failNext = Number(form.failNext ?? 0)
+    if (form.feedCopies !== undefined) state.frontPage = links(Number(form.feedCopies))
     if (typeof form.liveBody === 'string') state.liveBody = form.liveBody
     if (typeof form.addLiveComment === 'string') {
       const index = 2 + state.liveComments.length
@@ -409,7 +418,8 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
   if (p === '/api/v1/me') return send(response, 200, ME)
 
   let match: RegExpExecArray | null
-  if ((match = /^\/(best|hot|new|top|rising)$/.exec(p))) return send(response, 200, page(LINKS, q))
+  if ((match = /^\/(best|hot|new|top|rising)$/.exec(p)))
+    return send(response, 200, page(state.frontPage, q))
   if ((match = /^\/r\/([^/]+)\/(hot|new|top|rising)$/.exec(p))) {
     const name = match[1]!.toLowerCase()
     const own = LINKS.filter((link) => String(link.subreddit).toLowerCase() === name)
