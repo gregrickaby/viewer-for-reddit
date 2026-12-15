@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { absoluteTime, compactNumber, isoTime, plural, timeAgo } from '@/lib/format'
 
@@ -38,8 +38,7 @@ describe('timeAgo', () => {
 })
 
 describe('timestamps and plurals', () => {
-  it('formats absolute times in UTC', () => {
-    expect(absoluteTime(0)).toBe('Jan 1, 1970, 12:00 AM UTC')
+  it('formats ISO times in UTC', () => {
     expect(isoTime(0)).toBe('1970-01-01T00:00:00.000Z')
   })
 
@@ -47,5 +46,36 @@ describe('timestamps and plurals', () => {
     expect(plural(1, 'comment')).toBe('1 comment')
     expect(plural(0, 'comment')).toBe('0 comments')
     expect(plural(2300, 'comment')).toBe('2.3k comments')
+  })
+})
+
+describe('absoluteTime', () => {
+  const utc = (iso: string) => Date.parse(iso) / 1000
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it.each([
+    ['2026-12-15T01:18:00Z', 'Dec 15, 2026, 1:18 AM UTC'],
+    ['1970-01-01T00:00:00Z', 'Jan 1, 1970, 12:00 AM UTC'],
+    ['2026-06-05T12:00:00Z', 'Jun 5, 2026, 12:00 PM UTC'],
+    ['2026-03-09T23:05:59Z', 'Mar 9, 2026, 11:05 PM UTC'],
+    ['2025-12-31T23:59:59Z', 'Dec 31, 2025, 11:59 PM UTC'],
+    ['2026-01-01T00:00:00Z', 'Jan 1, 2026, 12:00 AM UTC'],
+  ])('%s → %s', (iso, expected) => {
+    expect(absoluteTime(utc(iso))).toBe(expected)
+  })
+
+  it("doesn't depend on the runtime's date formatting", () => {
+    // WebKit's ICU joins date and time with " at "; newer ICU puts U+202F before AM/PM.
+    const webkit = 'Dec 15, 2026 at 1:18\u202fAM'
+    // `format` is a getter that returns a bound function, so stub the getter.
+    const proto = Intl.DateTimeFormat.prototype as unknown as Record<'format', unknown>
+    vi.spyOn(proto, 'format', 'get').mockReturnValue(() => webkit)
+    vi.spyOn(Intl.DateTimeFormat.prototype, 'formatToParts').mockReturnValue([
+      { type: 'literal', value: webkit },
+    ])
+    expect(absoluteTime(utc('2026-12-15T01:18:00Z'))).toBe('Dec 15, 2026, 1:18 AM UTC')
   })
 })
