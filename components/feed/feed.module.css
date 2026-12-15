@@ -30,6 +30,9 @@
   .post {
     padding-block: var(--space-1);
     border-block-end: var(--border-width) solid var(--border);
+
+    /* A restored reload scrolls a post into view below the sticky header. */
+    scroll-margin-block-start: var(--header-height, 3.5rem);
   }
 
   /*

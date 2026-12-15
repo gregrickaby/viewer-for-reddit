@@ -7,6 +7,7 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { loadMoreFeed } from '@/app/actions/feed'
 import styles from '@/components/feed/feed.module.css'
 import { LinkPendingHint } from '@/components/islands/link-pending-hint'
+import { useFeedSpot } from '@/components/islands/use-feed-spot'
 import rows from '@/components/subreddit/subreddit-row.module.css'
 import { Button } from '@/components/ui/button'
 import { listKind, type MoreFeedRequest } from '@/lib/feed-more'
@@ -33,18 +34,27 @@ interface Props {
  * Appends the next page when the reader nears the end of a feed. The server
  * renders each page (`loadMoreFeed`); this island only watches a sentinel and
  * places what comes back. `request` holds the first cursor and item count. After
- * `MAX_PAGES` it links to the next page, which starts the feed fresh. Without
- * JavaScript the page's Next link works instead.
+ * `MAX_PAGES` it links to the next page, which starts the feed fresh. On a post
+ * feed it also saves the reader's spot, so a reload comes back to it
+ * (`useFeedSpot`). Without JavaScript the page's Next link works instead.
  */
 export function InfiniteFeed({ request, base, defaultSort, extra }: Props) {
   const [pages, setPages] = useState<ReactNode[]>([])
   const [cursor, setCursor] = useState<string | null>(request.after)
   const [status, setStatus] = useState<Status>('idle')
   const sentinel = useRef<HTMLDivElement>(null)
+  const list = useRef<HTMLOListElement>(null)
   const seen = request.count + pages.length * PAGE_SIZE
   const full = pages.length >= MAX_PAGES
   const kind = listKind(request.source)
   const appended = pages.map((items, index) => <Fragment key={index}>{items}</Fragment>)
+  const restoring = useFeedSpot({
+    list,
+    enabled: kind === 'posts',
+    after: request.after,
+    count: request.count,
+    href: (after, count) => afterHref(base, request, after, count, defaultSort, extra),
+  })
 
   useEffect(() => {
     const target = sentinel.current
@@ -53,7 +63,7 @@ export function InfiniteFeed({ request, base, defaultSort, extra }: Props) {
     // Loading starts well before the end, so the next page is usually there already.
     const observer = new IntersectionObserver(
       (entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return
+        if (restoring.current || !entries.some((entry) => entry.isIntersecting)) return
         observer.disconnect()
         setStatus('loading')
         loadMoreFeed({ ...request, after: cursor, count: seen }).then(
@@ -71,7 +81,7 @@ export function InfiniteFeed({ request, base, defaultSort, extra }: Props) {
     )
     observer.observe(target)
     return () => observer.disconnect()
-  }, [cursor, full, seen, status, request])
+  }, [cursor, full, seen, status, request, restoring])
 
   return (
     <>
@@ -82,6 +92,7 @@ export function InfiniteFeed({ request, base, defaultSort, extra }: Props) {
       ) : (
         <ol
           className={kind === 'posts' ? `${styles.items} ${styles.posts}` : styles.items}
+          ref={list}
           role="list"
         >
           {appended}

@@ -16,7 +16,7 @@ export function FeedItems({
   now: number
 }) {
   return posts.map((post) => (
-    <li className={`${styles.item} ${styles.post}`} key={post.id}>
+    <li className={`${styles.item} ${styles.post}`} data-fullname={post.fullname} key={post.id}>
       <PostCard blurNsfw={blurNsfw} now={now} post={post} showSubreddit={showSubreddit} />
     </li>
   ))

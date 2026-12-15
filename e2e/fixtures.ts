@@ -22,6 +22,8 @@ interface Fixtures {
     control(options: {
       delayMs?: number
       failNext?: number
+      /** Repeat the front page's samples this many times, for a feed many pages deep. */
+      feedCopies?: number
       /** Post a comment to the busy game thread, /r/pics/comments/e2elive. */
       addLiveComment?: string
       /** Replace that thread's body, like a score bot editing it. */

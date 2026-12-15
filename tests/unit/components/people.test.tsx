@@ -98,6 +98,7 @@ vi.mock('next/navigation', () => ({
     throw new Error('NEXT_NOT_FOUND')
   }),
   unstable_rethrow: vi.fn(),
+  useRouter: () => ({ replace: vi.fn() }),
 }))
 
 const { CommentCard } = await import('@/components/feed/comment-card')
