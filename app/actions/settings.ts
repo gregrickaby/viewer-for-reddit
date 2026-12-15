@@ -5,7 +5,15 @@ import { cookies } from 'next/headers'
 
 import type { ActionResult } from '@/lib/actions/result'
 import { invalid } from '@/lib/actions/run-action'
-import { BLUR_COOKIE, isTheme, SETTINGS_MAX_AGE, THEME_COOKIE } from '@/lib/settings'
+import {
+  BLUR_COOKIE,
+  isLayout,
+  isTheme,
+  LAYOUT_COOKIE,
+  SETTINGS_MAX_AGE,
+  THEME_COOKIE,
+  type Layout,
+} from '@/lib/settings'
 
 const cookieOptions = {
   path: '/',
@@ -37,4 +45,18 @@ export async function setBlurNsfw(formData: FormData): Promise<ActionResult<{ bl
   ;(await cookies()).set(BLUR_COOKIE, blur, { ...cookieOptions, httpOnly: true })
   refresh()
   return { ok: true, data: { blur: blur === 'on' } }
+}
+
+/**
+ * The layout is applied twice: the head script sets `data-layout` from the
+ * cookie for the styles, and the server renders Compact's own post markup, so
+ * the page re-renders. A cookie is all it touches, so it needs no session.
+ */
+export async function setLayout(formData: FormData): Promise<ActionResult<{ layout: Layout }>> {
+  const layout = formData.get('layout')
+  if (!isLayout(layout)) return invalid()
+  // Not httpOnly: the no-flash head script reads it.
+  ;(await cookies()).set(LAYOUT_COOKIE, layout, { ...cookieOptions, httpOnly: false })
+  refresh()
+  return { ok: true, data: { layout } }
 }

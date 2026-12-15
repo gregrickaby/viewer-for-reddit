@@ -18,24 +18,32 @@ const pending = {
   vote: deferred<ActionResult<{ likes: number }>>(),
   save: deferred<ActionResult<{ saved: boolean }>>(),
   blur: deferred<ActionResult<{ blur: boolean }>>(),
+  layout: deferred<ActionResult<{ layout: 'full-bleed' | 'grouped' | 'compact' }>>(),
 }
 type Action<T> = (formData: FormData) => Promise<ActionResult<T>>
 const vote = vi.fn<Action<{ likes: number }>>(() => pending.vote.promise)
 const setSaved = vi.fn<Action<{ saved: boolean }>>(() => pending.save.promise)
 const setBlurNsfw = vi.fn<Action<{ blur: boolean }>>(() => pending.blur.promise)
+const setLayout = vi.fn<Action<{ layout: 'full-bleed' | 'grouped' | 'compact' }>>(
+  () => pending.layout.promise,
+)
 vi.mock('@/app/actions/things', () => ({ vote, setSaved }))
 const toast = vi.fn()
 vi.mock('@/lib/toasts', () => ({ toast }))
-vi.mock('@/app/actions/settings', () => ({ setBlurNsfw, setTheme: vi.fn() }))
+vi.mock('@/app/actions/settings', () => ({ setBlurNsfw, setLayout, setTheme: vi.fn() }))
 
 const { VoteButtons, applyVote } = await import('@/components/islands/vote-buttons')
 const { SaveButton } = await import('@/components/islands/save-button')
 const { SettingSwitch } = await import('@/components/islands/setting-switch')
+const { LayoutPicker } = await import('@/components/islands/layout-picker')
 
 beforeEach(() => {
   pending.vote = deferred()
   pending.save = deferred()
   pending.blur = deferred()
+  pending.layout = deferred()
+  document.documentElement.dataset.layout = 'full-bleed'
+  setLayout.mockClear()
   vote.mockClear()
   setSaved.mockClear()
   setBlurNsfw.mockClear()
@@ -141,6 +149,47 @@ describe('SettingSwitch', () => {
     await act(async () => pending.blur.resolve(failure))
     expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('false')
     expect(screen.queryByRole('alert')).toBeNull()
+    expect(toast).toHaveBeenCalledWith({ tone: 'error', message: 'This thread is locked.' })
+  })
+})
+
+describe('LayoutPicker', () => {
+  const option = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name}`) })
+
+  it('offers the three layouts and marks the current one', () => {
+    render(<LayoutPicker layout="full-bleed" />)
+    expect(option('Full bleed').getAttribute('aria-pressed')).toBe('true')
+    expect(option('Grouped').getAttribute('aria-pressed')).toBe('false')
+    expect(option('Compact').getAttribute('aria-pressed')).toBe('false')
+  })
+
+  it('posts the choice as a plain form without JavaScript', () => {
+    const { container } = render(<LayoutPicker layout="full-bleed" />)
+    const button = option('Compact')
+    expect(button.getAttribute('type')).toBe('submit')
+    expect(button.getAttribute('name')).toBe('layout')
+    expect(button.getAttribute('value')).toBe('compact')
+    expect(container.querySelector('form')).not.toBeNull()
+  })
+
+  it('switches the page at once, before the server confirms', async () => {
+    render(<LayoutPicker layout="full-bleed" />)
+    await act(async () => fireEvent.click(option('Compact')))
+    expect(option('Compact').getAttribute('aria-pressed')).toBe('true')
+    expect(document.documentElement.dataset.layout).toBe('compact')
+    expect(Object.fromEntries(setLayout.mock.calls[0]![0])).toEqual({ layout: 'compact' })
+    await act(async () => pending.layout.resolve({ ok: true, data: { layout: 'compact' } }))
+    expect(option('Compact').getAttribute('aria-pressed')).toBe('true')
+    expect(toast).not.toHaveBeenCalled()
+  })
+
+  it('puts the old layout back when saving fails', async () => {
+    render(<LayoutPicker layout="grouped" />)
+    document.documentElement.dataset.layout = 'grouped'
+    await act(async () => fireEvent.click(option('Compact')))
+    await act(async () => pending.layout.resolve(failure))
+    expect(option('Grouped').getAttribute('aria-pressed')).toBe('true')
+    expect(document.documentElement.dataset.layout).toBe('grouped')
     expect(toast).toHaveBeenCalledWith({ tone: 'error', message: 'This thread is locked.' })
   })
 })

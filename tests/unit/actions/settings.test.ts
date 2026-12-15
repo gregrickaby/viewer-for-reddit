@@ -7,7 +7,7 @@ const refresh = vi.fn()
 vi.mock('next/headers', () => ({ cookies: vi.fn(async () => jar.current) }))
 vi.mock('next/cache', () => ({ refresh, io: vi.fn(async () => {}) }))
 
-const { setBlurNsfw, setTheme } = await import('@/app/actions/settings')
+const { setBlurNsfw, setLayout, setTheme } = await import('@/app/actions/settings')
 const { getSettings } = await import('@/lib/settings')
 const { requestTime } = await import('@/lib/request-time')
 
@@ -59,16 +59,49 @@ describe('setBlurNsfw', () => {
   })
 })
 
+describe('setLayout', () => {
+  it('sets a readable one-year cookie and re-renders, since Compact changes the markup', async () => {
+    expect(await setLayout(form('layout', 'compact'))).toEqual({
+      ok: true,
+      data: { layout: 'compact' },
+    })
+    expect(jar.current.set).toHaveBeenCalledWith('rv_layout', 'compact', {
+      path: '/',
+      maxAge: 31_536_000,
+      sameSite: 'lax',
+      secure: true,
+      httpOnly: false,
+    })
+    expect(refresh).toHaveBeenCalledOnce()
+  })
+
+  it('rejects unknown layouts', async () => {
+    expect((await setLayout(form('layout', 'magazine'))).ok).toBe(false)
+    expect(jar.current.set).not.toHaveBeenCalled()
+    expect(refresh).not.toHaveBeenCalled()
+  })
+})
+
 describe('getSettings', () => {
-  it('defaults to the system theme with blur off', async () => {
-    expect(await getSettings()).toEqual({ theme: 'system', blurNsfw: false })
+  it('defaults to the system theme, blur off, and Full Bleed', async () => {
+    expect(await getSettings()).toEqual({ theme: 'system', blurNsfw: false, layout: 'full-bleed' })
   })
 
   it('reads saved values and ignores junk', async () => {
     jar.current = fakeCookieJar({ rv_theme: 'light', rv_blur_nsfw: 'on' })
-    expect(await getSettings()).toEqual({ theme: 'light', blurNsfw: true })
+    expect(await getSettings()).toMatchObject({ theme: 'light', blurNsfw: true })
     jar.current = fakeCookieJar({ rv_theme: 'neon', rv_blur_nsfw: 'nope' })
-    expect(await getSettings()).toEqual({ theme: 'system', blurNsfw: false })
+    expect(await getSettings()).toMatchObject({ theme: 'system', blurNsfw: false })
+  })
+
+  it.each(['full-bleed', 'grouped', 'compact'])('reads the %s layout', async (layout) => {
+    jar.current = fakeCookieJar({ rv_layout: layout })
+    expect((await getSettings()).layout).toBe(layout)
+  })
+
+  it('falls back to Full Bleed for an unknown layout', async () => {
+    jar.current = fakeCookieJar({ rv_layout: 'magazine' })
+    expect((await getSettings()).layout).toBe('full-bleed')
   })
 })
 

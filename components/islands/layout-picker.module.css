@@ -1,0 +1,63 @@
+@layer components {
+  .root {
+    display: grid;
+    gap: var(--space-2);
+    padding-block: var(--space-3);
+  }
+
+  .text {
+    display: grid;
+    gap: 0.125rem;
+  }
+
+  .label {
+    font-weight: 600;
+  }
+
+  .description {
+    color: var(--text-2);
+    font-size: var(--step-minus-1);
+    line-height: 1.35;
+  }
+
+  /* An iOS segmented control: one track, the chosen segment raised on it. */
+  .options {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2px;
+    padding: 2px;
+    border-radius: var(--radius-segment);
+    background: var(--segment-track);
+  }
+
+  .option {
+    min-block-size: 2.75rem;
+    padding-inline: var(--space-2);
+    border: 0;
+    border-radius: calc(var(--radius-segment) - 2px);
+    background: transparent;
+    color: var(--text-2);
+    font: inherit;
+    font-size: var(--step-minus-1);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color var(--duration-exit) var(--ease-out);
+
+    &[aria-pressed='true'] {
+      background: var(--surface-card);
+      box-shadow: var(--shadow-1);
+      color: var(--text-1);
+    }
+
+    &:active {
+      opacity: 0.6;
+    }
+  }
+
+  @supports (corner-shape: squircle) {
+    .options,
+    .option {
+      corner-shape: squircle;
+    }
+  }
+}

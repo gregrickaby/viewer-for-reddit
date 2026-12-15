@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 
+import { LayoutPicker } from '@/components/islands/layout-picker'
 import { SettingSwitch } from '@/components/islands/setting-switch'
 import { ThemeToggle } from '@/components/islands/theme-toggle'
 import { PageTransition } from '@/components/motion/transitions'
@@ -16,6 +17,7 @@ async function Controls() {
   return (
     <div className={styles.card}>
       <ThemeToggle theme={settings.theme} />
+      <LayoutPicker layout={settings.layout} />
       <SettingSwitch
         checked={settings.blurNsfw}
         description="Hides adult images and videos until you choose to show them. Spoilers are always hidden."

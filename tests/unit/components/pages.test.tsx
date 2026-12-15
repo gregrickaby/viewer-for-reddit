@@ -9,7 +9,11 @@ vi.mock('next/font/google', () => ({
 
 const { default: LandingPage } = await import('@/app/(public)/page')
 const { JsonLd } = await import('@/components/site/json-ld')
-const { default: RootLayout, metadata: rootMetadata } = await import('@/app/layout')
+const {
+  default: RootLayout,
+  metadata: rootMetadata,
+  viewport: rootViewport,
+} = await import('@/app/layout')
 
 const { default: AboutPage, metadata: aboutMetadata } = await import('@/app/(public)/about/page')
 const { default: DonatePage, metadata: donateMetadata } = await import('@/app/(public)/donate/page')
@@ -143,17 +147,22 @@ describe('landing page', () => {
 })
 
 describe('root layout', () => {
-  it('ships the no-flash theme script and font variables on a static <html>', async () => {
+  it('ships the no-flash theme and layout script and font variables on a static <html>', async () => {
     const html = await renderServer(
       <RootLayout params={Promise.resolve({})}>
         <p>x</p>
       </RootLayout>,
     )
     expect(html).toMatch(
-      /^<!DOCTYPE html><html class="font-sans-var font-mono-var" data-theme="system" lang="en">/,
+      /^<!DOCTYPE html><html class="font-sans-var font-mono-var" data-layout="full-bleed" data-theme="system" lang="en">/,
     )
     expect(html).toContain('rv_theme=(system|light|dark)')
+    expect(html).toContain('rv_layout=(full-bleed|grouped|compact)')
     expect(html).toContain('<body><p>x</p></body>')
+  })
+
+  it('draws under the notch and home indicator, so the bars can pad by the safe areas', () => {
+    expect(rootViewport.viewportFit).toBe('cover')
   })
 
   it('only sets search-engine verification when configured', () => {

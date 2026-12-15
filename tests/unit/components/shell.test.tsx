@@ -29,7 +29,7 @@ vi.mock('@/lib/reddit/reads', () => ({
   getSubreddit: vi.fn(async (name: string) => subredditView({ name })),
 }))
 vi.mock('@/lib/settings', () => ({
-  getSettings: vi.fn(async () => ({ theme: 'dark', blurNsfw: false })),
+  getSettings: vi.fn(async () => ({ theme: 'dark', blurNsfw: false, layout: 'grouped' })),
 }))
 vi.mock('@/lib/request-time', () => ({ requestTime: vi.fn(async () => 1_700_000_000_000) }))
 vi.mock('next/navigation', async (importOriginal) => ({
@@ -38,7 +38,11 @@ vi.mock('next/navigation', async (importOriginal) => ({
 }))
 vi.mock('@/app/actions/auth', () => ({ signOut: vi.fn() }))
 vi.mock('@/app/actions/things', () => ({ vote: vi.fn(), setSaved: vi.fn() }))
-vi.mock('@/app/actions/settings', () => ({ setTheme: vi.fn(), setBlurNsfw: vi.fn() }))
+vi.mock('@/app/actions/settings', () => ({
+  setTheme: vi.fn(),
+  setBlurNsfw: vi.fn(),
+  setLayout: vi.fn(),
+}))
 
 const { UserMenu, UserMenuSkeleton } = await import('@/components/shell/user-menu')
 const { SettingsMenu, SettingsMenuSkeleton } = await import('@/components/shell/settings-menu')
@@ -238,11 +242,14 @@ describe('SettingsMenu', () => {
 })
 
 describe('settings and status pages', () => {
-  it('shows both settings with their current values', async () => {
+  it('shows every setting with its current value', async () => {
     expect(settingsMetadata).toEqual({ title: 'Settings' })
     const out = await renderServer(<SettingsPage />)
     expect(out).toContain('Dark mode')
     expect(out).toContain('Blur NSFW media')
+    expect(out).toContain('Layout')
+    expect(out).toMatch(/<button [^>]*aria-pressed="true"[^>]*value="grouped"/)
+    expect(out).toMatch(/<button [^>]*aria-pressed="false"[^>]*value="compact"/)
   })
 
   it('has a friendly not-found page', async () => {
