@@ -68,7 +68,7 @@ export const Colored = meta.story({
   ],
 })
 
-/** All 30 icons at 48, 24 and 16 pixels, with their names and uses. */
+/** All 31 icons at 48, 24 and 16 pixels, with their names and uses. */
 export const AllIcons = meta.story({
   name: 'All icons',
   tags: ['!manifest'],

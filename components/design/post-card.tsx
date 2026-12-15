@@ -6,6 +6,7 @@ import type { ReactNode } from 'react'
 import { Action } from '@/components/design/action'
 import { Community } from '@/components/design/community'
 import { Icon } from '@/components/design/icon'
+import { Notice } from '@/components/design/notice'
 
 import styles from './post-card.module.css'
 
@@ -40,6 +41,13 @@ interface PostCardBaseProps {
   archived?: boolean
   /** Marks a post a moderator or an admin distinguished, as an icon and a label after the time. */
   distinguished?: 'moderator' | 'admin' | null
+  /**
+   * Replaces the post's content with a gray notice with a trash can, "Post removed" or "Post deleted", for every
+   * kind of post. The text, picture, video, link address and thumbnail are left out of the
+   * markup, and no NSFW or spoiler cover is drawn. The header, tags, title, flair and action
+   * row stay. A click on the notice opens the post.
+   */
+  removal?: 'removed' | 'deleted' | null
   /** The comment count as it reads on screen, such as `1.2K`. Four characters at most. */
   commentCount: string
   /** The comments link's accessible name. It starts with the visible count, such as `1.2K comments`. */
@@ -279,6 +287,7 @@ export function PostCard(props: PostCardProps) {
     nsfw = false,
     pinned = false,
     postId,
+    removal = null,
     save,
     share,
     spoiler = false,
@@ -360,7 +369,7 @@ export function PostCard(props: PostCardProps) {
         </p>
       ) : null}
 
-      {props.kind === 'link' ? (
+      {props.kind === 'link' && !removal ? (
         <div className={`${styles.linkRow} ${props.thumbnail ? styles.hasThumbnail : ''}`}>
           <div className={styles.linkText}>
             {heading}
@@ -396,16 +405,22 @@ export function PostCard(props: PostCardProps) {
         <>
           {heading}
           {flair ? <Flair flair={flair} /> : null}
+          {removal ? (
+            <Notice>
+              <Icon name="trash" size={24} />
+              {`Post ${removal}`}
+            </Notice>
+          ) : null}
         </>
       )}
 
-      {props.kind === 'text' && props.preview ? (
+      {!removal && props.kind === 'text' && props.preview ? (
         <Gate enabled={gate && spoiler} label={label} text>
           <p className={styles.preview}>{props.preview}</p>
         </Gate>
       ) : null}
 
-      {props.kind === 'image' ? (
+      {!removal && props.kind === 'image' ? (
         <div
           className={styles.media}
           style={{ aspectRatio: `${props.image.width} / ${props.image.height}` }}
@@ -434,7 +449,7 @@ export function PostCard(props: PostCardProps) {
         </div>
       ) : null}
 
-      {props.kind === 'video' ? (
+      {!removal && props.kind === 'video' ? (
         <div
           className={`${styles.media} ${styles.videoBox}`}
           style={{ aspectRatio: `${props.video.width} / ${props.video.height}` }}

@@ -10,6 +10,7 @@ const USES: Record<IconName, string> = {
   'mod-filled': 'Post distinguished by a moderator',
   'pin-filled': 'A pinned (stickied) post',
   spoiler: 'The spoiler mark on a post',
+  trash: 'The removed and deleted post notice',
   back: 'Go back to the previous screen',
   'chevron-down': 'Open a menu or expand a section',
   close: 'Close a sheet, dialog or search',

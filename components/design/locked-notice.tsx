@@ -1,6 +1,5 @@
 import { Icon } from '@/components/design/icon'
-
-import styles from './locked-notice.module.css'
+import { Notice } from '@/components/design/notice'
 
 /**
  * The notice under a locked post: an outline lock and "Locked post. New comments cannot be
@@ -10,9 +9,9 @@ import styles from './locked-notice.module.css'
  */
 export function LockedNotice() {
   return (
-    <p className={styles.notice}>
+    <Notice>
       <Icon name="lock" size={24} />
       Locked post. New comments cannot be posted.
-    </p>
+    </Notice>
   )
 }

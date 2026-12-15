@@ -27,6 +27,7 @@ export const ICON_NAMES = [
   'search',
   'share',
   'spoiler',
+  'trash',
   'upvote-filled',
   'upvote',
   'you-filled',
@@ -88,6 +89,23 @@ const SHAPES: Record<IconName, ReactNode> = {
     <g transform="scale(1.2)">
       <path
         d="m18.035 7.667-5.703-5.702a3.303 3.303 0 00-4.666 0L1.963 7.667a3.304 3.304 0 000 4.666l5.702 5.702A3.293 3.293 0 009.998 19c.844 0 1.69-.322 2.334-.965l5.701-5.702a3.304 3.304 0 00.002-4.666Zm-6.982-2.456-.25 6.058h-1.58l-.25-6.058h2.08Zm-.007 8.988a1.157 1.157 0 01-.44.433 1.229 1.229 0 01-.614.157 1.196 1.196 0 01-1.041-.59 1.195 1.195 0 01-.161-.61 1.213 1.213 0 01.598-1.051c.184-.11.385-.165.604-.165a1.206 1.206 0 011.216 1.215c0 .223-.055.427-.162.611Z"
+        fill="currentColor"
+      />
+    </g>
+  ),
+  trash: (
+    <g transform="scale(1.2)">
+      <path
+        d="M2.9 4.2h4.3V2.4A1.4 1.4 0 0 1 8.6 1h2.8a1.4 1.4 0 0 1 1.4 1.4v1.8h4.3a.9.9 0 0 1 0 1.8H2.9a.9.9 0 0 1 0-1.8Zm6.1 0h2V2.8H9v1.4Z"
+        fill="currentColor"
+        fillRule="evenodd"
+      />
+      <path
+        d="M4 5.5h1.8v10c0 1 .8 1.7 1.7 1.7h5c.9 0 1.7-.7 1.7-1.7v-10H16v10a3.5 3.5 0 0 1-3.5 3.5h-5A3.5 3.5 0 0 1 4 15.5v-10Z"
+        fill="currentColor"
+      />
+      <path
+        d="M8.1 8.9a.9.9 0 0 1 .9.9v3.6a.9.9 0 0 1-1.8 0V9.8a.9.9 0 0 1 .9-.9Zm3.8 0a.9.9 0 0 1 .9.9v3.6a.9.9 0 0 1-1.8 0V9.8a.9.9 0 0 1 .9-.9Z"
         fill="currentColor"
       />
     </g>
@@ -321,7 +339,7 @@ interface IconProps {
   title?: string
 }
 
-/** One of the 30 design icons, drawn in the surrounding text color. */
+/** A design icon, drawn in the surrounding text color. */
 export function Icon({ name, size = 24, title }: IconProps) {
   return (
     <svg
