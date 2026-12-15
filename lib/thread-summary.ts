@@ -95,6 +95,6 @@ export async function fitSummaryInput(
 export function parseKeyPoints(text: string): string[] {
   return text
     .split('\n')
-    .map((line) => line.replace(/^\s*(?:[*\-•]|\d+\.)\s+/, '').trim())
+    .map((line) => line.replace(/^\s*(?:[*\-•]|\d+\.)(?:\s+|$)/, '').trim())
     .filter(Boolean)
 }

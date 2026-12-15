@@ -1,5 +1,6 @@
-import { Activity } from 'react'
 // @vitest-environment happy-dom
+
+import { Activity } from 'react'
 import { act, cleanup, fireEvent, render, within } from '@testing-library/react'
 import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
@@ -251,7 +252,32 @@ describe('ThreadSummary', () => {
     expect(warn).toHaveBeenCalledWith('[thread:summary_error]', { reason: 'Error: model crashed' })
     expect(island().queryByRole('list')).toBeNull()
     expect(stub.destroy).toHaveBeenCalled()
-    expect(island().getByRole('button', { name: 'Summarize' })).toBeTruthy()
+    expect(document.activeElement).toBe(island().getByRole('button', { name: 'Summarize' }))
+  })
+
+  it('leaves focus where the reader moved it when a run fails', async () => {
+    installSummarizer()
+    let fail: () => void = () => {}
+    stub.create.mockImplementation(async (options) => ({
+      ...(await fakeCreate(options)),
+      summarizeStreaming: () =>
+        (async function* () {
+          await new Promise<void>((resolve) => (fail = resolve))
+          yield ''
+          throw new Error('model crashed')
+        })(),
+    }))
+    renderIsland()
+    await settle()
+    await tap()
+
+    const reply = document.createElement('textarea')
+    document.body.append(reply)
+    reply.focus()
+    await act(async () => fail())
+
+    expect(toast).toHaveBeenCalled()
+    expect(document.activeElement).toBe(reply)
   })
 
   it('stops and closes the panel on Close, without a toast', async () => {

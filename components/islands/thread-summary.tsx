@@ -229,7 +229,8 @@ export function ThreadSummary({
       if (signal.aborted) return
       datadogLogs.logger.warn('[thread:summary_error]', { reason: String(error) })
       toast({ tone: 'error', message: "Couldn't summarize this thread." })
-      focusNext.current = 'button'
+      // Someone typing a reply below shouldn't lose their caret to a failed run.
+      focusNext.current = root.current?.contains(document.activeElement) ? 'button' : null
       setPhase({ kind: 'idle' })
     } finally {
       summarizer?.destroy()

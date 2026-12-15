@@ -137,6 +137,11 @@ describe('parseKeyPoints', () => {
     ])
   })
 
+  it('drops a bare marker that a streamed chunk ends on', () => {
+    expect(parseKeyPoints('* One\n*')).toEqual(['One'])
+    expect(parseKeyPoints('* One\n2.')).toEqual(['One'])
+  })
+
   it('returns nothing for empty text', () => {
     expect(parseKeyPoints('  \n')).toEqual([])
   })
