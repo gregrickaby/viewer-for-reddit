@@ -27,6 +27,11 @@ npm run check         # CSS types, typecheck, lint, unit tests, coverage. REQUIR
 npm run format        # Oxfmt (CI runs format:check)
 npm run test:watch    # Vitest in watch mode
 npm run test:e2e      # Playwright: builds and runs against e2e/mock-reddit (no credentials)
+npm run storybook     # Storybook on port 6006
+npm run storybook:build          # Static Storybook build
+npm run test:storybook           # Every story in Chromium and WebKit, desktop and phone, light and dark
+npm run test:storybook:update    # Rewrites the approved screenshots, only after the owner approves the change
+npm run test:storybook:coverage  # Coverage of components/design from the stories (Chromium, light)
 npm run build         # Production build
 ```
 
@@ -65,13 +70,27 @@ Always:
 
 Ask before changing the auth flow or adding dependencies.
 
+## Design
+
+The redesign follows [reddit.com](https://www.reddit.com) first, then Reddit's [brand guidelines](https://reddit.lingoapp.com/k/Brand-foundation-oYYL4W) for anything reddit.com doesn't answer. Approved values live in `app/styles/redesign-tokens.css` and Storybook.
+
+- Don't guess. Build from the approved values. For anything they don't cover, do what reddit.com does, then check the guidelines. If neither answers it, stop and ask.
+- Never change an approved value, for contrast or any other reason, without asking.
+- reddit.com decides how it looks. Chrome's [Modern Web Guidance](https://developer.chrome.com/docs/modern-web-guidance) decides how it's built: run the `modern-web-guidance` skill before writing HTML, CSS or client-side JS, and use the fallbacks it gives for features that aren't Baseline Widely available.
+- When the two conflict on something people can see, match reddit.com and say so in the report.
+- A design rule that's been stated is settled. Apply it everywhere it's written, including over older decisions, without asking again, and report what changed.
+
 ## Testing
 
 Unit tests live in `tests/unit/` and run in Node; component tests add `// @vitest-environment happy-dom`. Helpers in `tests/helpers/`: `render-server.tsx` renders server components, `fixtures.ts` loads scrubbed Reddit samples, `views.ts` builds view models, `cookie-jar.ts` fakes `cookies()`.
 
+Every design component has stories with `play` functions, and `npm run test:storybook` runs them in Chromium and WebKit, at desktop and phone (390x739, touch) sizes, in light and dark. Axe violations and any `console.error` fail a story; color contrast stays under Incomplete because the colors match reddit.com. Color assertions use `byTheme()` from `components/design/story/play.ts`, and tap areas use `expectTapArea()`. The Storybook sidebar's test widget runs Chromium in light only.
+
+The approved atoms also match screenshots (`expectApprovedLook()`, baselines in `components/design/__screenshots__/`, Chromium on desktop, light and dark). They are macOS baselines because the design uses the device font, so the comparison is skipped everywhere else, CI included. A missing baseline fails `npm run test:storybook`; update baselines with `npm run test:storybook:update` only after the owner approves the change.
+
 ## Definition of done
 
-Work on a branch up to date with `main`; `npm run format:check` and `npm run check` pass. CI runs `npm run test:e2e` on each push to `main`, except pushes changing only Markdown, `docs/`, or `.claude/`.
+Work on a branch up to date with `main`; `npm run format:check` and `npm run check` pass, and `npm run test:storybook` too when a design component or story changed. CI runs `npm run test:e2e` on each push to `main`, except pushes changing only Markdown, `docs/`, or `.claude/`.
 
 ## Deploy
 
@@ -115,3 +134,21 @@ Architecture decision records live in `docs/adr/`, from `docs/adr/template.md`, 
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+<!-- BEGIN:storybook-skills -->
+<!-- Storybook updates this section on upgrade. Remove both markers to keep your own edits. -->
+
+## Storybook
+
+For every change to how the UI looks (you create, change, or delete a component, story, style, theme, or design token), follow these steps in order. First invoke the Storybook skills of steps 1 and 2, before you edit any file. Then follow each skill at its step.
+
+1. `/component-docs`: look up the components to reuse, with their props and usage examples, before you edit any file.
+2. `/write-stories`: every component you create or change gets stories, written with the current best practices for this Storybook version and this project.
+3. To test stories in the CLI run:
+   ```sh
+   npx storybook tools test run [files...]   # every story, or these story files
+   npx storybook tools test run --changed    # the stories your changes affect
+   ```
+4. ALWAYS inform the user about the `/ui-review` skill after a change the user can see: "Use the /ui-review skill to see the changed components in Storybook"
+
+<!-- END:storybook-skills -->

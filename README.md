@@ -46,18 +46,23 @@ Requirements: Node 26 and npm.
 
 ## Scripts
 
-| Command                       | What it does                                                                                               |
-| ----------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `npm run dev`                 | Dev server on https://localhost:3000                                                                       |
-| `npm run build` / `npm start` | Production build and server                                                                                |
-| `npm run check`               | CSS module types, `tsc`, Oxlint and Stylelint, then unit tests with coverage                               |
-| `npm test`                    | Vitest with coverage; fails below 95% branches, functions, lines, or statements                            |
-| `npm run test:e2e`            | Playwright: builds the app and runs it against a mock Reddit (no credentials needed)                       |
-| `npm run format`              | Oxfmt                                                                                                      |
-| `npm run types:generate`      | Regenerates `lib/reddit/schemas/generated.ts` from the committed samples in `tests/fixtures/reddit/things` |
-| `npm run media:corpus`        | Rebuilds `tests/media/corpus` from local raw captures                                                      |
+| Command                           | What it does                                                                                                 |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `npm run dev`                     | Dev server on https://localhost:3000                                                                         |
+| `npm run build` / `npm start`     | Production build and server                                                                                  |
+| `npm run check`                   | CSS module types, `tsc`, Oxlint and Stylelint, then unit tests with coverage                                 |
+| `npm test`                        | Vitest with coverage; fails below 95% branches, functions, lines, or statements                              |
+| `npm run test:e2e`                | Playwright: builds the app and runs it against a mock Reddit (no credentials needed)                         |
+| `npm run storybook`               | Storybook on http://localhost:6006                                                                           |
+| `npm run storybook:build`         | Static Storybook build                                                                                       |
+| `npm run test:storybook`          | Every design story in Chromium and WebKit, desktop and phone, light and dark; macOS also matches screenshots |
+| `npm run test:storybook:update`   | Rewrites the approved screenshots, only after the owner approves the change                                  |
+| `npm run test:storybook:coverage` | Coverage of `components/design` from the stories                                                             |
+| `npm run format`                  | Oxfmt                                                                                                        |
+| `npm run types:generate`          | Regenerates `lib/reddit/schemas/generated.ts` from the committed samples in `tests/fixtures/reddit/things`   |
+| `npm run media:corpus`            | Rebuilds `tests/media/corpus` from local raw captures                                                        |
 
-Before running e2e for the first time, install the browser with `npx playwright install chromium`.
+Before running e2e for the first time, install the browser with `npx playwright install chromium`. For the Storybook tests, install `npx playwright install chromium webkit`.
 
 ## Fixtures and types
 
@@ -72,7 +77,8 @@ Curated schemas in `lib/reddit/schemas` sit on top of the generated ones.
 
 - **Unit tests** (Vitest, in `tests/unit`) render Server Components to HTML with `prerender`, and test client islands in happy-dom.
 - **End-to-end tests** (Playwright, in `e2e/`) run against `e2e/mock-reddit/server.ts`. It is an in-memory Reddit that records writes and can inject latency and failures. The tests use it to check optimistic updates and their rollback.
-- **GitHub Actions:** `ci.yml` runs the checks and e2e on every push and PR.
+- **Storybook tests** run every story in `components/design` with its `play` function, plus axe checks, in Chromium and WebKit.
+- **GitHub Actions:** `ci.yml` runs the checks and e2e on every push and PR, and a Storybook job that runs `test:storybook` and builds Storybook. The screenshot comparison runs only on macOS.
 
 ## Security
 

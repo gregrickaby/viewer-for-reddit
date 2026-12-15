@@ -27,6 +27,8 @@
   "ignorePatterns": [
     "/.claude/settings.local.json",
     "docs",
+    "storybook-static",
+    "skills-lock.json",
     "tests/fixtures",
     "lib/reddit/schemas/generated.ts",
     "tests/media/corpus",

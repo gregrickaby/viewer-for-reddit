@@ -3,7 +3,7 @@ import type { Config } from 'stylelint'
 const config: Config = {
   extends: ['stylelint-config-standard'],
   plugins: ['./stylelint/require-components-layer.ts'],
-  ignoreFiles: ['.next/**', 'coverage/**', 'node_modules/**'],
+  ignoreFiles: ['.next/**', 'coverage/**', 'node_modules/**', 'storybook-static/**'],
   rules: {
     'viewer-for-reddit/require-components-layer': true,
     // CSS Modules are consumed from TS as `styles.fooBar`.
@@ -18,7 +18,7 @@ const config: Config = {
   },
   overrides: [
     {
-      files: ['app/styles/tokens.css'],
+      files: ['app/styles/tokens.css', 'app/styles/redesign-tokens.css'],
       rules: { 'color-no-hex': null },
     },
     {

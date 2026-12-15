@@ -10,6 +10,7 @@
     "out/**",
     "build/**",
     "coverage/**",
+    "storybook-static/**",
     "next-env.d.ts",
     "**/*.module.css.d.ts"
   ],
@@ -88,6 +89,7 @@
       "files": [
         "app/**/{page,layout,template,default,error,global-error,not-found,opengraph-image,icon,sitemap,robots,manifest}.{ts,tsx}",
         "*.config.ts",
+        ".storybook/*.{ts,tsx}",
         "stylelint/**/*.ts",
         "oxlint/**/*.ts"
       ],
