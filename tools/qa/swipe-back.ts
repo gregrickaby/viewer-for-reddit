@@ -1,5 +1,5 @@
 /*
- * QA for swiping back from a post (#847) with real touch input in Chromium's Android
+ * QA for swiping back from a post with real touch input in Chromium's Android
  * emulation. Opens a post from the middle of the feed, then: a short drag that snaps
  * back, and a long one that goes back. Screenshots each step, light and dark. Then
  * with reduced motion: the page under the post stays still, and a swipe still goes back.
