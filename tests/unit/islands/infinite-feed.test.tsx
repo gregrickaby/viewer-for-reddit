@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import type { ReactNode } from 'react'
+import { Suspense, use, type ReactNode } from 'react'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -11,13 +11,14 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn() }) }))
 
 interface Observer {
   callback: IntersectionObserverCallback
+  options?: IntersectionObserverInit
   disconnected: boolean
 }
 const observers: Observer[] = []
 class FakeObserver {
   observer: Observer
-  constructor(callback: IntersectionObserverCallback) {
-    this.observer = { callback, disconnected: false }
+  constructor(callback: IntersectionObserverCallback, options?: IntersectionObserverInit) {
+    this.observer = { callback, options, disconnected: false }
     observers.push(this.observer)
   }
   observe() {}
@@ -113,6 +114,41 @@ describe('InfiniteFeed', () => {
     render(<Fresh base="/r/pics" defaultSort="best" request={request} />)
     await scrollToEnd()
     expect(loadMoreFeed).not.toHaveBeenCalled()
+  })
+
+  it('starts loading posts 2000px ahead, so a fast flick rarely reaches the end', () => {
+    render(<Feed />)
+    expect(observers.at(-1)!.options?.rootMargin).toBe('0px 0px 2000px 0px')
+  })
+
+  it('keeps 1000px for shorter rows, so a short first page waits for a scroll', () => {
+    render(
+      <InfiniteFeed
+        base="/search"
+        defaultSort="best"
+        request={{ ...request, source: { type: 'search', q: 'cats', tab: 'communities' } }}
+      />,
+    )
+    expect(observers.at(-1)!.options?.rootMargin).toBe('0px 0px 1000px 0px')
+  })
+
+  it('keeps the feed on screen while an appended page is still loading its parts', async () => {
+    function StillLoading(): ReactNode {
+      return use(new Promise<never>(() => {}))
+    }
+    loadMoreFeed.mockResolvedValue({ ok: true, data: { items: <StillLoading />, after: 't3_b' } })
+    render(
+      <Suspense fallback={<p>feed replaced</p>}>
+        <ul>
+          <li>first page</li>
+        </ul>
+        <Feed />
+      </Suspense>,
+    )
+
+    await scrollToEnd()
+    expect(screen.queryByText('feed replaced')).toBeNull()
+    expect(screen.getByText('first page')).toBeTruthy()
   })
 
   it('ignores an intersection that has left the range', async () => {
