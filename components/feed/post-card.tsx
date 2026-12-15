@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { CopyMarkdown } from '@/components/islands/copy-markdown'
 import { LiveBody, LiveCount } from '@/components/islands/live-thread'
 import { SaveButton } from '@/components/islands/save-button'
+import { TranslateButton } from '@/components/islands/translate-button'
 import { VoteButtons } from '@/components/islands/vote-buttons'
 import { MediaReveal, PostMedia, type RevealReason } from '@/components/media/post-media'
 import { RedditHtml } from '@/components/reddit-html'
@@ -110,7 +111,7 @@ export function PostCard({ post, showSubreddit, blurNsfw, now, variant = 'feed' 
         </p>
 
         {detail ? (
-          <h1 className={`${styles.title} ${styles.detailTitle}`} id={titleId}>
+          <h1 className={`${styles.title} ${styles.detailTitle}`} data-translate="" id={titleId}>
             {post.title}
           </h1>
         ) : (
@@ -180,6 +181,7 @@ export function PostCard({ post, showSubreddit, blurNsfw, now, variant = 'feed' 
               saved={post.saved}
             />
             {post.removal ? null : <CopyMarkdown fullname={post.fullname} iconOnly post={null} />}
+            {detail && !post.removal ? <TranslateButton fullname={post.fullname} iconOnly /> : null}
             <a
               className={styles.action}
               href={`https://www.reddit.com${post.permalink}`}
@@ -225,7 +227,7 @@ export function PostBody({
         </details>
       </div>
     ) : (
-      <RedditHtml html={html} />
+      <RedditHtml html={html} translatable={!excerpt} />
     )
   return reveal && hasInlineMedia(html) ? (
     <MediaReveal blurred={null} reason={reveal}>

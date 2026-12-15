@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { CopyMarkdown } from '@/components/islands/copy-markdown'
 import { LiveTime } from '@/components/islands/live-time'
 import { SaveButton } from '@/components/islands/save-button'
+import { TranslateButton } from '@/components/islands/translate-button'
 import { VoteButtons } from '@/components/islands/vote-buttons'
 import { RedditHtml } from '@/components/reddit-html'
 import type { CommentView } from '@/lib/view-models'
@@ -18,11 +19,14 @@ export function CommentCard({
   comment,
   now,
   replyTo,
+  translatable = false,
 }: {
   comment: CommentView
   now: number
   /** The author this comment answers, for comments shown out of place (a thread's live stream). */
   replyTo?: string | null
+  /** Offers `TranslateButton`, as comments in a thread do. */
+  translatable?: boolean
 }) {
   const context = comment.context
   return (
@@ -56,7 +60,7 @@ export function CommentCard({
         <LiveTime now={now} utc={comment.createdUtc} />
       </p>
       {comment.body ? (
-        <RedditHtml html={comment.body} />
+        <RedditHtml html={comment.body} translatable={translatable} />
       ) : (
         <p className={styles.removed}>
           {comment.removal === 'deleted' ? 'Deleted by its author.' : 'Removed.'}
@@ -76,6 +80,9 @@ export function CommentCard({
         {comment.removal || !comment.postFullname ? null : (
           <CopyMarkdown fullname={comment.fullname} post={comment.postFullname} />
         )}
+        {translatable && comment.body && !comment.removal ? (
+          <TranslateButton fullname={comment.fullname} />
+        ) : null}
         <Link
           className={styles.action}
           href={comment.permalink as Route}

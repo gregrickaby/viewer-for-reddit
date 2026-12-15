@@ -85,6 +85,11 @@ vi.mock('@/components/islands/copy-markdown', () => ({
     <i data-copy={fullname} data-post={post ?? 'none'} />
   ),
 }))
+vi.mock('@/components/islands/translate-button', () => ({
+  TranslateButton: ({ fullname, iconOnly }: { fullname: string; iconOnly?: boolean }) => (
+    <i data-icon-only={iconOnly ? '' : undefined} data-translate-for={fullname} />
+  ),
+}))
 vi.mock('@/lib/auth/session', () => ({ getUsername: vi.fn(async () => state.viewer) }))
 vi.mock('@/lib/settings', () => ({
   getSettings: vi.fn(async () => ({ theme: 'system', blurNsfw: true })),
@@ -178,6 +183,24 @@ describe('CommentCard', () => {
     expect(removed).toContain('Removed.')
     expect(deleted).not.toContain('data-copy')
     expect(removed).not.toContain('data-copy')
+  })
+
+  it('offers translation only when asked, and only for a comment with text', async () => {
+    const plain = await renderServer(<CommentCard comment={commentView()} now={now} />)
+    expect(plain).not.toContain('data-translate')
+    const live = await renderServer(
+      <CommentCard comment={commentView({ fullname: 't1_live' })} now={now} translatable />,
+    )
+    expect(live).toContain('<i data-translate-for="t1_live"></i>')
+    expect(live).toMatch(/<div [^>]*data-translate="">/)
+    const removed = await renderServer(
+      <CommentCard
+        comment={commentView({ body: null, removal: 'removed' })}
+        now={now}
+        translatable
+      />,
+    )
+    expect(removed).not.toContain('data-translate')
   })
 
   it("offers copy as Markdown with the comment's post", async () => {
