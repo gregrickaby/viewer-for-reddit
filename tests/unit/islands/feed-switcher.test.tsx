@@ -1,0 +1,84 @@
+// @vitest-environment happy-dom
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+const nav = { pathname: '/home', search: '' }
+vi.mock('next/navigation', () => ({
+  usePathname: () => nav.pathname,
+  useSearchParams: () => new URLSearchParams(nav.search),
+}))
+
+const { FeedSwitcher } = await import('@/components/islands/feed-switcher')
+
+afterEach(() => {
+  cleanup()
+  nav.pathname = '/home'
+  nav.search = ''
+})
+
+const links = () =>
+  screen.getByRole('navigation', { name: 'Feed and sort' }).querySelectorAll('a[href]')
+
+describe('FeedSwitcher', () => {
+  it('names the feed and its sort, defaulting to Best on Home', () => {
+    render(<FeedSwitcher />)
+    const button = screen.getByRole('button', { name: /Home.*Best/ })
+    const menu = document.getElementById(button.getAttribute('popovertarget')!)!
+    expect(menu.getAttribute('popover')).toBe('auto')
+    expect(button.closest('[data-feed-switcher]')).not.toBeNull()
+  })
+
+  it('links the three feeds and the sorts of the current one, marking both', () => {
+    nav.search = 'sort=new'
+    render(<FeedSwitcher />)
+    expect(screen.getByRole('button', { name: /Home.*New/ })).toBeTruthy()
+    const hrefs = [...links()].map((a) => a.getAttribute('href'))
+    expect(hrefs).toEqual([
+      '/home',
+      '/r/popular',
+      '/r/all',
+      '/home',
+      '/home?sort=hot',
+      '/home?sort=new',
+      '/home?sort=top&t=week',
+      '/home?sort=rising',
+    ])
+    const current = [...links()]
+      .filter((a) => a.getAttribute('aria-current') === 'page')
+      .map((a) => a.textContent)
+    expect(current).toEqual(['Home', 'New'])
+  })
+
+  it('offers Popular and All without Best, and keeps the time range on Top', () => {
+    nav.pathname = '/r/popular'
+    nav.search = 'sort=top&t=day'
+    render(<FeedSwitcher />)
+    expect(screen.getByRole('button', { name: /Popular.*Top/ })).toBeTruthy()
+    const hrefs = [...links()].map((a) => a.getAttribute('href'))
+    expect(hrefs.slice(3)).toEqual([
+      '/r/popular',
+      '/r/popular?sort=new',
+      '/r/popular?sort=top&t=day',
+      '/r/popular?sort=rising',
+    ])
+  })
+
+  it('renders nothing away from the three feeds', () => {
+    for (const pathname of ['/r/pics', '/search', '/saved']) {
+      nav.pathname = pathname
+      const { container } = render(<FeedSwitcher />)
+      expect(container.innerHTML).toBe('')
+      cleanup()
+    }
+  })
+
+  it('closes after a link is chosen', () => {
+    render(<FeedSwitcher />)
+    const button = screen.getByRole('button', { name: /Home.*Best/ })
+    const menu = document.getElementById(button.getAttribute('popovertarget')!)!
+    const hide = vi.fn()
+    menu.hidePopover = hide
+    fireEvent.click(screen.getByRole('link', { name: 'Hot' }))
+    expect(hide).toHaveBeenCalled()
+  })
+})

@@ -1,0 +1,117 @@
+@layer components {
+  /* Shown in Full Bleed below 64rem (`--feed-switcher-display`). */
+  .root {
+    display: var(--feed-switcher-display);
+    flex: 1;
+    min-inline-size: 0;
+  }
+
+  .trigger {
+    anchor-name: --feed-switcher;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-block-size: var(--tap);
+    max-inline-size: 100%;
+    padding-inline: var(--space-2);
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: var(--step-1);
+    font-weight: 750;
+    letter-spacing: -0.01em;
+    cursor: pointer;
+
+    & svg {
+      flex: none;
+      fill: none;
+      stroke: currentcolor;
+      stroke-width: 2.2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    &:active {
+      opacity: 0.6;
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--chrome-hover);
+      }
+    }
+  }
+
+  .separator,
+  .sort {
+    color: var(--text-2);
+    font-weight: 600;
+  }
+
+  .menu {
+    position-anchor: --feed-switcher;
+    position-area: bottom span-right;
+    position-try-fallbacks: flip-inline;
+    inline-size: min(16rem, calc(100vw - 2 * var(--space-4)));
+    margin: var(--space-2) 0 0;
+    padding: var(--space-2);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-2);
+    background: var(--surface-card);
+    box-shadow: var(--shadow-2);
+    color: var(--text-1);
+
+    @supports (corner-shape: squircle) {
+      corner-shape: squircle;
+    }
+  }
+
+  .nav {
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .heading {
+    margin: 0;
+    padding: var(--space-2) var(--space-3) 0;
+    color: var(--text-3);
+    font-size: var(--step-minus-2);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .list {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .link {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--tap);
+    padding-inline: var(--space-3);
+    border-radius: var(--radius-1);
+    color: var(--text-1);
+
+    &[aria-current='page'] {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    &:active {
+      opacity: 0.6;
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--surface-hover);
+        text-decoration: none;
+      }
+    }
+  }
+}

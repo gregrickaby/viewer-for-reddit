@@ -55,6 +55,31 @@ test.describe('layouts', () => {
     })
   }
 
+  test('Full Bleed phones switch feed and sort from the top bar', async ({ signedIn: page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/home')
+    const header = page.locator('header').first()
+    const switcher = header.getByRole('button', { name: /Home.*Best/ })
+    await expect(switcher).toBeVisible()
+    await expect(header.getByRole('searchbox')).toBeHidden()
+    await switcher.click()
+    await page
+      .getByRole('navigation', { name: 'Feed and sort' })
+      .getByRole('link', { name: 'New' })
+      .click()
+    await expect(page).toHaveURL(/\/home\?sort=new$/)
+    await expect(header.getByRole('button', { name: /Home.*New/ })).toBeVisible()
+    await expect(page.getByRole('navigation', { name: 'Feed and sort' })).toBeHidden()
+
+    // Away from the main feeds, and at desktop width, the search field is back.
+    await page.goto('/saved')
+    await expect(header.getByRole('searchbox')).toBeVisible()
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto('/home')
+    await expect(header.getByRole('searchbox')).toBeVisible()
+    await expect(switcher).toBeHidden()
+  })
+
   test('Compact feeds load no video and no full-size images', async ({
     signedIn: page,
     baseURL,

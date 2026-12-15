@@ -4,6 +4,7 @@ import { useId } from 'react'
 
 import { LinkPendingHint } from '@/components/islands/link-pending-hint'
 import {
+  SORT_LABELS,
   sortHref,
   TIME_RANGES,
   usesTimeRange,
@@ -14,14 +15,6 @@ import {
 } from '@/lib/url-state'
 
 import styles from './feed.module.css'
-
-const SORT_LABELS: Record<FeedSort, string> = {
-  best: 'Best',
-  hot: 'Hot',
-  new: 'New',
-  top: 'Top',
-  rising: 'Rising',
-}
 
 const RANGE_LABELS: Record<TimeRange, string> = {
   hour: 'Now',

@@ -160,6 +160,28 @@ describe('PostMedia', () => {
     ).not.toContain('srcSet')
   })
 
+  it('gives Full Bleed link posts a full-width preview over a caption strip', async () => {
+    const link = {
+      type: 'link' as const,
+      url: 'https://example.com/story',
+      domain: 'example.com',
+      thumbnail: imageSet(),
+    }
+    const wide = await renderServer(
+      <PostMedia layout="full-bleed" media={link} postId="abc" reveal={null} title="Title" />,
+    )
+    expect(wide).toMatch(/class="linkCard linkPreview"/)
+    expect(wide).toContain('sizes="(width &lt; 48rem) 100vw, 48rem"')
+    expect(wide).toMatch(/class="linkCaption"><svg aria-hidden="true"/)
+    expect(wide.indexOf('<img')).toBeLessThan(wide.indexOf('linkCaption'))
+
+    const grouped = await renderServer(
+      <PostMedia layout="grouped" media={link} postId="abc" reveal={null} title="Title" />,
+    )
+    expect(grouped).toMatch(/class="linkCard"/)
+    expect(grouped).toContain('sizes="8rem"')
+  })
+
   it("hides a link card's thumbnail instead of wrapping it in a reveal", async () => {
     const out = await render(
       { type: 'link', url: 'https://x.com', domain: 'x.com', thumbnail: imageSet() },

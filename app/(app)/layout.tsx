@@ -4,6 +4,7 @@ import { Suspense } from 'react'
 
 import { Logo } from '@/components/brand/logo'
 import { HoverCardRoot } from '@/components/hover-card/hover-card-root'
+import { FeedSwitcher } from '@/components/islands/feed-switcher'
 import { PopoverDismiss } from '@/components/islands/popover-dismiss'
 import { ScrollRestore } from '@/components/islands/scroll-restore'
 import { ScrollToTop } from '@/components/islands/scroll-to-top'
@@ -53,6 +54,9 @@ export default function AppLayout({ children }: LayoutProps<'/'>) {
             <path d="M3 5h14M3 10h14M3 15h14" />
           </svg>
         </button>
+        <Suspense fallback={null}>
+          <FeedSwitcher />
+        </Suspense>
         {/* The name beside the bar is decoration: the logo inside the bar is the home link. */}
         <Link aria-hidden="true" className={styles.brand} href="/home" tabIndex={-1}>
           <Logo mark={false} withWordmark="wide" />

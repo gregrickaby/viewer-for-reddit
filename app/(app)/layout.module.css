@@ -148,6 +148,10 @@
     }
   }
 
+  .header:has([data-feed-switcher]) .search {
+    display: var(--search-beside-switcher);
+  }
+
   /* The logo sits inside the bar, like reddit.com; it links home. */
   .field {
     position: relative;

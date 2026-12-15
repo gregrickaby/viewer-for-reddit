@@ -194,4 +194,42 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+
+  /*
+   * Full Bleed's link post: the preview full width, reaching the screen edges on
+   * phones like other media, over a caption strip with the domain and URL.
+   */
+  .linkPreview {
+    display: grid;
+    gap: 0;
+    inline-size: calc(100% + 2 * var(--card-padding-inline) * var(--media-bleed, 0));
+    margin-inline: calc(-1 * var(--card-padding-inline) * var(--media-bleed, 0));
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: var(--radius-media);
+    background: var(--surface-band);
+  }
+
+  .linkImage {
+    inline-size: 100%;
+    block-size: auto;
+    max-block-size: var(--media-max, 80vh);
+    aspect-ratio: 1.91;
+    object-fit: cover;
+  }
+
+  .linkCaption {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--tap);
+    padding-block: var(--space-2);
+    padding-inline: max(var(--space-3), var(--card-padding-inline) * var(--media-bleed, 0));
+    color: var(--text-2);
+
+    & .linkText {
+      flex: 1;
+    }
+  }
 }

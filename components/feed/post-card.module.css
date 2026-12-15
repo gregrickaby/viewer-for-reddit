@@ -472,13 +472,6 @@
     font-weight: 700;
   }
 
-  .thumb .thumbBadge svg {
-    fill: none;
-    stroke: currentcolor;
-    stroke-width: 1.8;
-    stroke-linecap: round;
-  }
-
   /* Skeleton shapes: same boxes as the card */
   .voteSkeleton {
     display: block;

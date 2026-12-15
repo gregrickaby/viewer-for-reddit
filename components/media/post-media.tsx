@@ -4,7 +4,9 @@ import type { ReactNode } from 'react'
 import { AutoplayVideo } from '@/components/islands/autoplay-video'
 import { EmbedFacade } from '@/components/islands/embed-facade'
 import { RedditVideo } from '@/components/islands/reddit-video'
+import { ChainIcon } from '@/components/ui/chain-icon'
 import { ExternalIcon } from '@/components/ui/external-icon'
+import type { Layout } from '@/lib/settings'
 import type {
   AnimatedMedia,
   ImageSet,
@@ -45,13 +47,21 @@ interface Props {
   title: string
   reveal: RevealReason
   postId: string
+  /** Full Bleed shows a link's preview full width; other layouts keep the small card. */
+  layout?: Layout
 }
 
-export function PostMedia({ media, title, reveal, postId }: Props) {
+export function PostMedia({ media, title, reveal, postId, layout }: Props) {
   if (media.type === 'none') return null
   if (media.type === 'link') {
     // A link card's only media is its thumbnail; hide it rather than wrap the link.
-    return <LinkCard {...media} thumbnail={reveal ? null : media.thumbnail} />
+    return (
+      <LinkCard
+        {...media}
+        preview={layout === 'full-bleed'}
+        thumbnail={reveal ? null : media.thumbnail}
+      />
+    )
   }
   const content = <MediaBody media={media} postId={postId} title={title} />
   return reveal ? (
@@ -203,11 +213,45 @@ function LinkCard({
   url,
   domain,
   thumbnail,
+  preview,
 }: {
   url: string
   domain: string
   thumbnail: ImageSet | null
+  preview: boolean
 }) {
+  if (preview) {
+    return (
+      <a
+        className={`${styles.linkCard} ${styles.linkPreview}`}
+        href={url}
+        rel="noopener noreferrer nofollow ugc"
+        target="_blank"
+      >
+        {thumbnail ? (
+          <img
+            alt=""
+            className={styles.linkImage}
+            decoding="async"
+            height={thumbnail.height}
+            loading="lazy"
+            sizes="(width < 48rem) 100vw, 48rem"
+            src={thumbnail.src}
+            srcSet={thumbnail.srcSet || undefined}
+            width={thumbnail.width}
+          />
+        ) : null}
+        <span className={styles.linkCaption}>
+          <ChainIcon />
+          <span className={styles.linkText}>
+            <span className={styles.linkDomain}>{domain}</span>
+            <span className={styles.linkUrl}>{url}</span>
+          </span>
+          <ExternalIcon />
+        </span>
+      </a>
+    )
+  }
   return (
     <a
       className={styles.linkCard}

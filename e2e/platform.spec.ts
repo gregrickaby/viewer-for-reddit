@@ -98,6 +98,8 @@ test.describe('header', () => {
       signedIn: page,
     }) => {
       await page.setViewportSize({ width, height: 800 })
+      // On a phone the main feeds show the feed switcher in its place (e2e/layouts.spec.ts).
+      if (width < 1024) await page.goto('/saved')
       await expect(page.getByRole('button', { name: /^Account menu/ })).toBeVisible()
       const header = page.locator('header').first()
       // The search box keeps a usable width, even on a phone.

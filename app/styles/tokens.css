@@ -182,6 +182,10 @@
     );
     --top-bar-height: 3rem;
     --border-width: 1px;
+
+    /* Full Bleed's "Home / Best" switcher takes the search field's place on the main feeds. */
+    --feed-switcher-display: flex;
+    --search-beside-switcher: none;
     --shadow-1: 0 1px 2px color-mix(in srgb, #000 12%, transparent);
     --shadow-2: 0 8px 24px color-mix(in srgb, #000 20%, transparent);
 
@@ -233,6 +237,8 @@
     --tab-bar-float: 0;
     --tab-bar-shadow: none;
     --top-bar-height: 2.75rem;
+    --feed-switcher-display: none;
+    --search-beside-switcher: flex;
   }
 
   /* Compact: Reddit's own palette, an orangered header, and denser rows. */
@@ -265,6 +271,8 @@
     --tab-bar-display: none;
     --tab-bar-space: 0px;
     --top-bar-height: 3.5rem;
+    --feed-switcher-display: none;
+    --search-beside-switcher: flex;
   }
 
   /* Beside the sidebar there is no tab bar, and the feed stays inside its column. */
@@ -274,6 +282,8 @@
       --tab-bar-display: none;
       --tab-bar-space: 0px;
       --top-bar-height: 3.5rem;
+      --feed-switcher-display: none;
+      --search-beside-switcher: flex;
     }
   }
 

@@ -10,6 +10,14 @@ export const LISTING_SORTS = ['hot', 'new', 'top', 'rising'] as const
 export const TIME_RANGES = ['hour', 'day', 'week', 'month', 'year', 'all'] as const
 
 export type FeedSort = (typeof HOME_SORTS)[number]
+
+export const SORT_LABELS: Record<FeedSort, string> = {
+  best: 'Best',
+  hot: 'Hot',
+  new: 'New',
+  top: 'Top',
+  rising: 'Rising',
+}
 export type TimeRange = (typeof TIME_RANGES)[number]
 
 /** Page size for every feed. */

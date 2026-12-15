@@ -10,6 +10,7 @@ import { TranslateButton } from '@/components/islands/translate-button'
 import { VoteButtons } from '@/components/islands/vote-buttons'
 import { MediaReveal, PostMedia, type RevealReason } from '@/components/media/post-media'
 import { RedditHtml } from '@/components/reddit-html'
+import { ChainIcon } from '@/components/ui/chain-icon'
 import { ExternalIcon } from '@/components/ui/external-icon'
 import { FlairText } from '@/components/ui/flair-text'
 import { absoluteTime, compactNumber, isoTime, timeAgo } from '@/lib/format'
@@ -80,7 +81,13 @@ export function PostCard({
 
         <PostNotes post={post} />
 
-        <PostMedia media={post.media} postId={post.id} reveal={reveal} title={post.title} />
+        <PostMedia
+          layout={layout}
+          media={post.media}
+          postId={post.id}
+          reveal={reveal}
+          title={post.title}
+        />
 
         {post.body ? (
           detail ? (
@@ -398,15 +405,6 @@ function thumbImage(media: ThumbMedia): ImageSet | null {
 /** The smallest rendition in a set, for browsers that ignore `srcset`. */
 function smallest(set: { src: string; srcSet: string }): string {
   return set.srcSet.split(', ')[0]?.split(' ')[0] || set.src
-}
-
-function ChainIcon() {
-  return (
-    <svg aria-hidden="true" focusable="false" height="14" viewBox="0 0 20 20" width="14">
-      <path d="M8.5 11.5a3.5 3.5 0 0 0 5 0l2.5-2.5a3.5 3.5 0 0 0-5-5l-1 1" />
-      <path d="M11.5 8.5a3.5 3.5 0 0 0-5 0L4 11a3.5 3.5 0 0 0 5 5l1-1" />
-    </svg>
-  )
 }
 
 /**
