@@ -5,7 +5,7 @@ import type { CommentSort, ThreadQuery } from '@/lib/url-state'
 import type { ThreadView } from '@/lib/view-models'
 
 import { redditFetch } from './client'
-import { RedditNotFoundError } from './errors'
+import { RedditNotFoundError, RedditRateLimitError, RedditTimeoutError } from './errors'
 import { parseItems, parseListing, parseResponse } from './listing'
 import { mapComment, mapCommentTree, mapMore } from './mappers/comment'
 import { mapPost } from './mappers/post'
@@ -69,16 +69,24 @@ async function fetchMoreChildren(
   sort: CommentSort,
 ): Promise<FlatNode[] | null> {
   const path = '/api/morechildren'
-  const json = await redditFetch(path, {
-    token,
-    query: {
-      api_type: 'json',
-      link_id: linkId,
-      children: children.join(','),
-      sort,
-      limit_children: false,
-    },
-  })
+  let json: unknown
+  try {
+    json = await redditFetch(path, {
+      token,
+      query: {
+        api_type: 'json',
+        link_id: linkId,
+        children: children.join(','),
+        sort,
+        limit_children: false,
+      },
+    })
+  } catch (error) {
+    // A busy or slow Reddit leaves the link to try again. Anything else fails, a rejected
+    // session included, so the reader is signed out.
+    if (error instanceof RedditRateLimitError || error instanceof RedditTimeoutError) return null
+    throw error
+  }
   const response = parseResponse(json, FormResponse, path).json
   // Reddit answers 200 with errors (a rate limit, say): keep the link, don't drop the replies.
   if (response.errors.length > 0) return null

@@ -10,7 +10,13 @@ vi.mock('@/lib/auth/session', () => ({
 
 const { getThread, waitForComment } = await import('@/lib/reddit/thread')
 const { deleteComment, editComment, submitComment } = await import('@/lib/reddit/writes')
-const { RedditApiError, RedditNotFoundError } = await import('@/lib/reddit/errors')
+const {
+  RedditApiError,
+  RedditAuthError,
+  RedditNotFoundError,
+  RedditRateLimitError,
+  RedditTimeoutError,
+} = await import('@/lib/reddit/errors')
 const { parseThreadQuery } = await import('@/lib/url-state')
 
 const listing = (children: unknown[]) => ({
@@ -245,6 +251,75 @@ describe('getThread', () => {
     const [root] = thread.comments
     const replies = root?.kind === 'comment' ? root.replies : []
     expect(replies).toEqual([expect.objectContaining({ kind: 'more', id: 'm1', count: 1 })])
+  })
+
+  describe('a morechildren call that fails', () => {
+    const moreNode = (children: string[]) => ({
+      kind: 'more',
+      data: {
+        id: 'm1',
+        name: 't1_m1',
+        parent_id: `t1_${String(first!.id)}`,
+        count: children.length,
+        depth: 1,
+        children,
+      },
+    })
+    const load = async (failure: unknown, children = ['r1']) => {
+      first!.replies = listing([moreNode(children)])
+      redditFetch
+        .mockResolvedValueOnce([
+          listing([{ kind: 't3', data: post }]),
+          listing([{ kind: 't1', data: first }]),
+        ])
+        .mockImplementationOnce(async () => {
+          // The first batch of a long list loads; the second call fails.
+          if (children.length <= 100) throw failure
+          return {
+            json: {
+              errors: [],
+              data: {
+                things: children.slice(0, 100).map((id) => ({
+                  kind: 't1',
+                  data: {
+                    ...second!,
+                    id,
+                    name: `t1_${id}`,
+                    parent_id: `t1_${String(first!.id)}`,
+                    replies: '',
+                  },
+                })),
+              },
+            },
+          }
+        })
+        .mockRejectedValueOnce(failure)
+      const thread = await getThread({
+        id: 'abc',
+        query: parseThreadQuery({ more: 'm1' }),
+        focusCommentId: null,
+      })
+      const [root] = thread.comments
+      return root?.kind === 'comment' ? root.replies : []
+    }
+
+    it.each([
+      ['a rate limit', new RedditRateLimitError(5)],
+      ['a timeout', new RedditTimeoutError()],
+    ])('keeps the load more link on %s', async (_name, failure) => {
+      expect(await load(failure)).toEqual([expect.objectContaining({ kind: 'more', id: 'm1' })])
+    })
+
+    it('keeps the replies already loaded when a later batch fails', async () => {
+      const ids = Array.from({ length: 130 }, (_, index) => `r${index}`)
+      const replies = await load(new RedditRateLimitError(5), ids)
+      expect(replies.filter((node) => node.kind === 'comment')).toHaveLength(100)
+      expect(replies.at(-1)).toMatchObject({ kind: 'more', id: 'm1', count: 30 })
+    })
+
+    it('still throws when the session is rejected, so the reader is signed out', async () => {
+      await expect(load(new RedditAuthError())).rejects.toBeInstanceOf(RedditAuthError)
+    })
   })
 
   it('404s bad ids and empty post listings', async () => {
