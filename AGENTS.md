@@ -83,7 +83,7 @@ Architecture decision records live in `docs/adr/`, from `docs/adr/template.md`, 
 
 ## Review
 
-`code-review` reads this with the rules above. GitHub runs the same review on Opus when a PR opens, reopens, or leaves draft (`.github/workflows/claude-code-review.yml`, skipped when CI would skip), and `.github/workflows/claude.yml` answers `@claude` in issues and PR comments; comment `@claude review` for another pass. Both sign in with the `CLAUDE_CODE_OAUTH_TOKEN` secret. Answer the review's comments like any other.
+`code-review` reads this with the rules above. GitHub runs the same review on Opus when a PR opens, reopens, or leaves draft (`.github/workflows/claude-code-review.yml`, skipped when CI would skip), and `.github/workflows/claude.yml` answers `@claude` in issues and PR comments from owners, members, and collaborators; comment `@claude review` for another pass. Both sign in with the `CLAUDE_CODE_OAUTH_TOKEN` secret. Answer the review's comments like any other.
 
 - Review `.ts`, `.tsx`, and `.css`. Skip `*.module.css.d.ts`, `coverage/`, `test-results/`. Review the inputs and scripts behind `lib/reddit/schemas/generated.ts`, not the file.
 - Reddit budget: flag new calls per render, per poll, or per list item, and calls that could reuse data the page already has.
