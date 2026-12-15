@@ -145,6 +145,9 @@ describe('thread query', () => {
     )
     const full = parseThreadQuery({ more: Array.from({ length: 20 }, (_, i) => `m${i}`).join(',') })
     expect(expandMoreHref('/p', full, 'z', 'comments')).toBeNull()
+    // A node already in the list keeps its link at the cap, and does not grow the list.
+    expect(expandMoreHref('/p', full, 'm3', 'comments')).toMatch(/#comments$/)
+    expect(expandMoreHref('/p', full, 'm3', 'comments')?.split('%2C')).toHaveLength(20)
   })
 
   it('lists every comment sort', () => {

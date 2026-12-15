@@ -190,7 +190,7 @@ export function threadSortHref(
 
 /**
  * The same thread with one more `more` node expanded, anchored at the
- * comment it belongs under so the reader stays in place. Returns null at the cap.
+ * comment it belongs under so the reader stays in place. Returns null when other ids fill the cap.
  */
 export function expandMoreHref(
   base: string,
@@ -198,8 +198,9 @@ export function expandMoreHref(
   moreId: string,
   anchor: string,
 ): string | null {
-  if (query.more.length >= MAX_MORE_IDS) return null
-  const more = [...query.more.filter((id) => id !== moreId), moreId].join(',')
+  const others = query.more.filter((id) => id !== moreId)
+  if (others.length >= MAX_MORE_IDS) return null
+  const more = [...others, moreId].join(',')
   const href = withQuery(base, { sort: query.sort, more })
   return `${href}#${anchor}`
 }
