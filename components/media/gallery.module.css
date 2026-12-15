@@ -174,6 +174,9 @@
     background: color-mix(in srgb, var(--surface-page) 96%, transparent);
     color: var(--text-1);
 
+    /* Full screen is for looking closely, so HDR images show at full brightness here. */
+    dynamic-range-limit: no-limit;
+
     &::backdrop {
       background: color-mix(in srgb, var(--surface-page) 70%, transparent);
     }
