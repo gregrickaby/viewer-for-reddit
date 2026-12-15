@@ -185,6 +185,31 @@ describe('callback logging', () => {
     for (const secret of [...SECRETS, STATE]) expect(text(spies)).not.toContain(secret)
   })
 
+  it('says whether the exchange was refused or came back without a refresh token', async () => {
+    const answer = (body: unknown) =>
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => Response.json(body)),
+      )
+    const attempt = async () => {
+      const spies = logged()
+      await callback(
+        get(`/api/auth/callback/reddit?code=secret-code-1&state=${STATE}`, await stateCookie()),
+      )
+      const entry = text(spies)
+      vi.restoreAllMocks()
+      return entry
+    }
+
+    answer({ error: 'invalid_grant' })
+    expect(await attempt()).toContain('invalid_grant')
+
+    answer({ access_token: 'at-secret', token_type: 'bearer', expires_in: 60, scope: 'read' })
+    const noRefresh = await attempt()
+    expect(noRefresh).toContain('no_refresh_token')
+    expect(noRefresh).not.toContain('at-secret')
+  })
+
   it('warns when the state does not match, without the values', async () => {
     const spies = logged()
     await callback(

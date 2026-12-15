@@ -69,6 +69,7 @@ export async function GET(request: NextRequest) {
   if (tokens.kind !== 'ok' || !tokens.refreshToken) {
     logger.warn('[auth] sign-in failed', {
       reason: 'exchange',
+      result: tokens.kind === 'ok' ? 'no_refresh_token' : tokens.kind,
       status: tokens.kind === 'error' ? tokens.status : undefined,
     })
     return toLanding(request, 'exchange')
