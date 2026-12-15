@@ -186,3 +186,11 @@ describe('list state', () => {
     )
   })
 })
+
+describe('Fullname', () => {
+  it('caps the id part at 12 characters', async () => {
+    const { Fullname } = await import('@/lib/url-state')
+    expect(Fullname.safeParse(`t3_${'a'.repeat(12)}`).success).toBe(true)
+    expect(Fullname.safeParse(`t3_${'a'.repeat(13)}`).success).toBe(false)
+  })
+})

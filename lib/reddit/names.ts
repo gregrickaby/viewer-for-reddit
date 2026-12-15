@@ -9,9 +9,9 @@ import 'server-only'
 const SUBREDDIT = /^[A-Za-z0-9_]{2,21}$/
 const USERNAME = /^[A-Za-z0-9_-]{3,20}$/
 const MULTI = /^[A-Za-z0-9_]{2,50}$/
-const VOTABLE = /^t[13]_[a-z0-9]+$/
-const COMMENT = /^t1_[a-z0-9]+$/
-const POST = /^t3_[a-z0-9]+$/
+const VOTABLE = /^t[13]_[a-z0-9]{1,12}$/
+const COMMENT = /^t1_[a-z0-9]{1,12}$/
+const POST = /^t3_[a-z0-9]{1,12}$/
 /** Exported for Server Action schemas, which validate the same shapes with Zod. */
 export const THING_ID_PATTERN = /^[a-z0-9]{1,12}$/
 export const LIVE_ID_PATTERN = /^[a-z0-9]{10,16}$/
