@@ -87,10 +87,21 @@ function Stack({ children, postId }: { children: ReactNode; postId: string }) {
       strip.scrollLeft = strip.scrollWidth
       shown = atPost()
     }
+    // Only a swipe goes back. A script or find-in-page that scrolls the strip
+    // sideways, such as `scrollIntoView` with an inline alignment, lands on the
+    // post again.
+    let touched = false
+    const onTouch = () => {
+      touched = true
+    }
+    strip.addEventListener('touchstart', onTouch, { passive: true })
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (gone || entry!.intersectionRatio < BACK_AT) return
-        if (!shown) return toPost()
+        if (!shown || !touched) {
+          shown = false
+          return toPost()
+        }
         gone = true
         window.history.go(-stepsBack(postId))
       },
@@ -109,6 +120,7 @@ function Stack({ children, postId }: { children: ReactNode; postId: string }) {
     window.addEventListener('popstate', onPopState)
     return () => {
       window.removeEventListener('popstate', onPopState)
+      strip.removeEventListener('touchstart', onTouch)
       observer.disconnect()
       resize.disconnect()
       for (const el of page) el.inert = false

@@ -45,8 +45,9 @@ const stripObserver = () => observers.find((observer) => observer.options?.root)
 let coarse = true
 let go: ReturnType<typeof vi.spyOn>
 
-/** How much of the empty view the strip shows, from 0 to 1. */
-function inSight(ratio: number) {
+/** How much of the empty view a swipe shows, from 0 to 1. */
+function inSight(ratio: number, { touch = true } = {}) {
+  if (touch) document.querySelector('[data-post-stack]')!.dispatchEvent(new Event('touchstart'))
   act(() =>
     stripObserver()!.callback(
       [{ intersectionRatio: ratio } as IntersectionObserverEntry],
@@ -161,6 +162,14 @@ describe('PostStack', () => {
     strip.scrollLeft = 300
     act(() => resized.forEach((callback) => callback()))
     expect(strip.scrollLeft).toBe(300)
+  })
+
+  it('puts the post back when something other than a touch, like a script, scrolls to the empty view', () => {
+    const { strip } = open()
+    strip.scrollLeft = 0
+    inSight(1, { touch: false })
+    expect(go).not.toHaveBeenCalled()
+    expect(strip.scrollLeft).toBe(800)
   })
 
   it("goes back past the post's own entries, such as a comment sort, to the page under it", () => {

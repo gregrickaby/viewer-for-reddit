@@ -4,6 +4,7 @@
  * back, and a long one that goes back. Screenshots each step, light and dark. Then
  * with reduced motion: the page under the post stays still, and a swipe still goes back.
  * Then the strip's styles arriving after it opens: the post comes into view, no going back.
+ * Then a script scrolling the strip sideways: the post stays open.
  * Last, a device with no pointer at all: the post takes the page's place, as with a mouse.
  * Needs the app running against the mock Reddit (e2e/mock-reddit).
  *
@@ -344,6 +345,36 @@ async function runLateStyles() {
   await browser.close()
 }
 
+/** A script's `scrollIntoView` (as Playwright's click retries do) never goes back. */
+async function runScriptScroll() {
+  const browser = await chromium.launch()
+  const context = await browser.newContext({ ...devices['Pixel 7'], baseURL: app })
+  const page = await context.newPage()
+  await page.route(/^https?:\/\/(?!localhost[:/])/, (route) => route.abort())
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Sign in with Reddit' }).first().click()
+  await page.waitForURL('**/home', { timeout: 120_000 })
+  await page.locator('main article h2 a').first().click()
+  await page.waitForURL(/\/comments\//)
+  await page.locator('[data-post-stack] #comments article').first().waitFor()
+  await page.waitForTimeout(500)
+  await page
+    .locator('[data-post-stack] nav[aria-label="Sort comments"] a')
+    .first()
+    .evaluate((el) => el.scrollIntoView({ block: 'end', inline: 'end' }))
+  await page.waitForTimeout(1500)
+  const after = await page.evaluate(() => ({
+    path: location.pathname,
+    strip: document.querySelector<HTMLElement>('[data-post-stack]')?.scrollLeft ?? null,
+  }))
+  check(
+    'script scroll: the post stays open',
+    after.path.includes('/comments/') && after.strip !== null && after.strip > 0,
+    JSON.stringify(after),
+  )
+  await browser.close()
+}
+
 /**
  * Anything but a touch screen, which covers no pointer at all (a keyboard-only or
  * switch-access desktop): the post shows in place of the page. Chromium can't
@@ -386,6 +417,7 @@ await run('light')
 await run('dark')
 await runReduced()
 await runLateStyles()
+await runScriptScroll()
 await runNoPointer()
 console.log(results.join('\n'))
 if (problems.length) {
