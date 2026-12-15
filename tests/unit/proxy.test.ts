@@ -114,6 +114,34 @@ describe('proxy: auth gating', () => {
   })
 })
 
+describe('proxy: security headers', () => {
+  function expectHeaders(response: Response) {
+    expect(response.headers.get('content-security-policy')).toContain("default-src 'self'")
+    expect(response.headers.get('x-content-type-options')).toBe('nosniff')
+  }
+
+  it('sets them on a page', async () => {
+    expectHeaders(await proxy(request('/about')))
+  })
+
+  it('sets them on a redirect', async () => {
+    const response = await proxy(request('/r/nextjs'))
+    expect(response.status).toBe(307)
+    expectHeaders(response)
+  })
+
+  it('sets them on the redirect for an expired session', async () => {
+    mockTokenResponse({ error: 'invalid_grant' }, 400)
+    const response = await proxy(
+      request('/home', await cookieHeader({ access: 'stale', refresh: true })),
+    )
+    expect(new URL(response.headers.get('location')!).searchParams.get('error')).toBe(
+      'session_expired',
+    )
+    expectHeaders(response)
+  })
+})
+
 describe('proxy: token refresh', () => {
   it('refreshes a stale token and forwards it to this request and the browser', async () => {
     mockTokenResponse({
