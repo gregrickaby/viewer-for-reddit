@@ -17,7 +17,7 @@ import { Me } from './schemas/account'
 import { LinkThing } from './schemas/link'
 import { MultiThing } from './schemas/multi'
 import { MultiListResponse } from './schemas/responses'
-import { SubredditThing } from './schemas/subreddit'
+import { SubredditThing, type RedditSubreddit } from './schemas/subreddit'
 
 /*
  * Reads. Each function derives the token from the session itself,
@@ -64,12 +64,17 @@ export async function getFeed(source: FeedSource, query: FeedQuery): Promise<Pag
   }
 }
 
-export async function getSubreddit(name: string): Promise<SubredditView> {
+/** A subreddit's about page as Reddit sends it, for callers that need fields the view drops. */
+export async function readSubreddit(name: string): Promise<RedditSubreddit> {
   if (!isSubredditName(name)) throw new RedditNotFoundError()
   const { accessToken } = await requireAuth()
   const path = `/r/${name}/about`
   const json = await redditFetch(path, { token: accessToken })
-  return mapSubreddit(parseResponse(json, SubredditThing, path).data)
+  return parseResponse(json, SubredditThing, path).data
+}
+
+export async function getSubreddit(name: string): Promise<SubredditView> {
+  return mapSubreddit(await readSubreddit(name))
 }
 
 /** Reddit caps a page at 100; ten pages covers accounts with up to 1,000 subscriptions. */
