@@ -1,6 +1,16 @@
 @layer components {
+  /*
+   * With `viewport-fit=cover` the installed app draws under the status bar, so the
+   * header grows by the top safe area. Focused and linked content scrolls clear of
+   * the header and the tab bar.
+   */
+  :global(html):has(.shell) {
+    scroll-padding-block: calc(var(--top-bar-height) + env(safe-area-inset-top))
+      var(--tab-bar-space);
+  }
+
   .shell {
-    --header-height: var(--top-bar-height);
+    --header-height: calc(var(--top-bar-height) + env(safe-area-inset-top));
     --sidebar-width: 16rem;
 
     min-block-size: 100dvh;
@@ -27,7 +37,8 @@
     flex-wrap: wrap;
     align-items: center;
     column-gap: var(--space-3);
-    min-block-size: var(--top-bar-height);
+    min-block-size: var(--header-height);
+    padding-block-start: env(safe-area-inset-top);
     padding-inline: max(var(--space-3), env(safe-area-inset-left))
       max(var(--space-3), env(safe-area-inset-right));
     border-block-end: var(--border-width) solid var(--chrome-rule);
@@ -186,7 +197,9 @@
     align-content: start;
     gap: var(--space-3);
     overflow-y: auto;
-    padding: var(--space-3);
+    padding: max(var(--space-3), env(safe-area-inset-top)) var(--space-3)
+      max(var(--space-3), env(safe-area-inset-bottom))
+      max(var(--space-3), env(safe-area-inset-left));
     background: var(--surface-page);
     color: var(--text-1);
     view-transition-name: sidebar;

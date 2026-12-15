@@ -12,7 +12,7 @@
   }
 
   .comment {
-    scroll-margin-block-start: calc(var(--header-height, 3.5rem) + var(--space-3));
+    scroll-margin-block-start: var(--space-3);
 
     &[data-focus],
     &:target {

@@ -5,7 +5,8 @@
    */
   .bar {
     position: fixed;
-    inset-inline: var(--tab-bar-inset);
+    inset-inline: calc(var(--tab-bar-inset) + env(safe-area-inset-left) * var(--tab-bar-float))
+      calc(var(--tab-bar-inset) + env(safe-area-inset-right) * var(--tab-bar-float));
     inset-block-end: calc(
       var(--tab-bar-inset) + env(safe-area-inset-bottom) * var(--tab-bar-float)
     );
@@ -16,7 +17,10 @@
     block-size: calc(
       var(--tab-bar-height) + env(safe-area-inset-bottom) * (1 - var(--tab-bar-float))
     );
-    padding-inline: var(--space-2);
+
+    /* The edge-to-edge bar keeps its tabs clear of a landscape notch. */
+    padding-inline: calc(var(--space-2) + env(safe-area-inset-left) * (1 - var(--tab-bar-float)))
+      calc(var(--space-2) + env(safe-area-inset-right) * (1 - var(--tab-bar-float)));
     padding-block-end: calc(env(safe-area-inset-bottom) * (1 - var(--tab-bar-float)));
     border: var(--border-width) solid var(--border);
     border-radius: var(--tab-bar-radius);
@@ -51,11 +55,7 @@
     padding-inline: var(--space-2);
     border-radius: var(--radius-pill);
     color: var(--text-3);
-    -webkit-tap-highlight-color: transparent;
-    touch-action: manipulation;
-    transition:
-      color var(--duration-exit) var(--ease-out),
-      scale var(--duration-exit) var(--ease-out);
+    transition: color var(--duration-exit) var(--ease-out);
 
     & svg {
       inline-size: 1.5rem;
@@ -71,22 +71,33 @@
       text-decoration: none;
     }
 
-    &:active {
-      scale: 0.92;
+    @media (prefers-reduced-motion: no-preference) {
+      transition:
+        color var(--duration-exit) var(--ease-out),
+        scale var(--duration-exit) var(--ease-out);
+
+      &:active {
+        scale: 0.92;
+      }
     }
 
+    /* The current tab differs by weight as well as color (WCAG 1.4.1). */
     &[aria-current='page'] {
       color: var(--accent);
 
       & svg {
-        stroke-width: 2;
+        stroke-width: 2.25;
       }
     }
   }
 
   .label {
     font-size: 0.625rem;
-    font-weight: 600;
+    font-weight: 500;
     line-height: 1;
+
+    [aria-current='page'] > & {
+      font-weight: 750;
+    }
   }
 }

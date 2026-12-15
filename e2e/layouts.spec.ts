@@ -157,6 +157,10 @@ test.describe('native feel on a phone @webkit', () => {
           headerSelect: header.userSelect || header.webkitUserSelect,
           headerBlur: header.backdropFilter,
           viewport: document.querySelector('meta[name="viewport"]')?.getAttribute('content'),
+          // Focused content scrolls clear of the tab bar (WCAG 2.4.11).
+          scrollPadding: Number.parseFloat(
+            getComputedStyle(document.documentElement).scrollPaddingBottom,
+          ),
         }
       })
       expect(report.count).toBeGreaterThan(20)
@@ -165,6 +169,8 @@ test.describe('native feel on a phone @webkit', () => {
       expect(report.headerSelect).toBe('none')
       expect(report.headerBlur).toContain('blur')
       expect(report.viewport).toContain('viewport-fit=cover')
+      if (layout === 'compact') expect(report.scrollPadding).toBe(0)
+      else expect(report.scrollPadding).toBeGreaterThan(40)
     })
   }
 })
