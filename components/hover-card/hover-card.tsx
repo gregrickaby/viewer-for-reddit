@@ -1,6 +1,5 @@
 /* oxlint-disable nextjs/no-img-element -- a Reddit-hosted icon; see components/media/post-media.tsx */
 
-import { RedditHtml } from '@/components/reddit-html'
 import { absoluteTime, compactNumber, plural, timeAgo } from '@/lib/format'
 import type { HoverCardData } from '@/lib/reddit/cards'
 
@@ -43,7 +42,7 @@ export function HoverCardBody({
           <p className={styles.meta}>{plural(subreddit.subscribers, 'member')}</p>
         )}
         {subreddit.description ? (
-          <RedditHtml className={styles.description} html={subreddit.description} />
+          <p className={styles.description}>{subreddit.description}</p>
         ) : null}
       </div>
     )

@@ -1,8 +1,11 @@
 @layer components {
   /* The one shared popover. The link that showed it is its implicit anchor. */
   .popover {
-    position-area: bottom span-right;
-    position-try-fallbacks: flip-block, flip-inline;
+    position-area: block-end span-inline-end;
+    position-try-fallbacks:
+      flip-block,
+      flip-inline,
+      flip-block flip-inline;
     inline-size: min(20rem, calc(100vw - 2 * var(--space-4)));
     margin: var(--space-2) 0;
     padding: 0;
@@ -14,6 +17,24 @@
     font-size: var(--step-0);
     font-weight: 400;
     text-align: start;
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition:
+        opacity var(--duration-enter) var(--ease-out),
+        display var(--duration-enter),
+        overlay var(--duration-enter);
+      transition-behavior: allow-discrete;
+    }
+
+    &:not(:popover-open) {
+      opacity: 0;
+    }
+
+    @starting-style {
+      &:popover-open {
+        opacity: 0;
+      }
+    }
   }
 
   .card {

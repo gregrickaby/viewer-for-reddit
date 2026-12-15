@@ -2,14 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { HoverCardData } from '@/lib/reddit/cards'
 import { renderServer } from '@/tests/helpers/render-server'
-import { html } from '@/tests/helpers/views'
 
 const subredditCard: HoverCardData = {
   kind: 'subreddit',
   subreddit: {
     name: 'pics',
     title: 'Pictures and images',
-    description: html('<p>A place for photos.</p>'),
+    description: 'A place for photos.',
     subscribers: 31_400_000,
     icon: 'https://styles.redditmedia.com/pics.png',
     nsfw: false,

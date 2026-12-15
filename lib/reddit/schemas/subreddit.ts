@@ -18,6 +18,7 @@ export const Subreddit = SubredditSchema.pick({
   url: true,
   subreddit_type: true,
   created_utc: true,
+  public_description: true,
   public_description_html: true,
   subscribers: true,
   over18: true,
@@ -31,6 +32,7 @@ export const Subreddit = SubredditSchema.pick({
   primary_color: true,
   key_color: true,
 }).extend({
+  public_description: z.string().nullish(),
   public_description_html: z.string().nullish(),
   subscribers: z.number().nullish(),
   over18: z.boolean().nullish(),

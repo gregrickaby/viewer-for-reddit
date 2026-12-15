@@ -24,10 +24,10 @@ export type HoverCardKind = 'subreddit' | 'user'
 export type HoverCardData =
   | {
       kind: 'subreddit'
-      subreddit: Pick<
-        SubredditView,
-        'name' | 'title' | 'description' | 'subscribers' | 'icon' | 'nsfw'
-      >
+      subreddit: Pick<SubredditView, 'name' | 'title' | 'subscribers' | 'icon' | 'nsfw'> & {
+        /** Plain text, so the card holds no links and reads as the link's description. */
+        description: string | null
+      }
     }
   | { kind: 'user'; user: Pick<UserView, 'name' | 'icon' | 'karma' | 'createdUtc' | 'nsfw'> }
   | { kind: 'suspended'; name: string }
@@ -84,7 +84,8 @@ async function readCard(
 ): Promise<{ card: HoverCardData; shareable: boolean }> {
   if (kind === 'subreddit') {
     const raw = await readSubreddit(name)
-    const { title, description, subscribers, icon, nsfw } = mapSubreddit(raw)
+    const { title, subscribers, icon, nsfw } = mapSubreddit(raw)
+    const description = raw.public_description?.trim() || null
     const readableByAnyone =
       (raw.subreddit_type === 'public' || raw.subreddit_type === 'restricted') &&
       raw.quarantine !== true
