@@ -53,7 +53,7 @@ test.describe('a game thread', () => {
     // snapshot, so each retry jumps the page past a polling interval and the retries
     // together outlast the server's 10 seconds.
     await expect(async () => {
-      await page.clock.fastForward(60_000)
+      await page.clock.fastForward(120_000)
       await expect(page.locator('#comments').getByText('While paused')).toBeVisible({
         timeout: 2_000,
       })
