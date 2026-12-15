@@ -11,6 +11,7 @@ import {
   RANGE_LABELS,
   SORT_LABELS,
   sortHref,
+  SWITCHER_PATHS,
   TIME_RANGES,
   usesTimeRange,
   type FeedSort,
@@ -19,9 +20,9 @@ import {
 import styles from './feed-switcher.module.css'
 
 const FEEDS: readonly { href: string; label: string; sorts: readonly FeedSort[] }[] = [
-  { href: '/home', label: 'Home', sorts: HOME_SORTS },
-  { href: '/r/popular', label: 'Popular', sorts: LISTING_SORTS },
-  { href: '/r/all', label: 'All', sorts: LISTING_SORTS },
+  { href: SWITCHER_PATHS.home, label: 'Home', sorts: HOME_SORTS },
+  { href: SWITCHER_PATHS.popular, label: 'Popular', sorts: LISTING_SORTS },
+  { href: SWITCHER_PATHS.all, label: 'All', sorts: LISTING_SORTS },
 ]
 
 const MENU_ID = 'feed-switcher'

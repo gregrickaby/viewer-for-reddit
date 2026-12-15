@@ -621,6 +621,15 @@ async function phone() {
       )
       await page.keyboard.press('Escape')
 
+      await page.locator('[data-feed-switcher] button').click()
+      await page.locator('#feed-switcher').getByRole('link', { name: 'New', exact: true }).click()
+      const tapped = await page
+        .waitForURL(/\/home\?sort=new$/, { timeout: 5000 })
+        .then(() => true)
+        .catch(() => false)
+      check(`${name}: tapping "New" in the feed switcher opens /home?sort=new`, tapped, page.url())
+      await page.goto('/home')
+
       await page.locator('main article h2 a').first().click()
       await page.waitForURL(/\/comments\//)
       await page.locator('[data-post-nav]').waitFor()

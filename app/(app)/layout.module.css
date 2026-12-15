@@ -160,12 +160,8 @@
       display: none;
     }
 
-    .shell:has([data-post-nav]:not([style*='display: none'] *)) {
-      --tab-bar-display: none;
-      --tab-bar-space: 0px;
-    }
-
     .shell:has([data-pinned-composer]:not([style*='display: none'] *)) {
+      --tab-bar-display: none;
       --tab-bar-space: calc(var(--tap) + var(--space-4) + env(safe-area-inset-bottom));
     }
   }

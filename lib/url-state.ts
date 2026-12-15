@@ -21,7 +21,13 @@ export const SORT_LABELS: Record<FeedSort, string> = {
 export type TimeRange = (typeof TIME_RANGES)[number]
 
 /** The feeds the phone feed switcher covers, which stand in for their title and sort row. */
-export const SWITCHER_FEEDS: readonly string[] = ['/home', '/r/popular', '/r/all']
+export const SWITCHER_PATHS = {
+  home: '/home',
+  popular: '/r/popular',
+  all: '/r/all',
+} as const
+
+export const SWITCHER_FEEDS: readonly string[] = Object.values(SWITCHER_PATHS)
 
 export const RANGE_LABELS: Record<TimeRange, string> = {
   hour: 'Now',

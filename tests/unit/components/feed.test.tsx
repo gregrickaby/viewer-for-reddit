@@ -545,6 +545,8 @@ describe('FeedSection', () => {
     expect(out).toContain('aria-label="Time range, This week"')
     expect(out).toContain('data-idle=""')
     expect(out).toContain('href="/r/pics?sort=top&amp;t=day"')
+    // No range is in effect, so none is current.
+    expect(out.slice(out.indexOf('popover="auto"'))).not.toContain('aria-current')
   })
 
   it('shows why a community is off limits', async () => {

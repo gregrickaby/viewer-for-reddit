@@ -306,7 +306,7 @@ describe('ThreadSection', () => {
     state.thread = { ...state.thread!, sort: 'qa' }
     const out = await section(['a_post'], { sort: 'qa' })
     expect(out).toContain('aria-label="Sort comments, Q&amp;A"')
-    const menu = out.slice(out.indexOf('id="comment-sort-'))
+    const menu = out.slice(out.indexOf('popover="auto"'))
     for (const sort of ['top', 'new', 'controversial', 'old']) {
       expect(menu).toContain(`href="/r/pics/comments/abc/a_post?sort=${sort}"`)
     }
@@ -383,8 +383,8 @@ describe('ThreadSection', () => {
       out.indexOf('</nav>', out.indexOf('aria-label="Sort comments"')),
     )
     const menu = out.slice(
-      out.indexOf('id="comment-sort-'),
-      out.indexOf('</ul>', out.indexOf('id="comment-sort-')),
+      out.indexOf('popover="auto"'),
+      out.indexOf('</ul>', out.indexOf('popover="auto"')),
     )
     for (const list of [tabs, menu]) {
       expect(list.match(/aria-current="page"/g)).toHaveLength(1)
@@ -427,7 +427,9 @@ describe('ThreadSection', () => {
   })
 
   it('has a skeleton', async () => {
-    expect(await renderServer(<ThreadSkeleton />)).toContain('Loading comments…')
+    const skeleton = await renderServer(<ThreadSkeleton />)
+    expect(skeleton).toContain('Loading comments…')
+    expect(skeleton).toContain('data-post-nav=""')
   })
 })
 

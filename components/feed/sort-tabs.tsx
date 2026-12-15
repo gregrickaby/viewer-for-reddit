@@ -91,7 +91,7 @@ export function SortTabs({
               {TIME_RANGES.map((range) => (
                 <li key={range}>
                   <Link
-                    aria-current={range === query.t ? 'page' : undefined}
+                    aria-current={timed && range === query.t ? 'page' : undefined}
                     className={styles.menuItem}
                     href={sortHref(base, rangeSort, range, defaultSort, extra) as Route}
                   >

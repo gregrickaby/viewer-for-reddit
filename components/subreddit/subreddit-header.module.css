@@ -20,6 +20,7 @@
       inline-size: var(--switcher-title-size);
       block-size: var(--switcher-title-size);
       overflow: clip;
+      white-space: nowrap;
       clip-path: var(--switcher-title-clip);
     }
   }

@@ -72,6 +72,7 @@
   }
 
   .menu {
+    pointer-events: auto;
     position-anchor: --feed-switcher;
     position-area: bottom span-right;
     position-try-fallbacks: flip-inline;

@@ -4,6 +4,7 @@ import '@/components/feed/comment-card.module.css'
 
 import type { Route } from 'next'
 import Link from 'next/link'
+import { useId } from 'react'
 
 import { ForbiddenPanel } from '@/components/feed/forbidden-panel'
 import { PostCard, PostCardSkeleton } from '@/components/feed/post-card'
@@ -73,7 +74,6 @@ export async function ThreadSection({ params, searchParams }: ThreadSectionProps
         <CommentComposer label="Comment" me={me} mode="reply" parent={post.fullname} pinned />
       </div>
     )
-  const sortMenuId = `comment-sort-${post.id}`
   const threadBase = focusCommentId ? `${post.permalink}/${focusCommentId}` : post.permalink
   // New comments only make sense in the order they arrive, and only on a thread still moving.
   const watching =
@@ -139,35 +139,7 @@ export async function ThreadSection({ params, searchParams }: ThreadSectionProps
               </Link>
             ))}
           </nav>
-          <button
-            aria-label={`Sort comments, ${SORT_LABELS[current]}`}
-            className={styles.sortButton}
-            popoverTarget={sortMenuId}
-            type="button"
-          >
-            <span className={styles.sortLabel}>{SORT_LABELS[current]}</span>
-            <svg aria-hidden="true" focusable="false" height="12" viewBox="0 0 20 20" width="12">
-              <path d="M5 8l5 5 5-5" />
-            </svg>
-          </button>
-          {/* Keyed by the sort: choosing one remounts the menu, so it closes after navigating. */}
-          <div className={styles.sortMenu} id={sortMenuId} key={current} popover="auto">
-            <ul role="list">
-              {COMMENT_SORTS.map((sort) => (
-                <li key={sort}>
-                  <Link
-                    aria-current={sort === current ? 'page' : undefined}
-                    className={styles.sortItem}
-                    href={threadSortHref(threadBase, sort, defaultSort) as Route}
-                    scroll={false}
-                  >
-                    {SORT_LABELS[sort]}
-                    <LinkPendingHint />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <CommentSortMenu current={current} defaultSort={defaultSort} threadBase={threadBase} />
         </div>
 
         {/* A new sort or an expanded reply list changes the comments a summary read. */}
@@ -218,9 +190,56 @@ export async function ThreadSection({ params, searchParams }: ThreadSectionProps
   )
 }
 
+/** The phone sort button and its menu; the id is per instance because Activity keeps earlier routes mounted. */
+function CommentSortMenu({
+  current,
+  defaultSort,
+  threadBase,
+}: {
+  current: CommentSort
+  defaultSort: CommentSort
+  threadBase: string
+}) {
+  const menuId = useId()
+  return (
+    <>
+      <button
+        aria-label={`Sort comments, ${SORT_LABELS[current]}`}
+        className={styles.sortButton}
+        popoverTarget={menuId}
+        type="button"
+      >
+        <span className={styles.sortLabel}>{SORT_LABELS[current]}</span>
+        <svg aria-hidden="true" focusable="false" height="12" viewBox="0 0 20 20" width="12">
+          <path d="M5 8l5 5 5-5" />
+        </svg>
+      </button>
+      {/* Keyed by the sort: choosing one remounts the menu, so it closes after navigating. */}
+      <div className={styles.sortMenu} id={menuId} key={current} popover="auto">
+        <ul role="list">
+          {COMMENT_SORTS.map((sort) => (
+            <li key={sort}>
+              <Link
+                aria-current={sort === current ? 'page' : undefined}
+                className={styles.sortItem}
+                href={threadSortHref(threadBase, sort, defaultSort) as Route}
+                scroll={false}
+              >
+                {SORT_LABELS[sort]}
+                <LinkPendingHint />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </>
+  )
+}
+
 export function ThreadSkeleton() {
   return (
     <div className={styles.skeleton}>
+      <nav aria-hidden="true" className={styles.nav} data-post-nav="" />
       <span aria-hidden="true" className={`skeleton ${styles.breadcrumbSkeleton}`} />
       <PostCardSkeleton />
       <CommentTreeSkeleton />
