@@ -44,6 +44,7 @@ npm run build         # Production build
 - **Infinite scroll.** Feeds render the first page; the `InfiniteFeed` island appends pages that `loadMoreFeed` (`app/actions/feed.tsx`) renders. Previous and Next links stay in the HTML, Next inside `<noscript>`.
 - **Live updates** ([ADR 0002](docs/adr/0002-live-updates-and-reddit-budget.md)). New polling uses `usePolling`. A client component or CSS module a Server Action renders first must also be imported by the page; only `npm run test:e2e` catches a miss.
 - **URL state.** Sorts, cursors, tabs, and expanded comments live in the URL (`lib/url-state.ts`).
+- **Layouts** ([ADR 0004](docs/adr/0004-layouts.md)). Full Bleed (default), Grouped, and Compact come from token overrides in `app/styles/tokens.css` keyed on `data-layout`, set before paint from the `rv_layout` cookie. Compact's post rows are server-rendered markup. New UI uses the layout tokens and is checked in all three with `tools/qa/layouts.ts`.
 - **SEO.** Only `/`, `/about`, and `/donate` are indexable (`PUBLIC_PAGES` in `lib/site.ts`, used by `proxy.ts`, `app/robots.ts`, `app/sitemap.ts`). The signed-in shell is `noindex`. Site name, copy, and links live in `lib/site.ts`.
 
 ## Rules

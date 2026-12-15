@@ -42,10 +42,11 @@ function check(name: string, pass: boolean, detail = '') {
 /** A stand-in for Reddit media: a gradient sized like the request asks, so shots look real. */
 function placeholder(url: string): string {
   const hue = [...url].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 360
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480" viewBox="0 0 640 480" preserveAspectRatio="none">
+  // No size or viewBox: the image has no ratio of its own, so it fills whatever box the post gives it.
+  return `<svg xmlns="http://www.w3.org/2000/svg">
     <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
     <stop offset="0" stop-color="hsl(${hue} 70% 55%)"/><stop offset="1" stop-color="hsl(${(hue + 60) % 360} 70% 35%)"/>
-    </linearGradient></defs><rect width="640" height="480" fill="url(#g)"/></svg>`
+    </linearGradient></defs><rect width="100%" height="100%" fill="url(#g)"/></svg>`
 }
 
 async function context(
