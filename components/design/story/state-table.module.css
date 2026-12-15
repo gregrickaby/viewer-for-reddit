@@ -1,0 +1,46 @@
+@layer components {
+  .section {
+    margin-block: 0 var(--space-6);
+  }
+
+  .heading {
+    margin: 0;
+    font: 700 22px/24px var(--font-ui);
+    color: var(--text-1);
+  }
+
+  .note {
+    margin: var(--space-1) 0 var(--space-4);
+    font: var(--type-label);
+    color: var(--text-2);
+  }
+
+  .table {
+    border-collapse: collapse;
+    color: var(--text-1);
+    font: var(--type-label);
+  }
+
+  .table th {
+    padding: 0 var(--space-4) var(--space-2) 0;
+    color: var(--text-2);
+    font: var(--type-label);
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  .table td {
+    min-width: 140px;
+    padding: var(--space-2) var(--space-4) var(--space-2) 0;
+    vertical-align: middle;
+  }
+
+  .table td:first-child {
+    min-width: 120px;
+    white-space: nowrap;
+  }
+
+  .unused {
+    color: var(--text-2);
+  }
+}

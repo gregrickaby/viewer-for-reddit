@@ -1,0 +1,76 @@
+@layer components {
+  .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    height: 40px;
+    padding: 0 var(--space-3);
+    border: 0;
+    border-radius: var(--radius-pill);
+    font: var(--type-button);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .primary {
+    background: var(--primary-fill);
+    color: var(--primary-contrast);
+
+    &:active {
+      background: var(--primary-fill-hover);
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--primary-fill-hover);
+      }
+    }
+  }
+
+  .secondary {
+    background: var(--action-fill);
+    color: var(--action-contrast);
+
+    &:active {
+      background: var(--action-fill-hover);
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--action-fill-hover);
+      }
+    }
+  }
+
+  .button:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  /* A 44px tap area on touch screens, with no change to the 40px button. */
+  @media (pointer: coarse) {
+    .button {
+      position: relative;
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset: -2px 0;
+      }
+    }
+  }
+
+  .button:disabled {
+    background: var(--fill-disabled);
+    color: var(--text-disabled);
+    cursor: not-allowed;
+  }
+
+  /* Forced colors drops fills, so the pill edge comes back as a border. */
+  @media (forced-colors: active) {
+    .button {
+      border: 1px solid ButtonText;
+    }
+  }
+}

@@ -1,0 +1,65 @@
+import { Icon, ICON_NAMES, type IconName } from '@/components/design/icon'
+
+import styles from './icon-gallery.module.css'
+
+const USES: Record<IconName, string> = {
+  back: 'Go back to the previous screen',
+  'chevron-down': 'Open a menu or expand a section',
+  close: 'Close a sheet, dialog or search',
+  comment: 'Comments on a post',
+  communities: 'Communities tab, not selected',
+  'community-fill': 'The picture when a community has none, in its color',
+  'communities-filled': 'Communities tab, selected',
+  downvote: 'Downvote, not cast',
+  'downvote-filled': 'Downvote, cast',
+  home: 'Home tab, not selected',
+  'home-filled': 'Home tab, selected',
+  more: 'Open more actions',
+  saved: 'Save a post, or the Saved tab when not selected',
+  'saved-filled': 'A saved post, or the Saved tab when selected',
+  search: 'Search, not selected',
+  'search-filled': 'Search tab, selected',
+  share: 'Share a post',
+  upvote: 'Upvote, not cast',
+  'upvote-filled': 'Upvote, cast',
+  you: 'You tab, not selected',
+  'you-filled': 'You tab, selected, and the picture when someone has none',
+}
+
+/** Every icon at 48, 24 and 16 pixels, with its name and what it is for. */
+export function IconGallery() {
+  return (
+    <table className={styles.table}>
+      <thead>
+        <tr>
+          <th scope="col">Name</th>
+          <th className={styles.size} scope="col">
+            48
+          </th>
+          <th className={styles.size} scope="col">
+            24
+          </th>
+          <th className={styles.size} scope="col">
+            16
+          </th>
+          <th scope="col">Use</th>
+        </tr>
+      </thead>
+      <tbody>
+        {ICON_NAMES.map((name) => (
+          <tr key={name}>
+            <th className={styles.name} scope="row">
+              {name}
+            </th>
+            {[48, 24, 16].map((size) => (
+              <td key={size}>
+                <Icon name={name} size={size} />
+              </td>
+            ))}
+            <td>{USES[name]}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}

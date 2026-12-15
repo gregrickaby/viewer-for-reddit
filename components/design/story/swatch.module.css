@@ -1,0 +1,44 @@
+@layer components {
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: var(--space-5) var(--space-4);
+    margin-block: var(--space-4) var(--space-6);
+  }
+
+  .swatch {
+    margin: 0;
+    color: var(--text-1);
+    font: var(--type-label);
+  }
+
+  .chips {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    height: 56px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-3);
+  }
+
+  .light {
+    background-color: var(--text-on-dark);
+  }
+
+  .dark {
+    /* Pure black whatever the page theme: --action-contrast is black in the light scheme. */
+    color-scheme: light;
+    background-color: var(--action-contrast);
+  }
+
+  .name {
+    margin: var(--space-2) 0 0;
+    font: 700 14px/20px var(--font-ui);
+  }
+
+  .values {
+    margin: 0;
+    color: var(--text-2);
+    font: var(--type-label);
+  }
+}

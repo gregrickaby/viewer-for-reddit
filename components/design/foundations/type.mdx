@@ -1,0 +1,41 @@
+import { Meta } from '@storybook/addon-docs/blocks'
+
+import { TypeTable } from '../story/specimen'
+
+<Meta
+  title="Foundations/Type"
+  summary="The eight text styles in the device font, with weight, size and line height. Use them with the font shorthand."
+/>
+
+# Type
+
+All text uses the device font, as reddit.com does: `--font-ui`, which starts with `-apple-system`, `system-ui` and `Segoe UI`. There are eight styles. Each is one token that holds weight, size, line height and family, so apply it with the `font` shorthand:
+
+```css
+.title {
+  font: var(--type-post-title);
+}
+```
+
+Sizes and line heights are in pixels. The post title is 16/20 on a phone and 18/24 from 768 pixels wide, set by a media query on the token itself, so `font: var(--type-post-title)` needs no breakpoint of its own.
+
+<TypeTable
+  rows={[
+    { token: '--type-page-title', use: 'Page title', weight: 700, size: 20, line: 24 },
+    {
+      token: '--type-post-title',
+      use: 'Post title',
+      weight: 600,
+      size: 16,
+      line: 20,
+      wideSize: 18,
+      wideLine: 24,
+    },
+    { token: '--type-body', use: 'Body text', weight: 400, size: 16, line: 22 },
+    { token: '--type-button', use: 'Button label', weight: 600, size: 14, line: 20 },
+    { token: '--type-action', use: 'Action and vote counts', weight: 600, size: 12, line: 16 },
+    { token: '--type-community', use: 'Community name', weight: 600, size: 12, line: 16 },
+    { token: '--type-label', use: 'Labels and notes', weight: 400, size: 14, line: 20 },
+    { token: '--type-tab', use: 'Tab bar label', weight: 600, size: 11, line: 14 },
+  ]}
+/>

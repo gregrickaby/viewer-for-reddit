@@ -1,0 +1,130 @@
+import { GLOBALS_UPDATED } from 'storybook/internal/core-events'
+import { addons } from 'storybook/preview-api'
+import { expect, waitFor } from 'storybook/test'
+
+/** The theme this story really rendered in, read from the page, not from the run's settings. */
+export function currentTheme(): 'light' | 'dark' {
+  const theme = document.documentElement.dataset.theme
+  if (theme === 'system') {
+    return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  }
+  return theme === 'dark' ? 'dark' : 'light'
+}
+
+/** Picks the expected value for the theme being tested, so color checks hold in light and dark. */
+export function byTheme<T>(light: T, dark: T): T {
+  return currentTheme() === 'dark' ? dark : light
+}
+
+/** True on a touch screen, where the 44px tap areas apply. */
+export function isCoarsePointer(): boolean {
+  return matchMedia('(pointer: coarse)').matches
+}
+
+/**
+ * On a touch screen, a tap 22px above and below the element's center must still reach the
+ * element, which is a 44px tall target. It asks the browser what is at each point, so it
+ * fails if the tap area is missing or smaller. It does nothing when the pointer is fine.
+ */
+export async function expectTapArea(element: HTMLElement) {
+  if (!isCoarsePointer()) return
+  // Under the test runner the story sits at the page's corner; the margin keeps the tap area on screen.
+  const body = element.ownerDocument.body
+  const padding = body.style.padding
+  body.style.padding = '48px'
+  try {
+    const { left, top, width, height } = element.getBoundingClientRect()
+    const x = left + width / 2
+    for (const y of [top + height / 2 - 21.5, top + height / 2 + 21.5]) {
+      const hit = element.ownerDocument.elementFromPoint(x, y)
+      await expect(hit === element || element.contains(hit)).toBe(true)
+    }
+  } finally {
+    body.style.padding = padding
+  }
+}
+
+/** The element's box in pixels, rounded to whole pixels. */
+export function boxOf(element: Element) {
+  const { width, height } = element.getBoundingClientRect()
+  return { width: Math.round(width), height: Math.round(height) }
+}
+
+function hasForcedRules() {
+  return [...document.styleSheets].some((sheet) =>
+    [...sheet.cssRules].some((rule) => rule.cssText.includes('.pseudo-')),
+  )
+}
+
+/**
+ * Waits until the pseudo states addon has forced the pressed and focused looks, and fails if it
+ * never does. Under Vitest the addon adds its classes after the first render and rewrites the
+ * stylesheets only once the story has finished, which is after `play`, so the rewrite is
+ * triggered here.
+ */
+async function settleForcedStates(canvasElement: HTMLElement) {
+  await waitFor(() => expect(canvasElement.querySelector('[class*="pseudo-"]')).not.toBeNull())
+  addons.getChannel().emit(GLOBALS_UPDATED)
+  await waitFor(() => expect(hasForcedRules()).toBe(true))
+}
+
+/** The computed value of one property on a cell and everything inside it. */
+function styleOf(cell: Element, property: 'backgroundColor' | 'outlineStyle') {
+  return [cell, ...cell.querySelectorAll('*')]
+    .map((element) => getComputedStyle(element)[property])
+    .join('|')
+}
+
+/**
+ * In a state table, a Pressed cell must differ from the Normal cell in its fill, and a Focused
+ * cell in its outline. It fails when the addon did nothing, so a screenshot cannot pass with
+ * the forced states missing. Pass `pressed: false` for a part that has no pressed change.
+ */
+function expectForcedStatesShow(canvasElement: HTMLElement, pressed: boolean) {
+  const rows = [...canvasElement.querySelectorAll('tbody tr')]
+  const differs = (state: string, property: 'backgroundColor' | 'outlineStyle') =>
+    rows.some((row) => {
+      const normal = row.querySelector('[data-state="normal"] :is(button, a)')?.closest('td')
+      const forced = row.querySelector(`[data-state="${state}"] :is(button, a)`)?.closest('td')
+      return !!normal && !!forced && styleOf(normal, property) !== styleOf(forced, property)
+    })
+  if (pressed) expect(differs('pressed', 'backgroundColor')).toBe(true)
+  expect(differs('focused', 'outlineStyle')).toBe(true)
+}
+
+/**
+ * Compares what the story drew with the screenshot the owner approved, for the theme being
+ * tested. It runs only in the Vitest run that compares screenshots, in Chromium on a desktop
+ * screen, and does nothing in the Storybook UI. Baselines live in `__screenshots__` next to
+ * the stories; `npm run test:storybook:update` rewrites them.
+ */
+export async function expectApprovedLook(
+  canvasElement: HTMLElement,
+  name: string,
+  { pressed = true } = {},
+) {
+  if (!import.meta.env.SB_SCREENSHOTS) return
+  if (isCoarsePointer() || !navigator.userAgent.includes('Chrome/')) return
+  const [{ expect: browserExpect }, { page }] = await Promise.all([
+    import('vitest'),
+    import('vitest/browser'),
+  ])
+  await document.fonts.ready
+  await settleForcedStates(canvasElement)
+  expectForcedStatesShow(canvasElement, pressed)
+  await browserExpect
+    .element(page.elementLocator(canvasElement.firstElementChild!))
+    .toMatchScreenshot(`${name}-${currentTheme()}`)
+}
+
+/**
+ * Moves the real mouse over the element, so `:hover` applies. Storybook's `userEvent.hover` only
+ * sends events, which never set `:hover`. It needs the Vitest browser, so it returns false in the
+ * Storybook UI and on a touch screen, where nothing hovers.
+ */
+export async function hoverWithMouse(element: Element): Promise<boolean> {
+  if (!('__vitest_browser__' in globalThis) || !matchMedia('(hover: hover)').matches) return false
+  const { userEvent } = await import('vitest/browser')
+  await userEvent.hover(element)
+  return true
+}

@@ -1,0 +1,28 @@
+@layer components {
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+    color: var(--text-1);
+    font: var(--type-label);
+  }
+
+  .table th,
+  .table td {
+    padding: var(--space-3) var(--space-4) var(--space-3) 0;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    vertical-align: middle;
+  }
+
+  .table thead th {
+    color: var(--text-2);
+  }
+
+  .name {
+    font: 700 14px/20px var(--font-ui);
+  }
+
+  .size {
+    width: 64px;
+  }
+}

@@ -1,0 +1,21 @@
+import { Meta } from '@storybook/addon-docs/blocks'
+
+import { RadiusTable } from '../story/specimen'
+
+<Meta
+  title="Foundations/Corners"
+  summary="The four corner radius tokens. Controls, vote pills and avatars use the pill radius."
+/>
+
+# Corners
+
+Buttons, votes, actions and avatars use `--radius-pill`. The smaller radii are for cards and inputs. These tokens are in `app/styles/tokens.css` and stay as they are in the redesign.
+
+<RadiusTable
+  rows={[
+    { token: '--radius-1', px: 4 },
+    { token: '--radius-2', px: 8 },
+    { token: '--radius-3', px: 16 },
+    { token: '--radius-pill', px: 999 },
+  ]}
+/>
