@@ -228,10 +228,10 @@ describe('blurredOf', () => {
 describe('RedditHtml', () => {
   it('renders sanitized HTML with optional classes', async () => {
     expect(await renderServer(<RedditHtml html={html('<p>Hi</p>')} />)).toBe(
-      '<div class="root"><p>Hi</p></div>',
+      '<div class="root" data-reddit-html=""><p>Hi</p></div>',
     )
     expect(await renderServer(<RedditHtml className="x" html={html('<p>Hi</p>')} />)).toBe(
-      '<div class="root x"><p>Hi</p></div>',
+      '<div class="root x" data-reddit-html=""><p>Hi</p></div>',
     )
   })
 })

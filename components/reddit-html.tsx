@@ -11,7 +11,7 @@ export function RedditHtml({ html, className }: { html: SafeHtml; className?: st
   const classes = className ? `${styles.root} ${className}` : styles.root
   return (
     <>
-      <div className={classes} dangerouslySetInnerHTML={{ __html: html }} />
+      <div className={classes} dangerouslySetInnerHTML={{ __html: html }} data-reddit-html="" />
       {/* The sanitizer drops <video>, so any here is an inline loop (lib/media/inline.ts). */}
       {html.includes('<video') ? <InlineLoopMotion /> : null}
     </>
