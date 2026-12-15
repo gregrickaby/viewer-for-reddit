@@ -48,7 +48,16 @@ test.describe('a game thread', () => {
 
     await page.getByRole('button', { name: 'Resume' }).click()
     await expect(page.getByText('Watching for new comments')).toBeVisible()
-    await expect(page.locator('#comments').getByText('While paused')).toBeVisible(POLL)
+    // The server keeps a thread's newest comments for 10 real seconds, and the fake clock
+    // does not move that. A poll right after Resume can still get the previous test's
+    // snapshot, so each retry jumps the page past a polling interval and the retries
+    // together outlast the server's 10 seconds.
+    await expect(async () => {
+      await page.clock.fastForward(60_000)
+      await expect(page.locator('#comments').getByText('While paused')).toBeVisible({
+        timeout: 2_000,
+      })
+    }).toPass({ timeout: 45_000, intervals: [1_000, 2_000, 3_000] })
   })
 
   test('does not watch when sorted by best', async ({ signedIn: page }) => {
