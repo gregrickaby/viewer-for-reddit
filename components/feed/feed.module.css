@@ -33,6 +33,9 @@
 
     /* A restored reload scrolls a post into view below the sticky header. */
     scroll-margin-block-start: var(--header-height, 3.5rem);
+
+    /* Each post keeps its layout and paint to itself, WebKit included; the skipping below implies it. */
+    contain: layout paint;
   }
 
   /*
