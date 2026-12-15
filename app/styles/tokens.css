@@ -203,6 +203,14 @@
     --switcher-sort-display: block;
     --switcher-fill: transparent;
     --more-fill: transparent;
+    --post-nav-ink: var(--accent);
+    --comment-tabs-display: none;
+    --comment-sort-fill: transparent;
+    --comment-sort-label-display: inline;
+    --comment-heading-ink: var(--text-1);
+    --comment-heading-size: var(--step-1);
+    --comment-heading-tracking: normal;
+    --comment-heading-case: none;
     --switcher-sort-ink: var(--text-2);
     --switcher-sort-size: var(--step-minus-1);
     --search-icon-display: grid;
@@ -270,6 +278,11 @@
     --switcher-feed-display: none;
     --switcher-fill: var(--segment-track);
     --more-fill: var(--segment-track);
+    --comment-sort-fill: var(--segment-track);
+    --comment-heading-ink: var(--text-3);
+    --comment-heading-size: var(--step-minus-1);
+    --comment-heading-tracking: 0.04em;
+    --comment-heading-case: uppercase;
     --switcher-sort-ink: var(--text-1);
     --switcher-sort-size: var(--step-0);
     --search-icon-display: none;
@@ -317,6 +330,11 @@
     --range-idle-display: inline-flex;
     --range-label-display: none;
     --range-clock-display: block;
+    --post-nav-ink: var(--chrome-ink);
+    --comment-tabs-display: grid;
+    --comment-sort-label-display: none;
+    --comment-sort-fill: var(--segment-track);
+    --comment-heading-size: var(--step-0);
   }
 
   /* Beside the sidebar there is no tab bar, and the feed stays inside its column. */

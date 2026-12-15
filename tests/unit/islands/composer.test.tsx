@@ -171,7 +171,7 @@ describe('ComposerForm', () => {
     const { container } = render(
       <ComposerForm label="Comment" me="spez" mode="reply" parent="t3_abc" />,
     )
-    expect(screen.getByPlaceholderText('What are your thoughts?')).toBeTruthy()
+    expect(screen.getByPlaceholderText('Add a comment')).toBeTruthy()
     expect(container.querySelector<HTMLInputElement>('input[name="parent"]')!.value).toBe('t3_abc')
     expect(screen.getByRole('button', { name: 'Comment' }).getAttribute('type')).toBe('submit')
   })

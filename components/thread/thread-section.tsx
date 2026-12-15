@@ -13,6 +13,7 @@ import { LiveComments, LiveCount, LiveThread } from '@/components/islands/live-t
 import { ThreadBackLink } from '@/components/islands/thread-back-link'
 import { ThreadSummary } from '@/components/islands/thread-summary'
 import { ContentReveal } from '@/components/motion/transitions'
+import { MoreButton } from '@/components/shell/more-button'
 import { getUsername } from '@/lib/auth/session'
 import { handleReadError } from '@/lib/reddit/read-errors'
 import { getThread } from '@/lib/reddit/thread'
@@ -25,6 +26,9 @@ import type { ThreadView } from '@/lib/view-models'
 
 import { CommentTree, CommentTreeSkeleton } from './comment-tree'
 import styles from './thread.module.css'
+
+/** Compact's segments on phones; the menu has every sort. */
+const PRIMARY_SORTS: readonly CommentSort[] = ['confidence', 'top', 'new']
 
 const SORT_LABELS: Record<CommentSort, string> = {
   confidence: 'Best',
@@ -65,10 +69,11 @@ export async function ThreadSection({ params, searchParams }: ThreadSectionProps
   const readOnly = post.flags.locked || post.flags.archived
   const composer =
     readOnly || !me ? null : (
-      <div className={styles.composer}>
-        <CommentComposer label="Comment" me={me} mode="reply" parent={post.fullname} />
+      <div className={styles.composer} data-pinned-composer="">
+        <CommentComposer label="Comment" me={me} mode="reply" parent={post.fullname} pinned />
       </div>
     )
+  const sortMenuId = `comment-sort-${post.id}`
   const threadBase = focusCommentId ? `${post.permalink}/${focusCommentId}` : post.permalink
   // New comments only make sense in the order they arrive, and only on a thread still moving.
   const watching =
@@ -79,11 +84,13 @@ export async function ThreadSection({ params, searchParams }: ThreadSectionProps
 
   const content = (
     <>
-      <nav aria-label="Breadcrumb" className={styles.nav}>
+      {/* On phones, a nav bar in place of the site header (`data-post-nav`). */}
+      <nav aria-label="Breadcrumb" className={styles.nav} data-post-nav="">
         <ThreadBackLink className={styles.breadcrumb} postId={post.id} subreddit={post.subreddit} />
         <span aria-hidden="true" className={styles.navTitle}>
           r/{post.subreddit}
         </span>
+        <MoreButton className={styles.navMore} />
       </nav>
 
       <PostCard
@@ -122,6 +129,7 @@ export async function ThreadSection({ params, searchParams }: ThreadSectionProps
               <Link
                 aria-current={sort === current ? 'page' : undefined}
                 className={styles.tab}
+                data-primary={PRIMARY_SORTS.includes(sort) ? '' : undefined}
                 href={threadSortHref(threadBase, sort, defaultSort) as Route}
                 key={sort}
                 scroll={false}
@@ -131,6 +139,35 @@ export async function ThreadSection({ params, searchParams }: ThreadSectionProps
               </Link>
             ))}
           </nav>
+          <button
+            aria-label={`Sort comments, ${SORT_LABELS[current]}`}
+            className={styles.sortButton}
+            popoverTarget={sortMenuId}
+            type="button"
+          >
+            <span className={styles.sortLabel}>{SORT_LABELS[current]}</span>
+            <svg aria-hidden="true" focusable="false" height="12" viewBox="0 0 20 20" width="12">
+              <path d="M5 8l5 5 5-5" />
+            </svg>
+          </button>
+          {/* Keyed by the sort: choosing one remounts the menu, so it closes after navigating. */}
+          <div className={styles.sortMenu} id={sortMenuId} key={current} popover="auto">
+            <ul role="list">
+              {COMMENT_SORTS.map((sort) => (
+                <li key={sort}>
+                  <Link
+                    aria-current={sort === current ? 'page' : undefined}
+                    className={styles.sortItem}
+                    href={threadSortHref(threadBase, sort, defaultSort) as Route}
+                    scroll={false}
+                  >
+                    {SORT_LABELS[sort]}
+                    <LinkPendingHint />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
 
         {/* A new sort or an expanded reply list changes the comments a summary read. */}

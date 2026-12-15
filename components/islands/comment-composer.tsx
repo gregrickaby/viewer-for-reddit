@@ -15,7 +15,14 @@ interface PendingComment {
 }
 
 export type CommentComposerProps =
-  | { mode: 'reply'; parent: string; me: string; label: string }
+  | {
+      mode: 'reply'
+      parent: string
+      me: string
+      label: string
+      /** Pinned to the bottom of a phone's post page: one line until it's in use. */
+      pinned?: boolean
+    }
   | { mode: 'edit'; thing: string; initial: string }
 
 /** ⌘/Ctrl+Enter submits, like Reddit. */
@@ -40,7 +47,12 @@ export function CommentComposer(props: CommentComposerProps) {
   return props.mode === 'reply' ? <ReplyComposer {...props} /> : <EditComposer {...props} />
 }
 
-function ReplyComposer({ parent, me, label }: Extract<CommentComposerProps, { mode: 'reply' }>) {
+function ReplyComposer({
+  parent,
+  me,
+  label,
+  pinned = false,
+}: Extract<CommentComposerProps, { mode: 'reply' }>) {
   const formRef = useRef<HTMLFormElement>(null)
   const textRef = useRef<HTMLTextAreaElement>(null)
   const draft = useRef('')
@@ -67,7 +79,7 @@ function ReplyComposer({ parent, me, label }: Extract<CommentComposerProps, { mo
   })
 
   return (
-    <div className={styles.root}>
+    <div className={pinned ? `${styles.root} ${styles.pinned}` : styles.root}>
       <form ref={formRef} {...formProps} className={styles.form}>
         <input name="parent" type="hidden" value={parent} />
         <label className="visually-hidden" htmlFor={`text-${parent}`}>

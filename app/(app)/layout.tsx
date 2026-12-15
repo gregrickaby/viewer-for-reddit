@@ -12,7 +12,8 @@ import { SectionError } from '@/components/islands/section-error'
 import { SiteSearchFallback, SiteSearchInput } from '@/components/islands/site-search-input'
 import { TabBar, TabBarNav } from '@/components/islands/tab-bar'
 import { Toaster } from '@/components/islands/toaster'
-import { MoreButton, MoreMenu } from '@/components/shell/more-menu'
+import { MoreButton } from '@/components/shell/more-button'
+import { MoreMenu } from '@/components/shell/more-menu'
 import { SettingsMenu, SettingsMenuSkeleton } from '@/components/shell/settings-menu'
 import {
   SidebarFeeds,

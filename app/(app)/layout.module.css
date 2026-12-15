@@ -154,6 +154,22 @@
     display: var(--search-beside-switcher);
   }
 
+  /* Phones: a post page brings its own nav bar (thread.module.css); see there for the `style` test. */
+  @media (width < 64rem) {
+    .shell:has([data-post-nav]:not([style*='display: none'] *)) .header {
+      display: none;
+    }
+
+    .shell:has([data-post-nav]:not([style*='display: none'] *)) {
+      --tab-bar-display: none;
+      --tab-bar-space: 0px;
+    }
+
+    .shell:has([data-pinned-composer]:not([style*='display: none'] *)) {
+      --tab-bar-space: calc(var(--tap) + var(--space-4) + env(safe-area-inset-bottom));
+    }
+  }
+
   /* Search as an icon on the right, where the switcher takes the field's place. */
   .searchIcon {
     display: none;

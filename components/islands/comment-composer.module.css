@@ -36,6 +36,28 @@
     gap: var(--space-2);
   }
 
+  /*
+   * Pinned to the bottom of a phone's post page (thread.module.css): one line,
+   * like a search field, until it has focus or text.
+   */
+  @media (width < 64rem) {
+    .pinned .text {
+      min-block-size: 3lh;
+      resize: none;
+    }
+
+    .pinned:not(:focus-within):has(.text:placeholder-shown) {
+      & .text {
+        min-block-size: var(--tap);
+        border-radius: var(--radius-pill);
+      }
+
+      & .bar {
+        display: none;
+      }
+    }
+  }
+
   .hint {
     color: var(--text-3);
     font-size: var(--step-minus-2);

@@ -43,15 +43,26 @@ test.describe('layouts', () => {
         contentType: 'image/png',
       })
 
-      const href = await page.locator('main article h2 a').first().getAttribute('href')
-      await page.goto(href!)
+      await page.locator('main article h2 a').first().click()
+      await page.waitForURL(/\/comments\//)
       await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
       // The post page shows full media in every layout, Compact included.
       await expect(page.locator('main article[class*="compact"]')).toHaveCount(0)
+      // Phones trade the site header and tab bar for a nav bar and the pinned composer.
+      const header = page.locator('header').first()
+      await expect(page.locator('[data-post-nav]')).toBeVisible()
+      await expect(header).toBeHidden()
+      await expect(tabBar).toBeHidden()
+      await expect(page.getByRole('textbox', { name: 'Comment' })).toBeInViewport()
       await testInfo.attach(`${layout}-post`, {
         body: await page.screenshot(),
         contentType: 'image/png',
       })
+      // React keeps the post mounted but hidden for Back; the feed gets its bars back.
+      await page.goBack()
+      await page.waitForURL(/\/home$/)
+      await expect(header).toBeVisible()
+      if (layout !== 'compact') await expect(tabBar).toBeVisible()
     })
   }
 
@@ -78,6 +89,23 @@ test.describe('layouts', () => {
     await page.goto('/home')
     await expect(header.getByRole('searchbox')).toBeVisible()
     await expect(switcher).toBeHidden()
+  })
+
+  test('phones reach settings and the account from "More", on feeds and posts', async ({
+    signedIn: page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/home')
+    const menu = page.locator('#more-menu')
+    await page.locator('header').getByRole('button', { name: 'More' }).click()
+    await expect(menu.getByRole('switch', { name: /Dark mode/ })).toBeVisible()
+    await expect(menu.getByRole('button', { name: 'Sign out' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(menu).toBeHidden()
+
+    await page.locator('main article h2 a').first().click()
+    await page.locator('[data-post-nav]').getByRole('button', { name: 'More' }).click()
+    await expect(menu.getByRole('link', { name: 'Saved' })).toBeVisible()
   })
 
   test('Compact feeds load no video and no full-size images', async ({

@@ -14,6 +14,9 @@
  *   link     Chromium at 375px, Full Bleed: a link preview with a long URL stays inside
  *            the screen, ellipsized, its caption lined up with the title. The mock has no
  *            plain link post, so this puts the preview's markup into the first post.
+ *   phone    Chromium at 390px and WebKit (iPhone 13), each layout: the top bar, title,
+ *            and sort on /home; "More" from the header and the post nav bar; the post
+ *            page's nav bar and pinned composer; Back restores the header and tab bar.
  * Prints one line per check, then `ok` or the number of failures.
  */
 import { mkdirSync } from 'node:fs'
@@ -558,7 +561,132 @@ async function link() {
   await browser.close()
 }
 
+async function phone() {
+  for (const [engine, launch] of [
+    ['chromium', chromium],
+    ['webkit', webkit],
+  ] as const) {
+    const browser = await launch.launch()
+    for (const layout of LAYOUTS) {
+      const ctx =
+        engine === 'webkit'
+          ? await browser.newContext({ ...devices['iPhone 13'], baseURL: app })
+          : await context(browser, { layout })
+      if (engine === 'webkit') {
+        await ctx.addCookies([{ name: 'rv_layout', value: layout, url: app }])
+      }
+      const page = await ctx.newPage()
+      const errors: string[] = []
+      page.on('pageerror', (error) => errors.push(error.message))
+      await signIn(page)
+      await hideDevIndicator(page)
+      const name = `${engine} ${layout}`
+      const header = page.locator('header').first()
+      const tabBar = page.getByRole('navigation', { name: 'Sections' })
+      const menu = page.locator('#more-menu')
+
+      const feed = await page.evaluate(() => {
+        const shown = (el: Element | null) =>
+          !!el && el.getBoundingClientRect().width > 1 && getComputedStyle(el).display !== 'none'
+        const main = document.querySelector('main')!
+        return {
+          switcher: shown(document.querySelector('[data-feed-switcher] button')),
+          searchField: shown(document.querySelector('header input[type="search"]')),
+          gear: shown(document.querySelector('header [aria-label="Settings"]')),
+          title: shown(main.querySelector('h1')),
+          sortRow: shown(main.querySelector('[data-switcher-feed]')),
+          rising: shown(main.querySelector('[data-switcher-feed] [data-sort="rising"]')),
+          clock: shown(main.querySelector('[data-switcher-feed] [aria-label^="Time range"]')),
+        }
+      })
+      const want = {
+        switcher: true,
+        searchField: false,
+        gear: false,
+        title: layout === 'grouped',
+        sortRow: layout === 'compact',
+        rising: false,
+        clock: layout === 'compact',
+      }
+      check(
+        `${name}: /home top bar, title, and sort`,
+        JSON.stringify(feed) === JSON.stringify(want),
+        JSON.stringify(feed),
+      )
+
+      await header.getByRole('button', { name: 'More' }).click()
+      check(
+        `${name}: "More" from the header`,
+        await menu.getByRole('button', { name: 'Sign out' }).isVisible(),
+      )
+      await page.keyboard.press('Escape')
+
+      await page.locator('main article h2 a').first().click()
+      await page.waitForURL(/\/comments\//)
+      await page.locator('[data-post-nav]').waitFor()
+      await page
+        .locator('#comments-heading')
+        .evaluate((el) => el.scrollIntoView({ block: 'center' }))
+      await page.waitForTimeout(300)
+      const post = await page.evaluate(() => {
+        const nav = document.querySelector('[data-post-nav]')!.getBoundingClientRect()
+        const composer = document.querySelector('[class*="thread-module"][class*="composer"]')
+        const box = composer?.getBoundingClientRect()
+        return {
+          navTop: Math.round(nav.top),
+          navHeight: Math.round(nav.height),
+          composerBottom: box ? Math.round(window.innerHeight - box.bottom) : null,
+          composerHeight: box ? Math.round(box.height) : null,
+          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        }
+      })
+      check(
+        `${name}: post header and tab bar hidden`,
+        !(await header.isVisible()) && !(await tabBar.isVisible()),
+      )
+      check(
+        `${name}: post nav bar sticks at the top, 44px`,
+        post.navTop === 0 && post.navHeight >= 44 && post.navHeight <= 48,
+        JSON.stringify(post),
+      )
+      check(
+        `${name}: composer pinned to the bottom, one line`,
+        post.composerBottom === 0 && (post.composerHeight ?? 99) <= 70,
+        JSON.stringify(post),
+      )
+      check(`${name}: post page doesn't scroll sideways`, post.overflow <= 0, String(post.overflow))
+      await page.locator('[data-post-nav]').getByRole('button', { name: 'More' }).click()
+      check(
+        `${name}: "More" from the post nav bar`,
+        await menu.getByRole('link', { name: 'Saved' }).isVisible(),
+      )
+      await page.keyboard.press('Escape')
+
+      await page.goBack()
+      await page.waitForURL(/\/home$/)
+      const restored = await (async () => {
+        const deadline = Date.now() + 3000
+        for (;;) {
+          const ok =
+            (await header.isVisible()) && (layout === 'compact' || (await tabBar.isVisible()))
+          if (ok || Date.now() > deadline) return ok
+          await page.waitForTimeout(100)
+        }
+      })()
+      check(
+        `${name}: Back restores the header and tab bar`,
+        restored,
+        `header=${await header.isVisible()} tabBar=${await tabBar.isVisible()}`,
+      )
+      check(`${name}: no page errors`, errors.length === 0, errors.join(' | '))
+      await ctx.close()
+    }
+    await browser.close()
+  }
+}
+
 const MODES: Record<string, () => Promise<void>> = {
+  phone,
   shots,
   native,
   compact,

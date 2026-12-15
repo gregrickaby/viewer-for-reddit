@@ -290,13 +290,39 @@ describe('ThreadSection', () => {
     expect(out).toContain('href="#comments"')
     expect(out).toContain('12 comments</h2>')
     expect(out).toContain('href="/r/pics/comments/abc/a_post?sort=qa"')
-    expect(out).toContain('placeholder="What are your thoughts?"')
+    expect(out).toContain('placeholder="Add a comment"')
     expect(out).toContain('id="c-c1"')
     expect(out).toContain('<i data-summary-count="1" data-summary-title="A post"></i>')
   })
 
+  it('has a phone nav bar with the community and the "More" menu', async () => {
+    const out = await section(['a_post'])
+    expect(out).toMatch(/<nav [^>]*data-post-nav=""/)
+    expect(out).toContain('aria-label="More"')
+    expect(out).toContain('popoverTarget="more-menu"')
+  })
+
+  it('sorts comments from a menu, with segments for the main three', async () => {
+    state.thread = { ...state.thread!, sort: 'qa' }
+    const out = await section(['a_post'], { sort: 'qa' })
+    expect(out).toContain('aria-label="Sort comments, Q&amp;A"')
+    const menu = out.slice(out.indexOf('id="comment-sort-'))
+    for (const sort of ['top', 'new', 'controversial', 'old']) {
+      expect(menu).toContain(`href="/r/pics/comments/abc/a_post?sort=${sort}"`)
+    }
+    expect(out.match(/data-primary=""/g)).toHaveLength(3)
+  })
+
+  it('marks the composer to pin on phones', async () => {
+    expect(await section(['a_post'])).toContain('class="root pinned"')
+  })
+
+  it('flags the composer wrapper so the shell can swap the tab bar', async () => {
+    expect(await section(['a_post'])).toContain('data-pinned-composer=""')
+  })
+
   it('puts the composer before the comments, and after them in Grouped', async () => {
-    const at = (out: string) => [out.indexOf('What are your thoughts?'), out.indexOf('id="c-c1"')]
+    const at = (out: string) => [out.indexOf('Add a comment'), out.indexOf('id="c-c1"')]
     const [composer, comment] = at(await section(['a_post']))
     expect(composer).toBeLessThan(comment!)
     state.layout = 'grouped'
@@ -351,10 +377,20 @@ describe('ThreadSection', () => {
   it('opens on the sort the thread suggests, and links Best explicitly', async () => {
     state.thread = { ...state.thread!, sort: 'new', post: postView({ suggestedSort: 'new' }) }
     const out = await section(['a_post'])
-    // Only New is current, and it is the one link without a sort in it.
-    expect(out.match(/aria-current="page"/g)).toHaveLength(1)
-    const current = out.match(/<a [^>]*aria-current="page"[^>]*>/)![0]
-    expect(current).toContain('href="/r/pics/comments/abc/a_post"')
+    // In the tabs and in the menu, only New is current, and it is the one link without a sort.
+    const tabs = out.slice(
+      out.indexOf('aria-label="Sort comments"'),
+      out.indexOf('</nav>', out.indexOf('aria-label="Sort comments"')),
+    )
+    const menu = out.slice(
+      out.indexOf('id="comment-sort-'),
+      out.indexOf('</ul>', out.indexOf('id="comment-sort-')),
+    )
+    for (const list of [tabs, menu]) {
+      expect(list.match(/aria-current="page"/g)).toHaveLength(1)
+      const current = list.match(/<a [^>]*aria-current="page"[^>]*>/)![0]
+      expect(current).toContain('href="/r/pics/comments/abc/a_post"')
+    }
     expect(out).toContain('href="/r/pics/comments/abc/a_post?sort=confidence"')
     expect(out).toContain('href="/r/pics/comments/abc/a_post"')
   })
@@ -379,13 +415,13 @@ describe('ThreadSection', () => {
     }
     const out = await section()
     expect(out).toContain(text)
-    expect(out).not.toContain('What are your thoughts?')
+    expect(out).not.toContain('Add a comment')
     expect(out).toContain('No comments yet.')
   })
 
   it('hides the composer without a session, and shows forbidden threads', async () => {
     state.username = null
-    expect(await section()).not.toContain('What are your thoughts?')
+    expect(await section()).not.toContain('Add a comment')
     state.error = new errors.RedditForbiddenError('private')
     expect(await section()).toContain('This community is private')
   })

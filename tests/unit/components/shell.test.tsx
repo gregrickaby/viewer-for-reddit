@@ -46,7 +46,8 @@ vi.mock('@/app/actions/settings', () => ({
 
 const { UserMenu, UserMenuSkeleton } = await import('@/components/shell/user-menu')
 const { SettingsMenu, SettingsMenuSkeleton } = await import('@/components/shell/settings-menu')
-const { MoreButton, MoreMenu } = await import('@/components/shell/more-menu')
+const { MoreMenu } = await import('@/components/shell/more-menu')
+const { MoreButton } = await import('@/components/shell/more-button')
 const { SidebarFeeds, SidebarLists, SidebarSkeleton } = await import('@/components/shell/sidebar')
 const { default: AppLayout } = await import('@/app/(app)/layout')
 const { default: HomePage, metadata: homeMetadata } = await import('@/app/(app)/home/page')

@@ -104,19 +104,208 @@
     background: var(--surface-card);
   }
 
-  :global(:root[data-layout='grouped']) .composer {
-    position: sticky;
-    inset-block-end: calc(var(--tab-bar-space) + var(--space-2));
-    z-index: 1;
-    padding: var(--space-2);
-    border-radius: var(--radius-card);
-    background: var(--surface-bar);
+  @media (width >= 64rem) {
+    :global(:root[data-layout='grouped']) .composer {
+      position: sticky;
+      inset-block-end: var(--space-2);
+      z-index: 1;
+      padding: var(--space-2);
+      border-radius: var(--radius-card);
+      background: var(--surface-bar);
+      box-shadow: var(--shadow-2);
+    }
+  }
+
+  /* Wide screens keep the sort tabs; phones get a menu (and Compact its segments). */
+  .sortButton {
+    anchor-name: --comment-sort;
+    display: none;
+    align-items: center;
+    gap: var(--space-1);
+    min-block-size: var(--tap);
+    padding-inline: var(--space-3);
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--comment-sort-fill);
+    color: var(--text-2);
+    font: inherit;
+    font-size: var(--step-minus-1);
+    font-weight: 700;
+    cursor: pointer;
+
+    & svg {
+      fill: none;
+      stroke: currentcolor;
+      stroke-width: 2.2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    &:active {
+      opacity: 0.6;
+    }
+  }
+
+  .sortLabel {
+    display: var(--comment-sort-label-display);
+  }
+
+  .sortMenu {
+    position-anchor: --comment-sort;
+    position-area: bottom span-left;
+    position-try-fallbacks: flip-block;
+    min-inline-size: 10rem;
+    margin: var(--space-1) 0 0;
+    padding: var(--space-1);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-2);
+    background: var(--surface-card);
     box-shadow: var(--shadow-2);
+    color: var(--text-1);
+  }
+
+  .sortItem {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--tap);
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-1);
+    color: var(--text-1);
+
+    &:hover,
+    &[aria-current='page'] {
+      background: var(--surface-hover);
+      text-decoration: none;
+    }
+  }
+
+  /*
+   * Phones, every layout: the post page trades the site header for a 44px nav bar
+   * (back, the community, "More") and the tab bar for the composer, pinned to the
+   * bottom. `data-post-nav` and `data-pinned-composer` let the shell hide its header
+   * and tab bar (layout.module.css). React hides the pages it keeps for Back with
+   * an inline `display: none`, so only a nav or composer outside one counts.
+   */
+  @media (width < 64rem) {
+    .nav {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: var(--z-sticky);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      align-items: center;
+      gap: var(--space-2);
+      min-block-size: calc(2.75rem + env(safe-area-inset-top));
+      margin: calc(-1 * var(--space-4)) calc(50% - 50vw) 0;
+      padding: env(safe-area-inset-top) var(--gutter, var(--space-3)) 0;
+      border-block-end: var(--border-width) solid var(--chrome-rule);
+      background: var(--chrome);
+      color: var(--chrome-ink);
+      user-select: none;
+
+      @supports (backdrop-filter: blur(1px)) {
+        background: color-mix(in srgb, var(--chrome) var(--bar-alpha), transparent);
+        backdrop-filter: var(--bar-blur);
+
+        @media (prefers-reduced-transparency: reduce) {
+          background: var(--chrome);
+          backdrop-filter: none;
+        }
+      }
+    }
+
+    .breadcrumb {
+      display: block;
+      overflow: hidden;
+      color: var(--post-nav-ink);
+      font-size: var(--step-0);
+      font-weight: 600;
+      line-height: var(--tap);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .navTitle {
+      display: block;
+      overflow: hidden;
+      font-size: var(--step-0);
+      font-weight: 700;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .navMore {
+      justify-self: end;
+    }
+
+    .toolbar {
+      justify-content: flex-end;
+    }
+
+    .heading {
+      margin-inline-end: auto;
+      color: var(--comment-heading-ink);
+      font-size: var(--comment-heading-size);
+      font-weight: 700;
+      letter-spacing: var(--comment-heading-tracking);
+      text-transform: var(--comment-heading-case);
+    }
+
+    .sortButton {
+      display: inline-flex;
+    }
+
+    .tabs {
+      display: var(--comment-tabs-display);
+    }
+
+    .composer {
+      position: fixed;
+      inset-inline: 0;
+      inset-block-end: 0;
+      z-index: var(--z-sticky);
+      padding: var(--space-2) var(--gutter, var(--space-3))
+        max(var(--space-2), env(safe-area-inset-bottom));
+      border-block-start: var(--border-width) solid var(--chrome-rule);
+      background: var(--surface-bar);
+
+      @supports (backdrop-filter: blur(1px)) {
+        backdrop-filter: var(--bar-blur);
+      }
+    }
+
+    /* Compact: Best, Top, and New as segments, the rest in the menu. */
+    :global(:root[data-layout='compact']) .tabs {
+      grid-auto-columns: minmax(0, 1fr);
+      grid-auto-flow: column;
+      gap: 2px;
+      padding: 2px;
+      border-radius: var(--radius-segment);
+      background: var(--segment-track);
+    }
+
+    :global(:root[data-layout='compact']) .tab {
+      justify-content: center;
+      padding-inline: var(--space-2);
+      border-radius: calc(var(--radius-segment) - 2px);
+
+      &[aria-current='page'] {
+        background: var(--surface-card);
+        box-shadow: var(--shadow-1);
+      }
+
+      &:not([data-primary], [aria-current]) {
+        display: none;
+      }
+    }
   }
 
   @supports (corner-shape: squircle) {
     .banner,
     .tab,
+    .tabs,
+    .sortButton,
+    .sortMenu,
     .comments,
     .composer {
       corner-shape: squircle;

@@ -100,7 +100,10 @@ test.describe('header', () => {
       await page.setViewportSize({ width, height: 800 })
       // On a phone the main feeds show the feed switcher in its place (e2e/layouts.spec.ts).
       if (width < 1024) await page.goto('/saved')
-      await expect(page.getByRole('button', { name: /^Account menu/ })).toBeVisible()
+      // Phones fold the settings and account menus into "More".
+      await expect(
+        page.getByRole('button', { name: width < 1024 ? 'More' : /^Account menu/ }),
+      ).toBeVisible()
       const header = page.locator('header').first()
       // The search box keeps a usable width, even on a phone.
       const search = await page.getByRole('searchbox', { name: 'Search Reddit' }).boundingBox()
