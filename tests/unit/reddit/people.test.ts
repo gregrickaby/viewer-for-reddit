@@ -35,7 +35,14 @@ describe('getSaved', () => {
     const page = await getSaved('all', parseFeedQuery({}, ['new']))
     expect(redditFetch).toHaveBeenCalledWith('/user/fixture_user/saved', {
       token: 'tok',
-      query: { limit: 25, after: null, before: null, count: undefined, type: undefined },
+      query: {
+        limit: 25,
+        after: null,
+        before: null,
+        count: undefined,
+        type: undefined,
+        sr_detail: true,
+      },
     })
     expect(page.items.map((item) => item.kind)).toEqual(['post', 'comment'])
     expect(page.after).toBe('t1_next')

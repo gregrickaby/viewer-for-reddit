@@ -44,7 +44,8 @@ async function mixedListing(
   query: Record<string, string | number | null | undefined>,
 ): Promise<Page<ListItem>> {
   const { accessToken, username } = await requireAuth()
-  const json = await redditFetch(path, { token: accessToken, query })
+  // `sr_detail` puts each post's community icon in the same response.
+  const json = await redditFetch(path, { token: accessToken, query: { ...query, sr_detail: true } })
   const listing = parseListing(json, PostOrComment, path)
   return {
     items: listing.items.map((thing): ListItem =>
