@@ -32,6 +32,22 @@
     border-block-end: var(--border-width) solid var(--border);
   }
 
+  /*
+   * A long feed holds up to 200 posts, so the browser skips layout and paint for
+   * those off screen. Until a post first renders it holds a typical post's height;
+   * `auto` keeps its real height after that, so scrolling back up doesn't jump.
+   * WebKit is left out: in a skipped post it loads lazy images and attaches
+   * players only once they're on screen. `hanging-punctuation` stands in for
+   * WebKit because no other engine has it; once one ships it, that engine loses
+   * this too, and `npx tsx e2e/feed-scroll.ts perf` fails in Chromium.
+   */
+  @supports not (hanging-punctuation: first) {
+    .post {
+      content-visibility: auto;
+      contain-intrinsic-block-size: auto 40rem;
+    }
+  }
+
   .toolbar {
     display: flex;
     flex-wrap: wrap;
