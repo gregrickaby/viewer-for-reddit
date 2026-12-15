@@ -35,6 +35,15 @@ describe('handleReadError', () => {
 })
 
 describe('names', () => {
+  it('accepts a profile subreddit named after a username, and nothing else new', () => {
+    expect(isSubredditName('u_Word-Word-1234')).toBe(true)
+    expect(isSubredditName('u_a-very-long-username-x')).toBe(false)
+    expect(isSubredditName('u_a b')).toBe(false)
+    expect(isSubredditName('u_spez/x')).toBe(false)
+    expect(isSubredditName('a-b-c')).toBe(false)
+    expect(isSubredditName('pics-')).toBe(false)
+  })
+
   it('validates what goes into API paths', () => {
     expect([isSubredditName('pics'), isSubredditName('a'), isSubredditName('a/b')]).toEqual([
       true,

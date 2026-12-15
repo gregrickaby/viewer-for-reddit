@@ -17,8 +17,9 @@ export const THING_ID_PATTERN = /^[a-z0-9]{1,12}$/
 export const LIVE_ID_PATTERN = /^[a-z0-9]{10,16}$/
 export const LIVE_CURSOR_PATTERN = /^LiveUpdate_[0-9a-f-]{36}$/
 
+/** A community, or a person's profile subreddit, `u_<username>`, whose name can be longer and hold hyphens. */
 export function isSubredditName(value: string): boolean {
-  return SUBREDDIT.test(value)
+  return SUBREDDIT.test(value) || memberUsername(value) !== null
 }
 
 export function isUsername(value: string): boolean {
