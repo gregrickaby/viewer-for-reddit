@@ -49,7 +49,7 @@ export async function FeedSection({
   return (
     <section aria-label="Posts" className={styles.feed}>
       <SortTabs base={base} query={query} sorts={sorts} />
-      <ContentReveal contentKey={feedKey(query)} name="feed-content">
+      <ContentReveal contentKey={feedKey(query)}>
         <div className={styles.list}>
           {page.items.length > 0 ? (
             <ol className={`${styles.items} ${styles.posts}`} role="list">

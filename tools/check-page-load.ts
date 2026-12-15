@@ -1,7 +1,9 @@
 /*
  * Checks in WebKit that each page load can tell RUM why it happened
  * (`lib/page-load.ts`): a reload sees the previous page's note, a normal unload marks
- * it `pagehide`, and a signed-in `GET /` reads as a new navigation, not a reload.
+ * it `pagehide` (a script setting `location.href` too, as Next.js does when it falls
+ * back to a full page load), and a signed-in `GET /` reads as a new navigation, not a
+ * reload.
  *
  *   npx tsx tools/check-page-load.ts
  *
@@ -139,12 +141,32 @@ async function main() {
       afterReload,
     )
 
+    // Next.js falls back to a full page load by setting `location.href`.
+    const post = await page
+      .locator('main article a[href*="/comments/"]')
+      .first()
+      .getAttribute('href')
+    expect(post !== null, 'a post link on /home', post)
+    await page.evaluate((href) => {
+      location.href = href
+    }, post as string)
+    await page.waitForURL('**/comments/**')
+    await page.locator('main article').first().waitFor()
+    const afterScript = await seen(page)
+    expect(
+      afterScript.navigation === 'navigate' &&
+        afterScript.previous?.path === '/home' &&
+        afterScript.previous.end === 'pagehide',
+      'a script navigation marks the page it left pagehide',
+      afterScript,
+    )
+
     await page.goto(APP_URL)
     await page.waitForURL('**/home')
     const afterRoot = await seen(page)
     expect(afterRoot.navigation === 'navigate', 'navigate type', afterRoot)
 
-    console.log(JSON.stringify({ note, afterReload, afterRoot }, null, 2))
+    console.log(JSON.stringify({ note, afterReload, afterScript, afterRoot }, null, 2))
     console.log('ok')
   } finally {
     await browser.close()

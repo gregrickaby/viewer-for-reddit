@@ -7,9 +7,9 @@
  * - `pagehide`: the page unloaded normally (a link, a script, a reload).
  * - `hidden`: the page was in the background and never unloaded.
  * - `visible`: the page was on screen and never unloaded.
- * Either of the last two on a `reload` points to the browser killing the page and
- * reloading it. A duplicated tab copies session storage, so it can read a live
- * `visible` note too, but it loads as `navigate`. RUM's initial view already carries
+ * Either of the last two points to the browser killing the page and loading it again;
+ * Mobile Safari reports that load as `navigate`. A duplicated tab copies session
+ * storage, so it can read a live `visible` note too. RUM's initial view already carries
  * the referrer. A signed-in `GET /` redirected to `/home` shows in APM as a 307;
  * WebKit's navigation timing reports no redirect count.
  */

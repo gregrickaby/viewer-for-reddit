@@ -79,8 +79,12 @@
       var(--duration-move) ease-in both slide-y;
   }
 
-  /* Directional navigation */
-  ::view-transition-old(.nav-forward) {
+  /*
+   * Directional navigation slides the root snapshot, which is the size of the viewport.
+   * Naming the page instead captures it at full height: on a long feed, a bitmap larger
+   * than iOS lets a tab hold.
+   */
+  :root:active-view-transition-type(nav-forward)::view-transition-old(root) {
     --slide-offset: -60px;
 
     animation:
@@ -88,7 +92,7 @@
       var(--duration-move) ease-in-out both slide-x reverse;
   }
 
-  ::view-transition-new(.nav-forward) {
+  :root:active-view-transition-type(nav-forward)::view-transition-new(root) {
     --slide-offset: 60px;
 
     animation:
@@ -96,7 +100,7 @@
       var(--duration-move) ease-in-out both slide-x;
   }
 
-  ::view-transition-old(.nav-back) {
+  :root:active-view-transition-type(nav-back)::view-transition-old(root) {
     --slide-offset: 60px;
 
     animation:
@@ -104,7 +108,7 @@
       var(--duration-move) ease-in-out both slide-x reverse;
   }
 
-  ::view-transition-new(.nav-back) {
+  :root:active-view-transition-type(nav-back)::view-transition-new(root) {
     --slide-offset: -60px;
 
     animation:

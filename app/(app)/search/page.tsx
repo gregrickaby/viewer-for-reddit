@@ -99,10 +99,7 @@ async function Results({ searchParams }: Pick<PageProps<'/search'>, 'searchParam
           current: value === tab,
         }))}
       />
-      <ContentReveal
-        contentKey={`${q}:${tab}:${query.after ?? query.before ?? 'first'}`}
-        name="search-results"
-      >
+      <ContentReveal contentKey={`${q}:${tab}:${query.after ?? query.before ?? 'first'}`}>
         <div className={feed.list}>
           {found.tab === 'posts' ? (
             <ItemList
