@@ -1,21 +1,21 @@
-# Viewer for Reddit
+# Reddit Viewer
 
 Browse Reddit without ads, algorithms, or age verification: **<https://reddit-viewer.com>**
 
-Viewer for Reddit is a Reddit client built on Next.js and React Server Components. It signs in with Reddit's official OAuth. The browser never calls Reddit's API: the server makes every read and write, through Server Components and Server Actions, and sends pages already rendered.
+Reddit Viewer is a Reddit client built with Next.js and React Server Components. You sign in through Reddit's official OAuth. The browser never calls Reddit's API. The server makes every read and write, through Server Components and Server Actions, then sends finished pages.
 
 - **Feeds:** home, popular, subreddits, multireddits, user profiles, saved posts, search.
-- **Actions:** vote, save, comment, reply, edit and delete, subscribe to communities and follow users, and create and edit multireddits. Each one updates the page at once and rolls back if Reddit refuses. Copy any post or comment as Markdown, ready to paste into an AI chat.
+- **Actions:** vote, save, comment, reply, edit and delete, subscribe to communities and follow users, and create and edit multireddits. The page updates at once, and rolls back if Reddit refuses. You can also copy any post or comment as Markdown, to paste into your notes or an AI chat.
 - **Media:** images, galleries with a lightbox, GIF loops, Reddit video with sound (HLS), and click-to-load embeds (YouTube, Vimeo, Streamable, Twitch, Redgifs, Giphy, Imgur, TikTok, Spotify, SoundCloud), plus inline images and GIFs in comments.
-- **Live:** a thread sorted by New polls for new comments and for edits to the post, such as a score, every 15 seconds. Reddit live threads (`/live/…`) show updates as they are posted, and `/active` lists the busiest game, match, and daily threads. The server does the polling through Server Actions, so the browser still never calls Reddit, and public threads are cached for 10 seconds to stay inside Reddit's shared request limit.
-- **No age verification:** we won't ask you to verify your age before viewing NSFW posts.
+- **Live:** A thread sorted by New checks every 15 seconds for new comments and edits to the post, such as a score. Reddit live threads (`/live/…`) show updates as they're posted, and `/active` lists the busiest game, match, and daily threads. The server does the polling through Server Actions and caches public threads for 10 seconds, to stay inside Reddit's shared request limit.
+- **No age verification:** We won't ask you to verify your age before viewing NSFW posts.
 - **Settings:** light, dark, or system theme, and "Blur NSFW media". Both are stored in cookies.
 
 Version 10 is a ground-up rewrite. Version 9 and earlier (built with Mantine) are in the [`9.1.0` tag](https://github.com/gregrickaby/viewer-for-reddit/tree/9.1.0).
 
 ## Setup
 
-Requirements: Node 24 and npm.
+Requirements: Node 26 and npm.
 
 1. **Create a Reddit app** at <https://www.reddit.com/prefs/apps>:
    - Type: **web app**.
@@ -92,4 +92,4 @@ MIT © [Greg Rickaby](https://gregrickaby.com). See [LICENSE](LICENSE).
 
 ---
 
-_Viewer for Reddit is an independent project not affiliated with Reddit, Inc. "Reddit" and the Snoo logo are trademarks of Reddit, Inc. See Reddit's [brand guidelines](https://redditinc.com/brand), [API terms](https://redditinc.com/policies/data-api-terms), and [API documentation](https://www.reddit.com/dev/api/)._
+_Reddit Viewer is an independent project, not affiliated with Reddit, Inc. "Reddit" and the Snoo logo are trademarks of Reddit, Inc. See Reddit's [brand guidelines](https://redditinc.com/brand), [API terms](https://redditinc.com/policies/data-api-terms), and [API documentation](https://www.reddit.com/dev/api/)._

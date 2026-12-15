@@ -21,7 +21,7 @@ const CAPABILITIES = [
   {
     icon: 'read',
     title: 'Read',
-    text: 'Open your home feed, Popular, communities, multireddits, saved posts, and profiles. Search for communities.',
+    text: 'Open your home feed, Popular, communities, multireddits, saved posts, and profiles. You can search for communities too.',
   },
   {
     icon: 'chat',
@@ -31,22 +31,22 @@ const CAPABILITIES = [
   {
     icon: 'sparkle',
     title: 'Copy as Markdown',
-    text: 'Copy any post or comment as Markdown and paste it into an AI chat or your notes.',
+    text: 'Copy any post or comment, then paste it into your notes or an AI chat.',
   },
   {
     icon: 'play',
     title: 'Watch',
-    text: 'Images, galleries, GIFs, and Reddit video with sound.',
+    text: 'See images, galleries, and GIFs, and play Reddit video with sound.',
   },
   {
     icon: 'live',
     title: 'Follow along',
-    text: 'Watch new comments arrive on game, match, and daily threads, and follow Reddit live threads as updates are posted.',
+    text: "See new comments arrive on game, match, and daily threads, and Reddit live thread updates as they're posted.",
   },
   {
     icon: 'star',
     title: 'Find busy threads',
-    text: 'The Active page lists the busiest game, match, and daily threads of the last 12 hours.',
+    text: 'The Active page lists the busiest game, match, and daily threads from the last 12 hours.',
   },
 ] as const
 
@@ -99,8 +99,8 @@ export default function AboutPage() {
           <article className={site.card}>
             <h3 className={site.cardTitle}>Why do I have to sign in?</h3>
             <p className={site.cardText}>
-              Reddit ended public access to its API in June 2026, so apps like this one can&apos;t
-              show anything without your Reddit account. Reddit&apos;s{' '}
+              Reddit ended public access to its API in June 2026. Apps like this one now need your
+              Reddit account to show you anything. Reddit&apos;s{' '}
               <a href="https://www.reddit.com/dev/api">API documentation</a> explains how apps get
               access. If you don&apos;t have an account,{' '}
               <a href="https://www.reddit.com/register/">register on Reddit</a>.
@@ -113,9 +113,9 @@ export default function AboutPage() {
               <a href="https://github.com/reddit-archive/reddit/wiki/oauth2">
                 Reddit&apos;s own login
               </a>
-              , so your password never reaches this site. Reddit gives the site access tokens for
-              your account. They stay in encrypted cookies in your own browser, not in a database,
-              and signing out revokes them at Reddit. You can also revoke access anytime in your{' '}
+              , so this site never sees your password. Reddit gives the site access tokens for your
+              account. They stay in encrypted cookies in your browser, not in a database. Signing
+              out revokes them at Reddit, and you can remove access anytime in your{' '}
               <a href="https://www.reddit.com/prefs/apps">Reddit app settings</a>.
             </p>
             <p className={site.cardText}>

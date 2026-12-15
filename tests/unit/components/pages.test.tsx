@@ -7,7 +7,7 @@ vi.mock('next/font/google', () => ({
   Reddit_Mono: () => ({ variable: 'font-mono-var' }),
 }))
 
-const { default: LandingPage } = await import('@/app/(public)/page')
+const { default: LandingPage, metadata: landingMetadata } = await import('@/app/(public)/page')
 const { JsonLd } = await import('@/components/site/json-ld')
 const { default: RootLayout, metadata: rootMetadata } = await import('@/app/layout')
 
@@ -21,6 +21,15 @@ const { metadata: shellMetadata } = await import('@/app/(app)/layout')
 const params = (value: Record<string, string | string[]>) => Promise.resolve(value)
 
 describe('landing page', () => {
+  it('calls itself a Reddit viewer in the title, hero, and FAQ', async () => {
+    const html = await renderServer(
+      <LandingPage params={Promise.resolve({})} searchParams={params({})} />,
+    )
+    expect(landingMetadata.title).toEqual({ absolute: 'Reddit Viewer' })
+    expect(html).toContain('Reddit Viewer')
+    expect(html).toContain('What is a Reddit viewer?')
+  })
+
   it('offers a no-JS sign-in form', async () => {
     const html = await renderServer(
       <LandingPage params={Promise.resolve({})} searchParams={params({})} />,
@@ -59,12 +68,12 @@ describe('landing page', () => {
     const html = await renderServer(
       <LandingPage params={Promise.resolve({})} searchParams={params({})} />,
     )
-    expect(html).toContain('Why use <!-- -->Viewer for Reddit')
-    for (const title of ['No ads', 'No algorithm', 'Ready for AI', 'No age verification']) {
+    expect(html).toContain('Why use <!-- -->Reddit Viewer')
+    for (const title of ['No ads', 'No algorithm', 'Copy as Markdown', 'No age verification']) {
       expect(html).toContain(`>${title}</h3>`)
     }
     expect(html.match(/action="\/api\/auth\/login"/g)).toHaveLength(2)
-    expect(html).toContain('Ready to read Reddit without ads?')
+    expect(html).toContain('Read Reddit without ads')
   })
 
   it('explains how it works and answers common questions in plain HTML', async () => {
@@ -72,11 +81,11 @@ describe('landing page', () => {
       <LandingPage params={Promise.resolve({})} searchParams={params({})} />,
     )
     expect(html).toContain('id="how-it-works"')
-    expect(html.match(/<details/g)).toHaveLength(8)
+    expect(html.match(/<details/g)).toHaveLength(9)
     expect(html).toContain('Do comments update on their own?')
     expect(html).toContain('Does it support Reddit live threads?')
     expect(html).toContain('Why do I have to sign in?')
-    expect(html).toContain('Reddit ended public access to its API in June 2026')
+    expect(html).toContain('Reddit ended public access to its API in June 2026.')
     expect(html).toContain('with a modern paint job.')
     expect(html).not.toContain('nextjs.org')
     // One h1, with the sections below it as h2s.
@@ -125,7 +134,7 @@ describe('landing page', () => {
     expect(types).toEqual(['WebSite', 'WebApplication'])
     expect(data['@graph'][0]).toMatchObject({
       url: 'https://localhost:3000/',
-      name: 'Viewer for Reddit',
+      name: 'Reddit Viewer',
     })
     expect(data['@graph'][1]).toMatchObject({ isAccessibleForFree: true })
   })
@@ -139,6 +148,35 @@ describe('landing page', () => {
       <LandingPage params={Promise.resolve({})} searchParams={params({ next: ['/a', '/b'] })} />,
     )
     expect(repeated).not.toContain('name="next"')
+  })
+
+  it('links the app preview to sign-in, carrying a safe `next` and dropping an unsafe one', async () => {
+    // The Suspense fallback is streamed first, so the settled link is the last one.
+    const link = (html: string) =>
+      [...html.matchAll(/<a [^>]*aria-label="Sign in with Reddit"[^>]*>/g)].at(-1)?.[0]
+    const plain = await renderServer(
+      <LandingPage params={Promise.resolve({})} searchParams={params({})} />,
+    )
+    expect(link(plain)).toContain('href="/api/auth/login"')
+    expect(plain).not.toContain('role="img"')
+    // The link is named by its label, so the bar, tabs, and posts inside it are hidden.
+    const start = plain.lastIndexOf('aria-label="Sign in with Reddit"')
+    const hidden = plain.slice(start, plain.indexOf('</a>', start)).match(/<(div|ul) [^>]*>/g)
+    expect(hidden?.filter((tag) => tag.includes('aria-hidden="true"'))).toHaveLength(3)
+
+    const safe = await renderServer(
+      <LandingPage
+        params={Promise.resolve({})}
+        searchParams={params({ next: '/r/pics?sort=top' })}
+      />,
+    )
+    expect(link(safe)).toContain('href="/api/auth/login?next=%2Fr%2Fpics%3Fsort%3Dtop"')
+
+    const unsafe = await renderServer(
+      <LandingPage params={Promise.resolve({})} searchParams={params({ next: '//evil.com' })} />,
+    )
+    expect(link(unsafe)).toContain('href="/api/auth/login?next=%2Fhome"')
+    expect(unsafe).not.toContain('evil.com')
   })
 })
 
@@ -164,7 +202,7 @@ describe('root layout', () => {
 describe('site pages', () => {
   it('renders About with sign-in, the source, and the Reddit disclaimer', async () => {
     const html = await renderServer(<AboutPage />)
-    expect(html).toMatch(/<h1[^>]*>About <!-- -->Viewer for Reddit<\/h1>/)
+    expect(html).toMatch(/<h1[^>]*>About <!-- -->Reddit Viewer<\/h1>/)
     expect(html).toContain('href="/api/auth/login"')
     expect(html).toContain('href="https://github.com/gregrickaby/viewer-for-reddit"')
     expect(html).toContain('not affiliated with Reddit, Inc.')
@@ -209,6 +247,13 @@ describe('site pages', () => {
     for (const title of ['Follow along', 'Find busy threads']) expect(about).toContain(title)
   })
 
+  it('tells readers where their tokens live and how to revoke them', async () => {
+    const html = (await renderServer(<AboutPage />)).replaceAll('<!-- -->', '')
+    expect(html).toContain('They stay in encrypted cookies in your browser, not in a database.')
+    expect(html).toContain('Signing out revokes them at Reddit')
+    expect(html).toContain('href="https://www.reddit.com/prefs/apps"')
+  })
+
   it('renders Donate with every way to give', async () => {
     const html = await renderServer(<DonatePage />)
     expect(html).toContain('href="https://buymeacoffee.com/gregrickaby"')
@@ -234,7 +279,7 @@ describe('site pages', () => {
     ] as const) {
       expect(meta.alternates?.canonical).toBe(path)
       expect(meta.openGraph).toMatchObject({
-        siteName: 'Viewer for Reddit',
+        siteName: 'Reddit Viewer',
         url: path,
         images: [{ url: '/social-share.png' }],
       })
@@ -250,7 +295,7 @@ describe('site pages', () => {
         images: [{ url: '/social-share.png' }],
       })
     }
-    expect(rootMetadata.twitter).toMatchObject({ title: 'Viewer for Reddit' })
+    expect(rootMetadata.twitter).toMatchObject({ title: 'Reddit Viewer' })
   })
 })
 
@@ -266,7 +311,9 @@ describe('JsonLd', () => {
 describe('SEO', () => {
   it('describes the site at the root without a canonical URL that would leak to every page', () => {
     expect(String(rootMetadata.metadataBase)).toBe('https://localhost:3000/')
-    expect(rootMetadata.title).toMatchObject({ template: '%s · Viewer for Reddit' })
+    expect(rootMetadata.title).toMatchObject({
+      template: '%s · Reddit Viewer',
+    })
     expect(rootMetadata.alternates).toBeUndefined()
   })
 
@@ -289,7 +336,11 @@ describe('SEO', () => {
 
   it('installs with the app icon', () => {
     const app = manifest()
-    expect(app).toMatchObject({ name: 'Viewer for Reddit', id: '/', start_url: '/home' })
+    expect(app).toMatchObject({
+      name: 'Reddit Viewer',
+      id: '/',
+      start_url: '/home',
+    })
     // Chrome's install prompt wants a 192px and a 512px icon.
     expect(app.icons?.map((icon) => icon.sizes)).toEqual(
       expect.arrayContaining(['192x192', '512x512']),

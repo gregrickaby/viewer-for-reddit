@@ -154,7 +154,7 @@ describe('error fallbacks', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     render(<GlobalError error={error} retry={retry} />)
     expect(document.querySelector('title')?.textContent).toBe(
-      'Something went wrong · Viewer for Reddit',
+      'Something went wrong · Reddit Viewer',
     )
     expect(screen.getByRole('alert')).toBeTruthy()
     expect(addNextjsError).toHaveBeenCalledWith(error)

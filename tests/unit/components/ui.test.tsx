@@ -40,13 +40,13 @@ describe('Logo', () => {
     const mark = await renderServer(<Logo />)
     expect(mark).toContain('alt=""')
     expect(mark).toContain('width="40"')
-    expect(mark).not.toContain('Viewer for Reddit')
+    expect(mark).not.toContain('Reddit Viewer')
 
     const full = await renderServer(<Logo size={24} withWordmark />)
     expect(full).toContain('width="24"')
-    expect(full).toContain('<span class="wordmark">Viewer for Reddit</span>')
+    expect(full).toContain('<span class="wordmark">Reddit Viewer</span>')
 
     const wide = await renderServer(<Logo withWordmark="wide" />)
-    expect(wide).toContain('<span class="wordmark wide">Viewer for Reddit</span>')
+    expect(wide).toContain('<span class="wordmark wide">Reddit Viewer</span>')
   })
 })

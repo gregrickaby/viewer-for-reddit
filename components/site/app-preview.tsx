@@ -28,27 +28,24 @@ const POSTS = [
 
 /**
  * A drawn sketch of the signed-in feed, built from the site's own tokens so it
- * follows light and dark mode. One label describes it; the parts are hidden.
+ * follows light and dark mode. It is one link to sign-in, named by its label;
+ * the parts inside are only a picture.
  */
-export function AppPreview() {
+export function AppPreview({ href }: { href: string }) {
   return (
-    <div
-      aria-label="A preview of the home feed in Viewer for Reddit, with sort tabs and three posts"
-      className={styles.frame}
-      role="img"
-    >
-      <div className={styles.bar}>
+    <a aria-label="Sign in with Reddit" className={styles.frame} href={href}>
+      <div aria-hidden="true" className={styles.bar}>
         <Logo size={22} />
         <span className={styles.search}>Search subreddits…</span>
       </div>
-      <div className={styles.tabs}>
+      <div aria-hidden="true" className={styles.tabs}>
         {SORTS.map((sort, index) => (
           <span className={index === 0 ? `${styles.tab} ${styles.active}` : styles.tab} key={sort}>
             {sort}
           </span>
         ))}
       </div>
-      <ul className={styles.posts} role="list">
+      <ul aria-hidden="true" className={styles.posts} role="list">
         {POSTS.map((post) => (
           <li className={styles.post} key={post.title}>
             <span className={styles.votes}>
@@ -63,6 +60,6 @@ export function AppPreview() {
           </li>
         ))}
       </ul>
-    </div>
+    </a>
   )
 }
