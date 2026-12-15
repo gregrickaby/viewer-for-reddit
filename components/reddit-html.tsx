@@ -23,6 +23,7 @@ export function RedditHtml({
       <div
         className={classes}
         dangerouslySetInnerHTML={{ __html: html }}
+        data-reddit-html=""
         data-translate={translatable ? '' : undefined}
       />
       {/* The sanitizer drops <video>, so any here is an inline loop (lib/media/inline.ts). */}

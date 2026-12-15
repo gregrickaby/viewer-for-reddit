@@ -11,6 +11,7 @@ import { CommentComposer } from '@/components/islands/comment-composer'
 import { LinkPendingHint } from '@/components/islands/link-pending-hint'
 import { LiveComments, LiveCount, LiveThread } from '@/components/islands/live-thread'
 import { ThreadBackLink } from '@/components/islands/thread-back-link'
+import { ThreadSummary } from '@/components/islands/thread-summary'
 import { ContentReveal } from '@/components/motion/transitions'
 import { getUsername } from '@/lib/auth/session'
 import { handleReadError } from '@/lib/reddit/read-errors'
@@ -18,6 +19,7 @@ import { getThread } from '@/lib/reddit/thread'
 import { bodyHashOf, cursorFromTree, WATCH_WINDOW_SECONDS } from '@/lib/reddit/thread-live'
 import { requestTime } from '@/lib/request-time'
 import { getSettings } from '@/lib/settings'
+import { countSummarizable } from '@/lib/thread-summary'
 import { COMMENT_SORTS, parseThreadQuery, threadSortHref, type CommentSort } from '@/lib/url-state'
 import type { ThreadView } from '@/lib/view-models'
 
@@ -110,6 +112,14 @@ export async function ThreadSection({ params, searchParams }: ThreadSectionProps
             ))}
           </nav>
         </div>
+
+        {/* A new sort or an expanded reply list changes the comments a summary read. */}
+        <ThreadSummary
+          commentCount={countSummarizable(comments)}
+          key={[current, ...query.more].join(':')}
+          postId={post.id}
+          title={post.title}
+        />
 
         {readOnly || !me ? null : (
           <CommentComposer label="Comment" me={me} mode="reply" parent={post.fullname} />

@@ -31,6 +31,11 @@ vi.mock('@/components/islands/translate-button', () => ({
   ),
 }))
 vi.mock('@/app/actions/thread-live', () => ({ pollThreadLive: vi.fn() }))
+vi.mock('@/components/islands/thread-summary', () => ({
+  ThreadSummary: ({ commentCount, title }: { commentCount: number; title: string }) => (
+    <i data-summary-count={commentCount} data-summary-title={title} />
+  ),
+}))
 vi.mock('@/app/actions/comments', () => ({
   postComment: vi.fn(),
   editComment: vi.fn(),
@@ -185,6 +190,21 @@ describe('CommentTree', () => {
     expect(out.match(/>Reply<\/summary>/g)).toHaveLength(1)
   })
 
+  it('marks readable comments for the thread summary, leaving removed ones and hidden scores out', async () => {
+    const out = await tree([
+      node(commentView({ depth: 0 }), [
+        node(commentView({ id: 'c2', author: null, depth: 1, scoreHidden: true })),
+      ]),
+      node(commentView({ id: 'c3', body: null, removal: 'removed' })),
+    ])
+    expect(out).toMatch(
+      /<article [^>]*data-comment-author="alice" data-comment-depth="0" data-comment-score="42"/,
+    )
+    expect(out).toMatch(/data-comment-author="" data-comment-depth="1"(?! data-comment-score)/)
+    expect(out).toMatch(/<article (?![^>]*data-comment-depth)[^>]*id="c-c3"/)
+    expect(out).toContain('data-reddit-html=""')
+  })
+
   it('offers copy as Markdown with the post, unless the comment is gone', async () => {
     const live = await tree([node(commentView({ fullname: 't1_c9', postFullname: 't3_zzz' }))])
     expect(live).toContain('<i data-copy="t1_c9" data-post="t3_zzz"></i>')
@@ -271,6 +291,7 @@ describe('ThreadSection', () => {
     expect(out).toContain('href="/r/pics/comments/abc/a_post?sort=qa"')
     expect(out).toContain('placeholder="What are your thoughts?"')
     expect(out).toContain('id="c-c1"')
+    expect(out).toContain('<i data-summary-count="1" data-summary-title="A post"></i>')
   })
 
   describe('watching for new comments', () => {

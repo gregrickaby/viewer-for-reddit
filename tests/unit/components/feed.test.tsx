@@ -47,6 +47,7 @@ vi.mock('next/navigation', () => ({
     throw new Error('NEXT_NOT_FOUND')
   }),
   unstable_rethrow: vi.fn(),
+  useRouter: () => ({ replace: vi.fn() }),
 }))
 
 const { PostCard, PostCardSkeleton } = await import('@/components/feed/post-card')
@@ -265,6 +266,8 @@ describe('FeedSection', () => {
       expect.objectContaining({ sort: 'best' }),
     )
     expect(out.match(/<article/g)).toHaveLength(2)
+    // A reload restores to the post at the top of the screen by its fullname.
+    expect(out).toMatch(/<li [^>]*data-fullname="t3_def"/)
     expect(out).toContain('aria-current="page"')
     expect(out).toContain('href="/home?after=t3_def&amp;count=25"')
     expect(out).not.toContain('rel="prev"')
@@ -318,6 +321,8 @@ describe('FeedSection', () => {
     state.page = { items: [], after: null, before: null }
     const empty = await section({})
     expect(empty).toContain('Nothing here yet')
+    // A reload restoring to a cursor that left the listing falls back on this marker.
+    expect(empty).toMatch(/<div [^>]*data-feed-empty/)
     expect(empty).not.toContain('reached the end')
   })
 

@@ -7,6 +7,7 @@ import type { MoreFeedRequest } from '@/lib/feed-more'
 
 const loadMoreFeed = vi.fn()
 vi.mock('@/app/actions/feed', () => ({ loadMoreFeed }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn() }) }))
 
 interface Observer {
   callback: IntersectionObserverCallback
@@ -76,6 +77,8 @@ afterEach(() => {
   cleanup()
   loadMoreFeed.mockReset()
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+  sessionStorage.clear()
 })
 
 describe('InfiniteFeed', () => {
@@ -93,6 +96,23 @@ describe('InfiniteFeed', () => {
 
     await scrollToEnd()
     expect(loadMoreFeed).toHaveBeenLastCalledWith({ ...request, after: 't3_b', count: 50 })
+  })
+
+  it('loads nothing while a reload waits to restore the reader to a later page', async () => {
+    window.history.replaceState(null, '', '/r/pics')
+    sessionStorage.setItem(
+      'feed-spot',
+      JSON.stringify({ path: '/r/pics', after: 't3_x', count: 30, post: 't3_y', at: Date.now() }),
+    )
+    vi.spyOn(performance, 'getEntriesByType').mockReturnValue([
+      { name: `${location.origin}/r/pics`, type: 'reload' } as PerformanceNavigationTiming,
+    ])
+    // The reload check runs once per document, so this needs a fresh copy of the hook.
+    vi.resetModules()
+    const { InfiniteFeed: Fresh } = await import('@/components/islands/infinite-feed')
+    render(<Fresh base="/r/pics" defaultSort="best" request={request} />)
+    await scrollToEnd()
+    expect(loadMoreFeed).not.toHaveBeenCalled()
   })
 
   it('ignores an intersection that has left the range', async () => {
