@@ -61,6 +61,10 @@ describe('feed post items', () => {
     expect(outside).not.toMatch(/content-visibility|contain-intrinsic/)
   })
 
+  it('keep layout and paint inside each post in every engine, WebKit included', () => {
+    expect(rule(css, '.post').get('contain')).toBe('layout paint')
+  })
+
   it('stay off the list itself, which has to lay out to place its posts', () => {
     expect(rule(css, '.posts').has('content-visibility')).toBe(false)
     expect(rule(css, '.items').has('content-visibility')).toBe(false)

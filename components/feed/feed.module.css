@@ -35,6 +35,9 @@
   .post {
     margin-inline: calc(-1 * var(--gutter, 0px) * var(--list-bleed));
     border-block-end: var(--post-separator);
+
+    /* Each post keeps its layout and paint to itself, WebKit included; the skipping below implies it. */
+    contain: layout paint;
   }
 
   /*

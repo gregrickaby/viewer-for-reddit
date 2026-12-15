@@ -2,13 +2,18 @@ name: Claude Code Review
 
 on:
   pull_request:
-    types: [opened, ready_for_review, reopened]
+    types: [opened, synchronize, ready_for_review, reopened]
     # Skip the PRs CI skips.
     paths:
       - '**'
       - '!docs/**'
       - '!.claude/**'
       - '!**/*.md'
+
+# A push dismisses the approval (main's ruleset), so each push is reviewed again; a newer push cancels the older run.
+concurrency:
+  group: claude-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 jobs:
   claude-review:

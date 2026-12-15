@@ -15,7 +15,10 @@
  *   npx tsx e2e/feed-scroll.ts jump --cold   # the same, after skipping past most posts
  *   npx tsx e2e/feed-scroll.ts perf   # Chromium: render cost of a 200-post scroll, A/B
  *   npx tsx e2e/feed-scroll.ts lazy   # WebKit: how far ahead lazy images load, A/B
- *   Add --webkit or --chromium to pick the other engine for `jump` or `lazy`.
+ *   npx tsx e2e/feed-scroll.ts frames # Chromium at 4x: frame times for a 200-post flick
+ *   npx tsx e2e/safari-device.ts      # the same flick in Safari on an iPhone over the cable
+ *   Add --webkit or --chromium to pick the other engine for `jump`, `lazy`, or `frames`;
+ *   --dark and --cold (pages append mid-flick) for `frames`.
  *
  * `jump` prints `ok` or the first sample where the page moved on its own. It first
  * checks the stylesheet's split: posts are `content-visibility: auto` in Chromium
@@ -23,13 +26,21 @@
  * `perf` prints layout, style, script, and total task time, frame times, and frames
  * over 50ms, with the feed as shipped and with `content-visibility` forced off, at
  * 4x CPU throttling. `lazy` forces `content-visibility` on and off, since the
- * stylesheet leaves WebKit out, and prints where image requests start.
+ * stylesheet leaves WebKit out, and prints where image requests start. `frames` prints
+ * p50, p95, and p99 frame intervals and dropped frames for each run of the scripted flick
+ * in `e2e/flick.ts`, then the scripts that ran in long animation frames.
  */
+import { readFileSync } from 'node:fs'
 import { chromium, webkit, type Browser, type Page } from '@playwright/test'
 
+import { FLICK, POSTS, flick, frameStats, topScripts, type FlickRecord } from './flick'
+
 const APP_URL = process.env.APP_URL ?? 'http://localhost:3100'
-const POSTS = 'ol[role="list"] > li:has(> article[aria-labelledby])'
-const TARGET = 200
+const TARGET = FLICK.target
+/** Anything not on localhost or the app's own host, such as a LAN address. */
+const OFFSITE = new RegExp(
+  `^https?://(?!(localhost|${new URL(APP_URL).hostname.replaceAll('.', '\\.')})[:/])`,
+)
 
 /** A 1x1 PNG served for every media request in `lazy` mode. */
 const PIXEL = Buffer.from(
@@ -37,12 +48,15 @@ const PIXEL = Buffer.from(
   'base64',
 )
 
-async function signIn(page: Page, onMedia?: (url: string) => void) {
+/** A 1200x630 PNG served for every image in `frames` mode, so decoding costs something. */
+const PHOTO = readFileSync(new URL('../public/social-share.png', import.meta.url))
+
+async function signIn(page: Page, onMedia?: (url: string) => void, body: Buffer = PIXEL) {
   // Media hosts never reach the network, as in e2e, so runs are hermetic.
-  await page.route(/^https?:\/\/(?!localhost[:/])/, (route) => {
-    if (!onMedia) return route.abort()
+  await page.route(OFFSITE, (route) => {
+    if (!onMedia || route.request().resourceType() !== 'image') return route.abort()
     onMedia(route.request().url())
-    return route.fulfill({ body: PIXEL, contentType: 'image/png' })
+    return route.fulfill({ body, contentType: 'image/png' })
   })
   // tsx names functions with a `__name` helper the browser doesn't have.
   await page.addInitScript('globalThis.__name = (fn) => fn')
@@ -210,6 +224,68 @@ async function perf(browser: Browser): Promise<boolean> {
   return true
 }
 
+/**
+ * One scripted flick through the feed in Playwright, on an iPhone-sized page with every
+ * image served as a real PNG. `warm` loads all 200 posts first, so each run scrolls the
+ * same page; otherwise pages append during the flick.
+ */
+async function flickOnce(
+  browser: Browser,
+  { dark, warm, throttle }: { dark: boolean; warm: boolean; throttle: number },
+): Promise<FlickRecord> {
+  const context = await browser.newContext({
+    viewport: { width: 375, height: 812 },
+    deviceScaleFactor: 3,
+    isMobile: browser.browserType() !== webkit ? true : undefined,
+    hasTouch: true,
+    colorScheme: dark ? 'dark' : 'light',
+  })
+  const page = await context.newPage()
+  await signIn(page, () => {}, PHOTO)
+  if (warm) await loadFeed(page)
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await page.waitForTimeout(1000)
+  if (throttle > 1 && browser.browserType() === chromium) {
+    const cdp = await context.newCDPSession(page)
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: throttle })
+  }
+  const record = await page.evaluate(flick, FLICK)
+  await context.close()
+  return record
+}
+
+async function frames(browser: Browser, args: string[]): Promise<boolean> {
+  const dark = args.includes('--dark')
+  const warm = !args.includes('--cold')
+  const throttle = browser.browserType() === chromium ? 4 : 1
+  const runs = Number(args.find((arg) => arg.startsWith('--runs='))?.slice(7) ?? 3)
+  const label = [
+    browser.browserType().name(),
+    throttle > 1 ? `${throttle}x CPU` : null,
+    dark ? 'dark' : 'light',
+    warm ? 'warm' : 'cold',
+  ]
+    .filter(Boolean)
+    .join(', ')
+  const records: FlickRecord[] = []
+  for (let run = 1; run <= runs; run++) {
+    const record = await flickOnce(browser, { dark, warm, throttle })
+    records.push(record)
+    console.log(label, run, JSON.stringify(frameStats(record)))
+    if (record.timedOut || record.posts < TARGET) {
+      console.log(
+        `only ${record.posts} posts in ${FLICK.timeout / 1000}s; start the mock with MOCK_FEED_COPIES=6`,
+      )
+      return false
+    }
+  }
+  const scripts = topScripts(records)
+  if (scripts.length)
+    console.log(`script time in long frames, ${runs} runs:\n  ${scripts.join('\n  ')}`)
+  console.log('ok')
+  return true
+}
+
 /** The median distance below the viewport at which lazy images start loading. */
 async function lazyDistance(browser: Browser, visibility: 'auto' | 'visible') {
   const page = await browser.newPage({ viewport: { width: 375, height: 812 } })
@@ -251,8 +327,11 @@ async function lazy(browser: Browser): Promise<boolean> {
 }
 
 const mode = process.argv[2]
-if (mode !== 'jump' && mode !== 'perf' && mode !== 'lazy') {
-  console.log('usage: npx tsx e2e/feed-scroll.ts jump|perf|lazy [--cold] [--webkit|--chromium]')
+const modes = ['jump', 'perf', 'lazy', 'frames']
+if (!mode || !modes.includes(mode)) {
+  console.log(
+    'usage: npx tsx e2e/feed-scroll.ts jump|perf|lazy|frames [--cold] [--dark] [--runs=3] [--webkit|--chromium]',
+  )
   process.exit(1)
 }
 const useWebKit =
@@ -266,7 +345,9 @@ try {
       ? await jump(browser, cold)
       : mode === 'perf'
         ? await perf(browser)
-        : await lazy(browser)
+        : mode === 'frames'
+          ? await frames(browser, process.argv.slice(3))
+          : await lazy(browser)
   process.exitCode = passed ? 0 : 1
 } finally {
   await browser.close()
