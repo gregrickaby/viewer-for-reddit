@@ -47,6 +47,10 @@ describe('vote', () => {
     { id: 't3_abc', target: '0', current: '0' },
     { id: 't3_abc', target: '1', current: '2' },
     { id: 't3_abc', target: '1' },
+    { id: 't3_abc', target: 'constructor', current: '0' },
+    { id: 't3_abc', target: '__proto__', current: '0' },
+    { id: 't3_abc', target: '1', current: 'constructor' },
+    { id: 't3_abc', target: '1', current: '__proto__' },
     {},
   ])('rejects invalid input %o without calling Reddit', async (values) => {
     expect(await vote(form(values as Record<string, string>))).toMatchObject({

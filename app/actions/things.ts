@@ -12,7 +12,11 @@ import type { Vote } from '@/lib/view-models'
  * confirmed state, and the next navigation shows Reddit's truth.
  */
 
-const VOTES: Record<string, Vote> = { '1': 1, '0': 0, '-1': -1 }
+const VOTES = new Map<string, Vote>([
+  ['1', 1],
+  ['0', 0],
+  ['-1', -1],
+])
 
 /**
  * `target` is the arrow that was pressed and `current` the vote the page showed,
@@ -22,8 +26,8 @@ const VOTES: Record<string, Vote> = { '1': 1, '0': 0, '-1': -1 }
 export async function vote(formData: FormData): Promise<ActionResult<{ likes: Vote }>> {
   if (!(formData instanceof FormData)) return invalid()
   const id = formText(formData, 'id')
-  const target = VOTES[formText(formData, 'target')]
-  const current = VOTES[formText(formData, 'current')]
+  const target = VOTES.get(formText(formData, 'target'))
+  const current = VOTES.get(formText(formData, 'current'))
   if (!isVotableFullname(id) || !target || current === undefined) return invalid()
 
   const likes: Vote = current === target ? 0 : target
