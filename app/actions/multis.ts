@@ -4,7 +4,7 @@ import { refresh } from 'next/cache'
 import { redirect } from 'next/navigation'
 
 import type { ActionResult } from '@/lib/actions/result'
-import { invalid, runAction } from '@/lib/actions/run-action'
+import { formText, invalid, runAction } from '@/lib/actions/run-action'
 import { RedditApiError, RedditNotFoundError } from '@/lib/reddit/errors'
 import {
   createMulti as createRedditMulti,
@@ -30,7 +30,7 @@ type FormState = ActionResult<unknown> | null
 const VISIBILITIES: readonly MultiVisibility[] = ['private', 'public', 'hidden']
 
 function text(formData: FormData, key: string): string {
-  return String(formData.get(key) ?? '').trim()
+  return formText(formData, key).trim()
 }
 
 /**
@@ -52,6 +52,7 @@ function readDetails(formData: FormData) {
 }
 
 export async function createMultiForm(_: FormState, formData: FormData): Promise<FormState> {
+  if (!(formData instanceof FormData)) return invalid()
   const details = readDetails(formData)
   if (!details) return invalid('Give it a name (up to 50 characters).')
   if (!multiSlug(details.displayName)) {
@@ -64,6 +65,7 @@ export async function createMultiForm(_: FormState, formData: FormData): Promise
 }
 
 export async function updateMultiForm(_: FormState, formData: FormData): Promise<FormState> {
+  if (!(formData instanceof FormData)) return invalid()
   const name = text(formData, 'name')
   const details = readDetails(formData)
   const visibility = VISIBILITIES.find((value) => value === formData.get('visibility'))
@@ -78,6 +80,7 @@ export async function updateMultiForm(_: FormState, formData: FormData): Promise
 }
 
 export async function deleteMulti(formData: FormData): Promise<ActionResult> {
+  if (!(formData instanceof FormData)) return invalid()
   const name = text(formData, 'name')
   if (!isMultiName(name)) return invalid()
   const result = await runAction(() => deleteRedditMulti(name))
@@ -97,6 +100,7 @@ export async function deleteMultiForm(_: FormState, formData: FormData): Promise
 export async function setMembership(
   formData: FormData,
 ): Promise<ActionResult<{ subreddit: string; member: boolean }>> {
+  if (!(formData instanceof FormData)) return invalid()
   const name = text(formData, 'multi')
   const subreddit = memberName(text(formData, 'subreddit'))
   const member = formData.get('member')
@@ -143,6 +147,7 @@ async function canonicalName(member: string): Promise<string> {
 
 /** The "Add a community or person" text form: `setMembership` with form state. */
 export async function addToMultiForm(_: FormState, formData: FormData): Promise<FormState> {
+  if (!(formData instanceof FormData)) return invalid()
   formData.set('member', 'true')
   return setMembership(formData)
 }

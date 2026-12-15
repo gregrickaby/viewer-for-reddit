@@ -1,7 +1,7 @@
 'use server'
 
 import type { ActionResult } from '@/lib/actions/result'
-import { invalid, runAction } from '@/lib/actions/run-action'
+import { formText, invalid, runAction } from '@/lib/actions/run-action'
 import { getThingMarkdown } from '@/lib/reddit/copy'
 import { isCommentFullname, isPostFullname, isVotableFullname } from '@/lib/reddit/names'
 import { castVote, saveThing } from '@/lib/reddit/writes'
@@ -20,9 +20,10 @@ const VOTES: Record<string, Vote> = { '1': 1, '0': 0, '-1': -1 }
  * arrow clears the vote.
  */
 export async function vote(formData: FormData): Promise<ActionResult<{ likes: Vote }>> {
-  const id = String(formData.get('id') ?? '')
-  const target = VOTES[String(formData.get('target'))]
-  const current = VOTES[String(formData.get('current'))]
+  if (!(formData instanceof FormData)) return invalid()
+  const id = formText(formData, 'id')
+  const target = VOTES[formText(formData, 'target')]
+  const current = VOTES[formText(formData, 'current')]
   if (!isVotableFullname(id) || !target || current === undefined) return invalid()
 
   const likes: Vote = current === target ? 0 : target
@@ -34,7 +35,8 @@ export async function vote(formData: FormData): Promise<ActionResult<{ likes: Vo
 
 /** `saved` is the state to set, as `"true"` or `"false"`. */
 export async function setSaved(formData: FormData): Promise<ActionResult<{ saved: boolean }>> {
-  const id = String(formData.get('id') ?? '')
+  if (!(formData instanceof FormData)) return invalid()
+  const id = formText(formData, 'id')
   const saved = formData.get('saved')
   if (!isVotableFullname(id) || (saved !== 'true' && saved !== 'false')) return invalid()
 

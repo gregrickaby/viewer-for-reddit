@@ -31,6 +31,12 @@ const REDDIT_MESSAGES: Record<string, string> = {
   MULTI_TOO_MANY: 'Reddit limits how many multireddits you can have.',
 }
 
+/** A text field from a form. A file or a missing field reads as an empty string. */
+export function formText(formData: FormData, key: string): string {
+  const value = formData.get(key)
+  return typeof value === 'string' ? value : ''
+}
+
 export function invalid(message = "That request wasn't valid."): ActionResult<never> {
   return { ok: false, error: { code: 'INVALID', message } }
 }

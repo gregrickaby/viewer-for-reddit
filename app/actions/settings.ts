@@ -20,6 +20,7 @@ const cookieOptions = {
  * is all it touches, so it needs no session.
  */
 export async function setTheme(formData: FormData): Promise<ActionResult> {
+  if (!(formData instanceof FormData)) return invalid()
   const theme = formData.get('theme')
   if (!isTheme(theme)) return invalid()
   // Not httpOnly: the no-flash head script reads it.
@@ -32,6 +33,7 @@ export async function setTheme(formData: FormData): Promise<ActionResult> {
  * a cookie, so it needs no session either.
  */
 export async function setBlurNsfw(formData: FormData): Promise<ActionResult<{ blur: boolean }>> {
+  if (!(formData instanceof FormData)) return invalid()
   const blur = formData.get('blur')
   if (blur !== 'on' && blur !== 'off') return invalid()
   ;(await cookies()).set(BLUR_COOKIE, blur, { ...cookieOptions, httpOnly: true })
