@@ -56,6 +56,20 @@ describe('getHoverCard', () => {
     expect(requireAuth).toHaveBeenCalledTimes(sessionsRead + 1)
   })
 
+  it('describes a subreddit in plain text, and leaves out a blank description', async () => {
+    redditFetch.mockResolvedValueOnce(
+      about({ public_description: '  Photos.  ', public_description_html: '&lt;p&gt;x&lt;/p&gt;' }),
+    )
+    expect(await getHoverCard('subreddit', 'pics', T0)).toMatchObject({
+      subreddit: { description: 'Photos.' },
+    })
+    clearHoverCards()
+    redditFetch.mockResolvedValueOnce(about({ public_description: '   ' }))
+    expect(await getHoverCard('subreddit', 'pics', T0)).toMatchObject({
+      subreddit: { description: null },
+    })
+  })
+
   it('reads again once the cached card is six hours old', async () => {
     redditFetch.mockResolvedValue(about())
     await getHoverCard('subreddit', 'pics', T0)
