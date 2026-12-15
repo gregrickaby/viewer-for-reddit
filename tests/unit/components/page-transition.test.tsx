@@ -24,10 +24,10 @@ describe('PageTransition', () => {
     for (const type of ['nav-forward', 'nav-back']) {
       for (const side of ['old', 'new']) {
         const selector = `:root:active-view-transition-type(${type})::view-transition-${side}(root)`
-        const match = new RegExp(`${selector.replace(/[()]/g, '\\$&')}\\s*\\{([^}]*)\\}`).exec(css)
+        const start = css.indexOf(`${selector} {`)
 
-        expect(match, selector).not.toBeNull()
-        expect(match![1]).toContain('slide-x')
+        expect(start, selector).toBeGreaterThan(-1)
+        expect(css.slice(start, css.indexOf('}', start))).toContain('slide-x')
       }
     }
   })
