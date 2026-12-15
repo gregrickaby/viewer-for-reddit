@@ -225,8 +225,8 @@
     }
   }
 
-  /* With a mouse, a post over the page takes its place (post-stack.module.css). */
-  @media (pointer: fine) {
+  /* Without a touch screen, a post over the page takes its place (post-stack.module.css). */
+  @media not (pointer: coarse) {
     .main:has(> [data-post-stack]) > :not([data-post-stack]) {
       display: none;
     }

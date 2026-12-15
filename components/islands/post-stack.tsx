@@ -16,8 +16,9 @@ const BACK_AT = 0.99
  * A post over the page it was opened from, as a stack drill-down: a sideways
  * scroll-snap strip with an empty view over the page, then the post. On a touch
  * screen, swiping right is the browser's own scroll, so the post follows the
- * thumb and snaps; landing on the empty view goes back. With a mouse the post
- * takes the page's place instead (layout.module.css).
+ * thumb and snaps; landing on the empty view goes back. On anything else (a
+ * mouse, or no pointer at all) the post takes the page's place instead
+ * (layout.module.css).
  *
  * Next keeps a slot's last page through soft navigation to a route the slot
  * doesn't match, so the stack leaves the moment the path changes. The path is

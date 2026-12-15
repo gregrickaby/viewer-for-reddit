@@ -26,8 +26,11 @@
       inset-inline-start: var(--sidebar-width);
     }
 
-    /* With a mouse, the post takes the page's place in `<main>` and scrolls with the window. */
-    @media (pointer: fine) {
+    /*
+     * Without a touch screen (a mouse, or no pointer at all), the post takes the
+     * page's place in `<main>` and scrolls with the window.
+     */
+    @media not (pointer: coarse) {
       position: static;
       display: block;
       overflow: visible;
@@ -37,7 +40,7 @@
   .gap {
     scroll-snap-align: start;
 
-    @media (pointer: fine) {
+    @media not (pointer: coarse) {
       display: none;
     }
   }
@@ -66,7 +69,7 @@
     }
 
     /* `<main>` already pads the post, and the layout's button scrolls the window. */
-    @media (pointer: fine) {
+    @media not (pointer: coarse) {
       block-size: auto;
       padding: 0;
       overflow: visible;

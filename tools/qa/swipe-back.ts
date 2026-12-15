@@ -3,7 +3,8 @@
  * emulation. Opens a post from the middle of the feed, then: a short drag that snaps
  * back, and a long one that goes back. Screenshots each step, light and dark. Then
  * with reduced motion: the page under the post stays still, and a swipe still goes back.
- * Last, the strip's styles arriving after it opens: the post comes into view, no going back.
+ * Then the strip's styles arriving after it opens: the post comes into view, no going back.
+ * Last, a device with no pointer at all: the post takes the page's place, as with a mouse.
  * Needs the app running against the mock Reddit (e2e/mock-reddit).
  *
  * Usage: npx tsx tools/qa/swipe-back.ts <app url> <screenshot dir> [width, default 412]
@@ -343,11 +344,49 @@ async function runLateStyles() {
   await browser.close()
 }
 
+/**
+ * Anything but a touch screen, which covers no pointer at all (a keyboard-only or
+ * switch-access desktop): the post shows in place of the page. Chromium can't
+ * emulate `pointer: none`, so this checks the `not (pointer: coarse)` branch it uses.
+ */
+async function runNoPointer() {
+  const browser = await chromium.launch()
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, baseURL: app })
+  const page = await context.newPage()
+  await page.route(/^https?:\/\/(?!localhost[:/])/, (route) => route.abort())
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Sign in with Reddit' }).first().click()
+  await page.waitForURL('**/home', { timeout: 120_000 })
+  await page.locator('main article h2 a').first().click()
+  await page.waitForURL(/\/comments\//)
+  await page.locator('[data-post-stack] #comments article').first().waitFor()
+  await page.waitForTimeout(500)
+  const shown = await page.evaluate(() => {
+    const stack = document.querySelector<HTMLElement>('[data-post-stack]')!
+    const title = stack.querySelector('h1, h2')!.getBoundingClientRect()
+    const page = [...document.querySelector('main')!.children].find((el) => el !== stack)
+    return {
+      notTouch: matchMedia('not (pointer: coarse)').matches,
+      position: getComputedStyle(stack).position,
+      titleOnScreen:
+        title.left >= 0 && title.right <= window.innerWidth && title.top < window.innerHeight,
+      pageHidden: page ? getComputedStyle(page).display === 'none' : true,
+    }
+  })
+  check(
+    'no touch screen: the post shows in place of the page',
+    shown.notTouch && shown.position === 'static' && shown.titleOnScreen && shown.pageHidden,
+    JSON.stringify(shown),
+  )
+  await browser.close()
+}
+
 mkdirSync(out, { recursive: true })
 await run('light')
 await run('dark')
 await runReduced()
 await runLateStyles()
+await runNoPointer()
 console.log(results.join('\n'))
 if (problems.length) {
   console.log(problems.filter((problem) => problem.startsWith('console')).join('\n'))

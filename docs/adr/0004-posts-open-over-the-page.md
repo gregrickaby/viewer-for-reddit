@@ -16,7 +16,7 @@ A post opened from inside the app renders in the `@post` slot of `app/(app)/layo
 The slot goes first in `<main>`. `PostStack` (`components/islands/post-stack.tsx`) wraps the post:
 
 - On a touch screen (`pointer: coarse`) it is a fixed strip below the header: an empty view, then the post, which scrolls on its own (`data-scroll-root`). The page underneath keeps window scrolling. It is `inert`, and it slides and dims on the strip's scroll timeline. When the empty view snaps into sight, the stack goes back to the page under the post.
-- With a mouse, the post takes the page's place in `<main>` and scrolls with the window, as before.
+- Anything else (a mouse, or no pointer at all) gets the post in place of the page in `<main>`, scrolling with the window, as before.
 
 ## Consequences
 

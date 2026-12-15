@@ -33,7 +33,7 @@ export function useMarkPostOpen() {
 
 /**
  * Whether a post is open over the page this island is on. The page stays
- * rendered under the post (hidden with a mouse), so its polling should rest.
+ * rendered under the post (hidden without a touch screen), so its polling should rest.
  * True for anything outside the post, the header and sidebar included, so a
  * poller in the shell would rest too.
  */
