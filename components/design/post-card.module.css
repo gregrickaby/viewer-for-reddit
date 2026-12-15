@@ -99,6 +99,51 @@
     padding-inline-start: var(--space-2);
   }
 
+  /* Pinned, locked and archived: 12px icons with 4px beside each, under the card's link like the flair. */
+  .statuses {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
+  .status {
+    display: flex;
+    flex: none;
+    padding-inline: var(--space-1);
+  }
+
+  .gold {
+    color: var(--mark-gold);
+  }
+
+  .moderator {
+    color: var(--mark-moderator);
+  }
+
+  .admin {
+    color: var(--mark-admin);
+  }
+
+  .distinguished {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 2px;
+    margin-inline-start: var(--space-2);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    line-height: 16px;
+    text-transform: uppercase;
+  }
+
+  /* With Join or status icons in the header, a narrow card keeps only the mark's icon: the name stays on screen. */
+  @container card (width < 400px) {
+    .crowded .distinguishedText {
+      display: none;
+    }
+  }
+
   .join,
   .more {
     position: relative;
@@ -123,8 +168,19 @@
   .tags {
     display: flex;
     align-items: center;
+    gap: var(--space-2);
     height: 24px;
     margin: 0;
+  }
+
+  .spoiler {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    color: var(--text-body);
+    font: var(--type-label);
+    font-size: 12px;
+    line-height: 16px;
   }
 
   .nsfw {

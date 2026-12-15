@@ -1,5 +1,6 @@
 import type { ComponentProps } from 'react'
 import { expect, waitFor } from 'storybook/test'
+import type { within } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { Action } from '@/components/design/action'
@@ -772,6 +773,241 @@ export const WithJoin = meta.story({
     await expect(Math.round(card.getBoundingClientRect().right - icon.right)).toBe(16)
     await expectTapArea(button)
     await expectTapArea(more)
+  },
+})
+
+/** The queries a story's `canvas` offers. */
+type Canvas = ReturnType<typeof within>
+
+/**
+ * Checks the crowded header: community, dot, time, mark, status icons, Join and "..." sit in one
+ * row, left to right, with no box over another, and nothing but the "..." passes the card's
+ * 16px padding.
+ */
+async function expectCrowdedHeaderFits(canvas: Canvas, canvasElement: HTMLElement, width: number) {
+  const card = canvasElement.querySelector('article')!
+  await expect(boxOf(card).width).toBe(width)
+  const header = card.querySelector('header')!
+  const link = canvas.getByRole('link', { name: /^r\/PugLife/ })
+  const boxes = [
+    link.querySelector('img')!,
+    link.querySelector(':scope > span:last-child')!,
+    header.querySelector('[aria-hidden="true"]')!,
+    card.querySelector('time')!,
+    canvas.getByRole('img', { name: 'Post distinguished by admin' }),
+    ...['Stickied post', 'Locked post', 'Archived post'].map((name) =>
+      canvas.getByRole('img', { name }),
+    ),
+    canvas.getByRole('button', { name: 'Join' }),
+    canvas.getByRole('button', { name: 'More' }).querySelector('svg')!,
+  ].map((el) => el.getBoundingClientRect())
+  const cardRect = card.getBoundingClientRect()
+  const center = (rect: DOMRect) => rect.top + rect.height / 2
+  for (const [index, rect] of boxes.entries()) {
+    if (index > 0) await expect(boxes[index - 1]!.right).toBeLessThanOrEqual(rect.left + 0.5)
+    await expect(rect.right).toBeLessThanOrEqual(cardRect.right - 16 + 0.5)
+    await expect(Math.abs(center(rect) - center(boxes[0]!))).toBeLessThanOrEqual(1)
+  }
+  await expect(card.scrollWidth).toBeLessThanOrEqual(card.clientWidth)
+  await expect(boxOf(header).height).toBe(32)
+}
+
+const GOLD = 'rgb(183, 136, 0)'
+const GOLD_DARK = 'rgb(221, 189, 55)'
+
+/** The status icon named `name` in the header: its box, color and what a click on it reaches. */
+async function expectMark(canvas: Canvas, name: string, color: string) {
+  const mark = canvas.getByRole('img', { name })
+  await expect(boxOf(mark)).toEqual({ width: 20, height: 12 })
+  await expect(boxOf(mark.querySelector('svg')!)).toEqual({ width: 12, height: 12 })
+  await expect(getComputedStyle(mark).paddingLeft).toBe('4px')
+  await expect(getComputedStyle(mark).color).toBe(color)
+  // A click on the mark reaches the card's link, as it does on flair.
+  const rect = mark.getBoundingClientRect()
+  const hit = mark.ownerDocument.elementFromPoint(
+    rect.left + rect.width / 2,
+    rect.top + rect.height / 2,
+  )
+  await expect(hit?.closest('a')?.getAttribute('href')).toBe(base.href)
+  return mark
+}
+
+/**
+ * Add `pinned` for the stickied icon: 12px, in moderator green, in the header's right group
+ * left of "...". It is named "Stickied post" for screen readers, and a click on it opens the post.
+ *
+ * @summary a pinned post
+ */
+export const Pinned = meta.story({
+  args: { ...text, pinned: true },
+  play: async ({ canvas, canvasElement }) => {
+    const mark = await expectMark(
+      canvas,
+      'Stickied post',
+      byTheme('rgb(0, 138, 16)', 'rgb(70, 209, 96)'),
+    )
+    await expect(mark.getBoundingClientRect().right).toBeLessThanOrEqual(
+      canvas.getByRole('button', { name: 'More' }).getBoundingClientRect().left,
+    )
+    await expect(boxOf(canvasElement.querySelector('header')!).height).toBe(32)
+  },
+})
+
+/**
+ * Add `locked` for the lock icon, in gold. The notice that comments are closed belongs on the
+ * post page, so the card doesn't draw it.
+ *
+ * @summary a locked post
+ */
+export const Locked = meta.story({
+  args: { ...text, locked: true },
+  play: async ({ canvas }) => {
+    await expectMark(canvas, 'Locked post', byTheme(GOLD, GOLD_DARK))
+    await expect(canvas.queryByText(/New comments cannot be posted/)).toBeNull()
+  },
+})
+
+/**
+ * Add `archived` for the archive icon, in the same gold as the lock.
+ *
+ * @summary an archived post
+ */
+export const Archived = meta.story({
+  args: { ...text, archived: true },
+  play: async ({ canvas }) => {
+    await expectMark(canvas, 'Archived post', byTheme(GOLD, GOLD_DARK))
+  },
+})
+
+/**
+ * All three marks and Join on a 360px screen. They run in the order pinned, locked, archived,
+ * left of Join and "...". Nothing overlaps or overflows: the community name gives up room first.
+ *
+ * @summary every status mark with Join on a 360px screen
+ */
+export const AllMarksAt360 = meta.story({
+  name: 'All marks at 360px',
+  args: { ...text, archived: true, distinguished: 'admin', join, locked: true, pinned: true },
+  decorators: [
+    (Story) => (
+      <div className={columns.narrow}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvas, canvasElement }) => {
+    await expectCrowdedHeaderFits(canvas, canvasElement, 360)
+    // Next to Join and the icons, the mark is its icon alone, and keeps its name.
+    const mark = canvas.getByRole('img', { name: 'Post distinguished by admin' })
+    await expect(mark.getBoundingClientRect().width).toBe(12)
+    await expect(canvas.getByRole('link', { name: /^r\/PugLife/ }).clientWidth).toBeGreaterThan(40)
+    await expectCardLook(canvasElement, 'post-card-all-marks-360')
+  },
+})
+
+/**
+ * The same header at 320px, the narrowest screen: the community name gives up room, down to an
+ * ellipsis or the avatar alone, and nothing overlaps or passes the card's padding.
+ *
+ * @summary every status mark, ADMIN and Join on a 320px screen
+ */
+export const AllMarksAt320 = meta.story({
+  name: 'All marks at 320px',
+  args: { ...text, archived: true, distinguished: 'admin', join, locked: true, pinned: true },
+  decorators: [
+    (Story) => (
+      <div className={columns.narrowest}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvas, canvasElement }) => {
+    await expectCrowdedHeaderFits(canvas, canvasElement, 320)
+  },
+})
+
+/**
+ * Add `spoiler` for the Spoiler tag, in the NSFW mark's row. It is the tag only: nothing hides
+ * the post.
+ *
+ * @summary a post with the Spoiler tag
+ */
+export const Spoiler = meta.story({
+  args: { ...text, spoiler: true },
+  play: async ({ canvas, canvasElement }) => {
+    const tag = canvas.getByText('Spoiler')
+    await expect(canvas.queryByText('NSFW')).toBeNull()
+    await expect(getComputedStyle(tag).color).toBe(byTheme('rgb(51, 61, 66)', 'rgb(183, 202, 212)'))
+    await expect(getComputedStyle(tag).fontSize).toBe('12px')
+    await expect(getComputedStyle(tag).lineHeight).toBe('16px')
+    await expect(boxOf(tag.querySelector('svg')!)).toEqual({ width: 12, height: 12 })
+    await expect(getComputedStyle(tag).columnGap).toBe('2px')
+    await expect(boxOf(tag.parentElement!).height).toBe(24)
+    await expect(gap(canvasElement.querySelector('header')!, tag.parentElement!)).toBe(4)
+  },
+})
+
+/**
+ * With both, the tags share one row: NSFW first, then Spoiler 8px after it.
+ *
+ * @summary a post with the NSFW and Spoiler tags
+ */
+export const NsfwAndSpoiler = meta.story({
+  name: 'NSFW and spoiler',
+  args: { ...text, nsfw: true, spoiler: true },
+  play: async ({ canvas, canvasElement }) => {
+    const nsfw = canvas.getByText('NSFW')
+    const spoiler = canvas.getByText('Spoiler')
+    await expect(nsfw.parentElement).toBe(spoiler.parentElement)
+    await expect(
+      Math.round(spoiler.getBoundingClientRect().left - nsfw.getBoundingClientRect().right),
+    ).toBe(8)
+    await expect(getComputedStyle(nsfw).color).toBe(
+      byTheme('rgb(178, 0, 127)', 'rgb(253, 174, 218)'),
+    )
+    await expect(boxOf(nsfw.parentElement!).height).toBe(24)
+    await expectCardLook(canvasElement, 'post-card-nsfw-and-spoiler')
+  },
+})
+
+/**
+ * `distinguished="moderator"` adds a shield and MOD after the time: 12px, semibold, uppercase,
+ * in moderator green. Next to Join or a status icon on a narrow card it shrinks to the icon.
+ *
+ * @summary a post a moderator distinguished
+ */
+export const Moderator = meta.story({
+  args: { ...text, distinguished: 'moderator' },
+  play: async ({ canvas, canvasElement }) => {
+    const mark = canvas.getByRole('img', { name: 'Post distinguished by moderator' })
+    const style = getComputedStyle(mark)
+    await expect(mark.textContent).toBe('MOD')
+    await expect(style.color).toBe(byTheme('rgb(0, 138, 16)', 'rgb(70, 209, 96)'))
+    await expect(style.fontSize).toBe('12px')
+    await expect(style.fontWeight).toBe('600')
+    await expect(style.textTransform).toBe('uppercase')
+    await expect(style.letterSpacing).not.toBe('normal')
+    await expect(boxOf(mark.querySelector('svg')!)).toEqual({ width: 12, height: 12 })
+    await expect(mark.getBoundingClientRect().left).toBeGreaterThanOrEqual(
+      canvasElement.querySelector('time')!.getBoundingClientRect().right,
+    )
+    await expectCardLook(canvasElement, 'post-card-moderator')
+  },
+})
+
+/**
+ * `distinguished="admin"` adds the admin mark and ADMIN, in orange-red.
+ *
+ * @summary a post an admin distinguished
+ */
+export const Admin = meta.story({
+  args: { ...text, distinguished: 'admin' },
+  play: async ({ canvas, canvasElement }) => {
+    const mark = canvas.getByRole('img', { name: 'Post distinguished by admin' })
+    await expect(mark.textContent).toBe('ADMIN')
+    await expect(getComputedStyle(mark).color).toBe(byTheme('rgb(217, 57, 0)', 'rgb(255, 69, 0)'))
+    await expect(boxOf(mark.querySelector('svg')!)).toEqual({ width: 12, height: 12 })
+    await expectCardLook(canvasElement, 'post-card-admin')
   },
 })
 

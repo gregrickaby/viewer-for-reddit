@@ -27,6 +27,16 @@ interface PostCardBaseProps {
   dateTime: string
   /** Shows the NSFW mark under the header. */
   nsfw?: boolean
+  /** Shows the Spoiler tag in the NSFW mark's row, after it. It is the tag only: no cover. */
+  spoiler?: boolean
+  /** Shows the pinned (stickied) icon in the header's right group. */
+  pinned?: boolean
+  /** Shows the locked icon in the header's right group, after the pinned one. */
+  locked?: boolean
+  /** Shows the archived icon in the header's right group, after the locked one. */
+  archived?: boolean
+  /** Marks a post a moderator or an admin distinguished, as an icon and a label after the time. */
+  distinguished?: 'moderator' | 'admin' | null
   /** The comment count as it reads on screen, such as `1.2K`. Four characters at most. */
   commentCount: string
   /** The comments link's accessible name. It starts with the visible count, such as `1.2K comments`. */
@@ -142,6 +152,28 @@ function Flair({ flair }: { flair: NonNullable<PostCardBaseProps['flair']> }) {
   )
 }
 
+const DISTINGUISHED = {
+  admin: { icon: 'admin-filled', label: 'Post distinguished by admin', text: 'ADMIN' },
+  moderator: { icon: 'mod-filled', label: 'Post distinguished by moderator', text: 'MOD' },
+} as const
+
+/** A 12px status icon with 4px beside it, named by text and not by color. */
+function Status({
+  icon,
+  label,
+  tone,
+}: {
+  icon: 'archive-filled' | 'lock-filled' | 'pin-filled'
+  label: string
+  tone: string
+}) {
+  return (
+    <span aria-label={label} className={`${styles.status} ${tone}`} role="img">
+      <Icon name={icon} size={12} />
+    </span>
+  )
+}
+
 function ExternalBadge() {
   return (
     <span aria-hidden="true" className={styles.badge}>
@@ -210,19 +242,25 @@ export function PostCard(props: PostCardProps) {
     commentLabel,
     community,
     dateTime,
+    archived = false,
+    distinguished = null,
     flair,
     href,
     gate = false,
     join,
+    locked = false,
     more,
     nsfw = false,
+    pinned = false,
     postId,
     save,
     share,
+    spoiler = false,
     time,
     title,
     vote,
   } = props
+  const crowded = Boolean(join) || pinned || locked || archived
   const titleId = `post-title-${postId}`
   const heading = (
     <h2 className={styles.title} id={titleId}>
@@ -234,7 +272,7 @@ export function PostCard(props: PostCardProps) {
 
   return (
     <article aria-labelledby={titleId} className={styles.card}>
-      <header className={styles.header}>
+      <header className={`${styles.header} ${crowded ? styles.crowded : ''}`}>
         <div className={styles.who}>
           <Community
             color={community.color}
@@ -248,19 +286,50 @@ export function PostCard(props: PostCardProps) {
           <time className={styles.time} dateTime={dateTime}>
             {time}
           </time>
+          {distinguished ? (
+            <span
+              aria-label={DISTINGUISHED[distinguished].label}
+              className={`${styles.distinguished} ${
+                distinguished === 'admin' ? styles.admin : styles.moderator
+              }`}
+              role="img"
+            >
+              <Icon name={DISTINGUISHED[distinguished].icon} size={12} />
+              <span className={styles.distinguishedText}>{DISTINGUISHED[distinguished].text}</span>
+            </span>
+          ) : null}
         </div>
         <div className={styles.end}>
+          {pinned || locked || archived ? (
+            <div className={styles.statuses}>
+              {pinned ? (
+                <Status icon="pin-filled" label="Stickied post" tone={styles.moderator} />
+              ) : null}
+              {locked ? <Status icon="lock-filled" label="Locked post" tone={styles.gold} /> : null}
+              {archived ? (
+                <Status icon="archive-filled" label="Archived post" tone={styles.gold} />
+              ) : null}
+            </div>
+          ) : null}
           {join ? <div className={styles.join}>{join}</div> : null}
           <div className={styles.more}>{more}</div>
         </div>
       </header>
 
-      {nsfw ? (
+      {nsfw || spoiler ? (
         <p className={styles.tags}>
-          <span className={styles.nsfw}>
-            <Icon name="nsfw" size={12} />
-            NSFW
-          </span>
+          {nsfw ? (
+            <span className={styles.nsfw}>
+              <Icon name="nsfw" size={12} />
+              NSFW
+            </span>
+          ) : null}
+          {spoiler ? (
+            <span className={styles.spoiler}>
+              <Icon name="spoiler" size={12} />
+              Spoiler
+            </span>
+          ) : null}
         </p>
       ) : null}
 

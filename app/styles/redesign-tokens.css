@@ -12,6 +12,9 @@
     --text-on-dark: #fff;
     --link: light-dark(#115bca, #648efc);
     --mark-nsfw: light-dark(#b2007f, #fdaeda);
+    --mark-gold: light-dark(#b78800, #ddbd37);
+    --mark-moderator: light-dark(#008a10, #46d160);
+    --mark-admin: light-dark(#d93900, #ff4500);
     --scrim: #0009;
     --video-fill: #000;
     --scrim-hover: #000c;
