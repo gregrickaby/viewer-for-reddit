@@ -4,7 +4,7 @@ import type { Route } from 'next'
 import Link from 'next/link'
 import { useSyncExternalStore } from 'react'
 
-import { backLabel, isPostPath } from '@/lib/back-label'
+import { backLabel, stepsBeforePost } from '@/lib/back-label'
 import { HOVER_CARD_ID, hoverCardTarget } from '@/lib/hover-card'
 
 /** The page a reader came from: its name, its address, and how many entries back it is. */
@@ -35,18 +35,13 @@ function previousSnapshot(postId: string): string | null {
   if (!navigation?.currentEntry) return null
   const entries = navigation.entries()
   const current = navigation.currentEntry.index
-  for (let index = current - 1; index >= 0; index--) {
-    const entry = entries[index]
-    if (!entry?.url || !entry.sameDocument) return null
-    const url = new URL(entry.url)
-    if (url.origin !== window.location.origin) return null
-    if (isPostPath(url.pathname, postId)) continue
-    const label = backLabel(url.pathname)
-    if (!label) return null
-    const previous: Previous = { label, href: url.pathname + url.search, steps: current - index }
-    return JSON.stringify(previous)
-  }
-  return null
+  const steps = stepsBeforePost(entries, current, postId, window.location.origin)
+  if (steps === null) return null
+  const url = new URL(entries[current - steps]!.url!)
+  const label = backLabel(url.pathname)
+  if (!label) return null
+  const previous: Previous = { label, href: url.pathname + url.search, steps }
+  return JSON.stringify(previous)
 }
 
 /**

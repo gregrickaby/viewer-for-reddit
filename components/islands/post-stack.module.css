@@ -1,0 +1,83 @@
+@layer components {
+  /*
+   * Touch screens: a strip fixed over the page below the header, one screen per
+   * view. Scrolling it sideways is the swipe back; `--post-stack` drives the
+   * page's slide and dim underneath (layout.module.css).
+   */
+  .stack {
+    position: fixed;
+    inset: var(--header-height) 0 0;
+    z-index: calc(var(--z-sticky) - 1);
+    display: grid;
+    grid-template-rows: 100%;
+    grid-auto-columns: 100%;
+    grid-auto-flow: column;
+    overflow: auto hidden;
+    overscroll-behavior: none;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    scroll-timeline: --post-stack x;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+
+    @media (width >= 64rem) {
+      inset-inline-start: var(--sidebar-width);
+    }
+
+    /*
+     * Without a touch screen (a mouse, or no pointer at all), the post takes the
+     * page's place in `<main>` and scrolls with the window.
+     */
+    @media not (pointer: coarse) {
+      position: static;
+      display: block;
+      overflow: visible;
+    }
+  }
+
+  .gap {
+    scroll-snap-align: start;
+
+    @media not (pointer: coarse) {
+      display: none;
+    }
+  }
+
+  .view {
+    /* Holds the post's fixed scroll-to-top button, so it slides with the post. */
+    contain: layout;
+    min-inline-size: 0;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+
+  /* The post scrolls on its own, in the same column as `.main` (layout.module.css). */
+  .content {
+    position: relative;
+    block-size: 100%;
+    padding: var(--space-4) max(var(--space-3), (100% - 48rem) / 2 + var(--space-3)) var(--space-7);
+    overflow: hidden auto;
+    overscroll-behavior-y: contain;
+    background: var(--surface-page);
+    box-shadow: var(--shadow-2);
+    outline: none;
+
+    @media (width >= 40rem) {
+      padding-inline: max(var(--space-5), (100% - 48rem) / 2 + var(--space-5));
+    }
+
+    /* `<main>` already pads the post, and the layout's button scrolls the window. */
+    @media not (pointer: coarse) {
+      block-size: auto;
+      padding: 0;
+      overflow: visible;
+      box-shadow: none;
+
+      & > [data-scroll-to-top] {
+        display: none;
+      }
+    }
+  }
+}

@@ -45,11 +45,15 @@ vi.mock('next/navigation', () => ({
   redirect: vi.fn(),
   notFound: vi.fn(),
   unstable_rethrow: vi.fn(),
+  usePathname: () => '/r/pics/comments/abc/a_great_post',
 }))
 
 const { CommentTree, CommentTreeSkeleton } = await import('@/components/thread/comment-tree')
 const { ThreadSection, ThreadSkeleton } = await import('@/components/thread/thread-section')
 const postPage = await import('@/app/(app)/r/[subreddit]/comments/[id]/[[...rest]]/page')
+const postOverPage =
+  await import('@/app/(app)/@post/(.)r/[subreddit]/comments/[id]/[[...rest]]/page')
+const { default: NoPost } = await import('@/app/(app)/@post/default')
 const errors = await import('@/lib/reddit/errors')
 const { parseThreadQuery } = await import('@/lib/url-state')
 
@@ -397,5 +401,22 @@ describe('post page', () => {
     expect(
       await renderServer(<postPage.default params={params} searchParams={searchParams} />),
     ).toContain('id="comments"')
+  })
+})
+
+describe('post opened over the page', () => {
+  it('renders the same thread in the stack, with the same title', async () => {
+    const params = Promise.resolve({ subreddit: 'pics', id: 'abc', rest: ['a_great_post'] })
+    const searchParams = Promise.resolve({})
+    expect(postOverPage.generateMetadata).toBe(postPage.generateMetadata)
+    const out = await renderServer(
+      <postOverPage.default params={params} searchParams={searchParams} />,
+    )
+    expect(out).toContain('data-post-stack')
+    expect(out).toContain('id="comments"')
+  })
+
+  it('leaves the slot empty when no post is open', () => {
+    expect(NoPost()).toBeNull()
   })
 })

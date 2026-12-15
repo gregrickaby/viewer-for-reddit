@@ -55,8 +55,13 @@ async function openPostMidFeed(page: Page) {
   await link.click()
   await page.waitForURL(/\/comments\//)
   await expect(page.locator('#comments article').first()).toBeVisible()
-  // Readers scroll into the comments before going back.
-  await page.evaluate(() => window.scrollBy(0, 400))
+  // Readers scroll into the comments before going back. On a touch screen the post
+  // opens over the feed and scrolls on its own (PostStack); otherwise the window scrolls.
+  await page.evaluate(() => {
+    const post = document.querySelector<HTMLElement>('[data-scroll-root]')
+    const own = post !== null && getComputedStyle(post).overflowY === 'auto'
+    ;(own ? post : window).scrollBy(0, 400)
+  })
   return left
 }
 

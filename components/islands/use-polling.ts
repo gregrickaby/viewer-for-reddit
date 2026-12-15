@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react'
 
+import { useUnderPost } from './post-open'
+
 export const POLL_MS = 15_000
 const MAX_BACKOFF_MS = 120_000
 const GIVE_UP_AFTER = 5
@@ -18,18 +20,22 @@ const MAX_IDLE_STEPS = 2
 export type PollOutcome = 'continue' | 'idle' | 'stop' | 'fail'
 
 /**
- * Runs `poll` on an interval while `enabled`. Quiet polls slow the pace to once a minute,
+ * Runs `poll` on an interval while `wanted`. Quiet polls slow the pace to once a minute,
  * and the next poll with news restores it. Failures back off (15s, 30s, 60s, then 120s)
  * and stop the loop after five in a row. A hidden tab stops polling; showing it again
  * polls at once, and so does a loop that starts after a quiet stretch (Activity
  * re-showing a page). Safari mobile can skip `visibilitychange` when the app comes
- * back, so `pageshow`, `focus`, and `online` count as returning too. `poll` gets its 1-based count, so it can do extra work now and then.
+ * back, so `pageshow`, `focus`, and `online` count as returning too. A page under a
+ * post opened over it rests too, and polls again once the post closes. `poll` gets its
+ * 1-based count, so it can do extra work now and then.
  * Returns whether the loop gave up.
  */
 export function usePolling(
   poll: (count: number) => Promise<PollOutcome>,
-  enabled: boolean,
+  wanted: boolean,
 ): boolean {
+  const underPost = useUnderPost()
+  const enabled = wanted && !underPost
   const [gaveUp, setGaveUp] = useState(false)
   // Resuming starts fresh: state adjusted during render, not in an effect.
   const [wasEnabled, setWasEnabled] = useState(enabled)

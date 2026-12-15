@@ -1,0 +1,48 @@
+'use client'
+
+import { createContext, use, useLayoutEffect, useSyncExternalStore } from 'react'
+
+/** True inside a post opened over the page (`PostStack`). */
+export const InPost = createContext(false)
+
+let openPosts = 0
+const listeners = new Set<() => void>()
+
+function subscribe(onChange: () => void) {
+  listeners.add(onChange)
+  return () => {
+    listeners.delete(onChange)
+  }
+}
+
+function setOpen(change: number) {
+  openPosts += change
+  for (const onChange of listeners) onChange()
+}
+
+/**
+ * Counts the calling component as a post open over the page while it is mounted.
+ * A layout effect, so polling under the post stops before the first paint.
+ */
+export function useMarkPostOpen() {
+  useLayoutEffect(() => {
+    setOpen(1)
+    return () => setOpen(-1)
+  }, [])
+}
+
+/**
+ * Whether a post is open over the page this island is on. The page stays
+ * rendered under the post (hidden without a touch screen), so its polling should rest.
+ * True for anything outside the post, the header and sidebar included, so a
+ * poller in the shell would rest too.
+ */
+export function useUnderPost(): boolean {
+  const inside = use(InPost)
+  const open = useSyncExternalStore(
+    subscribe,
+    () => openPosts > 0,
+    () => false,
+  )
+  return open && !inside
+}

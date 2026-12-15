@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const pollThreadLive = vi.fn()
 vi.mock('@/app/actions/thread-live', () => ({ pollThreadLive }))
+const cover = vi.hoisted(() => ({ underPost: false }))
+vi.mock('@/components/islands/post-open', () => ({ useUnderPost: () => cover.underPost }))
 
 const { LiveBody, LiveComments, LiveCount, LiveThread, MAX_LIVE_COMMENTS, paceComments } =
   await import('@/components/islands/live-thread')
@@ -43,6 +45,10 @@ afterEach(() => {
   cleanup()
   vi.useRealTimers()
   pollThreadLive.mockReset()
+  cover.underPost = false
+  vi.restoreAllMocks()
+  delete (HTMLElement.prototype as { offsetHeight?: number }).offsetHeight
+  delete (document.documentElement as { style?: unknown }).style
 })
 
 describe('LiveThread', () => {
@@ -53,6 +59,25 @@ describe('LiveThread', () => {
     expect(pollThreadLive).not.toHaveBeenCalled()
     await tick()
     expect(pollThreadLive).toHaveBeenCalledWith({ id: 'abc123', cursor, bodyHash: 'h1' })
+  })
+
+  it('rests while a post is open over the page, and polls again once it closes', async () => {
+    pollThreadLive.mockResolvedValue(result([]))
+    cover.underPost = true
+    const view = thread()
+    await tick(60_000)
+    expect(pollThreadLive).not.toHaveBeenCalled()
+    cover.underPost = false
+    view.rerender(
+      <LiveThread bodyHash="h1" cursor={cursor} id="abc123">
+        <LiveBody>
+          <p>1-0</p>
+        </LiveBody>
+        <LiveComments />
+      </LiveThread>,
+    )
+    await tick()
+    expect(pollThreadLive).toHaveBeenCalledOnce()
   })
 
   it('shows new comments, and asks from the new cursor and body hash next time', async () => {
@@ -166,9 +191,37 @@ describe('LiveThread', () => {
     height = 140
     await tick()
     expect(scrollBy).toHaveBeenCalledWith(0, 100)
-    delete (HTMLElement.prototype as { offsetHeight?: number }).offsetHeight
-    delete (document.documentElement as { style?: unknown }).style
-    scrollBy.mockRestore()
+  })
+
+  it("scrolls the post's own scroller when the post scrolls on its own", async () => {
+    const windowScroll = vi.spyOn(window, 'scrollBy').mockImplementation(() => {})
+    Object.defineProperty(document.documentElement, 'style', { configurable: true, value: {} })
+    let height = 40
+    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
+      configurable: true,
+      get: () => height,
+    })
+    pollThreadLive.mockResolvedValue(result(['goal!']))
+    const scroller = vi.fn()
+    render(
+      <div
+        data-scroll-root=""
+        ref={(el) => {
+          if (!el) return
+          el.scrollBy = scroller
+          el.scrollTop = 900
+        }}
+        style={{ overflowY: 'auto' }}
+      >
+        <LiveThread bodyHash="h1" cursor={cursor} id="abc123">
+          <LiveComments />
+        </LiveThread>
+      </div>,
+    )
+    height = 140
+    await tick()
+    expect(scroller).toHaveBeenCalledWith(0, 100)
+    expect(windowScroll).not.toHaveBeenCalled()
   })
 
   it("shows a poll's comments one at a time, oldest first, at the pace they were posted", async () => {
