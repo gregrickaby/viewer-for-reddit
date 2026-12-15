@@ -27,6 +27,9 @@ const Spot = z.object({
 })
 type Spot = z.infer<typeof Spot>
 
+/** Full loads of a page. A prerender (Chromium reports `prerender`) isn't one yet. */
+const LOAD_TYPES: readonly string[] = ['navigate', 'reload', 'back_forward']
+
 /** Set on the first check, so a feed shown again later in the same document never restores. */
 let checked = false
 
@@ -56,14 +59,16 @@ function currentPath() {
 }
 
 /**
- * True when this document came from a reload or a history load (how a browser
- * brings back a tab it dropped from memory) of the URL still on screen.
+ * True when this document is a full load of the URL still on screen. iOS Safari
+ * reports a page that died on screen and came back as `navigate`, not `reload`, so
+ * every full load counts. Links inside the app are client
+ * navigations and never load a document, so they don't restore.
  */
-function isReturnLoad() {
+function isDocumentLoad() {
   const entry = performance.getEntriesByType('navigation')[0] as
     | PerformanceNavigationTiming
     | undefined
-  if (entry?.type !== 'reload' && entry?.type !== 'back_forward') return false
+  if (!entry || !LOAD_TYPES.includes(entry.type)) return false
   const loaded = new URL(entry.name)
   return loaded.pathname + loaded.search === currentPath()
 }
@@ -135,8 +140,9 @@ interface Options {
  * Brings the reader back to the post they were on when the browser reloads the
  * feed, for example after iOS drops the tab from memory. While they scroll the
  * appended pages it saves the post at the top of the screen to `sessionStorage`.
- * On a reload of the same feed URL it replaces the route with the `?after=` page
- * that starts at that post, then scrolls to it.
+ * When the browser loads the same feed URL again within `MAX_AGE_MS` (a reload,
+ * or iOS bringing back a page it killed), it replaces the route with the `?after=`
+ * page that starts at that post, then scrolls to it.
  *
  * Returns a ref that is true while this feed waits to be replaced. The browser
  * puts a reload back at its old offset, near the end of the first page, and the
@@ -149,7 +155,7 @@ export function useFeedSpot({ list, enabled, after, count, href }: Options) {
   useEffect(() => {
     if (checked) return
     checked = true
-    if (!enabled || !isReturnLoad()) return
+    if (!enabled || !isDocumentLoad()) return
     const spot = readSpot(currentPath(), Date.now())
     if (!spot) return
     const target = href(spot.after, spot.count)
