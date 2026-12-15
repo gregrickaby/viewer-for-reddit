@@ -14,7 +14,9 @@
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
-    gap: var(--space-2);
+
+    /* No column gap: the votes and the action row share one line at 375px. */
+    gap: var(--space-2) 0;
     margin-inline: var(--card-margin-inline);
     padding: var(--space-3) var(--card-padding-inline);
     border-radius: var(--radius-card);
@@ -25,9 +27,9 @@
     --pill-hover: color-mix(in srgb, var(--text-1) 14%, transparent);
   }
 
-  /* On a phone in Full Bleed the post page reaches the screen edges, like the feed. */
+  /* On a phone the post page card sits where feed cards do. */
   .card:not(.interactive) {
-    margin-inline: calc(var(--card-margin-inline) - var(--gutter, 0px) * var(--bleed));
+    margin-inline: calc(var(--card-margin-inline) - var(--gutter, 0px) * var(--list-bleed));
   }
 
   /* A feed card lifts slightly under the pointer, like reddit.com, and dims under a finger. */
@@ -84,6 +86,7 @@
     align-self: start;
 
     --vote-direction: row;
+    --vote-gap: 0px;
 
     & form {
       padding: 0;
@@ -204,7 +207,10 @@
 
   .more {
     & summary {
+      display: flex;
+      align-items: center;
       inline-size: fit-content;
+      min-block-size: var(--tap);
       color: var(--accent);
       font-size: var(--step-minus-1);
       font-weight: 600;
@@ -224,7 +230,7 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: var(--actions-justify);
-    gap: var(--space-2);
+    gap: var(--actions-gap);
   }
 
   .action,
@@ -267,12 +273,16 @@
     }
   }
 
+  .actions > .action {
+    padding-inline: var(--space-2);
+  }
+
   /* Save, Copy, and Open on Reddit share one pill. */
   .group {
     position: relative;
     display: inline-flex;
     align-items: center;
-    padding-inline: var(--space-1);
+    padding-inline: 0;
     border-radius: var(--radius-pill);
     background: var(--pill);
 
@@ -337,7 +347,7 @@
     grid-area: actions;
     grid-column: 1 / -1;
     display: grid;
-    grid-template-columns: 8.5rem 5rem auto minmax(0, 1fr);
+    grid-template-columns: 8rem 4.25rem auto minmax(0, 1fr);
     justify-content: start;
     gap: var(--space-1);
 
@@ -353,6 +363,7 @@
 
   .compactVotes {
     --vote-direction: row;
+    --vote-gap: 0px;
 
     & form {
       inline-size: fit-content;

@@ -24,15 +24,16 @@
 
   /*
    * Posts are split per layout: an 8px band (Full Bleed), a gap between cards
-   * (Grouped), or a hairline (Compact). On a phone in Full Bleed the list
-   * reaches the screen edges.
+   * (Grouped), or a hairline (Compact). On a phone each post cancels the page
+   * padding, in feeds and in mixed lists alike, so cards sit at their own margin
+   * from the screen edge.
    */
   .posts {
     gap: var(--post-gap);
-    margin-inline: calc(-1 * var(--gutter, 0px) * var(--bleed));
   }
 
   .post {
+    margin-inline: calc(-1 * var(--gutter, 0px) * var(--list-bleed));
     border-block-end: var(--post-separator);
   }
 

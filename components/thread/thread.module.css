@@ -76,8 +76,17 @@
    */
   :global(:root[data-layout='grouped']) .nav {
     display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: var(--space-2);
     min-block-size: 2.75rem;
+  }
+
+  :global(:root[data-layout='grouped']) .breadcrumb {
+    display: block;
+    overflow: hidden;
+    line-height: var(--tap);
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   :global(:root[data-layout='grouped']) .navTitle {

@@ -131,6 +131,14 @@
     animation: var(--duration-exit) ease-in both fade reverse;
   }
 
+  /* Grouped's large page titles, run by the scroll position (`--page-title-animation`). */
+  @keyframes large-title-out {
+    to {
+      opacity: 0;
+      scale: 0.94;
+    }
+  }
+
   /* Opacity only: blurring full-page snapshots is slow on phones, and slower the longer the page. */
   @keyframes fade {
     from {

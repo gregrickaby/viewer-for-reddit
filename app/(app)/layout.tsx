@@ -77,10 +77,6 @@ export default function AppLayout({ children }: LayoutProps<'/'>) {
             <UserMenu />
           </Suspense>
         </div>
-        {/* Grouped's large title on phones; it scrolls up under the bar. */}
-        <p aria-hidden="true" className={styles.largeTitle}>
-          {SITE.name}
-        </p>
       </header>
 
       <aside aria-label="Navigation" className={styles.sidebar} id="app-nav" popover="auto">

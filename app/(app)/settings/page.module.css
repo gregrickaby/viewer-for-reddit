@@ -6,8 +6,9 @@
   }
 
   .title {
-    font-size: var(--step-2);
-    font-weight: 700;
+    font-size: var(--page-title-size);
+    font-weight: var(--page-title-weight);
+    letter-spacing: -0.01em;
   }
 
   .card {

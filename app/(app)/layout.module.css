@@ -15,16 +15,13 @@
   }
 
   /*
-   * The top bar: 48px in Full Bleed, 44px under a large title in Grouped, and
-   * orangered in Compact (`--chrome`). In Grouped the header sticks with its
-   * large title scrolled out of view, so only the bar stays.
+   * The top bar: 48px in Full Bleed, 44px in Grouped (the page title below it
+   * is the large title), and orangered in Compact (`--chrome`).
    */
   .header {
-    --large-title-height: 0px;
-
     grid-area: header;
     position: sticky;
-    inset-block-start: calc(-1 * var(--large-title-height));
+    inset-block-start: 0;
     z-index: var(--z-sticky);
     display: flex;
     flex-wrap: wrap;
@@ -39,11 +36,14 @@
     user-select: none;
     view-transition-name: site-header;
 
-    /* Translucent material where the browser can blur behind it and the reader allows it. */
+    /* Translucent material, as on the tab bar (see tab-bar.module.css). */
     @supports (backdrop-filter: blur(1px)) {
-      @media (prefers-reduced-transparency: no-preference) {
-        background: color-mix(in srgb, var(--chrome) 72%, transparent);
-        backdrop-filter: blur(20px) saturate(180%);
+      background: color-mix(in srgb, var(--chrome) 72%, transparent);
+      backdrop-filter: blur(20px) saturate(180%);
+
+      @media (prefers-reduced-transparency: reduce) {
+        background: var(--chrome);
+        backdrop-filter: none;
       }
     }
 
@@ -104,46 +104,6 @@
     }
   }
 
-  /* Grouped phones only: the site name in large type, fading as it scrolls under the bar. */
-  .largeTitle {
-    display: none;
-  }
-
-  @media (width < 64rem) {
-    :global(:root[data-layout='grouped']) .header {
-      --large-title-height: 3.25rem;
-    }
-
-    :global(:root[data-layout='grouped']) .largeTitle {
-      display: block;
-      flex-basis: 100%;
-      order: 99;
-      block-size: var(--large-title-height);
-      overflow: hidden;
-      font-size: var(--step-4);
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      line-height: var(--large-title-height);
-      transform-origin: left center;
-      white-space: nowrap;
-
-      @supports (animation-timeline: scroll()) {
-        @media (prefers-reduced-motion: no-preference) {
-          animation: large-title-out linear both;
-          animation-timeline: scroll(root);
-          animation-range: 0 var(--large-title-height);
-        }
-      }
-    }
-  }
-
-  @keyframes large-title-out {
-    to {
-      opacity: 0;
-      scale: 0.92;
-    }
-  }
-
   .brand {
     /* Flex, not inline: an inline link sits on a text line and pushes the logo off centre. */
     flex: none;
@@ -186,9 +146,11 @@
   .searchLogo {
     position: absolute;
     inset-block: 0;
-    inset-inline-start: 0.6875rem;
+    inset-inline-start: 0;
     display: flex;
+    justify-content: center;
     align-items: center;
+    inline-size: var(--tap);
   }
 
   .searchInput {

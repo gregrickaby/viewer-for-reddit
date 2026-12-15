@@ -25,11 +25,18 @@
     user-select: none;
     view-transition-name: tab-bar;
 
-    /* Translucent material where the browser can blur behind it and the reader allows it. */
+    /*
+     * Translucent material where the browser can blur behind it, solid when the
+     * reader asks for less transparency. Safari has no `prefers-reduced-transparency`,
+     * so the solid case is the override, not the default.
+     */
     @supports (backdrop-filter: blur(1px)) {
-      @media (prefers-reduced-transparency: no-preference) {
-        background: color-mix(in srgb, var(--surface-bar) 72%, transparent);
-        backdrop-filter: blur(20px) saturate(180%);
+      background: color-mix(in srgb, var(--surface-bar) 72%, transparent);
+      backdrop-filter: blur(20px) saturate(180%);
+
+      @media (prefers-reduced-transparency: reduce) {
+        background: var(--surface-bar);
+        backdrop-filter: none;
       }
     }
   }

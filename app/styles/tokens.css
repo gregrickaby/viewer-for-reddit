@@ -96,6 +96,11 @@
     --action-size: 0.875rem;
     --comment-size: var(--step-0);
 
+    /* Page titles: Grouped makes them iOS large titles that fade as they scroll under the bar. */
+    --page-title-size: var(--step-2);
+    --page-title-weight: 700;
+    --page-title-animation: none;
+
     /* Space (4px base) */
     --space-1: 0.25rem;
     --space-2: 0.5rem;
@@ -113,19 +118,27 @@
     --radius-pill: 999px;
 
     /* Shape per layout: Full Bleed is square. */
-    --radius-card: 0;
-    --radius-media: 0;
+    --radius-card: 0px;
+    --radius-media: 0px;
     --radius-thumb: 10px;
     --radius-segment: 9px;
 
     /* Feed structure per layout. Full Bleed: edge-to-edge posts split by a band. */
     --card-fill: transparent;
     --card-padding-inline: var(--space-4);
-    --card-margin-inline: 0;
-    --post-gap: 0;
+    --card-margin-inline: 0px;
+    --post-gap: 0px;
+
+    /* Tight enough that votes, comments, and three icon buttons share one row at 375px. */
+    --actions-gap: var(--space-1);
     --post-separator: 8px solid var(--surface-band);
 
-    /* 1 lets media and the feed reach the screen edges on phones; 0 keeps them inset. */
+    /*
+     * On phones the feed list cancels the page padding (`--list-bleed`), so cards
+     * sit at their own margin from the screen edge. `--bleed` also takes media
+     * to the edges, in Full Bleed only.
+     */
+    --list-bleed: 1;
     --bleed: 1;
 
     /* Feed media taller than 5:4 is cropped to 5:4. */
@@ -182,10 +195,14 @@
     --detail-title-weight: 750;
     --post-meta-size: 0.8125rem;
     --comment-size: var(--step-0);
+    --page-title-size: var(--step-4);
+    --page-title-weight: 800;
+    --page-title-animation: large-title-out;
     --radius-card: 16px;
     --radius-media: 12px;
     --border-width: 0.5px;
     --card-fill: var(--surface-card);
+    --card-padding-inline: var(--space-3);
     --card-margin-inline: var(--space-3);
     --post-gap: var(--space-3);
     --post-separator: 0 solid transparent;
@@ -195,6 +212,7 @@
     --feed-pill: color-mix(in srgb, var(--text-1) 7%, transparent);
     --detail-pill: color-mix(in srgb, var(--text-1) 7%, transparent);
     --actions-justify: flex-start;
+    --actions-gap: 2px;
     --action-icon: 18px;
     --tab-bar-height: 3.0625rem;
     --tab-bar-inset: 0px;
@@ -249,6 +267,7 @@
   @media (width >= 40rem) {
     :root,
     :root[data-layout] {
+      --list-bleed: 0;
       --bleed: 0;
     }
   }
