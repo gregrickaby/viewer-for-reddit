@@ -129,7 +129,7 @@ describe('resolveMedia: real posts', () => {
     expect(unknown.thumbnail?.src).toMatch(/^https:\/\/external-preview\.redd\.it\//)
   })
 
-  it('keeps plain links quiet', () => {
+  it('resolves a plain article link to a link card', () => {
     const article = expectType(
       resolveMedia(
         post(
