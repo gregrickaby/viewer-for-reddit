@@ -43,6 +43,7 @@ npm run build         # Production build
 - **Reddit HTML** reaches the page only as `SafeHtml` from `sanitizeRedditHtml()`, rendered by `RedditHtml`. Every media URL passes `safeMediaUrl()` / `safeLinkUrl()` (`lib/media/url.ts`).
 - **Infinite scroll.** Feeds render the first page; the `InfiniteFeed` island appends pages that `loadMoreFeed` (`app/actions/feed.tsx`) renders. Previous and Next links stay in the HTML, Next inside `<noscript>`.
 - **Live updates** ([ADR 0002](docs/adr/0002-live-updates-and-reddit-budget.md)). New polling uses `usePolling`. A client component or CSS module a Server Action renders first must also be imported by the page; only `npm run test:e2e` catches a miss.
+- **Posts open over the page** ([ADR 0004](docs/adr/0004-posts-open-over-the-page.md)). A post opened in the app renders in the `@post` slot, first in `<main>`, through `PostStack`. On a touch screen it scrolls on its own, so window-scroll code uses `scrollRoot()`. Style the page under it through `<main>`'s other children, never `<main>`.
 - **URL state.** Sorts, cursors, tabs, and expanded comments live in the URL (`lib/url-state.ts`).
 - **SEO.** Only `/`, `/about`, and `/donate` are indexable (`PUBLIC_PAGES` in `lib/site.ts`, used by `proxy.ts`, `app/robots.ts`, `app/sitemap.ts`). The signed-in shell is `noindex`. Site name, copy, and links live in `lib/site.ts`.
 

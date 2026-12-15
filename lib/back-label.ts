@@ -21,10 +21,44 @@ function segments(pathname: string): string[] {
   return pathname.replace(/\/+$/, '').split('/').slice(1).map(decode)
 }
 
+/** The id of the post at `pathname`, under any slug or focused comment, or null for any other page. */
+export function postIdOf(pathname: string): string | null {
+  const [first, , third, fourth] = segments(pathname)
+  return first === 'r' && third === 'comments' && fourth ? fourth : null
+}
+
 /** Whether `pathname` is the post `postId`, under any slug, sort, or focused comment. */
 export function isPostPath(pathname: string, postId: string): boolean {
   const [first, , third, fourth] = segments(pathname)
   return first === 'r' && third === 'comments' && fourth === postId
+}
+
+/** A tab history entry, as the Navigation API lists it. */
+interface HistoryEntry {
+  url: string | null
+  sameDocument: boolean
+}
+
+/**
+ * How many entries back from `current` the page before post `postId` is, skipping
+ * entries the post added itself (a comment sort, the `#comments` jump, more replies).
+ * Null when that page isn't in this document on `origin`: going back to it would
+ * reload it instead of keeping its state and scroll.
+ */
+export function stepsBeforePost(
+  entries: readonly HistoryEntry[],
+  current: number,
+  postId: string,
+  origin: string,
+): number | null {
+  for (let index = current - 1; index >= 0; index--) {
+    const entry = entries[index]
+    if (!entry?.url || !entry.sameDocument) return null
+    const url = new URL(entry.url)
+    if (url.origin !== origin) return null
+    if (!isPostPath(url.pathname, postId)) return current - index
+  }
+  return null
 }
 
 /**

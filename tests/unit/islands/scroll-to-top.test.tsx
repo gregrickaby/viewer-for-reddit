@@ -71,4 +71,23 @@ describe('ScrollToTop', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Scroll to top' }))
     expect(scrollTo).toHaveBeenLastCalledWith({ top: 0, behavior: 'instant' })
   })
+
+  it("scrolls the post's own scroller when the post scrolls on its own", () => {
+    const scroller = vi.fn()
+    render(
+      <div
+        data-scroll-root=""
+        ref={(el) => {
+          if (el) el.scrollTo = scroller
+        }}
+        style={{ overflowY: 'auto' }}
+      >
+        <ScrollToTop />
+      </div>,
+    )
+    topInView(false)
+    fireEvent.click(screen.getByRole('button', { name: 'Scroll to top' }))
+    expect(scroller).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' })
+    expect(scrollTo).not.toHaveBeenCalled()
+  })
 })

@@ -142,7 +142,7 @@ describe('Sidebar', () => {
 describe('AppLayout', () => {
   it('lays out header, search, drawer sidebar, and content', async () => {
     const out = await renderServer(
-      <AppLayout params={Promise.resolve({})}>
+      <AppLayout params={Promise.resolve({})} post={null}>
         <p>content</p>
       </AppLayout>,
     )

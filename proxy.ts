@@ -13,6 +13,7 @@ import {
   unsealRefresh,
 } from '@/lib/auth/cookies'
 import { refreshAccessToken } from '@/lib/auth/oauth'
+import { postIdOf } from '@/lib/back-label'
 import { env } from '@/lib/env'
 import { securityHeaders } from '@/lib/security/headers'
 import { isPrivatePath, PUBLIC_PAGES } from '@/lib/site'
@@ -34,6 +35,7 @@ interface OutgoingCookie {
  * 1. Proactively refreshes the Reddit access token and hands the fresh token to
  *    the rest of *this* request (request cookies) and to the browser (response).
  * 2. Optimistic auth gating. The DAL's `requireAuth()` is the real boundary.
+ * 3. Keeps a full post page in place when its own links change it (see `isSamePost`).
  */
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl
@@ -87,6 +89,7 @@ export async function proxy(request: NextRequest) {
   } else if (signedIn && pathname === '/') {
     response = NextResponse.redirect(new URL('/home', request.url))
   } else {
+    if (isSamePost(request)) request.headers.delete('next-url')
     response = NextResponse.next({ request: { headers: request.headers } })
   }
 
@@ -94,6 +97,20 @@ export async function proxy(request: NextRequest) {
     response.cookies.set(cookie.name, cookie.value, cookieOptions(cookie.maxAge))
   }
   return withSecurityHeaders(response)
+}
+
+/**
+ * Whether a client navigation goes from a full post page to the same post (a comment
+ * sort, more replies). `Next-Url` is the page the reader is on; without it, Next
+ * renders the page in place instead of opening the post over itself in the `@post`
+ * slot. Inside a post opened over a feed, `Next-Url` names the feed, so those links
+ * still update the post over it.
+ */
+function isSamePost(request: NextRequest): boolean {
+  const from = request.headers.get('next-url')
+  if (!from) return false
+  const id = postIdOf(request.nextUrl.pathname)
+  return id !== null && postIdOf(from) === id
 }
 
 function withSecurityHeaders(response: NextResponse): NextResponse {

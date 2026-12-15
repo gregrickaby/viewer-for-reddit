@@ -36,8 +36,10 @@ export const ensureStatic = 'shell'
  * the user menu and sidebar lists stream in behind their own boundaries.
  * The sidebar is one element: a static column on wide screens and a
  * `popover` drawer on narrow ones, so it needs no JavaScript either way.
+ * A post opened from inside the app renders in the `post` slot, first in
+ * `<main>`, over the page it came from.
  */
-export default function AppLayout({ children }: LayoutProps<'/'>) {
+export default function AppLayout({ children, post }: LayoutProps<'/'>) {
   return (
     <div className={styles.shell}>
       <header className={styles.header}>
@@ -88,7 +90,10 @@ export default function AppLayout({ children }: LayoutProps<'/'>) {
         <SidebarSiteLinks />
       </aside>
 
-      <main className={styles.main}>{children}</main>
+      <main className={styles.main}>
+        {post}
+        {children}
+      </main>
       <ScrollToTop />
       <Toaster />
       <Suspense fallback={null}>
