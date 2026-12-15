@@ -2,7 +2,7 @@
 
 import type { Route } from 'next'
 import Link from 'next/link'
-import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Fragment, startTransition, useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { loadMoreFeed } from '@/app/actions/feed'
 import styles from '@/components/feed/feed.module.css'
@@ -47,6 +47,9 @@ export function InfiniteFeed({ request, base, defaultSort, extra }: Props) {
   const seen = request.count + pages.length * PAGE_SIZE
   const full = pages.length >= MAX_PAGES
   const kind = listKind(request.source)
+  // Posts are tall and get flicked past fast. Shorter rows keep the smaller margin, so a
+  // short first page doesn't load the second before anyone scrolls.
+  const ahead = kind === 'posts' ? 2000 : 1000
   const appended = pages.map((items, index) => <Fragment key={index}>{items}</Fragment>)
   const restoring = useFeedSpot({
     list,
@@ -69,19 +72,22 @@ export function InfiniteFeed({ request, base, defaultSort, extra }: Props) {
         loadMoreFeed({ ...request, after: cursor, count: seen }).then(
           (result) => {
             if (!result.ok) return setStatus('error')
-            setPages((current) => [...current, result.data.items])
-            setCursor(result.data.after)
-            setStatus('idle')
+            // A transition renders the new page in short slices, so a flick keeps its frames.
+            startTransition(() => {
+              setPages((current) => [...current, result.data.items])
+              setCursor(result.data.after)
+              setStatus('idle')
+            })
           },
           // A dropped connection rejects instead of returning an error result.
           () => setStatus('error'),
         )
       },
-      { rootMargin: '0px 0px 1000px 0px' },
+      { rootMargin: `0px 0px ${ahead}px 0px` },
     )
     observer.observe(target)
     return () => observer.disconnect()
-  }, [cursor, full, seen, status, request, restoring])
+  }, [ahead, cursor, full, seen, status, request, restoring])
 
   return (
     <>
