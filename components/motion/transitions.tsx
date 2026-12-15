@@ -5,15 +5,14 @@ import { ViewTransition, type ReactNode } from 'react'
  * needs no client code. `default="none"` keeps each one out of unrelated transitions.
  */
 
-const DIRECTIONAL = { 'nav-forward': 'nav-forward', 'nav-back': 'nav-back', default: 'none' }
-
-/** Slides a page in the direction of travel. Goes in each page, never a layout. */
+/**
+ * Starts the slide in the direction of travel: React starts a view transition when a
+ * `<ViewTransition>` mounts, and `base.css` slides the root snapshot by the link's
+ * transition type. It names nothing, so the page isn't captured at its full height.
+ * Goes in each page, never a layout.
+ */
 export function PageTransition({ children }: { children: ReactNode }) {
-  return (
-    <ViewTransition default="none" enter={DIRECTIONAL} exit={DIRECTIONAL}>
-      {children}
-    </ViewTransition>
-  )
+  return <ViewTransition default="none">{children}</ViewTransition>
 }
 
 /** Wraps a Suspense fallback: the skeleton slides down and out when data arrives. */
