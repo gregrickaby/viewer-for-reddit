@@ -269,3 +269,58 @@ test.describe('navigation helpers', () => {
     await expect(button).toHaveAttribute('data-visible', 'false')
   })
 })
+
+test.describe('public page cards', () => {
+  // Cards side by side share row tracks, so a card whose title wraps pushes the
+  // text and buttons of its whole row down with it.
+  const grids = [
+    { path: '/', region: 'Why use Viewer for Reddit' },
+    { path: '/', region: 'How it works' },
+    { path: '/donate', region: 'What donations pay for' },
+    { path: '/donate', region: 'Ways to give' },
+    { path: '/donate', region: 'Not ready to donate?' },
+    { path: '/about', region: 'What you can do' },
+    { path: '/about', region: 'Frequently asked questions' },
+  ]
+
+  for (const width of [768, 1280]) {
+    for (const { path, region } of grids) {
+      test(`at ${width}px, "${region}" on ${path} lines up row by row`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 })
+        await page.goto(path)
+        const section = page.getByRole('region', { name: region })
+        await section
+          .getByRole('heading', { level: 3 })
+          .first()
+          .evaluate((title) => {
+            title.textContent += ' with a title far longer than the cards beside it'
+          })
+
+        // Each card's children, as offsets from the card's top, grouped by row.
+        const rows = await section.evaluate((el) => {
+          const grid = el.querySelector(':scope > :is(ul, ol, div):has(h3)')!
+          const byTop = new Map<number, number[][]>()
+          for (const card of grid.children) {
+            const top = Math.round(card.getBoundingClientRect().top)
+            const offsets = [...card.children].map((child) =>
+              Math.round(child.getBoundingClientRect().top - top),
+            )
+            byTop.set(top, [...(byTop.get(top) ?? []), offsets])
+          }
+          return [...byTop.values()]
+        })
+
+        expect(rows.some((row) => row.length > 1)).toBe(true)
+        for (const [first = [], ...rest] of rows) {
+          // A card spans four rows, so a fifth child would overlap the fourth.
+          for (const card of [first, ...rest]) expect(card.length).toBeLessThanOrEqual(4)
+          // Cards in a row can hold different counts; the children they share line up.
+          for (const card of rest) {
+            const shared = Math.min(first.length, card.length)
+            expect(card.slice(0, shared)).toEqual(first.slice(0, shared))
+          }
+        }
+      })
+    }
+  }
+})
