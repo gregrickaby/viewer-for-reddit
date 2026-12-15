@@ -944,9 +944,12 @@ export const At360 = meta.story({
     await expect(footer.scrollWidth).toBeLessThanOrEqual(footer.clientWidth)
     const items = [...footer.children].map((child) => child.getBoundingClientRect())
     await expect(items).toHaveLength(4)
-    // One row: every item has the same top, and the last one ends inside the 16px padding.
+    // One row: every item has the same top, and the last one ends inside the 16px padding, to the
+    // nearest pixel because text widths vary by device font.
     await expect(new Set(items.map((item) => Math.round(item.top))).size).toBe(1)
-    await expect(items.at(-1)!.right).toBeLessThanOrEqual(card.getBoundingClientRect().right - 16)
+    await expect(Math.round(items.at(-1)!.right)).toBeLessThanOrEqual(
+      card.getBoundingClientRect().right - 16,
+    )
     // 12px between the items.
     for (let i = 1; i < items.length; i++) {
       await expect(Math.round(items[i]!.left - items[i - 1]!.right)).toBe(12)
