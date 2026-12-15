@@ -1,6 +1,6 @@
 /**
  * Memory of the page in WebKit while a deep feed opens a post, the moment two Mobile
- * Safari pages died on 2026-12-14 and 12-15 (#838). macOS only: it reads the WebKit
+ * Safari pages died on 2026-12-14 and 12-15. macOS only: it reads the WebKit
  * content process's footprint with `footprint`, the measure iOS kills a page by.
  *
  * Start both first, as for `e2e/feed-scroll.ts`:
@@ -9,12 +9,12 @@
  *     REDDIT_WWW_BASE=http://localhost:4010 ... npx next dev -p 3100
  *
  * Usage:
- *   npx tsx e2e/feed-memory.ts [--posts=75] [--runs=2] [--dpr=3] [--variants=asis,noimages,noplayers]
+ *   npx tsx e2e/feed-memory.ts [--posts=75] [--runs=2] [--dpr=3] [--variants=asis,noimages,noplayers] [--tap=post|sub]
  *
  * Every image is a 1080x1350 JPEG and every video a 720x1280 MP4, made once with
  * `magick` and `ffmpeg`, so decoding costs what a phone photo or clip would. Each run
- * scrolls a screen at a time until the feed holds `--posts` posts, then taps the post
- * nearest the top of the screen and samples the footprint every 100ms for 4 seconds,
+ * emulates a phone with touch, scrolls a screen at a time until the feed holds `--posts` posts, then taps the post
+ * nearest the top of the screen (`--tap=sub` taps that post's subreddit link instead) and samples the footprint every 100ms for 4 seconds,
  * then goes back to the feed and samples again.
  * Variants change the feed just before the tap: `noimages` points every image at a
  * 1x1 GIF, `noplayers` unloads every video, `novt` turns off view transitions. `sort` taps the Top
@@ -37,7 +37,11 @@ const option = (name: string, fallback: string) =>
 const TARGET = Number(option('posts', '75'))
 const RUNS = Number(option('runs', '2'))
 const DPR = Number(option('dpr', '3'))
+const TAP = option('tap', 'post')
 const VARIANTS = option('variants', 'asis,noimages,noplayers').split(',')
+
+/** Content processes of other WebKit browsers, found before this run launches its own. */
+let bystanders = new Set<string>()
 
 const PHOTO_PATH = join(tmpdir(), 'feed-memory-photo.jpg')
 const CLIP_PATH = join(tmpdir(), 'feed-memory-clip.mp4')
@@ -68,14 +72,20 @@ function makeMedia() {
   return { photo: readFileSync(PHOTO_PATH), clip: readFileSync(CLIP_PATH) }
 }
 
-/** Footprint in MB of the largest WebKit content process Playwright started. */
+function contentPids(): string[] {
+  try {
+    return execFileSync('pgrep', ['-f', 'ms-playwright/webkit.*WebContent'], { encoding: 'utf8' })
+      .trim()
+      .split('\n')
+      .filter(Boolean)
+  } catch {
+    return []
+  }
+}
+
+/** Footprint in MB of the largest WebKit content process this run started. */
 function footprintMb(): number {
-  const pids = execFileSync('pgrep', ['-f', 'ms-playwright/webkit.*WebContent'], {
-    encoding: 'utf8',
-  })
-    .trim()
-    .split('\n')
-    .filter(Boolean)
+  const pids = contentPids().filter((pid) => !bystanders.has(pid))
   let max = 0
   for (const pid of pids) {
     try {
@@ -127,11 +137,14 @@ const CHANGES: Record<string, string> = {
 }
 
 async function run(variant: string, media: { photo: Buffer; clip: Buffer }) {
+  bystanders = new Set(contentPids())
   const browser = await webkit.launch()
   try {
     const page = await browser.newPage({
       viewport: { width: 393, height: 852 },
       deviceScaleFactor: DPR,
+      hasTouch: true,
+      isMobile: true,
     })
     await page.route(OFFSITE, (route) => {
       const request = route.request()
@@ -145,6 +158,9 @@ async function run(variant: string, media: { photo: Buffer; clip: Buffer }) {
     })
     await page.addInitScript('globalThis.__name = (fn) => fn')
     await page.goto(`${APP_URL}/`)
+    if (!(await page.evaluate(() => matchMedia('(pointer: coarse)').matches))) {
+      throw new Error('the page is not emulating a touch device')
+    }
     await page.getByRole('button', { name: 'Sign in with Reddit' }).first().click()
     await page.waitForURL('**/home')
     await page.locator(POSTS).first().waitFor()
@@ -174,23 +190,33 @@ async function run(variant: string, media: { photo: Buffer; clip: Buffer }) {
       return
     }
 
-    // The post nearest the top of the screen, opened the way a reader taps its title.
-    const href = await page.evaluate((selector) => {
-      const post = [...document.querySelectorAll(selector)].find(
-        (item) => item.getBoundingClientRect().bottom > 120,
-      )
-      return post?.querySelector<HTMLAnchorElement>('a[href*="/comments/"]')?.getAttribute('href')
-    }, POSTS)
-    if (!href) throw new Error('no post link near the top of the screen')
-    await page.locator(`main a[href="${href}"]`).first().click()
+    // The post nearest the top of the screen, tapped on its title or its subreddit.
+    const found = await page.evaluate(
+      ([selector, tap]) => {
+        const post = [...document.querySelectorAll(selector!)].find(
+          (item) => item.getBoundingClientRect().bottom > 120,
+        )
+        const link = post?.querySelector<HTMLAnchorElement>(
+          tap === 'sub' ? 'a[href^="/r/"]:not([href*="/comments/"])' : 'a[href*="/comments/"]',
+        )
+        link?.setAttribute('data-tap', '')
+        return Boolean(link)
+      },
+      [POSTS, TAP],
+    )
+    if (!found) throw new Error('no link to tap near the top of the screen')
+    await page.locator('[data-tap]').click()
     let peak = feed
     for (let i = 0; i < 40; i++) {
       await page.waitForTimeout(100)
       peak = Math.max(peak, footprintMb())
     }
-    if (!new URL(page.url()).pathname.includes('/comments/')) {
-      throw new Error(`the tap didn't open the post: ${page.url()}`)
+    const path = new URL(page.url()).pathname
+    if (path.includes('/comments/') !== (TAP === 'post')) {
+      throw new Error(`the tap went somewhere unexpected: ${page.url()}`)
     }
+    // The feed stays in the page when the post opens over it.
+    const feedKept = await page.locator(POSTS).count()
     const after = footprintMb()
 
     // Back to the feed, as the post page's breadcrumb or a swipe does.
@@ -202,7 +228,7 @@ async function run(variant: string, media: { photo: Buffer; clip: Buffer }) {
     }
     console.log(
       `${variant.padEnd(9)} posts=${posts} imgs=${counts.images} decoded=${counts.decoded} ` +
-        `videos=${counts.videos} feed=${feed}MB open=${peak}MB (+${peak - feed}) ` +
+        `videos=${counts.videos} tap=${TAP} feedKept=${feedKept} feed=${feed}MB open=${peak}MB (+${peak - feed}) ` +
         `post=${after}MB back=${backPeak}MB (+${backPeak - after})`,
     )
   } finally {

@@ -146,9 +146,10 @@ async function main() {
       .locator('main article a[href*="/comments/"]')
       .first()
       .getAttribute('href')
+    expect(post !== null, 'a post link on /home', post)
     await page.evaluate((href) => {
       location.href = href
-    }, post!)
+    }, post as string)
     await page.waitForURL('**/comments/**')
     await page.locator('main article').first().waitFor()
     const afterScript = await seen(page)
