@@ -17,7 +17,8 @@
  * nearest the top of the screen and samples the footprint every 100ms for 4 seconds,
  * then goes back to the feed and samples again.
  * Variants change the feed just before the tap: `noimages` points every image at a
- * 1x1 GIF, `noplayers` unloads every video, `novt` turns off view transitions. Prints one line per run, then `ok`.
+ * 1x1 GIF, `noplayers` unloads every video, `novt` turns off view transitions. `sort` taps the Top
+ * sort link instead of a post, which crossfades the feed (`ContentReveal`). Prints one line per run, then `ok`.
  */
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
@@ -115,6 +116,7 @@ const CHANGES: Record<string, string> = {
       img.src = gif
     }`,
   novt: 'delete Document.prototype.startViewTransition',
+  sort: '',
   noplayers: `
     for (const video of document.querySelectorAll('main video')) {
       video.pause()
@@ -158,6 +160,19 @@ async function run(variant: string, media: { photo: Buffer; clip: Buffer }) {
     if (CHANGES[variant]) await page.evaluate(CHANGES[variant]!)
     await page.waitForTimeout(1000)
     const feed = footprintMb()
+
+    if (variant === 'sort') {
+      await page.getByRole('link', { name: 'Top', exact: true }).first().click()
+      let sortPeak = feed
+      for (let i = 0; i < 40; i++) {
+        await page.waitForTimeout(100)
+        sortPeak = Math.max(sortPeak, footprintMb())
+      }
+      console.log(
+        `${variant.padEnd(9)} posts=${posts} feed=${feed}MB sort=${sortPeak}MB (+${sortPeak - feed})`,
+      )
+      return
+    }
 
     // The post nearest the top of the screen, opened the way a reader taps its title.
     const href = await page.evaluate((selector) => {
