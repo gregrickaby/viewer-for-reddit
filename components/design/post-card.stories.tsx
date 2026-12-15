@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react'
 import { expect, waitFor } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
@@ -1241,5 +1242,307 @@ export const VideoRatios = meta.story({
     const first = canvasElement.querySelector('video')!
     await userEvent.click(first)
     await expect(reached.filter((entry) => entry.startsWith('link:'))).toEqual([])
+  },
+})
+
+type FlairArg = NonNullable<ComponentProps<typeof PostCard>['flair']>
+
+function textFlair(
+  text: string,
+  backgroundColor: string | null,
+  textColor: FlairArg['textColor'],
+): FlairArg {
+  return { backgroundColor, parts: [{ kind: 'text', text }], textColor }
+}
+
+/** A flat stand-in for a community emoji: plain shapes on whole pixels, so it renders the same every run. */
+const PUG_EMOJI =
+  'data:image/svg+xml,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="16" height="16" fill="#d2a679"/><rect x="2" y="4" width="4" height="4" fill="#000"/><rect x="10" y="4" width="4" height="4" fill="#000"/><rect x="4" y="10" width="8" height="2" fill="#000"/></svg>',
+  )
+
+const QUESTION = textFlair('Question', '#FFF07D', 'dark')
+
+interface PillLook {
+  /** The pill's background, as the browser computes it. */
+  background: string
+  /** The pill's text color, as the browser computes it. */
+  color: string
+}
+
+/** The pill under the title, and what follows it. */
+function flairBoxes(canvasElement: HTMLElement) {
+  const title = canvasElement.querySelector('h2')!
+  const pill = canvasElement.querySelector<HTMLElement>('p[class*="flair"]')!
+  return { next: pill.nextElementSibling!, pill, title }
+}
+
+/** reddit.com's pill: 16px high, 6px side padding, 20px corners, 12px/16px 400, one line, in these colors. */
+async function expectPill(canvasElement: HTMLElement, look: PillLook) {
+  const { pill } = flairBoxes(canvasElement)
+  const style = getComputedStyle(pill)
+  await expect(boxOf(pill).height).toBe(16)
+  await expect(style.paddingLeft).toBe('6px')
+  await expect(style.paddingRight).toBe('6px')
+  await expect(style.borderRadius).toBe('20px')
+  await expect(style.fontSize).toBe('12px')
+  await expect(style.lineHeight).toBe('16px')
+  await expect(style.fontWeight).toBe('400')
+  await expect(style.whiteSpace).toBe('nowrap')
+  await expect(style.backgroundColor).toBe(look.background)
+  await expect(style.color).toBe(look.color)
+}
+
+/** The pill follows the title directly, sits 0px (2px from 768px) under it, and 8px (14px) above what follows. */
+async function expectFlairSpacing(canvasElement: HTMLElement) {
+  const wide = isWide()
+  const { next, pill, title } = flairBoxes(canvasElement)
+  await expect(title.nextElementSibling).toBe(pill)
+  await expect(gap(title, pill)).toBe(wide ? 2 : 0)
+  await expect(gap(pill, next)).toBe(wide ? 14 : 8)
+}
+
+/** A click on the pill reaches the title's link, which covers the card. */
+async function expectPillOpensPost(canvasElement: HTMLElement) {
+  const { pill, title } = flairBoxes(canvasElement)
+  pill.scrollIntoView({ block: 'center' })
+  const { height, left, top, width } = pill.getBoundingClientRect()
+  const hit = document.elementFromPoint(left + width / 2, top + height / 2)!
+  await expect(hit.closest('a')).toBe(title.querySelector('a'))
+}
+
+/** Read in the play function, because the theme is known only once the story runs. */
+function grayPill(): PillLook {
+  return {
+    background: byTheme('rgb(228, 228, 228)', 'rgb(48, 48, 48)'),
+    color: byTheme('rgb(0, 0, 0)', 'rgb(255, 255, 255)'),
+  }
+}
+
+/**
+ * A flair with its own color and dark text, as a pill under the title. The color is the same in
+ * both themes.
+ *
+ * @summary a text post with a yellow flair
+ */
+export const FlairColored = meta.story({
+  name: 'Flair, own color',
+  args: { ...text, flair: QUESTION },
+  play: async ({ canvasElement }) => {
+    await expectPill(canvasElement, {
+      background: 'rgb(255, 240, 125)',
+      color: 'rgb(0, 0, 0)',
+    })
+    await expect(flairBoxes(canvasElement).pill.textContent).toBe('Question')
+    await expectFlairSpacing(canvasElement)
+    await expectPillOpensPost(canvasElement)
+    await expectCardLook(canvasElement, 'post-card-flair-colored')
+  },
+})
+
+/**
+ * A flair with no color: gray, with black text in light and white in dark.
+ *
+ * @summary a text post with a flair the community gave no color
+ */
+export const FlairNoColor = meta.story({
+  name: 'Flair, no color',
+  args: { ...text, flair: textFlair('Discussion', null, 'light') },
+  play: async ({ canvasElement }) => {
+    await expectPill(canvasElement, grayPill())
+    await expect(flairBoxes(canvasElement).pill.style.backgroundColor).toBe('')
+    await expectFlairSpacing(canvasElement)
+    await expectCardLook(canvasElement, 'post-card-flair-no-color')
+  },
+})
+
+/**
+ * A flair on a dark color, with white text.
+ *
+ * @summary a text post with a blue flair and light text
+ */
+export const FlairLightText = meta.story({
+  name: 'Flair, light text',
+  args: { ...text, flair: textFlair('Plant ID', '#0079D3', 'light') },
+  play: async ({ canvasElement }) => {
+    await expectPill(canvasElement, {
+      background: 'rgb(0, 121, 211)',
+      color: 'rgb(255, 255, 255)',
+    })
+    await expectFlairSpacing(canvasElement)
+    await expectCardLook(canvasElement, 'post-card-flair-light-text')
+  },
+})
+
+/**
+ * A flair with a community emoji: 16px square, inside the 16px pill.
+ *
+ * @summary a text post with a flair that has an emoji
+ */
+export const FlairEmoji = meta.story({
+  name: 'Flair, emoji',
+  args: {
+    ...text,
+    flair: {
+      backgroundColor: null,
+      parts: [
+        { kind: 'emoji', name: 'pug', src: PUG_EMOJI },
+        { kind: 'text', text: ' Pug owners' },
+      ],
+      textColor: 'light',
+    },
+  },
+  play: async ({ canvasElement }) => {
+    await expectPill(canvasElement, grayPill())
+    const { pill } = flairBoxes(canvasElement)
+    const emoji = pill.querySelector('img')!
+    await expect(emoji.getAttribute('alt')).toBe(':pug:')
+    await expect(boxOf(emoji)).toEqual({ width: 16, height: 16 })
+    await expect(getComputedStyle(emoji).objectFit).toBe('contain')
+    const inner = emoji.getBoundingClientRect()
+    const outer = pill.getBoundingClientRect()
+    await expect(inner.top).toBeGreaterThanOrEqual(outer.top)
+    await expect(inner.bottom).toBeLessThanOrEqual(outer.bottom)
+    await expect(inner.left).toBeGreaterThanOrEqual(outer.left)
+    await expect(inner.right).toBeLessThanOrEqual(outer.right)
+    await expect(boxOf(pill).height).toBe(16)
+    await expectFlairSpacing(canvasElement)
+    await expectCardLook(canvasElement, 'post-card-flair-emoji')
+  },
+})
+
+/**
+ * A long flair in the 360px column: one line, cut with an ellipsis by the style. The full text
+ * stays in the page.
+ *
+ * @summary a flair too long for the card, cut with an ellipsis
+ */
+export const FlairLong = meta.story({
+  name: 'Flair, long text',
+  args: {
+    ...text,
+    flair: textFlair(
+      'Identification help needed for a houseplant that is not in any of the usual guides',
+      '#FFF07D',
+      'dark',
+    ),
+  },
+  decorators: [
+    (Story) => (
+      <div className={columns.narrow}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const card = canvasElement.querySelector('article')!
+    const { pill } = flairBoxes(canvasElement)
+    await expect(getComputedStyle(pill).textOverflow).toBe('ellipsis')
+    await expect(getComputedStyle(pill).overflow).toBe('hidden')
+    await expect(pill.scrollWidth).toBeGreaterThan(pill.clientWidth)
+    await expect(boxOf(pill).height).toBe(16)
+    await expect(pill.textContent).toContain('not in any of the usual guides')
+    await expect(Math.round(pill.getBoundingClientRect().right)).toBeLessThanOrEqual(
+      card.getBoundingClientRect().right - 16,
+    )
+    await expectFlairSpacing(canvasElement)
+    await expectCardLook(canvasElement, 'post-card-flair-long')
+  },
+})
+
+/**
+ * A flair on an image post: between the title and the picture.
+ *
+ * @summary an image post with a flair
+ */
+export const FlairImage = meta.story({
+  name: 'Flair, image post',
+  args: { flair: QUESTION, image: sampleImage('4-3'), kind: 'image' },
+  play: async ({ canvasElement }) => {
+    await expectPill(canvasElement, {
+      background: 'rgb(255, 240, 125)',
+      color: 'rgb(0, 0, 0)',
+    })
+    await expect(flairBoxes(canvasElement).next.className).toContain('media')
+    await expectFlairSpacing(canvasElement)
+    await expectPillOpensPost(canvasElement)
+    await expectCardLook(canvasElement, 'post-card-flair-image')
+  },
+})
+
+/**
+ * A flair on a link post: under the title, above the address, inside the text column.
+ *
+ * @summary a link post with a flair
+ */
+export const FlairLink = meta.story({
+  name: 'Flair, link post',
+  args: {
+    flair: QUESTION,
+    kind: 'link',
+    thumbnail: sampleThumbnail(1),
+    thumbnailBlurred: sampleThumbnailBlurred(1),
+    title: 'A field guide to choosing a first dog and what to ask a breeder',
+    url: 'https://example.com/guides/first-dog/choosing-a-breeder',
+  },
+  play: async ({ canvasElement }) => {
+    await expectPill(canvasElement, {
+      background: 'rgb(255, 240, 125)',
+      color: 'rgb(0, 0, 0)',
+    })
+    await expect(flairBoxes(canvasElement).next.className).toContain('url')
+    await expectFlairSpacing(canvasElement)
+    await expectPillOpensPost(canvasElement)
+    await expectCardLook(canvasElement, 'post-card-flair-link')
+  },
+})
+
+/**
+ * A flair on a video post.
+ *
+ * @summary a video post with a flair
+ */
+export const FlairVideo = meta.story({
+  name: 'Flair, video post',
+  args: {
+    flair: QUESTION,
+    kind: 'video',
+    video: { ...sampleVideo('16-9'), player: <SampleVideo ratio="16-9" /> },
+  },
+  play: async ({ canvasElement }) => {
+    await expectPill(canvasElement, {
+      background: 'rgb(255, 240, 125)',
+      color: 'rgb(0, 0, 0)',
+    })
+    await expect(flairBoxes(canvasElement).next.className).toContain('media')
+    await expectFlairSpacing(canvasElement)
+  },
+})
+
+/**
+ * A flair on an NSFW post behind the gate: after the NSFW mark and the title, above the cover.
+ *
+ * @summary a gated image post with a flair
+ */
+export const FlairNsfw = meta.story({
+  name: 'Flair, NSFW post',
+  args: {
+    flair: QUESTION,
+    gate: true,
+    image: sampleImage('4-3'),
+    kind: 'image',
+    nsfw: true,
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await expectPill(canvasElement, {
+      background: 'rgb(255, 240, 125)',
+      color: 'rgb(0, 0, 0)',
+    })
+    await expect(canvasElement.querySelector('details')!.open).toBe(false)
+    await expect(canvas.getByText('View NSFW content')).toBeVisible()
+    await expectFlairSpacing(canvasElement)
+    await expectPillOpensPost(canvasElement)
+    await expectCardLook(canvasElement, 'post-card-flair-nsfw')
   },
 })

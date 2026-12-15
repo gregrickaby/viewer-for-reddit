@@ -65,6 +65,15 @@ On reddit.com the page and its cards are one color, split by hairline borders. `
 
 `--upvote` and `--downvote` color the arrow on a comment. The `-fill` tokens fill the whole pill on a post. The `-disabled` tokens color the cast arrow when voting is closed.
 
+## Flair
+
+<SwatchGrid>
+  <Swatch name="--flair-fill" light="#e4e4e4" dark="#303030" />
+  <Swatch name="--flair-text-dark" light="#000" dark="#000" />
+</SwatchGrid>
+
+`--flair-fill` is the post flair pill when the community gave it no color. A flair with its own color keeps that color in both themes. `--flair-text-dark` is the black text on a colored flair that Reddit marks dark. The white text on a light one is `--text-on-dark`, and a flair with no color uses `--action-contrast`.
+
 ## Focus
 
 <SwatchGrid>

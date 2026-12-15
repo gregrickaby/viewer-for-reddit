@@ -53,6 +53,18 @@ interface PostCardBaseProps {
    * focusable as "Hide NSFW content", and shows only while it has keyboard focus.
    */
   gate?: boolean
+  /**
+   * The post's flair, as a pill right under the title. `parts` is the flair in order, with the
+   * community's emoji as pictures. With a `backgroundColor` the pill is that color in both
+   * themes and `textColor` picks black (`dark`) or white (`light`) text; without one the pill is
+   * a neutral gray and the text follows the theme. A long flair is cut with an ellipsis by the
+   * style, never in script.
+   */
+  flair?: {
+    parts: ({ kind: 'text'; text: string } | { kind: 'emoji'; name: string; src: string })[]
+    backgroundColor: string | null
+    textColor: 'light' | 'dark'
+  } | null
 }
 
 type PostCardContentProps =
@@ -99,6 +111,36 @@ type PostCardContentProps =
     }
 
 type PostCardProps = PostCardBaseProps & PostCardContentProps
+
+function Flair({ flair }: { flair: NonNullable<PostCardBaseProps['flair']> }) {
+  const tone = flair.backgroundColor
+    ? flair.textColor === 'dark'
+      ? styles.flairDark
+      : styles.flairLight
+    : ''
+  return (
+    <p
+      className={`${styles.flair} ${tone}`}
+      style={flair.backgroundColor ? { backgroundColor: flair.backgroundColor } : undefined}
+    >
+      {flair.parts.map((part, index) =>
+        part.kind === 'emoji' ? (
+          <Image
+            alt={`:${part.name}:`}
+            className={styles.flairEmoji}
+            height={16}
+            key={index}
+            src={part.src}
+            unoptimized
+            width={16}
+          />
+        ) : (
+          part.text
+        ),
+      )}
+    </p>
+  )
+}
 
 function ExternalBadge() {
   return (
@@ -168,6 +210,7 @@ export function PostCard(props: PostCardProps) {
     commentLabel,
     community,
     dateTime,
+    flair,
     href,
     gate = false,
     join,
@@ -225,6 +268,7 @@ export function PostCard(props: PostCardProps) {
         <div className={`${styles.linkRow} ${props.thumbnail ? styles.hasThumbnail : ''}`}>
           <div className={styles.linkText}>
             {heading}
+            {flair ? <Flair flair={flair} /> : null}
             <p className={styles.url}>
               <a href={props.url} rel="noopener noreferrer" target="_blank">
                 {props.url}
@@ -253,7 +297,10 @@ export function PostCard(props: PostCardProps) {
           ) : null}
         </div>
       ) : (
-        heading
+        <>
+          {heading}
+          {flair ? <Flair flair={flair} /> : null}
+        </>
       )}
 
       {props.kind === 'text' && props.preview ? (

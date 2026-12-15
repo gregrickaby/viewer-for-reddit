@@ -4,6 +4,7 @@ import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { PostCard } from '@/components/design/post-card'
+import type { FlairView } from '@/lib/view-models'
 import { renderServer } from '@/tests/helpers/render-server'
 
 afterEach(cleanup)
@@ -281,5 +282,116 @@ describe('post card', () => {
     render(<PostCard {...base} kind="text" />)
     const header = screen.getByRole('article').querySelector('header')!
     expect(within(header).getByRole('button', { name: 'More' })).toBeTruthy()
+  })
+  describe('flair', () => {
+    it('takes the real FlairView from the reader', () => {
+      const real: FlairView = {
+        backgroundColor: '#FFF07D',
+        parts: [
+          { kind: 'emoji', name: 'fern', src: '/fern.png' },
+          { kind: 'text', text: ' Question' },
+        ],
+        text: ':fern: Question',
+        textColor: 'dark',
+      }
+      const { container } = render(<PostCard {...base} flair={real} kind="text" />)
+      expect(container.querySelector('p[class*="flair"]')?.textContent).toBe(' Question')
+    })
+
+    const text = {
+      backgroundColor: '#0079d3',
+      parts: [{ kind: 'text' as const, text: 'Plant ID' }],
+      textColor: 'light' as const,
+    }
+    const flair = (container: HTMLElement) => container.querySelector('[class*="flair"]')
+
+    it('renders nothing without flair', () => {
+      const { container, rerender } = render(<PostCard {...base} kind="text" />)
+      expect(flair(container)).toBeNull()
+      rerender(<PostCard {...base} flair={null} kind="text" />)
+      expect(flair(container)).toBeNull()
+    })
+
+    it('shows the full flair text', () => {
+      const { container } = render(<PostCard {...base} flair={text} kind="text" />)
+      expect(flair(container)?.textContent).toBe('Plant ID')
+    })
+
+    it('shows an emoji as a 16px picture named by its code', () => {
+      const { container } = render(
+        <PostCard
+          {...base}
+          flair={{
+            ...text,
+            parts: [
+              { kind: 'emoji', name: 'fern', src: '/fern.png' },
+              { kind: 'text', text: ' Fern' },
+            ],
+          }}
+          kind="text"
+        />,
+      )
+      const img = flair(container)!.querySelector('img')!
+      expect(img.getAttribute('alt')).toBe(':fern:')
+      expect(img.getAttribute('width')).toBe('16')
+      expect(img.getAttribute('height')).toBe('16')
+      expect(flair(container)!.textContent).toBe(' Fern')
+    })
+
+    it('takes its own background color as an inline style, and none without one', () => {
+      const { container, rerender } = render(<PostCard {...base} flair={text} kind="text" />)
+      expect((flair(container) as HTMLElement).style.backgroundColor).not.toBe('')
+      rerender(<PostCard {...base} flair={{ ...text, backgroundColor: null }} kind="text" />)
+      expect((flair(container) as HTMLElement).style.backgroundColor).toBe('')
+    })
+
+    it('sets light and dark text apart on a colored flair', () => {
+      const { container, rerender } = render(<PostCard {...base} flair={text} kind="text" />)
+      const light = flair(container)!.className
+      rerender(<PostCard {...base} flair={{ ...text, textColor: 'dark' }} kind="text" />)
+      const dark = flair(container)!.className
+      expect(light).not.toBe(dark)
+      expect(light).toContain('flairLight')
+      expect(dark).toContain('flairDark')
+    })
+
+    it('ignores the text color when there is no background color', () => {
+      const { container, rerender } = render(
+        <PostCard {...base} flair={{ ...text, backgroundColor: null }} kind="text" />,
+      )
+      const light = flair(container)!.className
+      rerender(
+        <PostCard
+          {...base}
+          flair={{ ...text, backgroundColor: null, textColor: 'dark' }}
+          kind="text"
+        />,
+      )
+      expect(flair(container)!.className).toBe(light)
+    })
+
+    it('sits right after the title, before the preview', () => {
+      const { container } = render(
+        <PostCard {...base} flair={text} kind="text" preview="Roots circling." />,
+      )
+      const h2 = container.querySelector('h2')!
+      expect(h2.nextElementSibling).toBe(flair(container))
+      expect(flair(container)!.nextElementSibling?.textContent).toBe('Roots circling.')
+    })
+
+    it('sits right after the title, before the media', () => {
+      const { container } = render(<PostCard {...base} flair={text} image={image} kind="image" />)
+      expect(container.querySelector('h2')!.nextElementSibling).toBe(flair(container))
+      expect(flair(container)!.nextElementSibling?.className).toContain('media')
+    })
+
+    it('sits between the title and the address on a link post', () => {
+      const { container } = render(
+        <PostCard {...base} flair={text} kind="link" url="https://example.com/fern" />,
+      )
+      const h2 = container.querySelector('h2')!
+      expect(h2.nextElementSibling).toBe(flair(container))
+      expect(flair(container)!.nextElementSibling?.className).toContain('url')
+    })
   })
 })

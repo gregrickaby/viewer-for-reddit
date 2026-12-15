@@ -32,6 +32,8 @@
     --downvote-fill-hover: #523dff;
     --upvote-disabled: light-dark(#ae2c004d, #ff45004d);
     --downvote-disabled: light-dark(#523dff4d, #9580ff4d);
+    --flair-fill: light-dark(#e4e4e4, #303030);
+    --flair-text-dark: #000;
     --focus-ring: light-dark(#01668d, #02b9fb);
 
     /* Type: reddit.com uses the device font */
