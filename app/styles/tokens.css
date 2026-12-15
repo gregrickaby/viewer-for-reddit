@@ -66,6 +66,9 @@
     /* How much of the bar color translucent bars keep; Compact's orangered stays solid for contrast. */
     --bar-alpha: 72%;
 
+    /* The blur behind translucent bars; none behind a solid one, where it would cost frames for nothing. */
+    --bar-blur: blur(20px) saturate(180%);
+
     /* Hover on header controls: a tint of the header's own ink, so it reads on any `--chrome`. */
     --chrome-hover: color-mix(in srgb, var(--chrome-ink) 12%, transparent);
 
@@ -250,6 +253,7 @@
     --chrome-ink: light-dark(#fff, var(--text-1));
     --chrome-rule: light-dark(var(--orangered-8), var(--orangered-6));
     --bar-alpha: 100%;
+    --bar-blur: none;
     --post-title-size: var(--step-0);
     --post-title-weight: 650;
     --post-title-tracking: normal;

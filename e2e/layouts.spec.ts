@@ -192,7 +192,9 @@ test.describe('native feel on a phone @webkit', () => {
       expect(report.small).toEqual([])
       expect(report.touch).toBe(0)
       expect(report.headerSelect).toBe('none')
-      expect(report.headerBlur).toContain('blur')
+      // Compact's header is solid, so nothing blurs behind it.
+      if (layout === 'compact') expect(report.headerBlur).toBe('none')
+      else expect(report.headerBlur).toContain('blur')
       expect(report.viewport).toContain('viewport-fit=cover')
       if (layout === 'compact') expect(report.scrollPadding).toBe(0)
       else expect(report.scrollPadding).toBeGreaterThan(40)

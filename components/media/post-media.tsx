@@ -51,6 +51,9 @@ interface Props {
   layout?: Layout
 }
 
+/** Narrower than this, a full-width link preview looks blurry; keep the small card. */
+const PREVIEW_MIN_WIDTH = 320
+
 export function PostMedia({ media, title, reveal, postId, layout }: Props) {
   if (media.type === 'none') return null
   if (media.type === 'link') {
@@ -58,7 +61,7 @@ export function PostMedia({ media, title, reveal, postId, layout }: Props) {
     return (
       <LinkCard
         {...media}
-        preview={layout === 'full-bleed'}
+        preview={layout === 'full-bleed' && (media.thumbnail?.width ?? 0) >= PREVIEW_MIN_WIDTH}
         thumbnail={reveal ? null : media.thumbnail}
       />
     )

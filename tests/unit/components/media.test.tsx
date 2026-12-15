@@ -182,6 +182,25 @@ describe('PostMedia', () => {
     expect(grouped).toContain('sizes="8rem"')
   })
 
+  it('keeps the small card in Full Bleed when Reddit only has its 140px thumbnail', async () => {
+    const out = await renderServer(
+      <PostMedia
+        layout="full-bleed"
+        media={{
+          type: 'link',
+          url: 'https://example.com/story',
+          domain: 'example.com',
+          thumbnail: imageSet({ width: 140, height: 105, srcSet: '' }),
+        }}
+        postId="abc"
+        reveal={null}
+        title="Title"
+      />,
+    )
+    expect(out).not.toContain('linkPreview')
+    expect(out).toContain('sizes="8rem"')
+  })
+
   it("hides a link card's thumbnail instead of wrapping it in a reveal", async () => {
     const out = await render(
       { type: 'link', url: 'https://x.com', domain: 'x.com', thumbnail: imageSet() },

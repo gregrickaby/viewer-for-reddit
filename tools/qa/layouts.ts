@@ -11,6 +11,9 @@
  *   nojs     Chromium without JavaScript: the settings form saves the layout
  *   rows     Chromium at 375 and 390px: each feed post's action row is one line, unclipped
  *   subgrid  Chromium: whether a `content-visibility: auto` list item can be a subgrid
+ *   link     Chromium at 375px, Full Bleed: a link preview with a long URL stays inside
+ *            the screen, ellipsized, its caption lined up with the title. The mock has no
+ *            plain link post, so this puts the preview's markup into the first post.
  * Prints one line per check, then `ok` or the number of failures.
  */
 import { mkdirSync } from 'node:fs'
@@ -215,9 +218,10 @@ async function native() {
       report.headerSelect === 'none',
       String(report.headerSelect),
     )
+    // Compact's orangered header is solid, so nothing blurs behind it.
     check(
-      `${layout}: header is translucent material`,
-      /blur/.test(String(report.headerBlur)),
+      `${layout}: header is ${layout === 'compact' ? 'solid, unblurred' : 'translucent material'}`,
+      layout === 'compact' ? report.headerBlur === 'none' : /blur/.test(String(report.headerBlur)),
       String(report.headerBlur),
     )
     check(
@@ -465,6 +469,95 @@ async function subgrid() {
   await browser.close()
 }
 
+async function link() {
+  mkdirSync(out, { recursive: true })
+  const browser = await chromium.launch()
+  for (const theme of THEMES) {
+    const ctx = await context(browser, { layout: 'full-bleed', theme, width: 375 })
+    const page = await ctx.newPage()
+    await signIn(page)
+    await hideDevIndicator(page)
+    // Let hydration and the entry fade finish first; a re-render would drop the markup.
+    await page.waitForTimeout(1500)
+    const report = await page.evaluate(() => {
+      const names = new Set<string>()
+      const walk = (rules: CSSRuleList) => {
+        for (const rule of rules) {
+          if ('selectorText' in rule) {
+            for (const [, full] of (rule as CSSStyleRule).selectorText.matchAll(
+              /\.([\w-]*-module__[\w-]*__[A-Za-z][A-Za-z0-9]*)\b/g,
+            )) {
+              if (full) names.add(full)
+            }
+          }
+          if ('cssRules' in rule) walk((rule as CSSGroupingRule).cssRules)
+        }
+      }
+      for (const sheet of document.styleSheets) walk(sheet.cssRules)
+      // Dev builds name a module class `<file>-module__<hash>__<name>`.
+      const cls = (local: string, file = 'media') =>
+        [...names].find((n) => n.startsWith(`${file}-module__`) && n.endsWith(`__${local}`)) ??
+        `missing-${local}`
+      const icon = `<svg aria-hidden="true" class="${cls('icon', 'icon')}" viewBox="0 0 20 20"><path d="M4 10h12"/></svg>`
+      const url = `https://www.example-news-site.com/2026/12/14/a-very-long-article-slug-that-runs-well-past-the-width-of-any-phone-screen?utm_source=reddit`
+      const article = document.querySelector('main article')!
+      const body = [...article.querySelectorAll('*')].find((el) =>
+        [...el.classList].some((c) => c.endsWith('__body')),
+      )!
+      // Swap the post's own media (everything after its title) for the preview.
+      const kids = [...body.children]
+      const titleAt = kids.findIndex((el) => el.querySelector('h2') || el.matches('h2'))
+      for (const child of kids.slice(titleAt + 1)) child.remove()
+      body.insertAdjacentHTML(
+        'beforeend',
+        `<a class="${cls('linkCard')} ${cls('linkPreview')}" href="${url}">
+          <img alt="" class="${cls('linkImage')}" height="628" src="https://i.redd.it/link.jpg" width="1200">
+          <span class="${cls('linkCaption')}">${icon}<span class="${cls('linkText')}">
+            <span class="${cls('linkDomain')}">example-news-site.com</span>
+            <span class="${cls('linkUrl')}">${url}</span></span>${icon}</span></a>`,
+      )
+      const card = body.lastElementChild!.getBoundingClientRect()
+      const caption = body.querySelector('[class$="__linkCaption"]')!
+      const icons = caption.querySelectorAll('svg')
+      const urlEl = caption.querySelector('[class$="__linkUrl"]') as HTMLElement
+      const title = article.querySelector('h2')!.getBoundingClientRect()
+      return {
+        missing: [...body.lastElementChild!.outerHTML.matchAll(/missing-\w+/g)].map((m) => m[0]),
+        cardRight: card.right,
+        viewport: document.documentElement.clientWidth,
+        iconRight: icons[1]!.getBoundingClientRect().right,
+        ellipsized: urlEl.scrollWidth > urlEl.clientWidth,
+        captionInset: icons[0]!.getBoundingClientRect().left,
+        titleLeft: title.left,
+      }
+    })
+    check(
+      `${theme} preview uses real class names`,
+      report.missing.length === 0,
+      report.missing.join(),
+    )
+    check(
+      `${theme} preview fits the screen`,
+      report.cardRight <= report.viewport + 0.5,
+      `${report.cardRight} of ${report.viewport}`,
+    )
+    check(
+      `${theme} external icon in view`,
+      report.iconRight <= report.cardRight,
+      `${report.iconRight} of ${report.cardRight}`,
+    )
+    check(`${theme} long URL ellipsized`, report.ellipsized)
+    check(
+      `${theme} caption lines up with the title`,
+      Math.abs(report.captionInset - report.titleLeft) <= 1,
+      `icon ${report.captionInset}, title ${report.titleLeft}`,
+    )
+    await page.screenshot({ path: path.join(out, `link-${theme}-375.png`) })
+    await ctx.close()
+  }
+  await browser.close()
+}
+
 const MODES: Record<string, () => Promise<void>> = {
   shots,
   native,
@@ -473,6 +566,7 @@ const MODES: Record<string, () => Promise<void>> = {
   nojs,
   rows,
   subgrid,
+  link,
 }
 const run = MODES[mode]
 if (!run) {

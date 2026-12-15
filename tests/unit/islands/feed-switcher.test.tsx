@@ -44,9 +44,10 @@ describe('FeedSwitcher', () => {
       '/home?sort=rising',
     ])
     const current = [...links()]
-      .filter((a) => a.getAttribute('aria-current') === 'page')
-      .map((a) => a.textContent)
-    expect(current).toEqual(['Home', 'New'])
+      .filter((a) => a.hasAttribute('aria-current'))
+      .map((a) => `${a.textContent} ${a.getAttribute('aria-current')}`)
+    // Only the sort link points at this exact page.
+    expect(current).toEqual(['Home true', 'New page'])
   })
 
   it('offers Popular and All without Best, and keeps the time range on Top', () => {

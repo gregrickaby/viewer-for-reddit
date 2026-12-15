@@ -2,7 +2,7 @@
 
 import type { Route } from 'next'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 import type { MouseEvent, ReactNode } from 'react'
 
 import styles from './tab-bar.module.css'
@@ -54,9 +54,12 @@ const TABS: Array<{ id: Section; href: Route; label: string; icon: ReactNode }> 
   },
 ]
 
-/** Which tab a path belongs to; a community counts as Subreddits. */
+/**
+ * Which tab a path belongs to. Popular and All sit beside Home in the feed
+ * switcher, so they count as Home; any other community counts as Subreddits.
+ */
 function sectionOf(pathname: string): Section | null {
-  if (pathname === '/home') return 'home'
+  if (pathname === '/home' || pathname === '/r/popular' || pathname === '/r/all') return 'home'
   if (pathname === '/subreddits' || pathname.startsWith('/r/')) return 'subreddits'
   if (pathname === '/search') return 'search'
   if (pathname === '/saved') return 'saved'
@@ -67,12 +70,16 @@ function sectionOf(pathname: string): Section | null {
 /**
  * The phone tab bar: the five sections, with the current one marked. As in iOS
  * apps, a tab returns to its section's first page from deeper in it (a
- * community or a post under Subreddits), and scrolls to the top when already
- * there. The shell renders `TabBarNav` with nothing marked until this hydrates.
+ * community, a post, or a later page of the feed), and scrolls to the top when
+ * already there. The shell renders `TabBarNav` with nothing marked until this
+ * hydrates.
  */
 export function TabBar() {
   const pathname = usePathname()
-  return <TabBarNav current={sectionOf(pathname)} pathname={pathname} />
+  const params = useSearchParams()
+  // A cursor page is deeper in the section, so its tab goes back to page one.
+  const paged = params.has('after') || params.has('before')
+  return <TabBarNav current={sectionOf(pathname)} pathname={paged ? null : pathname} />
 }
 
 export function TabBarNav({

@@ -1,4 +1,4 @@
-import styles from './external-icon.module.css'
+import styles from './icon.module.css'
 
 /** The square-with-arrow mark for links that open in a new tab. Decorative. */
 export function ExternalIcon() {

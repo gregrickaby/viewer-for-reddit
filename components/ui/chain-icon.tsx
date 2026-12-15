@@ -1,4 +1,4 @@
-import styles from './external-icon.module.css'
+import styles from './icon.module.css'
 
 /** A chain link, for posts that point to an article. Decorative; drawn like `ExternalIcon`. */
 export function ChainIcon() {

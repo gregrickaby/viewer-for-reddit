@@ -61,7 +61,7 @@ export function FeedSwitcher() {
             {FEEDS.map((item) => (
               <li key={item.href}>
                 <Link
-                  aria-current={item === feed ? 'page' : undefined}
+                  aria-current={item === feed ? 'true' : undefined}
                   className={styles.link}
                   href={item.href as Route}
                   onClick={close}

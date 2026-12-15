@@ -2,8 +2,11 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const nav = { pathname: '/home' }
-vi.mock('next/navigation', () => ({ usePathname: () => nav.pathname }))
+const nav = { pathname: '/home', search: '' }
+vi.mock('next/navigation', () => ({
+  usePathname: () => nav.pathname,
+  useSearchParams: () => new URLSearchParams(nav.search),
+}))
 
 const { TabBar, TabBarNav } = await import('@/components/islands/tab-bar')
 
@@ -21,6 +24,7 @@ afterEach(() => {
   scrollTo.mockClear()
   reduceMotion = false
   nav.pathname = '/home'
+  nav.search = ''
 })
 
 const tab = (name: string) => screen.getByRole('link', { name })
@@ -37,6 +41,8 @@ describe('TabBar', () => {
 
   it.each([
     ['/home', 'Home', 'page'],
+    ['/r/popular', 'Home', 'true'],
+    ['/r/all', 'Home', 'true'],
     ['/subreddits', 'Subreddits', 'page'],
     ['/r/pics', 'Subreddits', 'true'],
     ['/r/pics/comments/abc/title', 'Subreddits', 'true'],
@@ -71,6 +77,15 @@ describe('TabBar', () => {
     nav.pathname = '/r/pics/comments/abc/title'
     render(<TabBar />)
     const event = fireEvent.click(tab('Subreddits'))
+    expect(event).toBe(true)
+    expect(scrollTo).not.toHaveBeenCalled()
+  })
+
+  it('returns to page one from a later page of the same feed', () => {
+    nav.search = 'after=t3_x&count=25'
+    render(<TabBar />)
+    expect(tab('Home').getAttribute('aria-current')).toBe('true')
+    const event = fireEvent.click(tab('Home'))
     expect(event).toBe(true)
     expect(scrollTo).not.toHaveBeenCalled()
   })
