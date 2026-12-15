@@ -27,7 +27,10 @@ interface PostCardBaseProps {
   dateTime: string
   /** Shows the NSFW mark under the header. */
   nsfw?: boolean
-  /** Shows the Spoiler tag in the NSFW mark's row, after it. It is the tag only: no cover. */
+  /**
+   * Shows the Spoiler tag in the NSFW mark's row, after it. With `gate` it also names the cover:
+   * "View spoiler" alone, or "View NSFW content & spoilers" together with `nsfw`.
+   */
   spoiler?: boolean
   /** Shows the pinned (stickied) icon in the header's right group. */
   pinned?: boolean
@@ -55,12 +58,21 @@ interface PostCardBaseProps {
   /** The Join button, for a community the reader hasn't joined. */
   join?: ReactNode
   /**
-   * Hides an NSFW post's picture, video or thumbnail behind a cover. An image or video gets a
-   * "View NSFW content" button that reveals it, and a link post's thumbnail stays covered. The
+   * Hides a post's picture, video, thumbnail or text behind a cover. An image or video gets a
+   * button that reveals it, and a link post's thumbnail stays covered with no button. A text
+   * post covers its preview with an 88px box when `spoiler` is set, and has no cover otherwise
+   * or when it has no preview. The button reads "View NSFW content" for `nsfw`, "View spoiler"
+   * for `spoiler`, and "View NSFW content & spoilers" for both, and one press clears both.
+   *
+   * It says only that a cover is on, so the caller picks it: today's app covers a spoiler
+   * always, and an NSFW post only when the reader blurs NSFW, so pass
+   * `gate={spoiler || (nsfw && blurNsfw)}`. A post that is NSFW and a spoiler with NSFW blurring
+   * off gets the combined label, because the card can't tell which part the reader may see. The
    * cover is the `blurred` copy the post type offers, with a plain dark box when there is none:
    * the sharp file is never a source of the cover. The real media sits in a closed `<details>`
    * after the button, which keeps lazy media from loading. Once open, the button stays
-   * focusable as "Hide NSFW content", and shows only while it has keyboard focus.
+   * focusable as "Hide NSFW content" (or the matching label), and shows only while it has
+   * keyboard focus.
    */
   gate?: boolean
   /**
@@ -80,7 +92,10 @@ interface PostCardBaseProps {
 type PostCardContentProps =
   | {
       kind: 'text'
-      /** The start of the post's text, as plain text. The card clamps it. */
+      /**
+       * The start of the post's text, as plain text. The card clamps it. Behind a spoiler `gate`
+       * it sits in a closed `<details>` under an 88px cover, so nothing reads it first.
+       */
       preview?: string
     }
   | {
@@ -196,31 +211,42 @@ function BlurredCover({ src }: { src?: string }) {
   )
 }
 
+/** What the cover's button says, by what the post is marked as. */
+function coverLabel(nsfw: boolean, spoiler: boolean) {
+  if (nsfw && spoiler) return 'NSFW content & spoilers'
+  return spoiler ? 'spoiler' : 'NSFW content'
+}
+
 /**
- * Shows its children, or when `enabled` a cover with a "View NSFW content" button. The children
- * wait in a closed `<details>` the button opens, as in the live app, so they aren't drawn until
- * then and nothing needs JavaScript. The cover is decoration: only the button has a name, so
- * nothing says what the picture shows. Open, the same `<summary>` stays in the tab order as
- * "Hide NSFW content", visible only while it has keyboard focus.
+ * Shows its children, or when `enabled` a cover with a "View ..." button. The children wait in
+ * a closed `<details>` the button opens, as in the live app, so they aren't drawn until then
+ * and nothing needs JavaScript. The cover is decoration: only the button has a name, so nothing
+ * says what the picture shows. Open, the same `<summary>` stays in the tab order as
+ * "Hide ...", visible only while it has keyboard focus. With `text` the box is a block 88px
+ * high instead of filling a media box.
  */
 function Gate({
   children,
   cover,
   enabled,
+  label,
+  text = false,
 }: {
   children: ReactNode
   cover?: string
   enabled: boolean
+  label: string
+  text?: boolean
 }) {
   if (!enabled) return children
   return (
-    <details className={styles.gate}>
+    <details className={text ? `${styles.gate} ${styles.textGate}` : styles.gate}>
       <summary className={styles.gateSummary}>
         <BlurredCover src={cover} />
         <span aria-hidden="true" className={styles.scrim} />
         <span className={styles.gateButton}>
-          <span className={styles.showLabel}>View NSFW content</span>
-          <span className={styles.hideLabel}>Hide NSFW content</span>
+          <span className={styles.showLabel}>{`View ${label}`}</span>
+          <span className={styles.hideLabel}>{`Hide ${label}`}</span>
         </span>
       </summary>
       {children}
@@ -260,6 +286,7 @@ export function PostCard(props: PostCardProps) {
     title,
     vote,
   } = props
+  const label = coverLabel(nsfw, spoiler)
   const crowded = Boolean(join) || pinned || locked || archived
   const titleId = `post-title-${postId}`
   const heading = (
@@ -373,7 +400,9 @@ export function PostCard(props: PostCardProps) {
       )}
 
       {props.kind === 'text' && props.preview ? (
-        <p className={styles.preview}>{props.preview}</p>
+        <Gate enabled={gate && spoiler} label={label} text>
+          <p className={styles.preview}>{props.preview}</p>
+        </Gate>
       ) : null}
 
       {props.kind === 'image' ? (
@@ -381,7 +410,7 @@ export function PostCard(props: PostCardProps) {
           className={styles.media}
           style={{ aspectRatio: `${props.image.width} / ${props.image.height}` }}
         >
-          <Gate cover={props.image.blurred} enabled={gate}>
+          <Gate cover={props.image.blurred} enabled={gate} label={label}>
             <div aria-hidden="true" className={styles.backdropFrame}>
               <Image
                 alt=""
@@ -410,7 +439,7 @@ export function PostCard(props: PostCardProps) {
           className={`${styles.media} ${styles.videoBox}`}
           style={{ aspectRatio: `${props.video.width} / ${props.video.height}` }}
         >
-          <Gate cover={props.video.blurred} enabled={gate}>
+          <Gate cover={props.video.blurred} enabled={gate} label={label}>
             <div className={styles.player}>{props.video.player}</div>
           </Gate>
         </div>

@@ -339,6 +339,24 @@
     inset: 0;
   }
 
+  /* A text post's cover is a block in the text's place: 88px high while closed, as tall as the text once open. */
+  .textGate {
+    position: relative;
+    inset: auto;
+
+    /* Clicks on the text go through to the card's link, as the media box's do; the summary takes its own back. */
+    pointer-events: none;
+
+    &:not([open]) {
+      height: 88px;
+    }
+
+    /* Find in page searches a closed details and opens it on a match, so the closed text isn't rendered. */
+    &:not([open]) > .preview {
+      display: none;
+    }
+  }
+
   .gateSummary {
     position: absolute;
     inset: 0;
@@ -359,6 +377,10 @@
       outline: 2px solid var(--focus-ring);
       outline-offset: -2px;
     }
+  }
+
+  .textGate > .gateSummary {
+    border-radius: var(--radius-3);
   }
 
   /* Open, the summary is the "Hide NSFW content" pill: out of the way, and shown only while it has keyboard focus. */

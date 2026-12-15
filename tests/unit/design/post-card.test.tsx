@@ -232,6 +232,112 @@ describe('post card', () => {
     expect(thumbnail.querySelector('[class*="scrim"]')).not.toBeNull()
   })
 
+  it('covers a gated spoiler picture like the NSFW cover, as "View spoiler"', async () => {
+    const host = await html(
+      <PostCard {...base} gate image={{ ...image, blurred: BLURRED }} kind="image" spoiler />,
+    )
+    const details = host.querySelector('details') as HTMLDetailsElement
+    const summary = details.querySelector('summary') as HTMLElement
+    expect(details.open).toBe(false)
+    expect(summary.textContent).toContain('View spoiler')
+    expect(summary.textContent).toContain('Hide spoiler')
+    expect(summary.textContent).not.toContain('NSFW')
+    expect(summary.querySelector('img')?.getAttribute('src')).toContain('blurred.jpg')
+    expect(summary.innerHTML).not.toContain('sharp.jpg')
+  })
+
+  it('covers a gated spoiler picture with a plain dark box when it has no blurred copy', async () => {
+    const host = await html(<PostCard {...base} gate image={image} kind="image" spoiler />)
+    const summary = host.querySelector('summary') as HTMLElement
+    expect(summary.querySelector('img')).toBeNull()
+    expect(summary.innerHTML).not.toContain('sharp.jpg')
+    expect(summary.textContent).toContain('View spoiler')
+  })
+
+  it('gates a spoiler video with its player only in the details', async () => {
+    const host = await html(
+      <PostCard
+        {...base}
+        gate
+        kind="video"
+        spoiler
+        video={{ blurred: BLURRED, height: 9, player: <div data-testid="player" />, width: 16 }}
+      />,
+    )
+    const details = host.querySelector('details') as HTMLDetailsElement
+    const player = host.querySelector('[data-testid="player"]') as HTMLElement
+    expect(details.contains(player)).toBe(true)
+    expect(details.querySelector('summary')?.contains(player)).toBe(false)
+    expect(details.querySelector('summary')?.textContent).toContain('View spoiler')
+  })
+
+  it('uses one cover and one button for a post that is NSFW and a spoiler', async () => {
+    const host = await html(
+      <PostCard {...base} gate image={{ ...image, blurred: BLURRED }} kind="image" nsfw spoiler />,
+    )
+    expect(host.querySelectorAll('details')).toHaveLength(1)
+    expect(host.querySelectorAll('summary')).toHaveLength(1)
+    const summary = host.querySelector('summary') as HTMLElement
+    expect(summary.textContent).toContain('View NSFW content & spoilers')
+    expect(summary.textContent).toContain('Hide NSFW content & spoilers')
+  })
+
+  it('keeps the NSFW label for an NSFW post that is not a spoiler', async () => {
+    const host = await html(<PostCard {...base} gate image={image} kind="image" nsfw />)
+    const text = host.querySelector('summary')?.textContent
+    expect(text).toContain('View NSFW content')
+    expect(text).not.toContain('spoiler')
+  })
+
+  it('puts a gated spoiler text preview inside the closed details, never in the cover', async () => {
+    const host = await html(
+      <PostCard {...base} gate kind="text" preview="The butler did it, in the library." spoiler />,
+    )
+    const details = host.querySelector('details') as HTMLDetailsElement
+    const summary = details.querySelector('summary') as HTMLElement
+    expect(details.open).toBe(false)
+    expect(summary.textContent).toContain('View spoiler')
+    expect(summary.textContent).toContain('Hide spoiler')
+    expect(summary.textContent).not.toContain('butler')
+    expect(summary.querySelector('img')).toBeNull()
+    const text = [...details.querySelectorAll('p')].find((p) => p.textContent?.includes('butler'))
+    expect(text).toBeTruthy()
+    expect(summary.contains(text!)).toBe(false)
+    // The words occur once: there is no blurred copy of them.
+    expect(host.innerHTML.match(/butler/g)).toHaveLength(1)
+  })
+
+  it('renders no cover for a gated spoiler text post without a preview', async () => {
+    const host = await html(<PostCard {...base} gate kind="text" spoiler />)
+    expect(host.querySelector('details')).toBeNull()
+  })
+
+  it('leaves an NSFW-only text post and an ungated spoiler text post as plain text', async () => {
+    const nsfwOnly = await html(<PostCard {...base} gate kind="text" nsfw preview="Plain words" />)
+    expect(nsfwOnly.querySelector('details')).toBeNull()
+    expect(nsfwOnly.textContent).toContain('Plain words')
+    const ungated = await html(<PostCard {...base} kind="text" preview="Plain words" spoiler />)
+    expect(ungated.querySelector('details')).toBeNull()
+    expect(ungated.textContent).toContain('Plain words')
+  })
+
+  it('covers a gated spoiler link thumbnail with no button', async () => {
+    const host = await html(
+      <PostCard
+        {...base}
+        gate
+        kind="link"
+        spoiler
+        thumbnail="/thumb-sharp.jpg"
+        thumbnailBlurred="/thumb-blurred.jpg"
+        url="https://example.com/a"
+      />,
+    )
+    expect(host.querySelector('details')).toBeNull()
+    expect(host.innerHTML).not.toContain('thumb-sharp.jpg')
+    expect(host.textContent).not.toContain('View spoiler')
+  })
+
   it('shows a link post with its address as an outside link and a thumbnail', () => {
     const { container } = render(
       <PostCard
