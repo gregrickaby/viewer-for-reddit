@@ -26,10 +26,10 @@ export default function GlobalError({
           color: 'CanvasText',
         }}
       >
-        <title>Something went wrong · Viewer for Reddit</title>
+        <title>Something went wrong · Reddit Viewer</title>
         <main role="alert" style={{ maxWidth: '40rem', margin: '0 auto', padding: '4rem 1rem' }}>
           <h1>Something went wrong</h1>
-          <p>Viewer for Reddit hit an unexpected error. Trying again usually works.</p>
+          <p>Reddit Viewer hit an unexpected error. Trying again usually works.</p>
           <button
             onClick={() => retry()}
             style={{

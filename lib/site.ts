@@ -7,10 +7,10 @@
 import type { Metadata } from 'next'
 
 export const SITE = {
-  name: 'Viewer for Reddit',
+  name: 'Reddit Viewer',
   tagline: 'Browse Reddit without ads, algorithms, or age verification',
   description:
-    'Viewer for Reddit is a free, open-source way to browse Reddit without ads, algorithms, or age verification. Sign in with your Reddit account.',
+    'Reddit Viewer is a free, open-source way to browse Reddit without ads, algorithms, or age verification. Sign in with your Reddit account.',
   author: { name: 'Greg Rickaby', url: 'https://gregrickaby.com' },
   links: {
     github: 'https://github.com/gregrickaby/viewer-for-reddit',
@@ -50,7 +50,7 @@ export const FEATURES: ReadonlyArray<{ icon: FeatureIconName; title: string; tex
   {
     icon: 'no-ads',
     title: 'No ads',
-    text: 'Promoted posts never appear, and the site sells no ad space.',
+    text: "You won't see promoted posts, and this site doesn't sell ad space.",
   },
   {
     icon: 'no-id',
@@ -60,37 +60,37 @@ export const FEATURES: ReadonlyArray<{ icon: FeatureIconName; title: string; tex
   {
     icon: 'sort',
     title: 'No algorithm',
-    text: 'Your home feed shows only the communities you follow, in the sort you pick: Best, Hot, New, Top, or Rising.',
+    text: 'Your home feed shows only the communities you follow. Sort it by Best, Hot, New, Top, or Rising.',
   },
   {
     icon: 'live',
     title: 'Live comments',
-    text: 'Open a game or daily thread sorted by New. New comments appear about every 15 seconds, with nothing to reload.',
+    text: "Sort a game or daily thread by New, and new comments appear about every 15 seconds. You don't need to reload.",
   },
   {
     icon: 'star',
     title: 'Active threads',
-    text: 'The Active page lists the busiest game, match, and daily threads of the last 12 hours.',
+    text: 'The Active page lists the busiest game, match, and daily threads from the last 12 hours.',
   },
   {
     icon: 'read',
     title: 'Reddit live threads',
-    text: 'Follow a live thread as it happens. Each update appears when it is posted.',
+    text: "Open a Reddit live thread here, and new updates appear as they're posted.",
   },
   {
     icon: 'sparkle',
-    title: 'Ready for AI',
-    text: 'Copy any post or comment as Markdown and paste it into an AI chat or your notes.',
+    title: 'Copy as Markdown',
+    text: 'Copy any post or comment, then paste it into your notes or an AI chat.',
   },
   {
     icon: 'user',
     title: 'Your account',
-    text: 'Your subscriptions, saved posts, and votes come with you from reddit.com.',
+    text: 'Your subscriptions, saved posts, and votes are here when you sign in.',
   },
   {
     icon: 'lock',
     title: 'Secure sign-in',
-    text: "You sign in on reddit.com with Reddit's own login. Your password never reaches this site.",
+    text: 'You sign in on reddit.com, so this site never sees your password.',
   },
 ]
 
@@ -98,15 +98,15 @@ export const FEATURES: ReadonlyArray<{ icon: FeatureIconName; title: string; tex
 export const STEPS = [
   {
     title: 'Sign in on Reddit',
-    text: 'Press the button and approve access on reddit.com. Your password stays with Reddit.',
+    text: 'Press the button, then approve access on reddit.com.',
   },
   {
     title: 'Choose what to read',
-    text: 'Open your home feed, a community, or a multireddit, and pick a sort.',
+    text: 'Open your home feed, a community, or a multireddit, then pick how to sort it.',
   },
   {
-    title: 'Read and join in',
-    text: 'Vote, save, comment, and reply, and see each action at once. Copy any post or comment as Markdown.',
+    title: 'Join in',
+    text: "Vote, save, comment, and reply. You'll see each change right away.",
   },
 ] as const
 
@@ -127,6 +127,12 @@ export const FAQ: ReadonlyArray<{
   answer: ReadonlyArray<string | FaqLink>
 }> = [
   {
+    question: 'What is a Reddit viewer?',
+    answer: [
+      "A Reddit viewer is a website or app for reading Reddit without using Reddit's own site or app. This one shows your home feed, communities, comments, and saved posts without ads. You sign in with your own Reddit account, so you can vote, save, and reply too.",
+    ],
+  },
+  {
     question: 'How is this different from reddit.com?',
     answer: [
       'Think ',
@@ -137,9 +143,9 @@ export const FAQ: ReadonlyArray<{
   {
     question: 'Why do I have to sign in?',
     answer: [
-      "Reddit ended public access to its API in June 2026, so apps like this one can't show anything without your Reddit account. Reddit's ",
+      "Reddit ended public access to its API in June 2026. Apps like this one now need your Reddit account to show you anything. Reddit's ",
       { text: 'API documentation', href: 'https://www.reddit.com/dev/api' },
-      " explains how apps get access. If you don't have an account, ",
+      " explains how apps get access. If you don't have an account, you can ",
       { text: 'register on Reddit', href: 'https://www.reddit.com/register/' },
       '.',
     ],
@@ -147,9 +153,9 @@ export const FAQ: ReadonlyArray<{
   {
     question: 'Is my data safe?',
     answer: [
-      "Sign-in uses Reddit's ",
+      "You sign in through Reddit's ",
       { text: 'official OAuth2 flow', href: REDDIT_OAUTH },
-      ', so your password never reaches this site. Your access tokens stay in encrypted cookies in your browser, and you can revoke access anytime in your ',
+      ', so this site never sees your password. Your access tokens stay in encrypted cookies in your browser, and you can remove access anytime in your ',
       { text: 'Reddit app settings', href: REDDIT_APPS },
       '. The ',
       { text: 'About page', page: '/about' },
@@ -167,18 +173,18 @@ export const FAQ: ReadonlyArray<{
   {
     question: 'Do comments update on their own?',
     answer: [
-      'Yes, on a thread sorted by New that is less than two days old. About every 15 seconds, new comments appear above the thread, and so do edits to the post, such as a live score. You can pause updates anytime. Game and match threads open sorted by New, and the Active page in the sidebar lists the busiest ones.',
+      'Yes, if the thread is sorted by New and less than two days old. About every 15 seconds, new comments appear above the thread. Edits to the post, such as a live score, appear too. You can pause updates anytime. Game and match threads open sorted by New, and the Active page in the sidebar lists the busiest ones.',
     ],
   },
   {
     question: 'Does it support Reddit live threads?',
     answer: [
-      'Yes. A link to a Reddit live thread opens in the app, and new updates are added as they are posted. Most game threads are ordinary posts, not live threads. Live comments cover those.',
+      "Yes. Links to Reddit live threads open here, and new updates appear as they're posted. Most game threads are ordinary posts, so they use live comments instead.",
     ],
   },
   {
     question: 'Does it work on my phone?',
-    answer: ['Yes. It works on phones, tablets, and desktops, in light and dark mode.'],
+    answer: ['Yes, and on tablets and desktops too. It has light and dark modes.'],
   },
   {
     question: 'Can I run my own copy?',

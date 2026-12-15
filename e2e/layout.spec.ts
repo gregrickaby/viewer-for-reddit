@@ -274,7 +274,7 @@ test.describe('public page cards', () => {
   // Cards side by side share row tracks, so a card whose title wraps pushes the
   // text and buttons of its whole row down with it.
   const grids = [
-    { path: '/', region: 'Why use Viewer for Reddit' },
+    { path: '/', region: 'Why use Reddit Viewer' },
     { path: '/', region: 'How it works' },
     { path: '/donate', region: 'What donations pay for' },
     { path: '/donate', region: 'Ways to give' },

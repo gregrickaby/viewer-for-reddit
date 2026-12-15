@@ -8,8 +8,30 @@
     border-radius: var(--radius-3);
     background: var(--surface-page);
     box-shadow: var(--shadow-2);
+    color: inherit;
+    cursor: pointer;
     text-align: start;
+    text-decoration: none;
     user-select: none;
+    transition:
+      box-shadow var(--duration-exit) var(--ease-out),
+      translate var(--duration-exit) var(--ease-out);
+
+    @media (hover: hover) {
+      &:hover {
+        text-decoration: none;
+        box-shadow:
+          var(--shadow-2),
+          0 0 0 1px var(--accent);
+        translate: 0 -2px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      &:hover {
+        translate: none;
+      }
+    }
   }
 
   .bar {

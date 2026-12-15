@@ -103,14 +103,14 @@ test.describe('header', () => {
       // The search box keeps a usable width, even on a phone.
       const search = await page.getByRole('searchbox', { name: 'Search Reddit' }).boundingBox()
       expect(search!.width).toBeGreaterThanOrEqual(150)
-      const logo = page.getByRole('link', { name: 'Viewer for Reddit home' }).locator('img')
+      const logo = page.getByRole('link', { name: 'Reddit Viewer home' }).locator('img')
       const [bar, mark] = await Promise.all([header.boundingBox(), logo.boundingBox()])
       // The logo sits inside the search bar, at its left edge.
       expect(mark!.x).toBeGreaterThanOrEqual(search!.x)
       expect(mark!.x + mark!.width).toBeLessThan(search!.x + 60)
       const offset = mark!.y + mark!.height / 2 - (bar!.y + bar!.height / 2)
       expect(Math.abs(offset)).toBeLessThanOrEqual(1)
-      const name = header.getByText('Viewer for Reddit', { exact: true })
+      const name = header.getByText('Reddit Viewer', { exact: true })
       await (wordmark ? expect(name).toBeVisible() : expect(name).toBeHidden())
       if (process.env.HEADER_SHOTS)
         await header.screenshot({ path: `${process.env.HEADER_SHOTS}/header-${width}.png` })

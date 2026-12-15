@@ -15,8 +15,9 @@ import { FAQ, FEATURES, OPEN_GRAPH, SITE, STEPS, structuredData } from '@/lib/si
 
 import styles from './page.module.css'
 
-/** The title and description are the site defaults (app/layout.tsx). */
+/** The description is the site default (app/layout.tsx). */
 export const metadata: Metadata = {
+  title: { absolute: SITE.name },
   alternates: { canonical: '/' },
   openGraph: { ...OPEN_GRAPH, url: '/' },
 }
@@ -46,10 +47,25 @@ function SignInForm({ next }: { next?: string }) {
   )
 }
 
+type SearchParams = Awaited<PageProps<'/'>['searchParams']>
+
+function nextFrom(params: SearchParams) {
+  return typeof params.next === 'string' ? safeNext(params.next) : undefined
+}
+
+/** The same GET request as the form, as a link, so the preview works without JavaScript. */
+function signInHref(next?: string) {
+  return next ? `/api/auth/login?${new URLSearchParams({ next })}` : '/api/auth/login'
+}
+
+async function PreviewLink({ searchParams }: Pick<PageProps<'/'>, 'searchParams'>) {
+  return <AppPreview href={signInHref(nextFrom(await searchParams))} />
+}
+
 async function SignInPanel({ searchParams }: Pick<PageProps<'/'>, 'searchParams'>) {
   const params = await searchParams
   const error = isErrorCode(params.error) ? params.error : null
-  const next = typeof params.next === 'string' ? safeNext(params.next) : undefined
+  const next = nextFrom(params)
 
   return (
     <>
@@ -74,23 +90,19 @@ export default function LandingPage({ searchParams }: PageProps<'/'>) {
             Reddit without ads, algorithms, or age verification.
           </h1>
           <p className={site.lede}>
-            {SITE.name} shows your home feed, communities, and saved posts with no ads or promoted
-            posts. You pick the sort, and you can still vote, comment, and follow people.
+            {SITE.name} is a free website for reading Reddit. See your home feed, communities, and
+            saved posts in the order you choose. Sign in with your Reddit account to vote, comment,
+            and follow people.
           </p>
 
           <Suspense fallback={<SignInForm />}>
             <SignInPanel searchParams={searchParams} />
           </Suspense>
 
-          <ul className={styles.trust} role="list">
-            <li>No ads</li>
-            <li>No algorithm</li>
-            <li>No age verification</li>
-          </ul>
           <p className={site.note}>
-            Reddit ended public API access in June 2026, so this site can&apos;t show anything until
-            you sign in. You approve access on reddit.com, and we never see your password. Revoke
-            access anytime in your{' '}
+            Reddit ended public API access in June 2026, so you need to sign in before this site can
+            show you anything. You approve access on reddit.com, and your password stays there. You
+            can remove access anytime in your{' '}
             <a href="https://www.reddit.com/prefs/apps" rel="noopener noreferrer" target="_blank">
               Reddit app settings
             </a>
@@ -98,7 +110,9 @@ export default function LandingPage({ searchParams }: PageProps<'/'>) {
           </p>
         </div>
         <div className={styles.preview}>
-          <AppPreview />
+          <Suspense fallback={<AppPreview href={signInHref()} />}>
+            <PreviewLink searchParams={searchParams} />
+          </Suspense>
         </div>
       </section>
 
@@ -156,7 +170,7 @@ export default function LandingPage({ searchParams }: PageProps<'/'>) {
       <section aria-labelledby="closing-title" className={`${site.inner} ${site.section}`}>
         <div className={site.closing}>
           <h2 className={site.sectionTitle} id="closing-title">
-            Ready to read Reddit without ads?
+            Read Reddit without ads
           </h2>
           <p className={site.lede}>Sign in with your Reddit account to start.</p>
           <SignInForm />

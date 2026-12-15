@@ -38,7 +38,7 @@ export default function DonatePage() {
               <FeatureIcon name="server" />
             </span>
             <h3 className={site.cardTitle}>Hosting and tools</h3>
-            <p className={site.cardText}>Hosting, the domain, and development tools.</p>
+            <p className={site.cardText}>The server, the domain, and development tools.</p>
           </li>
           <li className={site.card}>
             <span className={site.icon}>
@@ -46,7 +46,7 @@ export default function DonatePage() {
             </span>
             <h3 className={site.cardTitle}>Time to build</h3>
             <p className={site.cardText}>
-              Time for new features, bug fixes, and keeping up with Reddit&apos;s API.
+              New features, bug fixes, and keeping up with Reddit&apos;s API.
             </p>
           </li>
         </ul>
@@ -81,7 +81,7 @@ export default function DonatePage() {
         <h2 className={site.sectionTitle} id="help-title">
           Not ready to donate?
         </h2>
-        <p className={site.lede}>That&apos;s fine. You can still help.</p>
+        <p className={site.lede}>That&apos;s fine. Here are other ways to help.</p>
         <ul className={site.cardsThree} role="list">
           <li className={site.card}>
             <span className={site.icon}>
@@ -116,9 +116,7 @@ export default function DonatePage() {
           <h2 className={site.sectionTitle} id="thanks-title">
             Thank you
           </h2>
-          <p className={site.lede}>
-            Every contribution, however small, helps keep this project free for everyone.
-          </p>
+          <p className={site.lede}>Every donation helps keep {SITE.name} free, even a small one.</p>
         </div>
       </section>
     </SiteShell>
