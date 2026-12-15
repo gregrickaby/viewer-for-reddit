@@ -1,0 +1,262 @@
+import type { CSSProperties, KeyboardEvent, PointerEvent } from 'react'
+
+import { Icon, type IconName } from '@/components/design/icon'
+
+import styles from './video-controls.module.css'
+
+export type VideoStatus = 'playing' | 'paused' | 'ended'
+
+/** The volume the speaker restores when someone unmutes a video whose volume was dragged to 0. */
+export const RESTORED_VOLUME = 0.25
+
+const KEY_STEP = 0.1
+
+/** A time as `m:ss`, or `h:mm:ss` from an hour up: 4 gives `0:04`, 77 gives `1:17`. */
+export function formatClock(seconds: number): string {
+  const whole = Number.isFinite(seconds) && seconds > 0 ? Math.floor(seconds) : 0
+  const hours = Math.floor(whole / 3600)
+  const minutes = Math.floor((whole % 3600) / 60)
+  const rest = String(whole % 60).padStart(2, '0')
+  return hours > 0 ? `${hours}:${String(minutes).padStart(2, '0')}:${rest}` : `${minutes}:${rest}`
+}
+
+function spoken(seconds: number): string {
+  const whole = Number.isFinite(seconds) && seconds > 0 ? Math.floor(seconds) : 0
+  const parts: string[] = []
+  const unit = (count: number, name: string) => `${count} ${name}${count === 1 ? '' : 's'}`
+  if (whole >= 3600) parts.push(unit(Math.floor(whole / 3600), 'hour'))
+  if (Math.floor((whole % 3600) / 60) > 0)
+    parts.push(unit(Math.floor((whole % 3600) / 60), 'minute'))
+  if (whole % 60 > 0 || whole === 0) parts.push(unit(whole % 60, 'second'))
+  return parts.join(' ')
+}
+
+/** What a screen reader says for the progress bar: "4 seconds of 17 seconds". */
+export function timeText(current: number, duration: number): string {
+  return `${spoken(current)} of ${spoken(duration)}`
+}
+
+/** The name of the play button: it pauses a playing video, and replays one that has ended. */
+export function playLabel(status: VideoStatus): string {
+  return status === 'playing' ? 'Pause' : status === 'ended' ? 'Replay' : 'Play'
+}
+
+/** A video is silent when it is muted or its volume is 0. */
+export function isSilent(muted: boolean, volume: number): boolean {
+  return muted || volume === 0
+}
+
+/** The slider's position for a volume. The slider is quadratic: finer at the quiet end. */
+export function sliderFromVolume(volume: number): number {
+  return Math.sqrt(Math.min(1, Math.max(0, volume)))
+}
+
+/** The volume for a slider position. */
+export function volumeFromSlider(position: number): number {
+  const clamped = Math.min(1, Math.max(0, position))
+  return Math.round(clamped * clamped * 10000) / 10000
+}
+
+/** The slider position after an arrow key, or `null` for any other key. */
+export function volumeKeyTarget(key: string, position: number): number | null {
+  const step = key === 'ArrowUp' || key === 'ArrowRight' ? KEY_STEP : -KEY_STEP
+  if (!['ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowLeft'].includes(key)) return null
+  return Math.min(1, Math.max(0, Math.round((position + step) * 100) / 100))
+}
+
+/** The button that drags a slider. A right or control click opens a menu and never releases. */
+function isPrimary(event: PointerEvent): boolean {
+  return event.button === 0 && !event.ctrlKey
+}
+
+const PLAY_ICON: Record<VideoStatus, IconName> = {
+  playing: 'pause-filled',
+  paused: 'play-filled',
+  ended: 'replay',
+}
+
+interface VideoControlsProps {
+  /** Playing, paused, or ended. An ended video shows the replay button. */
+  status: VideoStatus
+  /** The sound is switched off. */
+  muted: boolean
+  /** The volume, from 0 to 1. */
+  volume: number
+  /** Seconds played. */
+  currentTime: number
+  /** Seconds in the clip, or 0 until it is known. */
+  duration: number
+  /** The player fills the screen. */
+  fullscreen: boolean
+  /** No one has touched the player for a moment. While playing, the bar and the shade fade out. */
+  idle: boolean
+  /** Shows the volume pop-up. */
+  volumeOpen: boolean
+  /** Shows the big play button over the picture, and hides the bar, before the first play. */
+  bigPlay: boolean
+  onFullscreenToggle: () => void
+  onMuteToggle: () => void
+  onPlayToggle: () => void
+  /** The new position in seconds, while the bar is clicked, dragged or moved with the keyboard. */
+  onSeek: (seconds: number) => void
+  /** The new volume from 0 to 1. */
+  onVolumeChange: (volume: number) => void
+  /** The pointer is on the bar, or off it. */
+  onBarHoverChange?: (over: boolean) => void
+  /** A drag on the progress bar starts or ends. */
+  onSeekDrag?: (active: boolean) => void
+  /** A drag on the volume slider starts or ends. */
+  onVolumeDrag?: (active: boolean) => void
+  /** The pointer or keyboard focus asks for the volume pop-up to open or close. */
+  onVolumeOpenChange?: (open: boolean) => void
+}
+
+/**
+ * The controls drawn over a video: the play button, progress bar, time, fullscreen button and
+ * volume. It holds no state and touches no video: everything comes in as props and goes out
+ * through handlers. It fills its positioned parent.
+ *
+ * @summary the controls bar over a video, with its big play button
+ */
+export function VideoControls({
+  bigPlay,
+  currentTime,
+  duration,
+  fullscreen,
+  idle,
+  muted,
+  onBarHoverChange,
+  onFullscreenToggle,
+  onMuteToggle,
+  onPlayToggle,
+  onSeek,
+  onSeekDrag,
+  onVolumeChange,
+  onVolumeDrag,
+  onVolumeOpenChange,
+  status,
+  volume,
+  volumeOpen,
+}: VideoControlsProps) {
+  const silent = isSilent(muted, volume)
+  const faded = idle && status === 'playing'
+  const known = Number.isFinite(duration) && duration > 0
+  const played = known ? Math.min(1, Math.max(0, currentTime / duration)) : 0
+  const position = silent ? 0 : sliderFromVolume(volume)
+
+  function volumeKey(event: KeyboardEvent<HTMLInputElement>) {
+    const target = volumeKeyTarget(event.key, position)
+    if (target === null) return
+    event.preventDefault()
+    onVolumeChange(volumeFromSlider(target))
+  }
+
+  return (
+    <div className={styles.root} data-faded={faded} data-status={status}>
+      {bigPlay ? (
+        <button aria-label="Play" className={styles.bigPlay} onClick={onPlayToggle} type="button">
+          <Icon name="play-filled" size={32} />
+        </button>
+      ) : (
+        <>
+          <div className={`${styles.scrim} ${styles.fading}`} />
+          <div
+            className={styles.bar}
+            onPointerEnter={(event) => {
+              if (event.pointerType !== 'touch') onBarHoverChange?.(true)
+            }}
+            onPointerLeave={(event) => {
+              if (event.pointerType !== 'touch') onBarHoverChange?.(false)
+            }}
+          >
+            <div className={`${styles.group} ${styles.fading}`}>
+              <button
+                aria-label={playLabel(status)}
+                className={styles.button}
+                data-play
+                onClick={onPlayToggle}
+                type="button"
+              >
+                <Icon name={PLAY_ICON[status]} size={20} />
+              </button>
+              <input
+                aria-label="Seek"
+                aria-valuetext={timeText(currentTime, duration)}
+                className={`${styles.slider} ${styles.progress}`}
+                disabled={!known}
+                max={known ? duration : 1}
+                min={0}
+                onChange={(event) => onSeek(Number(event.currentTarget.value))}
+                onPointerCancel={() => onSeekDrag?.(false)}
+                onPointerDown={(event) => {
+                  if (isPrimary(event)) onSeekDrag?.(true)
+                }}
+                onPointerUp={() => onSeekDrag?.(false)}
+                step="any"
+                style={{ '--fill': played } as CSSProperties}
+                type="range"
+                value={known ? Math.min(currentTime, duration) : 0}
+              />
+              <span className={styles.time}>
+                {formatClock(currentTime)}
+                <span className={styles.duration}> / {formatClock(duration)}</span>
+              </span>
+              <button
+                aria-label={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+                className={styles.button}
+                onClick={onFullscreenToggle}
+                type="button"
+              >
+                <Icon name={fullscreen ? 'collapse' : 'expand'} size={20} />
+              </button>
+            </div>
+            <div
+              className={styles.volume}
+              data-open={volumeOpen}
+              onPointerEnter={(event) => {
+                if (event.pointerType !== 'touch') onVolumeOpenChange?.(true)
+              }}
+              onPointerLeave={(event) => {
+                if (event.pointerType !== 'touch') onVolumeOpenChange?.(false)
+              }}
+            >
+              <button
+                aria-label={silent ? 'Unmute' : 'Mute'}
+                className={styles.button}
+                onClick={onMuteToggle}
+                type="button"
+              >
+                <Icon name={silent ? 'volume-off-filled' : 'volume-filled'} size={20} />
+              </button>
+              <div className={styles.popup}>
+                <div className={styles.popupSlider}>
+                  <input
+                    aria-label="Volume"
+                    aria-orientation="vertical"
+                    aria-valuetext={silent ? 'Muted' : `${Math.round(volume * 100)} percent`}
+                    className={`${styles.slider} ${styles.volumeSlider}`}
+                    max={1}
+                    min={0}
+                    onChange={(event) =>
+                      onVolumeChange(volumeFromSlider(Number(event.currentTarget.value)))
+                    }
+                    onKeyDown={volumeKey}
+                    onPointerCancel={() => onVolumeDrag?.(false)}
+                    onPointerDown={(event) => {
+                      if (isPrimary(event)) onVolumeDrag?.(true)
+                    }}
+                    onPointerUp={() => onVolumeDrag?.(false)}
+                    step="any"
+                    style={{ '--fill': position } as CSSProperties}
+                    type="range"
+                    value={position}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  )
+}

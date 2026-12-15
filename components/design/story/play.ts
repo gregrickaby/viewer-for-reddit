@@ -131,3 +131,15 @@ export async function hoverWithMouse(element: Element): Promise<boolean> {
   await userEvent.hover(element)
   return true
 }
+
+/**
+ * Presses a key on the focused element for real, so the browser's own behavior applies, such as
+ * an arrow key moving a range slider. Storybook's `userEvent.keyboard` only sends events. It
+ * needs the Vitest browser, so it returns false in the Storybook UI.
+ */
+export async function pressKey(key: string): Promise<boolean> {
+  if (!('__vitest_browser__' in globalThis)) return false
+  const { userEvent } = await import('vitest/browser')
+  await userEvent.keyboard(`{${key}}`)
+  return true
+}

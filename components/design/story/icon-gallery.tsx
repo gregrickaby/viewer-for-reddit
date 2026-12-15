@@ -33,6 +33,13 @@ const USES: Record<IconName, string> = {
   upvote: 'Upvote, not cast',
   'upvote-filled': 'Upvote, cast',
   you: 'You tab, not selected',
+  collapse: 'Leave fullscreen, in the video player',
+  expand: 'Enter fullscreen, in the video player',
+  'pause-filled': 'Pause, in the video player',
+  'play-filled': 'Play, in the video player and the big button over a poster',
+  replay: 'Replay a video that has ended',
+  'volume-filled': 'Mute, in the video player',
+  'volume-off-filled': 'Unmute, in the video player (muted)',
   'you-filled': 'You tab, selected, and the picture when someone has none',
 }
 

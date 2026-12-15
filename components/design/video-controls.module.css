@@ -1,0 +1,260 @@
+@layer components {
+  /* Fills the player. Its own width is what the narrow rule below measures. */
+  .root {
+    --thumb: 18px;
+    --track: 4px;
+
+    position: absolute;
+    inset: 0;
+    container: player / inline-size;
+    color: var(--text-on-dark);
+    font: var(--type-button);
+    pointer-events: none;
+  }
+
+  .fading {
+    transition: opacity 300ms;
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+
+  /* 0.4 black over the bottom 40px, gone by 80px. */
+  .scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, var(--player-shade) 40px, transparent 80px);
+    pointer-events: none;
+  }
+
+  .bar {
+    position: absolute;
+    inset: auto 0 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    height: 50px;
+    padding-inline: 4px;
+  }
+
+  .group {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    min-width: 0;
+    height: 100%;
+    pointer-events: auto;
+  }
+
+  /* While it plays and no one has touched it, only the volume stays. Keyboard focus brings it back. */
+  .root[data-faded='true'] :is(.scrim, .group) {
+    opacity: 0;
+  }
+
+  .root[data-faded='true'] .group {
+    pointer-events: none;
+  }
+
+  .root[data-faded='true']:has(:focus-visible) :is(.scrim, .group) {
+    opacity: 1;
+  }
+
+  .root[data-faded='true']:has(:focus-visible) .group {
+    pointer-events: auto;
+  }
+
+  .button {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    min-width: 42px;
+    min-height: 42px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    transition: scale 150ms ease;
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        scale: 1.2;
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--text-on-dark);
+      outline-offset: -4px;
+      box-shadow: inset 0 0 0 6px var(--scrim-hover);
+    }
+
+    /* On touch screens the tap area is 42px wide and 46px tall, with no change to the 42px button. */
+    @media (pointer: coarse) {
+      &::after {
+        content: '';
+        position: absolute;
+        inset: -2px 0;
+      }
+    }
+  }
+
+  .bigPlay {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    pointer-events: auto;
+
+    & svg {
+      filter: drop-shadow(3px 3px 2px var(--player-glyph-shadow));
+      transition: scale 150ms ease;
+
+      @media (prefers-reduced-motion: reduce) {
+        transition: none;
+      }
+    }
+
+    @media (hover: hover) {
+      &:hover svg {
+        scale: 1.2;
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--text-on-dark);
+      outline-offset: -4px;
+      box-shadow: inset 0 0 0 6px var(--scrim-hover);
+    }
+  }
+
+  /*
+   * Both sliders are native range inputs. The input is one thumb wider than the track it draws
+   * as its background, so the thumb's center travels exactly along the track and hangs over its
+   * ends by half its width. `--fill` is the played share, from 0 to 1.
+   */
+  .slider {
+    appearance: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background:
+      linear-gradient(var(--text-on-dark), var(--text-on-dark)) calc(var(--thumb) / 2) 50% /
+        calc((100% - var(--thumb)) * var(--fill)) var(--track) no-repeat,
+      linear-gradient(var(--player-track), var(--player-track)) calc(var(--thumb) / 2) 50% /
+        calc(100% - var(--thumb)) var(--track) no-repeat;
+    cursor: pointer;
+
+    &::-webkit-slider-runnable-track {
+      height: var(--track);
+      background: transparent;
+    }
+
+    &::-webkit-slider-thumb {
+      appearance: none;
+      width: var(--thumb);
+      height: var(--thumb);
+      margin-top: calc((var(--track) - var(--thumb)) / 2);
+      border: 0;
+      border-radius: 50%;
+      background: var(--text-on-dark);
+    }
+
+    &::-moz-range-track {
+      height: var(--track);
+      background: transparent;
+    }
+
+    &::-moz-range-thumb {
+      box-sizing: border-box;
+      width: var(--thumb);
+      height: var(--thumb);
+      border: 0;
+      border-radius: 50%;
+      background: var(--text-on-dark);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--text-on-dark);
+      outline-offset: -4px;
+      box-shadow: inset 0 0 0 6px var(--scrim-hover);
+    }
+  }
+
+  /* 16px each side of the track, less the half thumb that hangs over. */
+  .progress {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    margin-inline: calc(16px - var(--thumb) / 2);
+  }
+
+  .time {
+    flex: none;
+    margin-inline-end: 8px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .volume {
+    position: relative;
+    flex: none;
+    height: 42px;
+    pointer-events: auto;
+  }
+
+  /* 2px above the speaker. Hidden, not removed, so the keyboard can reach the slider once it opens. */
+  .popup {
+    position: absolute;
+    bottom: 44px;
+    left: 50%;
+    translate: -50% 0;
+    padding: 16px 8px;
+    border-radius: var(--radius-2);
+    background: var(--scrim);
+    visibility: hidden;
+  }
+
+  .volume:is([data-open='true'], :has(:focus-visible)) .popup {
+    visibility: visible;
+  }
+
+  .popupSlider {
+    position: relative;
+    width: 36px;
+    height: 90px;
+  }
+
+  /* A horizontal slider turned upright: 90px of track, a 14.4px thumb. */
+  .volumeSlider {
+    --thumb: 14.4px;
+    --track: 2px;
+
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: calc(90px + var(--thumb));
+    height: 36px;
+    translate: -50% -50%;
+    rotate: -90deg;
+  }
+
+  /* Narrow players drop the duration and keep the rest. */
+  @container player (width <= 400px) {
+    .duration {
+      display: none;
+    }
+  }
+}

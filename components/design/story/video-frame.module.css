@@ -1,0 +1,17 @@
+@layer components {
+  /* A black box shaped like a post's media, at most as wide as the feed. */
+  .frame {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+    background: var(--video-fill);
+    border-radius: var(--radius-3);
+  }
+
+  .still {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+}

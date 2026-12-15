@@ -37,6 +37,9 @@
     --downvote-disabled: light-dark(#523dff4d, #9580ff4d);
     --flair-fill: light-dark(#e4e4e4, #303030);
     --flair-text-dark: #000;
+    --player-track: #434343;
+    --player-shade: #0006;
+    --player-glyph-shadow: #00000080;
     --focus-ring: light-dark(#01668d, #02b9fb);
 
     /* Type: reddit.com uses the device font */
