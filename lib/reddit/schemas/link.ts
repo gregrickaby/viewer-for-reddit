@@ -66,20 +66,22 @@ export const Link = LinkSchema.pick({
   link_flair_text_color: z.string().nullish(),
   // Decoration: an unexpected shape drops the emoji, not the whole thing.
   link_flair_richtext: z.array(FlairRichtextSchema).nullish().catch(null),
-  preview: Preview.optional(),
-  media: MediaObject.nullish(),
-  secure_media: MediaObject.nullish(),
+  // Media is decoration for the post: one odd field drops that media, not the post.
+  preview: Preview.nullish().catch(null),
+  media: MediaObject.nullish().catch(null),
+  secure_media: MediaObject.nullish().catch(null),
   gallery_data: z
     .object({
       items: z.array(
         z.object({
           media_id: z.string(),
-          caption: z.string().optional(),
-          outbound_url: z.string().optional(),
+          caption: z.string().nullish(),
+          outbound_url: z.string().nullish(),
         }),
       ),
     })
-    .nullish(),
+    .nullish()
+    .catch(null),
   media_metadata: MediaMetadata.nullish(),
   // Parsed on demand by `crosspostParent`, one level deep.
   crosspost_parent_list: z.array(z.unknown()).optional(),

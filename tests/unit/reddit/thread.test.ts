@@ -51,6 +51,21 @@ describe('getThread', () => {
     expect(node?.kind === 'comment' && node.comment.mine).toBe(true)
   })
 
+  it('keeps a thread whose post has one odd media field', async () => {
+    redditFetch.mockResolvedValue([
+      listing([
+        { kind: 't3', data: { ...post, preview: null, media: { oembed: { html: null } } } },
+      ]),
+      listing([]),
+    ])
+    const thread = await getThread({
+      id: 'abc123',
+      query: parseThreadQuery({}),
+      focusCommentId: null,
+    })
+    expect(thread.post.id).toBe(post.id)
+  })
+
   it("leaves the sort to Reddit, and reports the thread's suggested one", async () => {
     redditFetch.mockResolvedValue([
       listing([{ kind: 't3', data: { ...post, suggested_sort: 'new' } }]),

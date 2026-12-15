@@ -62,7 +62,13 @@ export const Oembed = OembedSchema.pick({
 })
   .partial()
   .extend({
-    // Some providers send `null` for a size they don't know.
+    // Some providers send `null` for a field they don't know.
+    html: z.string().nullish(),
+    provider_name: z.string().nullish(),
+    title: z.string().nullish(),
+    thumbnail_url: z.string().nullish(),
+    thumbnail_width: z.number().nullish(),
+    thumbnail_height: z.number().nullish(),
     width: z.number().nullish(),
     height: z.number().nullish(),
   })

@@ -3,9 +3,10 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import type * as z from 'zod'
 
+import { parseListing } from '@/lib/reddit/listing'
 import { Account, Me } from '@/lib/reddit/schemas/account'
 import { Comment, CommentOrMore, More } from '@/lib/reddit/schemas/comment'
-import { crosspostParent, Link } from '@/lib/reddit/schemas/link'
+import { crosspostParent, Link, LinkThing } from '@/lib/reddit/schemas/link'
 import { MediaMetadataItem, Oembed } from '@/lib/reddit/schemas/media'
 import { Multi, MultiThing } from '@/lib/reddit/schemas/multi'
 import {
@@ -54,6 +55,38 @@ describe('curated schemas over the committed samples', () => {
 
   it('accepts an oembed with null sizes', () => {
     expect(Oembed.parse({ width: 600, height: null })).toEqual({ width: 600, height: null })
+  })
+})
+
+describe('odd media fields', () => {
+  const oddFields: [string, Record<string, unknown>][] = [
+    ['a null preview', { preview: null }],
+    ['a malformed preview', { preview: { images: 'nope' } }],
+    ['a malformed media object', { media: 'nope', secure_media: { oembed: 5 } }],
+    ['null oembed strings', { media: { type: 'x.com', oembed: { html: null, title: null } } }],
+    [
+      'a gallery caption of null',
+      { gallery_data: { items: [{ media_id: 'a', caption: null, outbound_url: null }] } },
+    ],
+    ['a malformed gallery', { gallery_data: { items: 'nope' } }],
+  ]
+
+  it.each(oddFields)('keeps the post when it has %s', (_name, odd) => {
+    const result = Link.safeParse({ ...sample('Link'), ...odd })
+    expect(result.error?.issues).toBeUndefined()
+    expect(result.data?.title).toBeTruthy()
+  })
+
+  it.each(oddFields)('keeps the post in a listing when it has %s', (_name, odd) => {
+    const page = {
+      kind: 'Listing',
+      data: {
+        after: null,
+        before: null,
+        children: [{ kind: 't3', data: { ...sample('Link'), ...odd } }],
+      },
+    }
+    expect(parseListing(page, LinkThing, '/best').items).toHaveLength(1)
   })
 })
 
