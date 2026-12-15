@@ -179,6 +179,8 @@ async function run(variant: string, media: { photo: Buffer; clip: Buffer }) {
 
     if (variant === 'sort') {
       await page.getByRole('link', { name: 'Top', exact: true }).first().click()
+      // A click that misses would read as no growth, the same as a working fix.
+      await page.waitForURL(/[?&]sort=top/)
       let sortPeak = feed
       for (let i = 0; i < 40; i++) {
         await page.waitForTimeout(100)
