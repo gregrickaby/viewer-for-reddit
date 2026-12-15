@@ -25,15 +25,19 @@ export function timeAgo(utcSeconds: number, nowMs: number): string {
   return `${Math.floor(elapsed / seconds)}${suffix}`
 }
 
-const absolute = new Intl.DateTimeFormat('en', {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-  timeZone: 'UTC',
-})
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
-/** A full timestamp for tooltips. The server doesn't know the viewer's time zone, so it's UTC. */
+/**
+ * A full timestamp for tooltips, like "Dec 15, 2026, 1:18 AM UTC". The server doesn't know the
+ * viewer's time zone, so it's UTC. Built by hand because `Intl` output varies by engine (WebKit
+ * writes "Dec 15, 2026 at 1:18 AM"), and islands must match the server's HTML.
+ */
 export function absoluteTime(utcSeconds: number): string {
-  return `${absolute.format(utcSeconds * 1000)} UTC`
+  const date = new Date(utcSeconds * 1000)
+  const hours = date.getUTCHours()
+  const minutes = String(date.getUTCMinutes()).padStart(2, '0')
+  const day = `${MONTHS[date.getUTCMonth()]} ${date.getUTCDate()}, ${date.getUTCFullYear()}`
+  return `${day}, ${hours % 12 || 12}:${minutes} ${hours < 12 ? 'AM' : 'PM'} UTC`
 }
 
 export function isoTime(utcSeconds: number): string {
