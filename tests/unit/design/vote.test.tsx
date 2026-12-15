@@ -13,8 +13,8 @@ describe.each([
   ['comment', VoteComment],
 ])('vote on a %s', (place, Vote) => {
   it('names the thing and the score on each arrow, with the count between them', () => {
-    render(<Vote count="1.2k" score={1204} vote="none" />)
-    expect(screen.getByRole('group', { name: 'Vote' }).textContent).toBe('1.2k')
+    render(<Vote count="1.2K" score={1204} vote="none" />)
+    expect(screen.getByRole('group', { name: 'Vote' }).textContent).toBe('1.2K')
     expect(screen.getByRole('button', { name: `Upvote ${place}, score 1,204` })).toBeTruthy()
     expect(screen.getByRole('button', { name: `Downvote ${place}, score 1,204` })).toBeTruthy()
   })
@@ -32,8 +32,8 @@ describe.each([
   })
 
   it('announces a changed count politely', () => {
-    render(<Vote count="1.2k" vote="none" />)
-    expect(screen.getByText('1.2k').getAttribute('aria-live')).toBe('polite')
+    render(<Vote count="1.2K" vote="none" />)
+    expect(screen.getByText('1.2K').getAttribute('aria-live')).toBe('polite')
   })
 
   it('makes the arrows submit buttons that send the vote as `target`', () => {

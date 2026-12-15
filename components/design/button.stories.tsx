@@ -74,23 +74,29 @@ export const Disabled = meta.story({
 
 /**
  * The 24px button for a post's header, such as Join on a community you haven't joined. It is
- * gray, with bold 12px text.
+ * black (near-white in dark), with bold 12px text and 12px of padding on each side. It is the
+ * one place `primary` can sit beside other primary buttons on a screen.
  *
- * @summary a small gray button for a post's header
+ * @summary a small black button for a post's header
  */
 export const ExtraSmall = meta.story({
   name: 'Extra small',
-  args: { children: 'Join', size: 'xs', variant: 'secondary' },
+  args: { children: 'Join', size: 'xs', variant: 'primary' },
   play: async ({ args, canvas, userEvent }) => {
     const button = canvas.getByRole('button', { name: 'Join' })
     // reddit.com's Join button is 24px high, in bold 12px type.
     await expect(boxOf(button).height).toBe(24)
+    // 11px of padding plus the 1px transparent border, a side. The text width differs a little
+    // between macOS and Linux, so the whole width has a tolerance.
+    await expect(getComputedStyle(button).paddingLeft).toBe('11px')
+    await expect(getComputedStyle(button).paddingRight).toBe('11px')
+    await expect(Math.abs(button.getBoundingClientRect().width - 49.5)).toBeLessThanOrEqual(2)
     await expect(getComputedStyle(button).fontWeight).toBe('700')
     await expect(getComputedStyle(button).fontSize).toBe('12px')
     await expect(getComputedStyle(button).backgroundColor).toBe(
-      byTheme('rgb(229, 235, 238)', 'rgb(42, 50, 54)'),
+      byTheme('rgb(0, 0, 0)', 'rgb(238, 241, 243)'),
     )
-    await expect(getComputedStyle(button).color).toBe(byTheme('rgb(0, 0, 0)', 'rgb(255, 255, 255)'))
+    await expect(getComputedStyle(button).color).toBe(byTheme('rgb(255, 255, 255)', 'rgb(0, 0, 0)'))
     await expectTapArea(button)
     await userEvent.click(button)
     await expect(args.onClick).toHaveBeenCalledTimes(1)

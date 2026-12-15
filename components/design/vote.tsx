@@ -7,7 +7,7 @@ export type VoteState = 'none' | 'up' | 'down'
 interface VoteProps {
   /** The reader's current vote. */
   vote: VoteState
-  /** The score as it reads on screen, such as `1.2k`. */
+  /** The score as it reads on screen, such as `1.2K`. */
   count: string
   /**
    * The exact score, said by screen readers on each arrow: "Upvote post, score 1,204". Pass

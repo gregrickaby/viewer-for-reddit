@@ -34,7 +34,7 @@ const slots = {
 }
 
 const join = (
-  <Button size="xs" variant="secondary">
+  <Button size="xs" variant="primary">
     Join
   </Button>
 )
@@ -756,6 +756,13 @@ export const WithJoin = meta.story({
     const more = canvas.getByRole('button', { name: 'More' })
     const card = canvasElement.querySelector('article')!
     await expect(boxOf(button).height).toBe(24)
+    await expect(getComputedStyle(button).paddingLeft).toBe('11px')
+    await expect(getComputedStyle(button).paddingRight).toBe('11px')
+    await expect(Math.abs(button.getBoundingClientRect().width - 49.5)).toBeLessThanOrEqual(2)
+    await expect(getComputedStyle(button).backgroundColor).toBe(
+      byTheme('rgb(0, 0, 0)', 'rgb(238, 241, 243)'),
+    )
+    await expect(getComputedStyle(button).color).toBe(byTheme('rgb(255, 255, 255)', 'rgb(0, 0, 0)'))
     await expect(boxOf(more)).toEqual({ width: 32, height: 32 })
     await expect(button.getBoundingClientRect().right).toBeLessThanOrEqual(
       more.getBoundingClientRect().left,

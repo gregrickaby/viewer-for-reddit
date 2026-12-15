@@ -16,7 +16,7 @@ import { VoteComment, type VoteState } from '@/components/design/vote'
 const meta = preview.meta({
   title: 'Atoms/Vote on a comment',
   component: VoteComment,
-  args: { count: '1.2k', score: 1204, vote: 'none', onVote: fn() },
+  args: { count: '1.2K', score: 1204, vote: 'none', onVote: fn() },
 })
 
 /**
@@ -30,7 +30,7 @@ export const NotVoted = meta.story({
     const group = canvas.getByRole('group', { name: 'Vote' })
     const up = canvas.getByRole('button', { name: /^Upvote/ })
     const down = canvas.getByRole('button', { name: /^Downvote/ })
-    await expect(group).toHaveTextContent('1.2k')
+    await expect(group).toHaveTextContent('1.2K')
     await expect(getComputedStyle(canvas.getByRole('group')).backgroundColor).toBe(
       'rgba(0, 0, 0, 0)',
     )
@@ -138,7 +138,7 @@ export const Disabled = meta.story({
     const faded = byTheme('rgba(0, 0, 0, 0.247)', 'rgba(255, 255, 255, 0.247)')
     await expect(getComputedStyle(up).color).toBe(faded)
     await expect(getComputedStyle(down).color).toBe(faded)
-    await expect(getComputedStyle(canvas.getByText('1.2k')).color).toBe(
+    await expect(getComputedStyle(canvas.getByText('1.2K')).color).toBe(
       byTheme('rgb(92, 108, 116)', 'rgb(139, 162, 173)'),
     )
     await userEvent.click(up)
@@ -168,7 +168,7 @@ export const UpvotedDisabled = meta.story({
     await expect(getComputedStyle(down).color).toBe(
       byTheme('rgba(0, 0, 0, 0.247)', 'rgba(255, 255, 255, 0.247)'),
     )
-    await expect(getComputedStyle(canvas.getByText('1.2k')).color).toBe(
+    await expect(getComputedStyle(canvas.getByText('1.2K')).color).toBe(
       byTheme('rgb(92, 108, 116)', 'rgb(139, 162, 173)'),
     )
   },
@@ -272,7 +272,7 @@ export const AllStates = meta.story({
         rows={rows.map(({ label, vote }) => ({
           label,
           cells: states.map((state) => (
-            <VoteComment count="1.2k" disabled={state === 'Disabled'} key={state} vote={vote} />
+            <VoteComment count="1.2K" disabled={state === 'Disabled'} key={state} vote={vote} />
           )),
         }))}
         title="Vote on a comment"
