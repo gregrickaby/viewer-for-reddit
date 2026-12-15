@@ -198,8 +198,11 @@ async function run(colorScheme: 'light' | 'dark') {
   )
 
   // A comment sort adds a history entry; a long swipe still goes back to the feed.
+  const next = titles.nth(index + 1)
+  await next.scrollIntoViewIfNeeded()
+  await page.waitForTimeout(300)
   const again = await state(page)
-  await titles.nth(index + 1).click()
+  await next.click()
   await page.waitForURL(/\/comments\//)
   await page.locator('[data-post-stack] #comments article').first().waitFor()
   await page

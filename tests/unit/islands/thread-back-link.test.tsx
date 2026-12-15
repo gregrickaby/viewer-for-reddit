@@ -8,14 +8,16 @@ vi.mock('next/link', () => ({
     href,
     children,
     className,
+    interestfor,
     onClick,
   }: {
     href: string
     children: ReactNode
     className?: string
+    interestfor?: string
     onClick?: (event: MouseEvent<HTMLAnchorElement>) => void
   }) => (
-    <a className={className} href={href} onClick={onClick}>
+    <a className={className} href={href} interestfor={interestfor} onClick={onClick}>
       {children}
     </a>
   ),
@@ -73,6 +75,8 @@ describe('ThreadBackLink', () => {
     expect(link.textContent).toBe('← Home')
     expect(link.getAttribute('href')).toBe('/home')
     expect(link.className).toBe('crumb')
+    // The hover card is for the subreddit, so a link back to Home doesn't show it.
+    expect(link.hasAttribute('interestfor')).toBe(false)
 
     expect(click(link).defaultPrevented).toBe(true)
     expect(go).toHaveBeenCalledWith(-1)
@@ -83,6 +87,7 @@ describe('ThreadBackLink', () => {
     const link = renderLink()
     expect(link.textContent).toBe('← r/aww')
     expect(link.getAttribute('href')).toBe('/r/aww?sort=top&t=week')
+    expect(link.getAttribute('interestfor')).toBe('hover-card')
   })
 
   it('skips entries the post added itself: a comment sort, the #comments jump, more replies', () => {
@@ -119,6 +124,7 @@ describe('ThreadBackLink', () => {
     const link = renderLink()
     expect(link.textContent).toBe('← r/aww')
     expect(link.getAttribute('href')).toBe('/r/aww')
+    expect(link.getAttribute('interestfor')).toBe('hover-card')
     expect(click(link).defaultPrevented).toBe(false)
     expect(go).not.toHaveBeenCalled()
   })

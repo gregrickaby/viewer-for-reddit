@@ -88,62 +88,6 @@
     background: var(--badge-spoiler);
   }
 
-  /* Gallery: a scroll-snap strip */
-  .gallery {
-    display: flex;
-    max-block-size: 70vh;
-    overflow: auto hidden; /* x only: a y scroller would swallow page scrolling */
-    overscroll-behavior-x: contain;
-    scroll-snap-type: x mandatory;
-    border-radius: var(--radius-2);
-    background: var(--surface-sunken);
-    scrollbar-width: thin;
-  }
-
-  .slide {
-    position: relative;
-    flex: 0 0 100%;
-    display: grid;
-    grid-template-rows: minmax(0, 1fr) auto;
-    scroll-snap-align: center;
-  }
-
-  .slideMedia {
-    display: grid;
-    place-items: center;
-    min-block-size: 0;
-    overflow: hidden; /* keep tall media inside its row so the caption stays visible */
-
-    & .frame {
-      block-size: 100%;
-      background: transparent;
-    }
-  }
-
-  .slideImage {
-    inline-size: 100%;
-    block-size: 100%;
-    object-fit: contain;
-  }
-
-  .counter {
-    position: absolute;
-    inset-block-start: var(--space-2);
-    inset-inline-end: var(--space-2);
-    padding: 0.1em 0.6em;
-    border-radius: var(--radius-pill);
-    background: color-mix(in srgb, var(--surface-card) 85%, transparent);
-    color: var(--text-1);
-    font-size: var(--step-minus-2);
-    font-weight: 700;
-  }
-
-  .caption {
-    padding: var(--space-2) var(--space-3);
-    color: var(--text-2);
-    font-size: var(--step-minus-1);
-  }
-
   /* Link card */
   .linkCard {
     display: flex;

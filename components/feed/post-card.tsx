@@ -4,12 +4,14 @@ import Link from 'next/link'
 import { CopyMarkdown } from '@/components/islands/copy-markdown'
 import { LiveBody, LiveCount } from '@/components/islands/live-thread'
 import { SaveButton } from '@/components/islands/save-button'
+import { TranslateButton } from '@/components/islands/translate-button'
 import { VoteButtons } from '@/components/islands/vote-buttons'
 import { MediaReveal, PostMedia, type RevealReason } from '@/components/media/post-media'
 import { RedditHtml } from '@/components/reddit-html'
 import { ExternalIcon } from '@/components/ui/external-icon'
 import { FlairText } from '@/components/ui/flair-text'
 import { absoluteTime, compactNumber, isoTime, timeAgo } from '@/lib/format'
+import { HOVER_CARD_ID } from '@/lib/hover-card'
 import { hasInlineMedia } from '@/lib/media/inline'
 import type { PostView, SafeHtml } from '@/lib/view-models'
 
@@ -64,6 +66,7 @@ export function PostCard({ post, showSubreddit, blurNsfw, now, variant = 'feed' 
             <Link
               className={styles.subreddit}
               href={`/r/${post.subreddit}` as Route}
+              interestfor={HOVER_CARD_ID}
               transitionTypes={['nav-forward']}
             >
               r/{post.subreddit}
@@ -71,7 +74,11 @@ export function PostCard({ post, showSubreddit, blurNsfw, now, variant = 'feed' 
           ) : null}
           <span>
             {post.author ? (
-              <Link href={`/user/${post.author}` as Route} transitionTypes={['nav-forward']}>
+              <Link
+                href={`/user/${post.author}` as Route}
+                interestfor={HOVER_CARD_ID}
+                transitionTypes={['nav-forward']}
+              >
                 u/{post.author}
               </Link>
             ) : (
@@ -104,7 +111,7 @@ export function PostCard({ post, showSubreddit, blurNsfw, now, variant = 'feed' 
         </p>
 
         {detail ? (
-          <h1 className={`${styles.title} ${styles.detailTitle}`} id={titleId}>
+          <h1 className={`${styles.title} ${styles.detailTitle}`} data-translate="" id={titleId}>
             {post.title}
           </h1>
         ) : (
@@ -174,6 +181,7 @@ export function PostCard({ post, showSubreddit, blurNsfw, now, variant = 'feed' 
               saved={post.saved}
             />
             {post.removal ? null : <CopyMarkdown fullname={post.fullname} iconOnly post={null} />}
+            {detail && !post.removal ? <TranslateButton fullname={post.fullname} iconOnly /> : null}
             <a
               className={styles.action}
               href={`https://www.reddit.com${post.permalink}`}
@@ -219,7 +227,7 @@ export function PostBody({
         </details>
       </div>
     ) : (
-      <RedditHtml html={html} />
+      <RedditHtml html={html} translatable={!excerpt} />
     )
   return reveal && hasInlineMedia(html) ? (
     <MediaReveal blurred={null} reason={reveal}>
