@@ -94,7 +94,7 @@ async function Activity({ params, searchParams }: Pick<Props, 'params' | 'search
         }))}
       />
       <SortTabs base={base} extra={extra} query={query} sorts={PROFILE_SORTS} />
-      <ContentReveal contentKey={`${tab}:${feedKey(query)}`} name="profile-content">
+      <ContentReveal contentKey={`${tab}:${feedKey(query)}`}>
         <div className={feed.list}>
           <ItemList
             blurNsfw={blurNsfw}

@@ -33,18 +33,21 @@ export function Reveal({ children }: { children: ReactNode }) {
   )
 }
 
-/** Crossfades same-route changes (sort, page) when `contentKey` changes. */
+/**
+ * Crossfades same-route changes (sort, page) when `contentKey` changes. The new key
+ * mounts a boundary, which starts a view transition, and the root snapshot does the
+ * crossfade. It names nothing, so the feed isn't captured at its full height, and no
+ * two routes that render a feed pair up.
+ */
 export function ContentReveal({
   contentKey,
-  name,
   children,
 }: {
   contentKey: string
-  name: string
   children: ReactNode
 }) {
   return (
-    <ViewTransition default="none" enter="auto" key={contentKey} name={name} share="auto">
+    <ViewTransition default="none" key={contentKey}>
       {children}
     </ViewTransition>
   )

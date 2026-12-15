@@ -127,7 +127,7 @@ export async function ThreadSection({ params, searchParams }: ThreadSectionProps
 
         {watching ? <LiveComments /> : null}
 
-        <ContentReveal contentKey={current} name="comment-tree">
+        <ContentReveal contentKey={current}>
           <div className={styles.tree}>
             {comments.length > 0 ? (
               <CommentTree

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
-import { PageTransition } from '@/components/motion/transitions'
+import { ContentReveal, PageTransition } from '@/components/motion/transitions'
 
 const css = readFileSync(
   fileURLToPath(new URL('../../../app/styles/base.css', import.meta.url)),
@@ -30,5 +30,22 @@ describe('PageTransition', () => {
         expect(match![1]).toContain('slide-x')
       }
     }
+  })
+})
+
+describe('ContentReveal', () => {
+  it('names nothing and shares nothing, so a sort change never snapshots the feed alone', () => {
+    const element = ContentReveal({ contentKey: 'hot', children: 'feed' })
+    const props = element.props as Record<string, unknown>
+
+    expect(props.default).toBe('none')
+    for (const prop of ['enter', 'exit', 'update', 'share', 'name']) {
+      expect(props).not.toHaveProperty(prop)
+    }
+  })
+
+  it('keys the boundary on the content, so a new key starts the crossfade', () => {
+    expect(ContentReveal({ contentKey: 'hot', children: 'feed' }).key).toBe('hot')
+    expect(ContentReveal({ contentKey: 'top', children: 'feed' }).key).toBe('top')
   })
 })

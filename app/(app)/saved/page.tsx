@@ -62,10 +62,7 @@ async function SavedSection({ searchParams }: Pick<PageProps<'/saved'>, 'searchP
           current: value === type,
         }))}
       />
-      <ContentReveal
-        contentKey={`${type}:${query.after ?? query.before ?? 'first'}`}
-        name="saved-content"
-      >
+      <ContentReveal contentKey={`${type}:${query.after ?? query.before ?? 'first'}`}>
         <div className={feed.list}>
           <ItemList
             blurNsfw={blurNsfw}
