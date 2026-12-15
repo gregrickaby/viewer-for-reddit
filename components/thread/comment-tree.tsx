@@ -11,6 +11,7 @@ import { LinkPendingHint } from '@/components/islands/link-pending-hint'
 import { LiveTime } from '@/components/islands/live-time'
 import { PendingButton } from '@/components/islands/pending-button'
 import { SaveButton } from '@/components/islands/save-button'
+import { TranslateButton } from '@/components/islands/translate-button'
 import { VoteButtons } from '@/components/islands/vote-buttons'
 import { RedditHtml } from '@/components/reddit-html'
 import { Button } from '@/components/ui/button'
@@ -101,7 +102,7 @@ function Comment({
               {comment.removal === 'deleted' ? 'Deleted by its author.' : 'Removed.'}
             </p>
           ) : comment.body ? (
-            <RedditHtml html={comment.body} />
+            <RedditHtml html={comment.body} translatable />
           ) : null}
 
           <footer className={styles.actions}>
@@ -124,6 +125,7 @@ function Comment({
             {gone || !comment.postFullname ? null : (
               <CopyMarkdown fullname={comment.fullname} post={comment.postFullname} />
             )}
+            {gone || !comment.body ? null : <TranslateButton fullname={comment.fullname} />}
             {locked || gone ? null : (
               <Composer
                 props={{ mode: 'reply', parent: comment.fullname, me: ctx.me, label: 'Reply' }}

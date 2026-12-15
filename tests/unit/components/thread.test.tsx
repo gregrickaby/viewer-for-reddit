@@ -25,6 +25,11 @@ vi.mock('@/components/islands/copy-markdown', () => ({
     <i data-copy={fullname} data-post={post ?? 'none'} />
   ),
 }))
+vi.mock('@/components/islands/translate-button', () => ({
+  TranslateButton: ({ fullname, iconOnly }: { fullname: string; iconOnly?: boolean }) => (
+    <i data-icon-only={iconOnly ? '' : undefined} data-translate-for={fullname} />
+  ),
+}))
 vi.mock('@/app/actions/thread-live', () => ({ pollThreadLive: vi.fn() }))
 vi.mock('@/app/actions/comments', () => ({
   postComment: vi.fn(),
@@ -189,6 +194,18 @@ describe('CommentTree', () => {
       node(commentView({ id: 'c4', postFullname: null })),
     ])
     expect(gone).not.toContain('data-copy')
+  })
+
+  it('offers translation for comments with text, unless the comment is gone', async () => {
+    const live = await tree([node(commentView({ fullname: 't1_c9' }))])
+    expect(live).toContain('<i data-translate-for="t1_c9"></i>')
+    expect(live).toMatch(/<div [^>]*data-translate=""><p>Hello<\/p>/)
+    const gone = await tree([
+      node(commentView({ body: null, removal: 'deleted' })),
+      node(commentView({ id: 'c3', body: null, removal: 'removed' })),
+      node(commentView({ id: 'c4', body: null })),
+    ])
+    expect(gone).not.toContain('data-translate')
   })
 
   it('disables voting and replies on read-only threads', async () => {

@@ -58,7 +58,7 @@ export async function pollThreadLive(input: unknown): Promise<ActionResult<Threa
         node: (
           <ViewTransition default="none" enter="slide-up">
             <li>
-              <CommentCard comment={comment} now={now} replyTo={replyTo} />
+              <CommentCard comment={comment} now={now} replyTo={replyTo} translatable />
             </li>
           </ViewTransition>
         ),

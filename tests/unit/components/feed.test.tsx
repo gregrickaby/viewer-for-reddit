@@ -36,6 +36,11 @@ vi.mock('@/components/islands/copy-markdown', () => ({
     <i data-copy={fullname} data-post={post ?? 'none'} />
   ),
 }))
+vi.mock('@/components/islands/translate-button', () => ({
+  TranslateButton: ({ fullname, iconOnly }: { fullname: string; iconOnly?: boolean }) => (
+    <i data-icon-only={iconOnly ? '' : undefined} data-translate-for={fullname} />
+  ),
+}))
 vi.mock('next/navigation', () => ({
   redirect: vi.fn(),
   notFound: vi.fn(() => {
@@ -195,6 +200,30 @@ describe('PostCard', () => {
     )
     expect(await card(postView({ removal: 'removed' }))).not.toContain('data-copy')
     expect(await card(postView({ removal: 'deleted' }))).not.toContain('data-copy')
+  })
+
+  it('offers translation on the post page only, for the title and full body', async () => {
+    const post = postView({ fullname: 't3_xyz', body: html('<p>Hola a todos</p>') })
+    const detail = await renderServer(
+      <PostCard blurNsfw now={now} post={post} showSubreddit={false} variant="detail" />,
+    )
+    expect(detail).toContain('<i data-icon-only="" data-translate-for="t3_xyz"></i>')
+    expect(detail).toMatch(/<h1 [^>]*data-translate=""/)
+    expect(detail).toMatch(/<div [^>]*data-translate=""><p>Hola a todos<\/p>/)
+
+    const feed = await card(post)
+    expect(feed).not.toContain('data-translate')
+
+    const removed = await renderServer(
+      <PostCard
+        blurNsfw
+        now={now}
+        post={postView({ removal: 'removed' })}
+        showSubreddit={false}
+        variant="detail"
+      />,
+    )
+    expect(removed).not.toContain('data-translate-for')
   })
 
   it('has a matching skeleton', async () => {
