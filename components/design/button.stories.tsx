@@ -72,6 +72,31 @@ export const Disabled = meta.story({
   },
 })
 
+/**
+ * The 24px button for a post's header, such as Join on a community you haven't joined. It is
+ * gray, with bold 12px text.
+ *
+ * @summary a small gray button for a post's header
+ */
+export const ExtraSmall = meta.story({
+  name: 'Extra small',
+  args: { children: 'Join', size: 'xs', variant: 'secondary' },
+  play: async ({ args, canvas, userEvent }) => {
+    const button = canvas.getByRole('button', { name: 'Join' })
+    // reddit.com's Join button is 24px high, in bold 12px type.
+    await expect(boxOf(button).height).toBe(24)
+    await expect(getComputedStyle(button).fontWeight).toBe('700')
+    await expect(getComputedStyle(button).fontSize).toBe('12px')
+    await expect(getComputedStyle(button).backgroundColor).toBe(
+      byTheme('rgb(229, 235, 238)', 'rgb(42, 50, 54)'),
+    )
+    await expect(getComputedStyle(button).color).toBe(byTheme('rgb(0, 0, 0)', 'rgb(255, 255, 255)'))
+    await expectTapArea(button)
+    await userEvent.click(button)
+    await expect(args.onClick).toHaveBeenCalledTimes(1)
+  },
+})
+
 /** Primary and secondary in the four states. */
 export const AllStates = meta.story({
   name: 'All states',

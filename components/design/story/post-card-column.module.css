@@ -1,0 +1,10 @@
+@layer components {
+  /* The feed column on reddit.com at 1280px: 620px wide, full width on a phone. */
+  .column {
+    max-width: 620px;
+  }
+
+  .narrow {
+    width: 360px;
+  }
+}

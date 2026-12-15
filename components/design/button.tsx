@@ -5,6 +5,8 @@ import styles from './button.module.css'
 interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className'> {
   /** Black (near-white in dark) for the one main action on a screen, gray for everything else. */
   variant?: 'primary' | 'secondary'
+  /** `xs` is the 24px button for a post's header, such as Join. */
+  size?: 'default' | 'xs'
 }
 
 /**
@@ -13,9 +15,19 @@ interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'cla
  *
  * @summary a pill button, black for the main action and gray for the rest
  */
-export function Button({ children, type = 'button', variant = 'primary', ...rest }: ButtonProps) {
+export function Button({
+  children,
+  size = 'default',
+  type = 'button',
+  variant = 'primary',
+  ...rest
+}: ButtonProps) {
   return (
-    <button className={`${styles.button} ${styles[variant]}`} type={type} {...rest}>
+    <button
+      className={`${styles.button} ${styles[variant]}${size === 'xs' ? ` ${styles.xs}` : ''}`}
+      type={type}
+      {...rest}
+    >
       {children}
     </button>
   )

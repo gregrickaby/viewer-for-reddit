@@ -1,0 +1,1242 @@
+import { expect, waitFor } from 'storybook/test'
+
+import preview from '@/.storybook/preview'
+import { Action } from '@/components/design/action'
+import { Button } from '@/components/design/button'
+import { PostCard } from '@/components/design/post-card'
+import {
+  boxOf,
+  byTheme,
+  expectApprovedLook,
+  expectTapArea,
+  hoverWithMouse,
+} from '@/components/design/story/play'
+import columns from '@/components/design/story/post-card-column.module.css'
+import {
+  RATIOS,
+  ratioOf,
+  sampleAvatar,
+  sampleImage,
+  sampleThumbnail,
+  sampleThumbnailBlurred,
+  sampleVideo,
+  type RatioKey,
+} from '@/components/design/story/sample-media'
+import { SampleVideo } from '@/components/design/story/sample-video'
+import { VotePost } from '@/components/design/vote'
+
+const slots = {
+  more: <Action aria-label="More" icon="more" place="comment" />,
+  save: <Action aria-label="Save" icon="saved" label="Save" place="post" />,
+  share: <Action icon="share" label="Share" place="post" />,
+  vote: <VotePost count="1.2K" score={1204} vote="none" />,
+}
+
+const join = (
+  <Button size="xs" variant="secondary">
+    Join
+  </Button>
+)
+
+const base = {
+  ...slots,
+  commentCount: '84',
+  commentLabel: '84 comments',
+  community: { href: '/r/PugLife', name: 'PugLife', src: sampleAvatar(1) },
+  dateTime: '2026-12-15T12:00:00.000Z',
+  href: '/r/PugLife/comments/abc123/our_pug_learned_to_open_the_back_door',
+  postId: 'abc123',
+  time: '3 hr. ago',
+  title: 'Our pug learned to open the back door',
+}
+
+const PREVIEW =
+  'He pressed the lever handle with his paw, leaned on the door, and walked out into the yard like he had done it all his life. We watched it twice on the camera. I want to keep him safe, so I would like to know what people use: a lock, a different handle, or a gate. He is nine kilos, very determined, and fully able to learn a new trick if the old one stops working. Neighbors say he has been seen at their fence too, looking pleased with himself. The first time, we blamed the wind. The second time, we blamed ourselves. By the third time he was waiting for us to watch before he did it, tail wagging, and that is when we installed the camera. The vet says pugs are stubborn and clever in equal parts, and that a bored pug is a busy pug, so we have also bought a puzzle feeder and a longer lead.'
+
+const LONG_TITLE =
+  'After three seasons of failed attempts, a very long and detailed account of how I finally got my pug to stop opening the back door without losing a single sock, cushion, or the good blanket'
+
+const text = { kind: 'text', preview: PREVIEW } as const
+
+const meta = preview.meta({
+  title: 'Components/Post card',
+  component: PostCard,
+  parameters: { layout: 'fullscreen' },
+  decorators: [
+    (Story) => (
+      <div className={columns.column}>
+        <Story />
+      </div>
+    ),
+  ],
+  args: base,
+})
+
+/** True from 768px wide, where the card has square-to-round corners and larger type. */
+function isWide() {
+  return matchMedia('(width >= 768px)').matches
+}
+
+/** Distance from the bottom of one box to the top of the next, in whole pixels. */
+function gap(above: Element, below: Element) {
+  return Math.round(below.getBoundingClientRect().top - above.getBoundingClientRect().bottom)
+}
+
+/**
+ * Records every click that lands in the story and stops links from leaving it, so a play
+ * function can say what a click reached.
+ */
+function recordClicks(canvasElement: HTMLElement) {
+  const reached: string[] = []
+  canvasElement.addEventListener('click', (event) => {
+    const target = event.target as Element
+    const link = target.closest('a')
+    const button = target.closest('button')
+    if (link) {
+      event.preventDefault()
+      reached.push(`link:${link.getAttribute('href')}`)
+    } else if (button) {
+      reached.push(`button:${button.getAttribute('aria-label') ?? button.textContent}`)
+    }
+  })
+  return reached
+}
+
+const NSFW_IMAGE_HREF = '/r/DogTraining/comments/nsfw1/our_puppy_back_door'
+
+/** Waits for every visible picture and every video poster, so a screenshot never catches a half-loaded card. */
+async function pixelsReady(canvasElement: HTMLElement) {
+  for (const img of canvasElement.querySelectorAll('img')) {
+    if (img.checkVisibility()) img.loading = 'eager'
+  }
+  await waitFor(() =>
+    expect(
+      [...canvasElement.querySelectorAll('img')]
+        .filter((img) => img.checkVisibility())
+        .every((img) => img.complete && img.naturalWidth > 0),
+    ).toBe(true),
+  )
+  await Promise.all(
+    [...canvasElement.querySelectorAll('img')]
+      .filter((img) => img.checkVisibility())
+      .map((img) => img.decode()),
+  )
+  await Promise.all(
+    [...canvasElement.querySelectorAll('video[poster]')].map((video) => {
+      const poster = new window.Image()
+      poster.src = (video as HTMLVideoElement).poster
+      return poster.decode()
+    }),
+  )
+  await new Promise((resolve) => setTimeout(resolve, 500))
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+}
+
+/** The look the owner approved, for the card as it rests. */
+async function expectCardLook(canvasElement: HTMLElement, name: string) {
+  ;(document.activeElement as HTMLElement | null)?.blur()
+  await pixelsReady(canvasElement)
+  await expectApprovedLook(canvasElement, name, { forcedStates: false })
+}
+
+/** The same file under a name no other story uses, so a request for it can only come from this story. */
+function bust(src: string, token: string) {
+  return `${src}${src.includes('?') ? '&' : '?'}probe=${token}`
+}
+
+/** The files the page has requested since the story started, whose address matches. Vite's own module fetches don't count. */
+function requested(pattern: RegExp) {
+  return performance
+    .getEntriesByType('resource')
+    .map((entry) => entry.name)
+    .filter((name) => pattern.test(name) && !name.includes('?import'))
+}
+
+/**
+ * Proves nothing matching the pattern was requested. A file shows up in the timing list only
+ * once its response finishes, so an empty list alone can't tell "never asked" from "still
+ * loading". This loads a control picture from the same server, under a name of its own, after the
+ * story has rendered, and waits for it to appear. Only then does it check the pattern. A slower
+ * file could in theory still be in flight, but one that was asked for at render time is
+ * almost always done before a fresh request from the same server.
+ */
+async function expectNotRequested(pattern: RegExp) {
+  const token = `control-${crypto.randomUUID()}`
+  const control = new window.Image()
+  control.src = bust(sampleThumbnail(1), token)
+  await waitFor(() => expect(requested(new RegExp(`probe=${token}`))).toHaveLength(1))
+  await expect(requested(pattern)).toEqual([])
+}
+
+/** What a pointer would hit at the centre of the picture, brought on screen first. */
+function hitOnPicture(picture: Element) {
+  picture.scrollIntoView({ block: 'center' })
+  const { height, left, top, width } = picture.getBoundingClientRect()
+  return picture.ownerDocument.elementFromPoint(left + width / 2, top + height / 2)!
+}
+
+/** The element a pointer would hit at a point, brought on screen first. */
+function hitAt(card: Element, x: number, y: number) {
+  card.scrollIntoView({ block: 'center' })
+  const { left, top } = card.getBoundingClientRect()
+  return card.ownerDocument.elementFromPoint(left + x, top + y)!
+}
+
+/**
+ * A text post. The preview shows 3 lines on a phone and 6 from 768px wide.
+ *
+ * @summary a feed post with a few lines of text
+ */
+export const Text = meta.story({
+  args: text,
+  play: async ({ canvas, canvasElement }) => {
+    const wide = isWide()
+    const card = canvas.getByRole('article', { name: 'Our pug learned to open the back door' })
+    const header = card.querySelector('header')!
+    const title = canvas.getByRole('heading', { level: 2 })
+    const preview = canvasElement.querySelector('p')!
+    const footer = card.querySelector('footer')!
+
+    // reddit.com's card: 16px side padding, a 32px header that starts at the card's top edge.
+    await expect(getComputedStyle(card).paddingLeft).toBe('16px')
+    await expect(
+      Math.round(header.getBoundingClientRect().top - card.getBoundingClientRect().top),
+    ).toBe(0)
+    await expect(boxOf(header).height).toBe(32)
+    await expect(boxOf(card.querySelector('img')!)).toEqual({ width: 24, height: 24 })
+    // Gaps: header to title 4, title to text 4 (8 from 768px), text box to the pills 8, which is 12 from the last line.
+    await expect(gap(header, title)).toBe(4)
+    await expect(gap(title, preview)).toBe(wide ? 8 : 4)
+    await expect(gap(preview, footer.querySelector('button')!)).toBe(8)
+    await expect(boxOf(footer.querySelector('button')!).height).toBe(32)
+    await expect(getComputedStyle(card).borderRadius).toBe(wide ? '16px' : '0px')
+    await expect(getComputedStyle(title).fontSize).toBe(wide ? '18px' : '16px')
+    await expect(getComputedStyle(title).fontWeight).toBe('600')
+
+    // The text clamps to 3 lines on a phone (60px, 64 with its padding) and 6 from 768px.
+    await expect(boxOf(preview).height).toBe(wide ? 124 : 64)
+    await expect(getComputedStyle(preview).fontSize).toBe('14px')
+    await expect(getComputedStyle(preview).lineHeight).toBe('20px')
+    await expect(boxOf(card).width).toBe(wide ? 620 : window.innerWidth)
+    await expectCardLook(canvasElement, 'post-card-text')
+  },
+})
+
+/**
+ * Colors in light and dark: title, text, quiet text, and the card.
+ *
+ * @summary the text post's colors in both themes
+ */
+export const Colors = meta.story({
+  args: text,
+  play: async ({ canvas, canvasElement }) => {
+    const card = canvas.getByRole('article')
+    await expect(getComputedStyle(card).backgroundColor).toBe(
+      byTheme('rgb(255, 255, 255)', 'rgb(14, 17, 19)'),
+    )
+    await expect(
+      getComputedStyle(canvas.getByRole('link', { name: 'Our pug learned to open the back door' }))
+        .color,
+    ).toBe(byTheme('rgb(24, 28, 31)', 'rgb(238, 241, 243)'))
+    await expect(getComputedStyle(canvasElement.querySelector('p')!).color).toBe(
+      byTheme('rgb(51, 61, 66)', 'rgb(183, 202, 212)'),
+    )
+    await expect(getComputedStyle(canvas.getByRole('link', { name: 'r/PugLife' })).color).toBe(
+      byTheme('rgb(51, 61, 66)', 'rgb(183, 202, 212)'),
+    )
+    await expect(getComputedStyle(canvasElement.querySelector('time')!).color).toBe(
+      byTheme('rgb(92, 108, 116)', 'rgb(139, 162, 173)'),
+    )
+    // The hairline under the card is the 10% black or white line.
+    const hairline = getComputedStyle(card, '::after')
+    await expect(hairline.height).toBe('1px')
+    await expect(hairline.backgroundColor).toMatch(
+      byTheme(
+        /^rgba\(0, 0, 0, 0\.0?9\d*\)$|^rgba\(0, 0, 0, 0\.1\)$/,
+        /^rgba\(255, 255, 255, 0\.0?9\d*\)$|^rgba\(255, 255, 255, 0\.1\)$/,
+      ),
+    )
+
+    // With a mouse, the card fills on hover.
+    if (await hoverWithMouse(card)) {
+      await expect(getComputedStyle(card).backgroundColor).toBe(
+        byTheme('rgb(246, 248, 249)', 'rgb(24, 28, 31)'),
+      )
+    }
+  },
+})
+
+/**
+ * An image post. The picture sits in a box with 16px corners and a 10% edge at every width, over a
+ * full-strength copy of itself blurred 12px. The box is as high as the picture's shape asks,
+ * between 220px and 540px.
+ *
+ * @summary a post with a picture on a blurred backdrop
+ */
+export const Image = meta.story({
+  args: {
+    kind: 'image',
+    image: sampleImage('4-3'),
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const wide = isWide()
+    const reached = recordClicks(canvasElement)
+    const picture = canvas.getByRole('img', { name: ratioOf('4-3').alt })
+    const box = picture.parentElement!
+    const title = canvas.getByRole('heading', { level: 2 })
+    const footer = canvasElement.querySelector('footer')!
+    await expect(canvasElement.querySelectorAll('img')).toHaveLength(3)
+    // Box: the content width, 16px corners, 4:3.
+    const width = wide ? 588 : window.innerWidth - 32
+    await expect(boxOf(box).width).toBe(width)
+    await expect(boxOf(box).height).toBe(Math.round((width * 3) / 4))
+    await expect(getComputedStyle(box).borderRadius).toBe('16px')
+    await expect(getComputedStyle(box).overflow).toBe('hidden')
+    await expect(getComputedStyle(box, '::after').boxShadow).toContain('inset')
+    await expect(getComputedStyle(picture).objectFit).toBe('contain')
+    const backdrop = canvasElement.querySelector('img[aria-hidden="true"]')!
+    await expect(getComputedStyle(backdrop).objectFit).toBe('cover')
+    await expect(getComputedStyle(backdrop).filter).toBe('blur(12px)')
+    await expect(getComputedStyle(backdrop).opacity).toBe('1')
+    // Gaps: title to picture 4 (8 from 768px), picture to the pills 8.
+    await expect(gap(title, box)).toBe(wide ? 8 : 4)
+    await expect(gap(box, footer.querySelector('button')!)).toBe(8)
+    // Clicking the picture opens the post: the card's link is what a pointer hits.
+    const hit = hitOnPicture(picture)
+    await expect(hit.closest('a')?.getAttribute('href')).toBe(base.href)
+    await userEvent.click(hit)
+    await expect(reached.at(-1)).toBe(`link:${base.href}`)
+    await expectCardLook(canvasElement, 'post-card-image')
+  },
+})
+
+/**
+ * A tall picture stops at 540px, and a very wide one is never shorter than 220px.
+ *
+ * @summary the picture box's 220px and 540px limits
+ */
+export const ImageLimits = meta.story({
+  name: 'Image limits',
+  args: {
+    kind: 'image',
+    image: sampleImage('1-3'),
+  },
+  play: async ({ canvas }) => {
+    const box = canvas.getByRole('img', { name: ratioOf('1-3').alt }).parentElement!
+    await expect(boxOf(box).height).toBe(540)
+    // Stopping at 540px high never narrows the box.
+    await expect(boxOf(box).width).toBe(isWide() ? 588 : window.innerWidth - 32)
+  },
+})
+
+/**
+ * A very wide picture is never shorter than 220px, so the box shows blurred bars above and
+ * below it.
+ *
+ * @summary the picture box's 220px minimum
+ */
+export const WideImage = meta.story({
+  name: 'Wide image',
+  args: {
+    kind: 'image',
+    image: sampleImage('4-1'),
+  },
+  play: async ({ canvas }) => {
+    const box = canvas.getByRole('img', { name: ratioOf('4-1').alt }).parentElement!
+    await expect(boxOf(box).height).toBe(220)
+    await expect(boxOf(box).width).toBe(isWide() ? 588 : window.innerWidth - 32)
+  },
+})
+
+/**
+ * A link post with a thumbnail: a slim card with the title and address on the left and a small
+ * picture on the right. The address is written out in full, in the link color.
+ *
+ * @summary a post that links out, with a thumbnail
+ */
+export const Link = meta.story({
+  args: {
+    kind: 'link',
+    thumbnail: sampleThumbnail(1),
+    thumbnailBlurred: sampleThumbnailBlurred(1),
+    title: 'A field guide to choosing a first dog and what to ask a breeder',
+    url: 'https://example.com/guides/first-dog/choosing-a-breeder',
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const wide = isWide()
+    const address = canvas.getByRole('link', { name: /^https:\/\/example\.com/ })
+    const thumbnail = canvasElement.querySelector('a[tabindex="-1"]')!
+    const title = canvas.getByRole('heading', { level: 2 })
+    const header = canvasElement.querySelector('header')!
+    // reddit.com's slim card: a 130x100 thumbnail (114x88 below 768px) with 8px corners.
+    await expect(boxOf(thumbnail)).toEqual(
+      wide ? { width: 130, height: 100 } : { width: 114, height: 88 },
+    )
+    await expect(getComputedStyle(thumbnail).borderRadius).toBe('8px')
+    await expect(boxOf(thumbnail.querySelector('span')!)).toEqual({ width: 20, height: 20 })
+    await expect(getComputedStyle(thumbnail.querySelector('span')!).backgroundColor).toBe(
+      'rgba(0, 0, 0, 0.6)',
+    )
+    // The title and the thumbnail both start 4px under the header; the card's content is 4px apart.
+    await expect(gap(header, title)).toBe(4)
+    await expect(gap(header, thumbnail)).toBe(4)
+    await expect(
+      Math.round(thumbnail.getBoundingClientRect().left - title.getBoundingClientRect().right),
+    ).toBeGreaterThanOrEqual(4)
+    // The address: 600, 14px/20px from 768px and 12px/16px below, 4px (8) under the title.
+    await expect(getComputedStyle(address).color).toBe(
+      byTheme('rgb(17, 91, 202)', 'rgb(100, 142, 252)'),
+    )
+    await expect(getComputedStyle(address).fontWeight).toBe('600')
+    await expect(getComputedStyle(address).fontSize).toBe(wide ? '14px' : '12px')
+    await expect(gap(title, address)).toBe(wide ? 8 : 4)
+    await expect(address.getAttribute('target')).toBe('_blank')
+    // Thumbnail bottom to the pills is 8px.
+    await expect(gap(thumbnail, canvasElement.querySelector('footer button')!)).toBe(8)
+    await expectCardLook(canvasElement, 'post-card-link')
+  },
+})
+
+/**
+ * A link post with no thumbnail: the title and address use the full width.
+ *
+ * @summary a post that links out, without a thumbnail
+ */
+export const LinkNoThumbnail = meta.story({
+  name: 'Link, no thumbnail',
+  args: {
+    kind: 'link',
+    title: 'A field guide to choosing a first dog and what to ask a breeder',
+    url: 'https://example.com/guides/first-dog/choosing-a-breeder',
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvasElement.querySelector('a[tabindex="-1"]')).toBeNull()
+    const title = canvas.getByRole('heading', { level: 2 })
+    const card = canvas.getByRole('article')
+    await expect(Math.round(title.getBoundingClientRect().width)).toBe(boxOf(card).width - 32)
+  },
+})
+
+/**
+ * A long address stays on one line and ends in an ellipsis.
+ *
+ * @summary a link post with a very long address
+ */
+export const LongAddress = meta.story({
+  name: 'Long address',
+  args: {
+    kind: 'link',
+    thumbnail: sampleThumbnail(1),
+    title: 'Dog care notes',
+    url: 'https://example.com/guides/first-dog/breeders/questions/health-testing/puppy-socialization-schedules-and-timelines',
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const address = canvas.getByRole('link', { name: /^https:\/\/example\.com/ })
+    await expect(boxOf(address).height).toBe(isWide() ? 20 : 16)
+    await expect(getComputedStyle(address).textOverflow).toBe('ellipsis')
+    const card = canvasElement.querySelector('article')!
+    await expect(card.scrollWidth).toBeLessThanOrEqual(card.clientWidth)
+  },
+})
+
+/**
+ * Add `nsfw` for the NSFW mark: its own 24px row between the header and the title.
+ *
+ * @summary a post with the NSFW mark
+ */
+export const Nsfw = meta.story({
+  args: { ...text, nsfw: true },
+  play: async ({ canvas, canvasElement }) => {
+    const mark = canvas.getByText('NSFW')
+    const header = canvasElement.querySelector('header')!
+    const title = canvas.getByRole('heading', { level: 2 })
+    await expect(getComputedStyle(mark).color).toBe(
+      byTheme('rgb(178, 0, 127)', 'rgb(253, 174, 218)'),
+    )
+    await expect(mark.parentElement!.getBoundingClientRect().height).toBe(24)
+    await expect(gap(header, mark.parentElement!)).toBe(4)
+    // The mark's row is 24px high and the title starts right under it.
+    await expect(gap(mark.parentElement!, title)).toBe(0)
+    await expect(getComputedStyle(mark).fontSize).toBe('12px')
+    // The 12px mark icon, 2px before the word, in the mark's color.
+    const icon = mark.querySelector('svg')!
+    await expect(boxOf(icon)).toEqual({ width: 12, height: 12 })
+    await expect(getComputedStyle(mark).columnGap).toBe('2px')
+    await expect(getComputedStyle(icon).color).toBe(
+      byTheme('rgb(178, 0, 127)', 'rgb(253, 174, 218)'),
+    )
+  },
+})
+
+/**
+ * An NSFW post's picture waits behind Reddit's blur gate: the photo blurred 40px under a dark
+ * scrim, with a "View NSFW content" button. The box, corners and edge line are the normal image's.
+ * The button is above the card's link, so pressing it reveals the photo and doesn't open the post.
+ * Nothing says what the photo shows until it is revealed.
+ *
+ * @summary an NSFW image post behind a blur and a View button
+ */
+export const NsfwImage = meta.story({
+  name: 'Nsfw image',
+  beforeEach: () => performance.clearResourceTimings(),
+  args: {
+    gate: true,
+    image: { ...sampleImage('4-3'), src: bust(sampleImage('4-3').src, 'nsfw-image') },
+    kind: 'image',
+    nsfw: true,
+    title: 'Our puppy learned to open the back door',
+    community: { href: '/r/DogTraining', name: 'DogTraining', src: sampleAvatar(2) },
+    href: NSFW_IMAGE_HREF,
+    postId: 'nsfw1',
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const wide = isWide()
+    const gate = canvasElement.querySelector('details')!
+    const cover = canvasElement.querySelector('details img')!
+    const button = canvas.getByText('View NSFW content').parentElement!
+    await expect(gate.open).toBe(false)
+    // Same box as the normal 4:3 image: content width, 16px corners, the box's own edge line.
+    const box = gate.parentElement!
+    const width = wide ? 588 : window.innerWidth - 32
+    await expect(boxOf(box).width).toBe(width)
+    await expect(
+      Math.abs(box.getBoundingClientRect().height - (width * 3) / 4),
+    ).toBeLessThanOrEqual(1)
+    await expect(getComputedStyle(box).borderRadius).toBe('16px')
+    await expect(getComputedStyle(box, '::after').boxShadow).toContain('inset')
+    // The cover is the photo blurred 40px, reaching past the box so no sharp edge shows.
+    await expect(getComputedStyle(cover).filter).toBe('blur(40px)')
+    await expect(getComputedStyle(cover.parentElement!).inset).toBe('-80px')
+    await expect(getComputedStyle(box).overflow).toBe('hidden')
+    // A #000 60% scrim, and the small media button on it.
+    const scrim = canvasElement.querySelector('summary > span:nth-of-type(2)')!
+    await expect(getComputedStyle(scrim).backgroundColor).toBe('rgba(0, 0, 0, 0.6)')
+    await expect(boxOf(button).height).toBe(34)
+    await expect(getComputedStyle(button).fontWeight).toBe('700')
+    await expect(getComputedStyle(button).borderRadius).toBe('999px')
+    await expect(getComputedStyle(button).color).toBe('rgb(255, 255, 255)')
+    const b = button.getBoundingClientRect()
+    const r = box.getBoundingClientRect()
+    await expect(Math.abs(b.left + b.width / 2 - (r.left + r.width / 2))).toBeLessThanOrEqual(1)
+    await expect(Math.abs(b.top + b.height / 2 - (r.top + r.height / 2))).toBeLessThanOrEqual(1)
+    // Nothing gives the picture away: no description, no sharp copy drawn.
+    const photo = canvasElement.querySelector(`img[alt="${ratioOf('4-3').alt}"]`)!
+    await expect(
+      photo.checkVisibility({ contentVisibilityAuto: true, visibilityProperty: true }),
+    ).toBe(false)
+
+    // Only the blurred copy was requested: the sharp picture waits for the button.
+    await expect(cover.getAttribute('src')).toContain('blurred-image-4-3')
+    await expectNotRequested(/probe=nsfw-image/)
+    await expect(requested(/image-4-3\.jpg/).filter((name) => !name.includes('blurred'))).toEqual(
+      [],
+    )
+    // The button is above the card link.
+    button.scrollIntoView({ block: 'center' })
+    const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)
+    await expect(button.closest('summary')!.contains(hit)).toBe(true)
+    // The story rests closed, with the button showing.
+    await expect(gate.open).toBe(false)
+    await expectCardLook(canvasElement, 'post-card-nsfw-image')
+  },
+})
+
+/**
+ * Pressing "View NSFW content" reveals the photo as any image shows, with its description, and
+ * doesn't open the post. The story starts closed and presses the button.
+ *
+ * @summary an NSFW image post after the button is pressed
+ */
+export const NsfwImageRevealed = meta.story({
+  name: 'Nsfw image revealed',
+  args: NsfwImage.input.args,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const reached = recordClicks(canvasElement)
+    const gate = canvasElement.querySelector('details')!
+    const photo = canvasElement.querySelector(`img[alt="${ratioOf('4-3').alt}"]`)!
+    await expect(gate.open).toBe(false)
+    await userEvent.click(canvas.getByText('View NSFW content'))
+    await expect(gate.open).toBe(true)
+    await expect(reached.filter((entry) => entry.startsWith('link:'))).toEqual([])
+    await waitFor(() =>
+      expect(photo.checkVisibility({ contentVisibilityAuto: true, visibilityProperty: true })).toBe(
+        true,
+      ),
+    )
+    await expect(canvas.getByRole('img', { name: ratioOf('4-3').alt })).toBeVisible()
+    await expect(canvas.getByText('NSFW')).toBeVisible()
+    await expect(canvas.getByText('View NSFW content').checkVisibility()).toBe(false)
+    // A click on the revealed picture opens the post.
+    const hit = hitOnPicture(photo)
+    await expect(hit.closest('a')?.getAttribute('href')).toBe(NSFW_IMAGE_HREF)
+    await userEvent.click(hit)
+    await expect(reached.at(-1)).toBe(`link:${NSFW_IMAGE_HREF}`)
+
+    // Focus stays on the summary, which now reads "Hide NSFW content" and shows only while it has
+    // keyboard focus. Activating it covers the picture again.
+    const summary = gate.querySelector('summary')!
+    summary.focus({ focusVisible: true } as FocusOptions)
+    await expect(document.activeElement).toBe(summary)
+    await expect(canvas.getByText('Hide NSFW content').checkVisibility()).toBe(true)
+    await expect(getComputedStyle(summary).opacity).toBe('1')
+    await expect(summary.innerText).toBe('Hide NSFW content')
+    await expect(getComputedStyle(summary).pointerEvents).toBe('none')
+    summary.blur()
+    await expect(getComputedStyle(summary).opacity).toBe('0')
+    summary.focus({ focusVisible: true } as FocusOptions)
+    summary.click()
+    await expect(gate.open).toBe(false)
+    await expect(document.activeElement).toBe(summary)
+    await expect(summary.innerText).toBe('View NSFW content')
+  },
+})
+
+/**
+ * An NSFW video shows its poster blurred, not a player, so nothing loads or plays until the
+ * reader presses the button.
+ *
+ * @summary an NSFW video post behind a blur and a View button
+ */
+export const NsfwVideo = meta.story({
+  name: 'Nsfw video',
+  beforeEach: () => performance.clearResourceTimings(),
+  args: {
+    gate: true,
+    kind: 'video',
+    nsfw: true,
+    title: 'Bumblebee working the flowers, 16:9',
+    community: { href: '/r/Bumblebees', name: 'Bumblebees' },
+    href: '/r/Bumblebees/comments/nsfw2/bumblebee_flowers',
+    postId: 'nsfw2',
+    video: {
+      height: 9,
+      player: <SampleVideo lazy ratio="16-9" />,
+      blurred: sampleVideo('16-9').blurred,
+      width: 16,
+    },
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const video = canvasElement.querySelector('video')!
+    await expect(video).not.toBeVisible()
+    await expect(video.paused).toBe(true)
+    // Nothing is requested for the clip, and nothing is loaded in the player, before reveal.
+    await expectNotRequested(/video-16-9\.webm|(^|\/)poster-16-9\.jpg/)
+    await expect(canvasElement.querySelector('details img')!.getAttribute('src')).toContain(
+      'blurred-poster-16-9',
+    )
+    await expect(video.readyState).toBe(0)
+    await expect(getComputedStyle(canvasElement.querySelector('details img')!).filter).toBe(
+      'blur(40px)',
+    )
+    await expect(canvasElement.querySelector('details')!.open).toBe(false)
+    await expect(canvas.getByText('View NSFW content')).toBeVisible()
+  },
+})
+
+/**
+ * Pressing the button shows the player, paused, and doesn't open the post. The story starts
+ * closed and presses it.
+ *
+ * @summary an NSFW video post after the button is pressed
+ */
+export const NsfwVideoRevealed = meta.story({
+  name: 'Nsfw video revealed',
+  args: NsfwVideo.input.args,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const reached = recordClicks(canvasElement)
+    const video = canvasElement.querySelector('video')!
+    await expect(canvasElement.querySelector('details')!.open).toBe(false)
+    await userEvent.click(canvas.getByText('View NSFW content'))
+    await expect(video).toBeVisible()
+    await expect(video.paused).toBe(true)
+    await expect(reached.filter((entry) => entry.startsWith('link:'))).toEqual([])
+  },
+})
+
+/** A player made here, not taken from the samples: a lazy picture and a lazy frame, each under its own probe name. */
+function ProbePlayer() {
+  return (
+    <>
+      {/* oxlint-disable-next-line nextjs/no-img-element -- the probe needs a plain lazy img, not next/image */}
+      <img
+        alt="Probe"
+        height={90}
+        loading="lazy"
+        src={bust(sampleImage('1-1').src, 'lazy-image')}
+        width={160}
+      />
+      <iframe
+        loading="lazy"
+        src={bust(sampleVideo('16-9').poster, 'lazy-frame')}
+        title="Probe frame"
+      />
+    </>
+  )
+}
+
+/**
+ * The gate holds back whatever the player slot puts in `<details>`, but only media that waits to
+ * be seen: a lazy image, `preload="none"`, a lazy frame. This story's player is made here, not
+ * taken from the samples, and loads a lazy picture and a lazy frame on sight. Neither is
+ * requested before the button is pressed, and the picture is requested right after.
+ *
+ * @summary the closed gate requests nothing a player marks lazy
+ */
+export const NsfwLazyPlayer = meta.story({
+  name: 'Nsfw lazy player',
+  beforeEach: () => performance.clearResourceTimings(),
+  args: {
+    gate: true,
+    kind: 'video',
+    nsfw: true,
+    title: 'A player that loads when it is seen',
+    video: {
+      blurred: sampleVideo('16-9').blurred,
+      height: 9,
+      player: <ProbePlayer />,
+      width: 16,
+    },
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await expectNotRequested(/probe=lazy-/)
+    await userEvent.click(canvas.getByText('View NSFW content'))
+    await waitFor(() => expect(requested(/probe=lazy-image/)).toHaveLength(1))
+    await expect(canvasElement.querySelector('details')!.open).toBe(true)
+  },
+})
+
+/**
+ * A link post's thumbnail is blurred the same way, with no button. The address stays readable.
+ *
+ * @summary an NSFW link post with a blurred thumbnail
+ */
+export const NsfwLink = meta.story({
+  name: 'Nsfw link',
+  beforeEach: () => performance.clearResourceTimings(),
+  args: {
+    gate: true,
+    kind: 'link',
+    nsfw: true,
+    community: { href: '/r/DogTraining', name: 'DogTraining', src: sampleAvatar(2) },
+    href: '/r/DogTraining/comments/nsfw3/first_dog_guide',
+    postId: 'nsfw3',
+    thumbnail: bust(sampleThumbnail(1), 'nsfw-link'),
+    thumbnailBlurred: sampleThumbnailBlurred(1),
+    title: 'A field guide to choosing a first dog and what to ask a breeder',
+    url: 'https://example.com/guides/first-dog/choosing-a-breeder',
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const thumbnail = canvasElement.querySelector('a[tabindex="-1"]')!
+    await expect(getComputedStyle(thumbnail.querySelector('img')!).filter).toBe('blur(40px)')
+    await expect(getComputedStyle(thumbnail).overflow).toBe('hidden')
+    await expect(
+      getComputedStyle(thumbnail.querySelector('span[class*="scrim"]')!).backgroundColor,
+    ).toBe('rgba(0, 0, 0, 0.6)')
+    await expect(thumbnail.querySelector('img')!.getAttribute('src')).toContain('blurred-thumb-1')
+    await expectNotRequested(/probe=nsfw-link/)
+    await expect(canvas.queryByText('View NSFW content')).toBeNull()
+    await expect(canvasElement.querySelector('details')).toBeNull()
+    await expect(canvas.getByRole('link', { name: /^https:\/\/example\.com/ })).toBeVisible()
+  },
+})
+
+/**
+ * The Join button shows only for a community the reader hasn't joined. It sits left of "...".
+ * The two sit at the right of the header, and the "..." icon lines up with the content's right
+ * edge.
+ *
+ * @summary a post from a community the reader hasn't joined
+ */
+export const WithJoin = meta.story({
+  name: 'With Join',
+  args: { ...text, join },
+  play: async ({ canvas, canvasElement }) => {
+    const button = canvas.getByRole('button', { name: 'Join' })
+    const more = canvas.getByRole('button', { name: 'More' })
+    const card = canvasElement.querySelector('article')!
+    await expect(boxOf(button).height).toBe(24)
+    await expect(boxOf(more)).toEqual({ width: 32, height: 32 })
+    await expect(button.getBoundingClientRect().right).toBeLessThanOrEqual(
+      more.getBoundingClientRect().left,
+    )
+    // The icon, not the 32px button, sits on the content edge (16px in from the card's edge).
+    const icon = more.querySelector('svg')!.getBoundingClientRect()
+    await expect(Math.round(card.getBoundingClientRect().right - icon.right)).toBe(16)
+    await expectTapArea(button)
+    await expectTapArea(more)
+  },
+})
+
+/**
+ * Without a thumbnail, a long title wraps to as many lines as it needs. It is never clamped.
+ *
+ * @summary a post with a very long title
+ */
+export const LongTitle = meta.story({
+  name: 'Long title',
+  args: { ...text, title: LONG_TITLE },
+  play: async ({ canvas, canvasElement }) => {
+    const title = canvas.getByRole('heading', { level: 2 })
+    const lineHeight = isWide() ? 24 : 20
+    await expect(boxOf(title).height).toBeGreaterThan(lineHeight * 2)
+    await expect(boxOf(title).height % lineHeight).toBe(0)
+    const card = canvasElement.querySelector('article')!
+    await expect(card.scrollWidth).toBeLessThanOrEqual(card.clientWidth)
+  },
+})
+
+/**
+ * A long community name gets an ellipsis, and the time and the "..." button stay on screen.
+ *
+ * @summary a post from a community with a very long name
+ */
+export const LongCommunityName = meta.story({
+  name: 'Long community name',
+  args: {
+    ...text,
+    community: {
+      href: '/r/PugsAndOtherSnortyDogBreedsForBeginnersAndExpertsWhoLoveBlankets',
+      name: 'PugsAndOtherSnortyDogBreedsForBeginnersAndExpertsWhoLoveBlankets',
+      src: sampleAvatar(1),
+    },
+    join,
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const card = canvasElement.querySelector('article')!
+    const link = canvas.getByRole('link', { name: /^r\/PugsAndOther/ })
+    const time = canvasElement.querySelector('time')!
+    const more = canvas.getByRole('button', { name: 'More' })
+    await expect(boxOf(link.querySelector('img')!).width).toBe(24)
+    await expect(link.scrollWidth).toBeGreaterThan(link.clientWidth - 1)
+    await expect(link.getBoundingClientRect().right).toBeLessThanOrEqual(
+      time.getBoundingClientRect().left,
+    )
+    await expect(time.getBoundingClientRect().right).toBeLessThanOrEqual(
+      canvas.getByRole('button', { name: 'Join' }).getBoundingClientRect().left,
+    )
+    await expect(more.getBoundingClientRect().right).toBeLessThanOrEqual(
+      card.getBoundingClientRect().right,
+    )
+    await expect(card.scrollWidth).toBeLessThanOrEqual(card.clientWidth)
+    await expect(boxOf(canvasElement.querySelector('header')!).height).toBe(32)
+  },
+})
+
+/**
+ * The card is one link, and its buttons work on top of it. A click on empty card space opens the
+ * post; a click on the community, Join, "...", the vote arrows, comments, Save or Share does
+ * its own thing.
+ *
+ * @summary the card link and its buttons are all clickable
+ */
+export const Clickable = meta.story({
+  args: { ...text, join },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const reached = recordClicks(canvasElement)
+    const card = canvas.getByRole('article')
+    const { width } = card.getBoundingClientRect()
+
+    // Empty card space: the title link's stretched area.
+    const blank = hitAt(card, width - 6, 70)
+    await userEvent.click(blank)
+    await expect(reached.at(-1)).toBe(`link:${base.href}`)
+    // The text preview, which lets clicks through to the link.
+    await userEvent.click(hitAt(card, 40, boxOf(card).height - 60))
+    await expect(reached.at(-1)).toBe(`link:${base.href}`)
+
+    for (const control of [
+      canvas.getByRole('link', { name: 'r/PugLife' }),
+      canvas.getByRole('button', { name: 'Join' }),
+      canvas.getByRole('button', { name: 'More' }),
+      canvas.getByRole('button', { name: /^Upvote/ }),
+      canvas.getByRole('button', { name: /^Downvote/ }),
+      canvas.getByRole('link', { name: '84 comments' }),
+      canvas.getByRole('button', { name: 'Save' }),
+      canvas.getByRole('button', { name: 'Share' }),
+    ]) {
+      control.scrollIntoView({ block: 'center' })
+      const rect = control.getBoundingClientRect()
+      const hit = control.ownerDocument.elementFromPoint(
+        rect.left + rect.width / 2,
+        rect.top + rect.height / 2,
+      )
+      // What the pointer would hit is the control, not the card link over it.
+      await expect(control === hit || control.contains(hit)).toBe(true)
+      await expectTapArea(control)
+    }
+
+    reached.length = 0
+    await userEvent.click(canvas.getByRole('button', { name: 'Save' }))
+    await userEvent.click(canvas.getByRole('button', { name: 'More' }))
+    await userEvent.click(canvas.getByRole('link', { name: '84 comments' }))
+    await expect(reached).toEqual(['button:Save', 'button:More', `link:${base.href}`])
+  },
+})
+
+/**
+ * The tab order follows the page: community, Join, "...", the title, the vote arrows, comments,
+ * Save and Share. Focus shows a ring around the whole card, and the card fills as it does on
+ * hover.
+ *
+ * @summary the keyboard order and focus ring
+ */
+export const Keyboard = meta.story({
+  args: { ...text, join },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const order = [
+      'r/PugLife',
+      'Join',
+      'More',
+      'Our pug learned to open the back door',
+      /^Upvote/,
+      /^Downvote/,
+      '84 comments',
+      'Save',
+      'Share',
+    ]
+    for (const name of order) {
+      await userEvent.tab()
+      const focused = document.activeElement!
+      const label = focused.getAttribute('aria-label') ?? focused.textContent ?? ''
+      await expect(typeof name === 'string' ? label : name.test(label)).toBe(
+        typeof name === 'string' ? name : true,
+      )
+      if (typeof name === 'string') await expect(label).toBe(name)
+    }
+    // The title link is not drawn with an outline of its own: the ring goes around the card.
+    const link = canvas.getByRole('link', { name: 'Our pug learned to open the back door' })
+    link.focus({ focusVisible: true } as FocusOptions)
+    await expect(getComputedStyle(link).outlineStyle).toBe('none')
+    const ring = getComputedStyle(link, '::after')
+    await expect(ring.outlineStyle).toBe('solid')
+    await expect(ring.outlineWidth).toBe('2px')
+    await expect(ring.outlineColor).toBe(byTheme('rgb(1, 102, 141)', 'rgb(2, 185, 251)'))
+    await expect(canvasElement.querySelector('article')).toBeTruthy()
+  },
+})
+
+/**
+ * Wide counts: 4 characters in the vote pill and the comments pill, in a 360px-wide screen
+ * (328px of content). The row never wraps or scrolls, and Save drops its label to fit. Its name
+ * stays "Save".
+ *
+ * @summary the action row on a 360px screen
+ */
+export const At360 = meta.story({
+  name: 'At 360px',
+  args: {
+    ...text,
+    commentCount: '9.9K',
+    commentLabel: '9.9K comments',
+    vote: <VotePost count="9.9K" score={9904} vote="none" />,
+  },
+  decorators: [
+    (Story) => (
+      <div className={columns.narrow}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvas, canvasElement }) => {
+    const card = canvasElement.querySelector('article')!
+    await expect(boxOf(card).width).toBe(360)
+    const footer = card.querySelector('footer')!
+    await expect(footer.scrollWidth).toBeLessThanOrEqual(footer.clientWidth)
+    const items = [...footer.children].map((child) => child.getBoundingClientRect())
+    await expect(items).toHaveLength(4)
+    // One row: every item has the same top, and the last one ends inside the 16px padding.
+    await expect(new Set(items.map((item) => Math.round(item.top))).size).toBe(1)
+    await expect(items.at(-1)!.right).toBeLessThanOrEqual(card.getBoundingClientRect().right - 16)
+    // 12px between the items.
+    for (let i = 1; i < items.length; i++) {
+      await expect(Math.round(items[i]!.left - items[i - 1]!.right)).toBe(12)
+    }
+    await expect(getComputedStyle(canvas.getByText('Save')).display).toBe('none')
+    await expect(canvas.getByRole('button', { name: 'Save' })).toBeVisible()
+    await expect(getComputedStyle(canvas.getByText('Share')).display).not.toBe('none')
+  },
+})
+
+/**
+ * The same row with room to spare: Save keeps its label.
+ *
+ * @summary the action row with the Save label
+ */
+export const SaveLabel = meta.story({
+  name: 'Save label',
+  args: text,
+  play: async ({ canvas, canvasElement }) => {
+    const footer = canvasElement.querySelector('footer')!
+    await expect(getComputedStyle(canvas.getByText('Save')).display).not.toBe('none')
+    await expect(footer.scrollWidth).toBeLessThanOrEqual(footer.clientWidth)
+    const items = [...footer.children].map((child) => child.getBoundingClientRect())
+    await expect(new Set(items.map((item) => Math.round(item.top))).size).toBe(1)
+  },
+})
+
+const feedProps = { ...slots }
+
+/**
+ * Posts stacked as they look in the feed: text, image, video, link and NSFW posts, with a hairline
+ * under each.
+ *
+ * @summary a feed of text, image, video, link and NSFW posts
+ */
+export const Feed = meta.story({
+  render: () => (
+    <>
+      <PostCard
+        {...base}
+        {...feedProps}
+        kind="text"
+        preview={PREVIEW}
+        title="Our pug learned to open the back door"
+      />
+      <PostCard
+        {...base}
+        {...feedProps}
+        commentCount="312"
+        commentLabel="312 comments"
+        community={{ href: '/r/Aquariums', name: 'Aquariums', src: sampleAvatar(3) }}
+        href="/r/Aquariums/comments/def456/jellyfish_at_the_aquarium"
+        image={sampleImage('1-1')}
+        kind="image"
+        postId="def456"
+        time="5 hr. ago"
+        title="Orange jellyfish at the aquarium, 1:1"
+      />
+      <PostCard
+        {...base}
+        {...feedProps}
+        community={{ href: '/r/DogTraining', name: 'DogTraining', src: sampleAvatar(2) }}
+        href="/r/DogTraining/comments/ghi789/crate_training_schedules"
+        join={join}
+        kind="link"
+        postId="ghi789"
+        thumbnail={sampleThumbnail(1)}
+        time="9 hr. ago"
+        title="Crate training schedules, tested over two seasons"
+        url="https://example.com/soil/crate-training-schedules"
+      />
+      <PostCard
+        {...base}
+        {...feedProps}
+        community={{ href: '/r/DogTraining', name: 'DogTraining' }}
+        href="/r/DogTraining/comments/jkl012/where_to_buy_puppy_food"
+        kind="link"
+        postId="jkl012"
+        time="1 day ago"
+        title="Where do you buy puppy food in bulk?"
+        url="https://example.com/shop/puppy-food"
+      />
+      <PostCard
+        {...base}
+        {...feedProps}
+        community={{ href: '/r/DogTraining', name: 'DogTraining', src: sampleAvatar(2) }}
+        href="/r/DogTraining/comments/pqr678/black_puppy"
+        image={sampleImage('3-4')}
+        kind="image"
+        postId="pqr678"
+        time="6 hr. ago"
+        title="Black puppy, 3:4"
+      />
+      <PostCard
+        {...base}
+        {...feedProps}
+        community={{ href: '/r/FjordViews', name: 'FjordViews', src: sampleAvatar(4) }}
+        href="/r/FjordViews/comments/stu901/fjord_from_a_cliff"
+        image={sampleImage('16-9')}
+        kind="image"
+        postId="stu901"
+        time="7 hr. ago"
+        title="Fjord from a cliff, 16:9"
+      />
+      <PostCard
+        {...base}
+        {...feedProps}
+        community={{ href: '/r/WinterWaterfalls', name: 'WinterWaterfalls', src: sampleAvatar(4) }}
+        href="/r/WinterWaterfalls/comments/vwx234/frozen_waterfall"
+        kind="video"
+        postId="vwx234"
+        time="8 hr. ago"
+        title="Frozen waterfall, 9:16"
+        video={{ height: 16, player: <SampleVideo ratio="9-16" />, width: 9 }}
+      />
+      <PostCard
+        {...base}
+        {...feedProps}
+        community={{ href: '/r/Aquariums', name: 'Aquariums', src: sampleAvatar(3) }}
+        gate
+        href="/r/Aquariums/comments/yza567/nsfw_jellyfish"
+        image={sampleImage('2-3')}
+        kind="image"
+        nsfw
+        postId="yza567"
+        time="10 hr. ago"
+        title="Orange jellyfish, 2:3, behind the NSFW blur"
+      />
+      <PostCard
+        {...base}
+        {...feedProps}
+        community={{ href: '/r/BlanketForts', name: 'BlanketForts', src: sampleAvatar(1) }}
+        href="/r/BlanketForts/comments/mno345/blanket_fort"
+        kind="text"
+        nsfw
+        postId="mno345"
+        preview="A short note about the blanket fort and the dog who claimed it first."
+        time="2 days ago"
+        title="The blanket fort is finished, after four years of waiting"
+      />
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const cards = canvasElement.querySelectorAll('article')
+    await expect(cards).toHaveLength(9)
+    // Each hairline sits 4px under its card, and the next card starts 4px below it.
+    for (let i = 1; i < cards.length; i++) {
+      const above = cards[i - 1]!.getBoundingClientRect()
+      const below = cards[i]!.getBoundingClientRect()
+      await expect(Math.round(below.top - above.bottom)).toBe(9)
+    }
+  },
+})
+
+/** The card's box height in pixels for a ratio, on a phone and on a desktop (358px and 588px of content). */
+const BOX_HEIGHTS: Record<RatioKey, [phone: number, desktop: number]> = {
+  '9-16': [540, 540],
+  '2-3': [537, 540],
+  '3-4': [477, 540],
+  '4-5': [448, 540],
+  '1-1': [358, 540],
+  '4-3': [269, 441],
+  '3-2': [239, 392],
+  '16-9': [220, 331],
+  '21-9': [220, 252],
+  '1-3': [540, 540],
+  '4-1': [220, 220],
+}
+
+/** Ratios whose picture does not fill its box, so the box shows bars beside or above it. */
+const WITH_BARS: Record<'phone' | 'desktop', RatioKey[]> = {
+  phone: ['9-16', '16-9', '21-9', '1-3', '4-1'],
+  desktop: ['9-16', '2-3', '3-4', '4-5', '1-1', '1-3', '4-1'],
+}
+
+/** The community each sample's subject belongs to. */
+const COMMUNITIES: Record<string, { name: string; src?: string }> = {
+  'Pug in a blanket': { name: 'PugLife', src: sampleAvatar(1) },
+  'Orange jellyfish': { name: 'Aquariums', src: sampleAvatar(3) },
+  'Black puppy': { name: 'DogTraining', src: sampleAvatar(2) },
+  'Fjord from a cliff': { name: 'FjordViews', src: sampleAvatar(4) },
+  'Frozen waterfall': { name: 'WinterWaterfalls', src: sampleAvatar(4) },
+  'Bumblebee on flowers': { name: 'Bumblebees' },
+}
+
+function ratioCards(kind: 'image' | 'video') {
+  return RATIOS.map((ratio) => {
+    const title =
+      kind === 'image' ? `${ratio.subject}, ${ratio.label}` : `${ratio.video}, ${ratio.label}`
+    const subject = kind === 'image' ? ratio.subject : ratio.video
+    const { name, src } = COMMUNITIES[subject]!
+    const common = {
+      ...base,
+      community: { href: `/r/${name}`, name, src },
+      href: `/r/PugLife/comments/ratio${kind}${ratio.key}/${ratio.key}`,
+      postId: `ratio${kind}${ratio.key}`,
+      title,
+    }
+    return kind === 'image' ? (
+      <PostCard key={ratio.key} {...common} image={sampleImage(ratio.key)} kind="image" />
+    ) : (
+      <PostCard
+        key={ratio.key}
+        {...common}
+        kind="video"
+        video={{
+          height: ratio.height,
+          player: <SampleVideo ratio={ratio.key} />,
+          width: ratio.width,
+        }}
+      />
+    )
+  })
+}
+
+/** The box of each card in a ratio column, with the media inside it. */
+function boxes(canvasElement: HTMLElement) {
+  return [...canvasElement.querySelectorAll('article')].map((card, index) => {
+    const ratio = RATIOS[index]!
+    const media = card.querySelector('video') ?? card.querySelector('img:not([alt=""])')!
+    const box = (
+      card.querySelector('video') ? media.parentElement!.parentElement! : media.parentElement!
+    ) as HTMLElement
+    return { backdrop: card.querySelector('img[aria-hidden="true"]'), box, media, ratio }
+  })
+}
+
+/**
+ * Photos in eleven shapes, from 9:16 to 4:1, each in its own card. The box is as high as the
+ * photo's shape asks, between 220px and 540px. Where the photo doesn't fill the box, a blurred
+ * copy of it fills the rest.
+ *
+ * @summary image posts in every aspect ratio
+ */
+export const ImageRatios = meta.story({
+  name: 'Image ratios',
+  render: () => <>{ratioCards('image')}</>,
+  play: async ({ canvasElement }) => {
+    const wide = isWide()
+    const width = wide ? 588 : window.innerWidth - 32
+    const barred = WITH_BARS[wide ? 'desktop' : 'phone']
+    for (const { backdrop, box, media, ratio } of boxes(canvasElement)) {
+      const [phone, desktop] = BOX_HEIGHTS[ratio.key]
+      const rect = box.getBoundingClientRect()
+      await expect(Math.round(rect.width)).toBe(width)
+      await expect(Math.abs(rect.height - (wide ? desktop : phone))).toBeLessThanOrEqual(1)
+      await expect(getComputedStyle(box).borderRadius).toBe('16px')
+      // Nothing is cropped, and the blurred copy is there for every image.
+      await expect(getComputedStyle(media).objectFit).toBe('contain')
+      await expect(backdrop).not.toBeNull()
+      await expect(getComputedStyle(backdrop!).objectFit).toBe('cover')
+      // Bars show exactly when the box's shape differs from the photo's.
+      const boxShape = rect.width / rect.height
+      const photoShape = ratio.width / ratio.height
+      await expect(Math.abs(boxShape - photoShape) > 0.02).toBe(barred.includes(ratio.key))
+    }
+  },
+})
+
+/**
+ * Videos in the same eleven shapes. The box follows the same rules, on black, with no blurred
+ * copy. The player comes in as a slot and sits above the card's link, so a click on it plays the
+ * video and doesn't open the post.
+ *
+ * @summary video posts in every aspect ratio
+ */
+export const VideoRatios = meta.story({
+  name: 'Video ratios',
+  render: () => <>{ratioCards('video')}</>,
+  play: async ({ canvasElement, userEvent }) => {
+    const wide = isWide()
+    const width = wide ? 588 : window.innerWidth - 32
+    const reached = recordClicks(canvasElement)
+    for (const { backdrop, box, media, ratio } of boxes(canvasElement)) {
+      const [phone, desktop] = BOX_HEIGHTS[ratio.key]
+      const rect = box.getBoundingClientRect()
+      await expect(Math.round(rect.width)).toBe(width)
+      await expect(Math.abs(rect.height - (wide ? desktop : phone))).toBeLessThanOrEqual(1)
+      await expect(getComputedStyle(box).borderRadius).toBe('16px')
+      await expect(getComputedStyle(box).backgroundColor).toBe('rgb(0, 0, 0)')
+      await expect(getComputedStyle(media).objectFit).toBe('contain')
+      await expect(backdrop).toBeNull()
+      // The player is the topmost thing in the box, above the card's link.
+      media.scrollIntoView({ block: 'center' })
+      const { left, top, width: w, height: h } = media.getBoundingClientRect()
+      const hit = document.elementFromPoint(left + w / 2, top + h / 2)
+      await expect(hit === media || media.contains(hit)).toBe(true)
+    }
+    const first = canvasElement.querySelector('video')!
+    await userEvent.click(first)
+    await expect(reached.filter((entry) => entry.startsWith('link:'))).toEqual([])
+  },
+})

@@ -1,0 +1,285 @@
+// @vitest-environment happy-dom
+import { isValidElement, type ReactNode } from 'react'
+import { cleanup, render, screen, within } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
+
+import { PostCard } from '@/components/design/post-card'
+import { renderServer } from '@/tests/helpers/render-server'
+
+afterEach(cleanup)
+
+const base = {
+  commentCount: '84',
+  commentLabel: '84 comments',
+  community: { href: '/r/PlantClinic', name: 'PlantClinic' },
+  dateTime: '2026-12-15T12:00:00.000Z',
+  href: '/r/PlantClinic/comments/abc/repotting_a_rootbound_fern',
+  more: <button type="button">More</button>,
+  postId: 'abc',
+  save: <button type="button">Save</button>,
+  share: <button type="button">Share</button>,
+  time: '3 hr. ago',
+  title: 'Repotting a rootbound fern',
+  vote: <button type="button">Vote</button>,
+}
+
+const image = { alt: 'A black puppy', height: 3, src: '/sharp.jpg', width: 4 }
+const BLURRED = '/blurred.jpg'
+
+/** The card rendered to static HTML on the server, as a detached element to query. */
+async function html(node: ReactNode) {
+  const host = document.createElement('div')
+  host.innerHTML = await renderServer(node)
+  return host
+}
+
+describe('post card', () => {
+  it('is an article named by its title, and the title is a link to the post', () => {
+    render(<PostCard {...base} kind="text" />)
+    const article = screen.getByRole('article', { name: 'Repotting a rootbound fern' })
+    const heading = within(article).getByRole('heading', { level: 2 })
+    const link = within(heading).getByRole('link', { name: 'Repotting a rootbound fern' })
+    expect(link.getAttribute('href')).toBe(base.href)
+  })
+
+  it('shows the community, then the time as a machine-readable date', () => {
+    const { container } = render(<PostCard {...base} kind="text" />)
+    expect(screen.getByRole('link', { name: 'r/PlantClinic' }).getAttribute('href')).toBe(
+      '/r/PlantClinic',
+    )
+    const time = container.querySelector('time')!
+    expect(time.textContent).toBe('3 hr. ago')
+    expect(time.getAttribute('datetime')).toBe(base.dateTime)
+  })
+
+  it('shows a text preview for a text post, and none without a body', () => {
+    const { container, rerender } = render(
+      <PostCard {...base} kind="text" preview="Roots circling the pot twice." />,
+    )
+    expect(screen.getByText('Roots circling the pot twice.')).toBeTruthy()
+    rerender(<PostCard {...base} kind="text" />)
+    expect(container.querySelector('p')).toBeNull()
+  })
+
+  it('draws an image post with a described picture and a decorative blurred copy', () => {
+    const { container } = render(
+      <PostCard
+        {...base}
+        image={{
+          alt: 'A fern in a clay pot',
+          height: 800,
+          src: 'data:image/gif;base64,R0lGOA==',
+          width: 1000,
+        }}
+        kind="image"
+      />,
+    )
+    expect(screen.getByRole('img', { name: 'A fern in a clay pot' })).toBeTruthy()
+    const images = container.querySelectorAll('img')
+    expect(images).toHaveLength(2)
+    expect(images[0]?.getAttribute('aria-hidden')).toBe('true')
+    expect(images[0]?.getAttribute('alt')).toBe('')
+    const box = images[1]?.parentElement as HTMLElement
+    expect(box.style.aspectRatio).toBe('1000 / 800')
+  })
+
+  it('draws a video post with its player in the slot, on black, with no blurred copy', () => {
+    const { container } = render(
+      <PostCard
+        {...base}
+        kind="video"
+        video={{ height: 16, player: <div data-testid="player" />, width: 9 }}
+      />,
+    )
+    const player = screen.getByTestId('player')
+    expect(container.querySelector('img')).toBeNull()
+    const box = player.parentElement?.parentElement as HTMLElement
+    expect(box.style.aspectRatio).toBe('9 / 16')
+    expect(box.className).toContain('videoBox')
+  })
+
+  it('names the title from the post, so two requests never share an id', async () => {
+    const first = await html(<PostCard {...base} kind="text" postId="aaa111" />)
+    const second = await html(<PostCard {...base} kind="text" postId="bbb222" />)
+    const ids = [first, second].map((host) => host.querySelector('h2')!.id)
+    expect(ids).toEqual(['post-title-aaa111', 'post-title-bbb222'])
+    for (const host of [first, second]) {
+      const id = host.querySelector('h2')!.id
+      expect(host.querySelector('article')!.getAttribute('aria-labelledby')).toBe(id)
+    }
+  })
+
+  it('puts no function on any element the card returns, so it needs no client handlers', () => {
+    const functionProps: string[] = []
+    function walk(node: ReactNode) {
+      if (Array.isArray(node)) return node.forEach(walk)
+      if (!isValidElement(node)) return
+      const props = node.props as Record<string, unknown>
+      for (const [name, value] of Object.entries(props)) {
+        if (typeof value === 'function') functionProps.push(name)
+      }
+      walk(props.children as ReactNode)
+    }
+    walk(PostCard({ ...base, kind: 'text', preview: 'A few lines' }))
+    walk(PostCard({ ...base, image, kind: 'image' }))
+    walk(PostCard({ ...base, kind: 'link', thumbnail: '/thumb.jpg', url: 'https://example.com/a' }))
+    walk(
+      PostCard({
+        ...base,
+        gate: true,
+        image: { ...image, blurred: BLURRED },
+        kind: 'image',
+        nsfw: true,
+      }),
+    )
+    expect(functionProps).toEqual([])
+  })
+
+  it('keeps a gated picture in the details, away from the summary, and covers with the blurred copy', async () => {
+    const host = await html(
+      <PostCard {...base} gate image={{ ...image, blurred: BLURRED }} kind="image" nsfw />,
+    )
+    const details = host.querySelector('details') as HTMLDetailsElement
+    const summary = details.querySelector('summary') as HTMLElement
+    expect(details.open).toBe(false)
+    expect(summary.textContent).toContain('View NSFW content')
+    expect(summary.textContent).toContain('Hide NSFW content')
+    // The cover is the blurred file with no description, and nothing sharp is in the summary.
+    const cover = summary.querySelector('img') as HTMLImageElement
+    expect(cover.getAttribute('alt')).toBe('')
+    expect(cover.getAttribute('src')).toContain('blurred.jpg')
+    expect(summary.innerHTML).not.toContain('sharp.jpg')
+    expect(summary.innerHTML).not.toContain('A black puppy')
+    // The described picture is in the details, after the summary, and loads lazily.
+    const described = [...details.querySelectorAll('img[alt="A black puppy"]')]
+    expect(described).toHaveLength(1)
+    expect(summary.contains(described[0]!)).toBe(false)
+    expect(described[0]!.getAttribute('loading')).toBe('lazy')
+    expect(host.querySelectorAll('img[alt="A black puppy"]')).toHaveLength(1)
+  })
+
+  it('covers a gated picture with a plain dark box when it has no blurred copy', async () => {
+    const host = await html(<PostCard {...base} gate image={image} kind="image" nsfw />)
+    const summary = host.querySelector('summary') as HTMLElement
+    expect(summary.querySelector('img')).toBeNull()
+    expect(summary.innerHTML).not.toContain('sharp.jpg')
+    expect(summary.textContent).toContain('View NSFW content')
+  })
+
+  it('leaves out the details when the post is not gated', async () => {
+    const host = await html(<PostCard {...base} image={image} kind="image" nsfw />)
+    expect(host.querySelector('details')).toBeNull()
+    expect(host.querySelector('img[alt="A black puppy"]')).not.toBeNull()
+  })
+
+  it('gates a video: its blurred poster in the summary, its player only in the details', async () => {
+    const host = await html(
+      <PostCard
+        {...base}
+        gate
+        kind="video"
+        nsfw
+        video={{ blurred: BLURRED, height: 9, player: <div data-testid="player" />, width: 16 }}
+      />,
+    )
+    const details = host.querySelector('details') as HTMLDetailsElement
+    const summary = details.querySelector('summary') as HTMLElement
+    const player = host.querySelector('[data-testid="player"]') as HTMLElement
+    expect(details.open).toBe(false)
+    expect(details.contains(player)).toBe(true)
+    expect(summary.contains(player)).toBe(false)
+    expect(summary.querySelector('video, iframe')).toBeNull()
+    expect(summary.querySelector('img')?.getAttribute('src')).toContain('blurred.jpg')
+    expect(summary.textContent).toContain('View NSFW content')
+  })
+
+  it('blurs a gated link thumbnail with the blurred copy and a scrim, and no button', async () => {
+    const host = await html(
+      <PostCard
+        {...base}
+        gate
+        kind="link"
+        thumbnail="/thumb-sharp.jpg"
+        thumbnailBlurred="/thumb-blurred.jpg"
+        url="https://example.com/a"
+      />,
+    )
+    const thumbnail = host.querySelector('a[tabindex="-1"]') as HTMLElement
+    const cover = thumbnail.querySelector('img') as HTMLImageElement
+    expect(cover.getAttribute('src')).toContain('thumb-blurred.jpg')
+    expect(cover.getAttribute('alt')).toBe('')
+    expect(host.innerHTML).not.toContain('thumb-sharp.jpg')
+    expect(thumbnail.querySelector('[class*="scrim"]')).not.toBeNull()
+    expect(thumbnail.querySelector('[class*="coverFrame"]')).not.toBeNull()
+    expect(host.querySelector('details')).toBeNull()
+    expect(host.textContent).not.toContain('View NSFW content')
+  })
+
+  it('covers a gated link thumbnail with a plain dark box when it has no blurred copy', async () => {
+    const host = await html(
+      <PostCard
+        {...base}
+        gate
+        kind="link"
+        thumbnail="/thumb-sharp.jpg"
+        url="https://example.com/a"
+      />,
+    )
+    const thumbnail = host.querySelector('a[tabindex="-1"]') as HTMLElement
+    expect(thumbnail.querySelector('img')).toBeNull()
+    expect(host.innerHTML).not.toContain('thumb-sharp.jpg')
+    expect(thumbnail.querySelector('[class*="scrim"]')).not.toBeNull()
+  })
+
+  it('shows a link post with its address as an outside link and a thumbnail', () => {
+    const { container } = render(
+      <PostCard
+        {...base}
+        kind="link"
+        thumbnail="data:image/gif;base64,R0lGOA=="
+        url="https://example.com/ferns/repotting"
+      />,
+    )
+    const address = screen.getByRole('link', { name: 'https://example.com/ferns/repotting' })
+    expect(address.getAttribute('href')).toBe('https://example.com/ferns/repotting')
+    expect(address.getAttribute('target')).toBe('_blank')
+    expect(address.getAttribute('rel')).toBe('noopener noreferrer')
+    expect(container.querySelector('img')).not.toBeNull()
+  })
+
+  it('leaves out the thumbnail when a link post has none', () => {
+    const { container } = render(<PostCard {...base} kind="link" url="https://example.com/ferns" />)
+    expect(container.querySelector('img')).toBeNull()
+    expect(screen.getAllByRole('link', { name: /example\.com/ })).toHaveLength(1)
+  })
+
+  it('marks NSFW posts only when asked', () => {
+    const { rerender } = render(<PostCard {...base} kind="text" />)
+    expect(screen.queryByText('NSFW')).toBeNull()
+    rerender(<PostCard {...base} kind="text" nsfw />)
+    expect(screen.getByText('NSFW')).toBeTruthy()
+  })
+
+  it('renders the join slot only when one is passed', () => {
+    const { rerender } = render(<PostCard {...base} kind="text" />)
+    expect(screen.queryByRole('button', { name: 'Join' })).toBeNull()
+    rerender(<PostCard {...base} join={<button type="button">Join</button>} kind="text" />)
+    expect(screen.getByRole('button', { name: 'Join' })).toBeTruthy()
+  })
+
+  it('puts the vote, comments, save and share controls in the action row in that order', () => {
+    render(<PostCard {...base} kind="text" />)
+    const footer = screen.getByRole('article').querySelector('footer')!
+    const names = [...footer.querySelectorAll('button, a')].map((el) => el.textContent)
+    expect(names).toEqual(['Vote', '84', 'Save', 'Share'])
+    expect(within(footer).getByRole('link', { name: '84 comments' }).getAttribute('href')).toBe(
+      base.href,
+    )
+  })
+
+  it('puts the more slot in the header, away from the action row', () => {
+    render(<PostCard {...base} kind="text" />)
+    const header = screen.getByRole('article').querySelector('header')!
+    expect(within(header).getByRole('button', { name: 'More' })).toBeTruthy()
+  })
+})

@@ -10,6 +10,12 @@
     --text-2: light-dark(#5c6c74, #8ba2ad);
     --text-disabled: light-dark(#0000003f, #ffffff3f);
     --text-on-dark: #fff;
+    --link: light-dark(#115bca, #648efc);
+    --mark-nsfw: light-dark(#b2007f, #fdaeda);
+    --scrim: #0009;
+    --video-fill: #000;
+    --scrim-hover: #000c;
+    --scrim-border: #ffffff19;
     --accent: #ff4500;
     --primary-fill: light-dark(#000, #eef1f3);
     --primary-fill-hover: light-dark(#21272a, #fff);

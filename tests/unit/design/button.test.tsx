@@ -22,4 +22,17 @@ describe('button', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(onClick).not.toHaveBeenCalled()
   })
+
+  it('adds the extra-small look only when asked, so other buttons keep theirs', () => {
+    render(
+      <>
+        <Button>Sign in</Button>
+        <Button size="xs" variant="secondary">
+          Join
+        </Button>
+      </>,
+    )
+    expect(screen.getByRole('button', { name: 'Sign in' }).className).not.toContain('xs')
+    expect(screen.getByRole('button', { name: 'Join' }).className).toContain('xs')
+  })
 })

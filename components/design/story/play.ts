@@ -96,12 +96,13 @@ function expectForcedStatesShow(canvasElement: HTMLElement, pressed: boolean) {
  * Compares what the story drew with the screenshot the owner approved, for the theme being
  * tested. It runs only in the Vitest run that compares screenshots, in Chromium on a desktop
  * screen, and does nothing in the Storybook UI. Baselines live in `__screenshots__` next to
- * the stories; `npm run test:storybook:update` rewrites them.
+ * the stories; `npm run test:storybook:update` rewrites them. A story that isn't a table of
+ * forced states passes `forcedStates: false`.
  */
 export async function expectApprovedLook(
   canvasElement: HTMLElement,
   name: string,
-  { pressed = true } = {},
+  { forcedStates = true, pressed = true }: { forcedStates?: boolean; pressed?: boolean } = {},
 ) {
   if (!import.meta.env.SB_SCREENSHOTS) return
   if (isCoarsePointer() || !navigator.userAgent.includes('Chrome/')) return
@@ -110,8 +111,10 @@ export async function expectApprovedLook(
     import('vitest/browser'),
   ])
   await document.fonts.ready
-  await settleForcedStates(canvasElement)
-  expectForcedStatesShow(canvasElement, pressed)
+  if (forcedStates) {
+    await settleForcedStates(canvasElement)
+    expectForcedStatesShow(canvasElement, pressed)
+  }
   await browserExpect
     .element(page.elementLocator(canvasElement.firstElementChild!))
     .toMatchScreenshot(`${name}-${currentTheme()}`)

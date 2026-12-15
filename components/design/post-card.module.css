@@ -1,0 +1,458 @@
+@layer components {
+  /*
+   * The card is one link: the title's link stretches over it, and every other control sits
+   * above that link. It is also the size container the action row reads.
+   */
+  .card {
+    --card-gap: 4px;
+    --card-radius: 0;
+
+    position: relative;
+    container: card / inline-size;
+    margin-block: 4px;
+    padding: 4px var(--space-4);
+    border-radius: var(--card-radius);
+    background: var(--surface-card);
+    cursor: pointer;
+  }
+
+  /* The hairline sits 4px under the card, and the next card starts 4px below it. */
+  .card::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    top: calc(100% + 4px);
+    height: 1px;
+    background: var(--border);
+    pointer-events: none;
+  }
+
+  .card + .card {
+    margin-block-start: 9px;
+  }
+
+  @media (width >= 768px) {
+    .card {
+      --card-gap: 8px;
+      --card-radius: var(--radius-3);
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .card:hover,
+    .card:focus-within {
+      background: var(--surface-hover);
+    }
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 32px;
+    margin-block: -4px var(--space-1);
+    font: var(--type-label);
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  .who {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    gap: var(--space-1);
+
+    /* Long names get an ellipsis, and the picture keeps its size. */
+    & a {
+      position: relative;
+      z-index: 1;
+      min-width: 0;
+    }
+
+    & a > :first-child {
+      flex: none;
+    }
+
+    & a > span:last-child {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+
+  .dot {
+    margin-inline-start: var(--space-1);
+    color: var(--text-2);
+  }
+
+  .time {
+    flex: none;
+    color: var(--text-2);
+    white-space: nowrap;
+  }
+
+  .end {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-1);
+    padding-inline-start: var(--space-2);
+  }
+
+  .join,
+  .more {
+    position: relative;
+    z-index: 1;
+  }
+
+  /*
+   * The "..." is a 32px circle whose 16px icon lines up with the content's right edge, so the
+   * box reaches 8px past the card's padding.
+   */
+  .more {
+    margin-inline-end: calc(-1 * var(--space-2));
+
+    & :is(button, a) {
+      justify-content: center;
+      width: 32px;
+      padding: 0;
+      color: var(--text-1);
+    }
+  }
+
+  .tags {
+    display: flex;
+    align-items: center;
+    height: 24px;
+    margin: 0;
+  }
+
+  .nsfw {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    color: var(--mark-nsfw);
+    font: var(--type-label);
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  .title {
+    margin: 0 0 var(--card-gap);
+    color: var(--text-1);
+    font: var(--type-post-title);
+    overflow-wrap: anywhere;
+  }
+
+  .link {
+    color: inherit;
+    text-decoration: none;
+
+    &:visited {
+      color: var(--text-2);
+    }
+
+    /* The link covers the whole card, so the ring goes around the card. */
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: var(--card-radius);
+    }
+
+    &:focus-visible {
+      outline: none;
+    }
+
+    &:focus-visible::after {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: -2px;
+    }
+  }
+
+  .preview {
+    display: -webkit-box;
+    margin: 0;
+    padding-bottom: var(--space-1);
+    overflow: hidden;
+    color: var(--text-body);
+    font: var(--type-label);
+    line-clamp: 3;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow-wrap: anywhere;
+    pointer-events: none;
+
+    @media (width >= 768px) {
+      line-clamp: 6;
+      -webkit-line-clamp: 6;
+    }
+  }
+
+  /* A picture in a box that takes the picture's shape, between 220px and 540px high. */
+  .media {
+    position: relative;
+    width: 100%;
+    min-height: 220px;
+    max-height: 540px;
+    overflow: hidden;
+    border-radius: var(--radius-3);
+    background: var(--surface-card);
+
+    /* The card's link covers the box, so a click on the picture opens the post. The player and the gate button take clicks back. */
+    pointer-events: none;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      z-index: 2;
+      box-shadow: inset 0 0 0 1px var(--border);
+      pointer-events: none;
+    }
+  }
+
+  /* A video sits on black, with no blurred backdrop. */
+  .videoBox {
+    background: var(--video-fill);
+  }
+
+  /* The player is above the card's link, and fills the box. */
+  .player {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: auto;
+
+    & :is(video, iframe) {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+  }
+
+  /* NSFW gate: the media waits in a closed details, under a blurred cover and a scrim. */
+  .gate {
+    position: absolute;
+    inset: 0;
+  }
+
+  .gateSummary {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    list-style: none;
+    cursor: pointer;
+    pointer-events: auto;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: -2px;
+    }
+  }
+
+  /* Open, the summary is the "Hide NSFW content" pill: out of the way, and shown only while it has keyboard focus. */
+  .gate[open] > .gateSummary {
+    inset: var(--space-2) auto auto var(--space-2);
+    z-index: 3;
+    overflow: visible;
+    opacity: 0;
+    pointer-events: none;
+
+    &:focus-visible {
+      opacity: 1;
+      outline: none;
+    }
+
+    & > :is(.coverFrame, .scrim) {
+      display: none;
+    }
+  }
+
+  .gate[open] .showLabel,
+  .gate:not([open]) .hideLabel {
+    display: none;
+  }
+
+  /* The blur fades to transparent at its edges; 80px past the box (2 sigma) keeps the sharp picture and the fade out of view. */
+  .coverFrame {
+    position: absolute;
+    inset: -80px;
+    background: var(--video-fill);
+  }
+
+  .cover {
+    object-fit: cover;
+    filter: blur(40px);
+  }
+
+  .scrim {
+    position: absolute;
+    inset: 0;
+    background: var(--scrim);
+  }
+
+  /* reddit.com's small "media" button: 34px, 700 14px, on the scrim with a faint white edge. */
+  .gateButton {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    height: 34px;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--scrim-border);
+    border-radius: var(--radius-pill);
+    background: var(--scrim);
+    color: var(--text-on-dark);
+    font: var(--type-button);
+    font-weight: 700;
+    line-height: 18px;
+    white-space: nowrap;
+  }
+
+  @media (hover: hover) {
+    .gateSummary:hover .gateButton {
+      background: var(--scrim-hover);
+    }
+  }
+
+  .gate[open] > .gateSummary:focus-visible .gateButton {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  .picture {
+    object-fit: contain;
+  }
+
+  /*
+   * The blur fades to transparent at its own edges. The frame reaches 24px past the box, which
+   * the box clips, so the fade never shows and the bars stay colored up to the edge.
+   */
+  .backdropFrame {
+    position: absolute;
+    inset: -24px;
+  }
+
+  .backdrop {
+    object-fit: cover;
+    filter: blur(12px);
+    transform: scale(1.2);
+  }
+
+  .linkRow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    column-gap: var(--space-1);
+  }
+
+  .hasThumbnail {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .linkText {
+    min-width: 0;
+  }
+
+  .url {
+    margin: 0;
+    font: var(--type-action);
+    font-weight: 600;
+
+    & a {
+      position: relative;
+      z-index: 1;
+      display: block;
+      width: fit-content;
+      max-width: 100%;
+      overflow: hidden;
+      color: var(--link);
+      text-decoration: none;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    @media (hover: hover) {
+      & a:hover {
+        text-decoration: underline;
+      }
+    }
+
+    @media (width >= 768px) {
+      font-size: 14px;
+      line-height: 20px;
+    }
+  }
+
+  .thumbnail {
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: 114px;
+    height: 88px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-2);
+
+    & img {
+      object-fit: cover;
+    }
+
+    @media (width >= 768px) {
+      width: 130px;
+      height: 100px;
+    }
+  }
+
+  .badge {
+    position: absolute;
+    inset: auto auto 4px 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: var(--radius-pill);
+    background: var(--scrim);
+    color: var(--text-on-dark);
+  }
+
+  /* Vote, comments, Save, Share: 32px pills, 12px apart, one row that never wraps or scrolls. */
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding-top: var(--space-2);
+
+    & > * {
+      position: relative;
+      z-index: 1;
+      flex: none;
+    }
+  }
+
+  .save {
+    display: flex;
+  }
+
+  /*
+   * With a 4-character vote count and comment count, the row is 349px wide with the Save label
+   * and 317px without. The query reads the card's content width, so a card under 382px wide
+   * (350px of content) shows Save as an icon, and 360px (328px) still fits.
+   */
+  @container card (width < 350px) {
+    .save span {
+      display: none;
+    }
+  }
+}
