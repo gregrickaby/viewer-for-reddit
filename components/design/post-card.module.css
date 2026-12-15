@@ -254,6 +254,11 @@
     }
   }
 
+  /* Without a drawn title above it, the pill has nothing to tuck up under. */
+  .flairAlone {
+    margin-block-start: 0;
+  }
+
   .flairDark {
     color: var(--flair-text-dark);
   }
@@ -268,6 +273,90 @@
     height: 16px;
     object-fit: contain;
     vertical-align: top;
+  }
+
+  .crossWho {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    gap: var(--space-1);
+    margin: 0;
+    font: var(--type-label);
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  /* Above the card's link; a long name shrinks to an ellipsis and the time stays whole. */
+  .crossCommunity {
+    position: relative;
+    z-index: 1;
+    min-width: 0;
+    color: var(--text-body);
+    font: var(--type-community);
+    text-decoration: none;
+    white-space: nowrap;
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+      border-radius: var(--radius-pill);
+    }
+  }
+
+  .crossName {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /*
+   * A taller tap area on touch screens, up to the box's top edge and 8px to each side. It stops
+   * short of the title, which sits above it in the stack and wins any overlap.
+   */
+  @media (pointer: coarse) {
+    .crossCommunity {
+      &::after {
+        content: '';
+        position: absolute;
+        inset: -16px -8px 0;
+      }
+    }
+  }
+
+  .crossTitle {
+    margin: 2px 0 12px;
+    color: var(--text-1);
+    font: var(--type-post-title);
+    overflow-wrap: anywhere;
+  }
+
+  /* Above the card's link, so the title opens the original. */
+  .crossLink {
+    position: relative;
+    z-index: 1;
+    color: inherit;
+    text-decoration: none;
+
+    &:visited {
+      color: var(--text-2);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+  }
+
+  /* 47px and the box's bottom border make 48. The dot has 8px each side, plus its own spacing. */
+  .crossStats {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 47px;
+    margin: 0;
+    color: var(--text-2);
+    font: 400 12px/16px var(--font-ui);
+    white-space: nowrap;
   }
 
   .preview {
@@ -547,6 +636,35 @@
     border-radius: var(--radius-pill);
     background: var(--scrim);
     color: var(--text-on-dark);
+  }
+
+  /*
+   * The original post in a crosspost: a 1px box with 12px of space to its text. The media and
+   * the footer's counts sit inside it, and the media runs over the side borders. The box is
+   * not positioned, so the card's link still covers it.
+   */
+  .crosspost {
+    padding: 15px 11px 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-3);
+
+    & .media {
+      width: calc(100% + 24px);
+      margin-inline: -12px;
+      border-radius: 0;
+
+      &::after {
+        display: none;
+      }
+    }
+
+    & .textGate > .gateSummary {
+      border-radius: 0;
+    }
+
+    & > :is(.preview, .linkRow, .textGate) {
+      margin-block-end: var(--space-2);
+    }
   }
 
   /* Vote, comments, Save, Share: 32px pills, 12px apart, one row that never wraps or scrolls. */

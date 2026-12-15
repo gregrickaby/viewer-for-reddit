@@ -12,6 +12,7 @@ import {
   expectApprovedLook,
   expectTapArea,
   hoverWithMouse,
+  isCoarsePointer,
 } from '@/components/design/story/play'
 import columns from '@/components/design/story/post-card-column.module.css'
 import {
@@ -2273,5 +2274,507 @@ export const RemovedNsfwSpoiler = meta.story({
     await expect(canvas.queryByText(/^View /)).toBeNull()
     await expectNotice(canvas, canvasElement, 'Post removed', false)
     await expectCardLook(canvasElement, 'post-card-removed-nsfw-spoiler')
+  },
+})
+
+const CROSSPOST = {
+  comments: '3 comments',
+  community: { href: '/r/DogTraining', name: 'DogTraining' },
+  dateTime: '2026-12-15T09:00:00.000Z',
+  href: '/r/DogTraining/comments/xyz789/our_pug_learned_to_open_the_back_door',
+  time: '3 hr. ago',
+  title: base.title,
+  upvotes: '101 upvotes',
+}
+
+const BORDER_LIGHT = /^rgba\(0, 0, 0, 0\.0?9\d*\)$/
+const BORDER_DARK = /^rgba\(255, 255, 255, 0\.0?9\d*\)$/
+
+/**
+ * Leaves the card as the owner sees it at rest: nothing focused, and the real mouse off the card,
+ * so no focus ring or hover fill is left behind.
+ */
+async function atRest(canvasElement: HTMLElement) {
+  ;(document.activeElement as HTMLElement | null)?.blur()
+  if ('__vitest_browser__' in globalThis && matchMedia('(hover: hover)').matches) {
+    const { userEvent } = await import('vitest/browser')
+    const card = canvasElement.querySelector('article')!
+    card.scrollIntoView({ block: 'start' })
+    const { bottom, right } = card.getBoundingClientRect()
+    // Beside the card on a wide screen, or under it on a phone: a point outside it at either size.
+    const spot =
+      right < window.innerWidth - 8
+        ? { x: window.innerWidth - 4, y: 4 }
+        : { x: 4, y: window.innerHeight - 4 }
+    await expect(spot.y > bottom || spot.x > right).toBe(true)
+    await userEvent.hover(document.documentElement, { position: spot })
+    await expect(card.matches(':hover')).toBe(false)
+  }
+}
+
+/** What a crosspost's box must measure, whatever it holds: its edge, its first line, its title, and its footer. */
+async function expectCrossBox(canvas: ReturnType<typeof within>, canvasElement: HTMLElement) {
+  const wide = isWide()
+  const card = canvas.getByRole('article')
+  const header = card.querySelector('header')!
+  const box = canvas.getByRole('group', { name: 'Original post' })
+  const boxRect = box.getBoundingClientRect()
+  const line = box.querySelector('p')!
+  const community = canvas.getByRole('link', { name: 'r/DogTraining' })
+  const time = box.querySelector('time')!
+  const title = box.querySelector('h2, h3')!
+  const stats = box.lastElementChild!
+  const parts = stats.querySelectorAll('span')
+  const pills = canvasElement.querySelector('footer button')!
+
+  // The box: the content width, 4 under the header, a 1px edge, 16px corners, no fill, the pills 8 under it.
+  await expect(Math.round(boxRect.width)).toBe(boxOf(card).width - 32)
+  await expect(gap(header, box)).toBe(4)
+  const style = getComputedStyle(box)
+  await expect(style.borderTopWidth).toBe('1px')
+  await expect(style.borderTopColor).toMatch(byTheme(BORDER_LIGHT, BORDER_DARK))
+  await expect(style.borderRadius).toBe('16px')
+  await expect(style.backgroundColor).toBe('rgba(0, 0, 0, 0)')
+  await expect(gap(box, pills)).toBe(8)
+
+  // The first line: 16 under the box's top edge, 12 in, no picture, name and time 12px/16px.
+  await expect(Math.round(line.getBoundingClientRect().top - boxRect.top)).toBe(16)
+  await expect(Math.round(line.getBoundingClientRect().left - boxRect.left)).toBe(12)
+  await expect(boxOf(line).height).toBe(16)
+  await expect(community.querySelector('img, svg')).toBeNull()
+  await expect(getComputedStyle(community).fontSize).toBe('12px')
+  await expect(getComputedStyle(community).fontWeight).toBe('600')
+  await expect(getComputedStyle(community).color).toBe(
+    byTheme('rgb(51, 61, 66)', 'rgb(183, 202, 212)'),
+  )
+  await expect(getComputedStyle(time).color).toBe(
+    byTheme('rgb(92, 108, 116)', 'rgb(139, 162, 173)'),
+  )
+  await expect(getComputedStyle(time).fontSize).toBe('12px')
+  await expect(getComputedStyle(time).lineHeight).toBe('16px')
+  await expect(time.textContent).toBe('3 hr. ago')
+  await expect(line.textContent).toBe('r/DogTraining•3 hr. ago')
+
+  // On a touch screen the name's tap area reaches up to the box's top edge, 10px above the name.
+  if (isCoarsePointer()) {
+    const name = community.getBoundingClientRect()
+    const x = name.left + Math.min(name.width, 40) / 2
+    await expect(document.elementFromPoint(x, name.top - 10)).toBe(community)
+    await expect(document.elementFromPoint(x, boxRect.top + 2)).toBe(community)
+    await expect(document.elementFromPoint(x, boxRect.top - 2)).not.toBe(community)
+  }
+
+  // The title: 2 under the line, the post title size, 600, in the main text color.
+  await expect(gap(line, title)).toBe(2)
+  await expect(getComputedStyle(title).fontSize).toBe(wide ? '18px' : '16px')
+  await expect(getComputedStyle(title).fontWeight).toBe('600')
+  await expect(getComputedStyle(title.querySelector('a')!).color).toBe(
+    byTheme('rgb(24, 28, 31)', 'rgb(238, 241, 243)'),
+  )
+
+  // The footer: 48 high with the bottom border, centered, 12px/16px quiet text, 12 in, a dot between.
+  await expect(stats.textContent).toBe('101 upvotes·3 comments')
+  await expect(boxOf(stats).height).toBe(47)
+  await expect(Math.round(boxRect.bottom - stats.getBoundingClientRect().bottom)).toBe(1)
+  await expect(Math.round(parts[0]!.getBoundingClientRect().left - boxRect.left)).toBe(12)
+  await expect(getComputedStyle(stats).color).toBe(
+    byTheme('rgb(92, 108, 116)', 'rgb(139, 162, 173)'),
+  )
+  await expect(getComputedStyle(stats).fontSize).toBe('12px')
+  await expect(getComputedStyle(stats).fontWeight).toBe('400')
+  await expect(getComputedStyle(stats).lineHeight).toBe('16px')
+  await expect(
+    Math.round(parts[1]!.getBoundingClientRect().left - parts[0]!.getBoundingClientRect().right),
+  ).toBe(8)
+  await expect(
+    Math.round(parts[2]!.getBoundingClientRect().left - parts[1]!.getBoundingClientRect().right),
+  ).toBe(8)
+  const middle = Math.round(
+    (stats.getBoundingClientRect().top + stats.getBoundingClientRect().bottom) / 2,
+  )
+  await expect(
+    Math.abs(
+      middle -
+        Math.round(
+          (parts[0]!.getBoundingClientRect().top + parts[0]!.getBoundingClientRect().bottom) / 2,
+        ),
+    ),
+  ).toBeLessThanOrEqual(1)
+  return { box, boxRect, card, community, line, stats, title }
+}
+
+/** Clicks the community, the original's title, and the card, and says where each went. */
+async function expectCrossLinks(
+  canvasElement: HTMLElement,
+  userEvent: { click: (element: Element) => Promise<void> },
+  box: Element,
+  card: Element,
+  cardHref: string,
+) {
+  const reached = recordClicks(canvasElement)
+  const community = box.querySelector('p a')!
+  const title = box.querySelector('h2 a, h3 a')!
+  await expect(community.getAttribute('href')).toBe(CROSSPOST.community.href)
+  await expect(title.getAttribute('href')).toBe(CROSSPOST.href)
+  await userEvent.click(community)
+  await expect(reached.at(-1)).toBe(`link:${CROSSPOST.community.href}`)
+  await userEvent.click(title)
+  await expect(reached.at(-1)).toBe(`link:${CROSSPOST.href}`)
+  // A click on the box's counts, or anywhere else on the card, opens the shared post.
+  const stats = box.lastElementChild!
+  await userEvent.click(hitOnPicture(stats))
+  await expect(reached.at(-1)).toBe(`link:${cardHref}`)
+  await userEvent.click(hitAt(card, card.getBoundingClientRect().width - 6, 40))
+  await expect(reached.at(-1)).toBe(`link:${cardHref}`)
+}
+
+/**
+ * A picture post that shares another post with the same title. The title is drawn once, in the
+ * box, as the card's only heading. The picture covers the box's side borders and has square
+ * corners, and the card's link still opens the shared post.
+ *
+ * @summary a shared picture post in a box that shows the original
+ */
+export const CrosspostImage = meta.story({
+  args: { crosspost: CROSSPOST, image: sampleImage('4-3'), kind: 'image' },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const { box, boxRect, card, title } = await expectCrossBox(canvas, canvasElement)
+    const media = canvasElement.querySelector('img[alt]:not([alt=""])')!.parentElement!
+    const mediaRect = media.getBoundingClientRect()
+    // The picture's box: the outer width, over both side borders, square, with no edge line, 12 under the title.
+    await expect(mediaRect.left).toBe(boxRect.left)
+    await expect(mediaRect.right).toBe(boxRect.right)
+    await expect(getComputedStyle(media).borderRadius).toBe('0px')
+    await expect(getComputedStyle(media, '::after').display).toBe('none')
+    await expect(getComputedStyle(media).overflow).toBe('hidden')
+    await expect(gap(title, media)).toBe(12)
+    await expect(Math.abs(mediaRect.height - (boxRect.width * 3) / 4)).toBeLessThanOrEqual(1)
+    await expect(getComputedStyle(media.querySelector('img[aria-hidden]')!).filter).toBe(
+      'blur(12px)',
+    )
+    // The footer follows the picture directly.
+    await expect(gap(media, box.lastElementChild!)).toBe(0)
+    // One heading, in the box; the shared post's link is there, named by its title, and hidden.
+    await expect(canvas.getAllByRole('heading')).toHaveLength(1)
+    await expect(canvas.getByRole('heading', { level: 2 }).closest('[role="group"]')).toBe(box)
+    await expect(card.getAttribute('aria-labelledby')).toBe(`post-title-${base.postId}`)
+    await expect(canvas.getByRole('article', { name: base.title })).toBe(card)
+    const hit = hitOnPicture(canvasElement.querySelector('img[alt]:not([alt=""])')!)
+    await expect(hit.closest('a')?.getAttribute('href')).toBe(base.href)
+    // Tab order: "...", the shared post's link (its title hidden), the community, the original's title, the vote.
+    canvas.getByRole('button', { name: 'More' }).focus()
+    const hidden = card.querySelector(`a[id="post-title-${base.postId}"]`)!
+    await userEvent.tab()
+    await expect(document.activeElement).toBe(hidden)
+    await expect(getComputedStyle(hidden).outlineStyle).toBe('none')
+    await expect(getComputedStyle(hidden, '::after').outlineStyle).toBe('solid')
+    await expect(getComputedStyle(hidden, '::after').outlineWidth).toBe('2px')
+    await expect(getComputedStyle(hidden, '::after').outlineColor).toBe(
+      byTheme('rgb(1, 102, 141)', 'rgb(2, 185, 251)'),
+    )
+    await userEvent.tab()
+    await expect(document.activeElement).toBe(canvas.getByRole('link', { name: 'r/DogTraining' }))
+    await userEvent.tab()
+    await expect(document.activeElement).toBe(title.querySelector('a'))
+    await userEvent.tab()
+    await expect(document.activeElement?.getAttribute('aria-label')).toMatch(/^Upvote/)
+    await expectCrossLinks(canvasElement, userEvent, box, card, base.href)
+    await atRest(canvasElement)
+    await expectCardLook(canvasElement, 'post-card-crosspost-image')
+  },
+})
+
+/**
+ * A shared post with a title of its own: it stays above the box as the heading, and the
+ * original's title is a lower heading in the box.
+ *
+ * @summary a shared post whose title differs from the original's
+ */
+export const CrosspostOwnTitle = meta.story({
+  args: {
+    crosspost: { ...CROSSPOST, title: 'Pug opens the back door, again' },
+    image: sampleImage('4-3'),
+    kind: 'image',
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const wide = isWide()
+    const card = canvas.getByRole('article', { name: base.title })
+    const own = canvas.getByRole('heading', { level: 2, name: base.title })
+    const box = canvas.getByRole('group', { name: 'Original post' })
+    const original = canvas.getByRole('heading', {
+      level: 3,
+      name: 'Pug opens the back door, again',
+    })
+    await expect(canvas.getAllByRole('heading')).toHaveLength(2)
+    await expect(box.contains(original)).toBe(true)
+    await expect(box.contains(own)).toBe(false)
+    // The shared title is where a normal card puts it: 4 under the header, and the box 4 (8 from 768px) under it.
+    await expect(gap(card.querySelector('header')!, own)).toBe(4)
+    await expect(gap(own, box)).toBe(wide ? 8 : 4)
+    await expect(getComputedStyle(own).fontSize).toBe(wide ? '18px' : '16px')
+    await expect(Math.round(box.getBoundingClientRect().width)).toBe(boxOf(card).width - 32)
+    const reached = recordClicks(canvasElement)
+    await userEvent.click(own.querySelector('a')!)
+    await expect(reached.at(-1)).toBe(`link:${base.href}`)
+    await userEvent.click(original.querySelector('a')!)
+    await expect(reached.at(-1)).toBe(`link:${CROSSPOST.href}`)
+    await userEvent.click(hitOnPicture(canvasElement.querySelector('img[alt]:not([alt=""])')!))
+    await expect(reached.at(-1)).toBe(`link:${base.href}`)
+    await atRest(canvasElement)
+    await expectCardLook(canvasElement, 'post-card-crosspost-own-title')
+  },
+})
+
+/**
+ * A shared text post: the preview sits 12 in from the box's edge, under the original's title.
+ *
+ * @summary a shared text post in the box
+ */
+export const CrosspostText = meta.story({
+  args: { crosspost: CROSSPOST, ...text },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const { box, boxRect, card, stats, title } = await expectCrossBox(canvas, canvasElement)
+    const preview = [...box.querySelectorAll('p')].find((p) =>
+      p.textContent?.startsWith(PREVIEW.slice(0, 30)),
+    )!
+    await expect(Math.round(preview.getBoundingClientRect().left - boxRect.left)).toBe(12)
+    await expect(Math.round(boxRect.right - preview.getBoundingClientRect().right)).toBe(12)
+    await expect(gap(title, preview)).toBe(12)
+    await expect(gap(preview, stats)).toBe(8)
+    await expect(getComputedStyle(preview).color).toBe(
+      byTheme('rgb(51, 61, 66)', 'rgb(183, 202, 212)'),
+    )
+    await expect(boxOf(preview).height).toBe(isWide() ? 124 : 64)
+    await expectCrossLinks(canvasElement, userEvent, box, card, base.href)
+    await atRest(canvasElement)
+    await expectCardLook(canvasElement, 'post-card-crosspost-text')
+  },
+})
+
+/**
+ * A shared link post: the address and the thumbnail sit in the box, 12 in, under the original's title.
+ *
+ * @summary a shared link post in the box
+ */
+export const CrosspostLink = meta.story({
+  args: {
+    crosspost: CROSSPOST,
+    kind: 'link',
+    thumbnail: sampleThumbnail(1),
+    thumbnailBlurred: sampleThumbnailBlurred(1),
+    url: 'https://example.com/guides/first-dog/choosing-a-breeder',
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const wide = isWide()
+    const { box, boxRect, card, stats, title } = await expectCrossBox(canvas, canvasElement)
+    const address = canvas.getByRole('link', { name: /^https:\/\/example\.com/ })
+    const thumbnail = canvasElement.querySelector('a[tabindex="-1"]')!
+    const thumbRect = thumbnail.getBoundingClientRect()
+    await expect(box.contains(address)).toBe(true)
+    await expect(Math.round(address.getBoundingClientRect().left - boxRect.left)).toBe(12)
+    await expect(Math.round(boxRect.right - thumbRect.right)).toBe(12)
+    await expect(boxOf(thumbnail)).toEqual(
+      wide ? { width: 130, height: 100 } : { width: 114, height: 88 },
+    )
+    await expect(gap(title, thumbnail)).toBe(12)
+    await expect(gap(thumbnail, stats)).toBe(8)
+    await expect(getComputedStyle(address).color).toBe(
+      byTheme('rgb(17, 91, 202)', 'rgb(100, 142, 252)'),
+    )
+    await expect(canvas.getAllByRole('heading')).toHaveLength(1)
+    await expectCrossLinks(canvasElement, userEvent, box, card, base.href)
+    await atRest(canvasElement)
+    await expectCardLook(canvasElement, 'post-card-crosspost-link')
+  },
+})
+
+/**
+ * A shared video post: the player fills the picture box, which covers the box's side borders.
+ *
+ * @summary a shared video post in the box
+ */
+export const CrosspostVideo = meta.story({
+  args: {
+    crosspost: CROSSPOST,
+    kind: 'video',
+    video: { ...sampleVideo('16-9'), player: <SampleVideo ratio="16-9" /> },
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const { box, boxRect, card, stats, title } = await expectCrossBox(canvas, canvasElement)
+    const video = canvasElement.querySelector('video')!
+    let media: Element = video
+    while (media.parentElement !== box) media = media.parentElement!
+    const mediaRect = media.getBoundingClientRect()
+    await expect(mediaRect.left).toBe(boxRect.left)
+    await expect(mediaRect.right).toBe(boxRect.right)
+    await expect(getComputedStyle(media).borderRadius).toBe('0px')
+    await expect(getComputedStyle(media, '::after').display).toBe('none')
+    await expect(gap(title, media)).toBe(12)
+    await expect(gap(media, stats)).toBe(0)
+    await expect(
+      Math.abs(mediaRect.height - Math.max(220, (boxRect.width * 9) / 16)),
+    ).toBeLessThanOrEqual(1)
+    // The player is above the card's link: pressing it never opens the post.
+    await expect(hitOnPicture(media).closest('video, iframe, [class*="player"]')).not.toBeNull()
+    await expectCrossLinks(canvasElement, userEvent, box, card, base.href)
+    await atRest(canvasElement)
+  },
+})
+
+/**
+ * A shared NSFW picture behind its cover: the cover fills the box's media area with square
+ * corners, and the button reveals the picture without opening either post.
+ *
+ * @summary a shared NSFW picture behind a cover
+ */
+export const CrosspostNsfw = meta.story({
+  args: {
+    crosspost: CROSSPOST,
+    gate: true,
+    image: { ...sampleImage('4-3'), src: bust(sampleImage('4-3').src, 'cross-nsfw') },
+    kind: 'image',
+    nsfw: true,
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const gateElement = canvasElement.querySelector('details')!
+    const summary = gateElement.querySelector('summary')!
+    const box = canvas.getByRole('group', { name: 'Original post' })
+    const media = gateElement.parentElement!
+    const boxRect = box.getBoundingClientRect()
+    await expect(gateElement.open).toBe(false)
+    await expect(media.getBoundingClientRect().left).toBe(boxRect.left)
+    await expect(media.getBoundingClientRect().right).toBe(boxRect.right)
+    await expect(getComputedStyle(media).borderRadius).toBe('0px')
+    await expect(boxOf(summary)).toEqual(boxOf(media))
+    await expect(canvas.getByText('NSFW')).toBeVisible()
+    await expect(canvas.getByText('View NSFW content')).toBeVisible()
+    await expect(canvasElement.querySelector('details img')!.getAttribute('src')).toContain(
+      'blurred-image-4-3',
+    )
+    await expect(
+      canvasElement
+        .querySelector(`img[alt="${ratioOf('4-3').alt}"]`)!
+        .checkVisibility({ contentVisibilityAuto: true, visibilityProperty: true }),
+    ).toBe(false)
+    await expectNotRequested(/probe=cross-nsfw/)
+    const reached = recordClicks(canvasElement)
+    await userEvent.click(canvas.getByText('View NSFW content'))
+    await expect(gateElement.open).toBe(true)
+    await expect(reached).toEqual([])
+    await expect(canvas.getByRole('img', { name: ratioOf('4-3').alt })).toBeVisible()
+    await expect(getComputedStyle(media).borderRadius).toBe('0px')
+    gateElement.open = false
+    await expect(canvas.getByText('View NSFW content')).toBeVisible()
+    await atRest(canvasElement)
+    await expectCardLook(canvasElement, 'post-card-crosspost-nsfw')
+  },
+})
+
+/**
+ * A shared text post behind a spoiler cover: the 88px cover sits in the box, 12 in from each
+ * side, with square corners. The button reveals the text without opening either post.
+ *
+ * @summary a shared spoiler text post behind a cover
+ */
+export const CrosspostSpoilerText = meta.story({
+  args: { crosspost: CROSSPOST, gate: true, spoiler: true, ...text },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const box = canvas.getByRole('group', { name: 'Original post' })
+    const boxRect = box.getBoundingClientRect()
+    const { gate, summary } = await expectCovered(canvasElement, 'View spoiler')
+    await expect(box.contains(gate)).toBe(true)
+    await expect(boxOf(gate).height).toBe(88)
+    await expect(Math.round(gate.getBoundingClientRect().left - boxRect.left)).toBe(12)
+    await expect(Math.round(boxRect.right - gate.getBoundingClientRect().right)).toBe(12)
+    await expect(getComputedStyle(summary).borderRadius).toBe('0px')
+    await expect(canvasElement.innerText).not.toContain(PREVIEW.slice(0, 30))
+    await expect(canvas.getByText('Spoiler')).toBeVisible()
+    const reached = recordClicks(canvasElement)
+    await userEvent.click(summary)
+    await expect(gate.open).toBe(true)
+    await expect(reached).toEqual([])
+    await expect(canvasElement.innerText).toContain(PREVIEW.slice(0, 30))
+    gate.open = false
+    await expect(canvas.getByText('View spoiler')).toBeVisible()
+    await atRest(canvasElement)
+    await expectCardLook(canvasElement, 'post-card-crosspost-spoiler-text')
+  },
+})
+
+/**
+ * A long community name and a long title on a 320px screen: the name is cut with an ellipsis,
+ * the time stays whole, the title wraps inside the box, and nothing scrolls sideways.
+ *
+ * @summary a shared post with long names on a 320px screen
+ */
+export const CrosspostLongNames = meta.story({
+  name: 'Crosspost long names at 320px',
+  args: {
+    crosspost: {
+      ...CROSSPOST,
+      community: {
+        href: '/r/DogTraining',
+        name: 'APugTrainingCommunityWithAVeryLongNameThatKeepsGoing',
+      },
+      title: LONG_TITLE,
+    },
+    title: LONG_TITLE,
+    ...text,
+  },
+  decorators: [
+    (Story) => (
+      <div className={columns.narrowest}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvas, canvasElement }) => {
+    const card = canvas.getByRole('article')
+    const box = canvas.getByRole('group', { name: 'Original post' })
+    const boxRect = box.getBoundingClientRect()
+    const name = box.querySelector('p a span')!
+    const time = box.querySelector('time')!
+    await expect(boxOf(card).width).toBe(320)
+    await expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth)
+    await expect(name.scrollWidth).toBeGreaterThan(name.clientWidth)
+    await expect(getComputedStyle(name).textOverflow).toBe('ellipsis')
+    await expect(boxOf(box.querySelector('p')!).height).toBe(16)
+    await expect(
+      Math.round(boxRect.right - time.getBoundingClientRect().right),
+    ).toBeGreaterThanOrEqual(12)
+    await expect(name.getBoundingClientRect().right).toBeLessThanOrEqual(
+      time.getBoundingClientRect().left,
+    )
+    const title = box.querySelector('h2')!
+    await expect(boxOf(title).height).toBeGreaterThan(24)
+    await expect(title.getBoundingClientRect().right).toBeLessThanOrEqual(boxRect.right - 12)
+    await expect(canvasElement.scrollWidth).toBeLessThanOrEqual(canvasElement.clientWidth)
+    await atRest(canvasElement)
+    await expectCardLook(canvasElement, 'post-card-crosspost-long-names')
+  },
+})
+
+/**
+ * A shared post with a flair and no title of its own: the pill sits right under the header,
+ * with no title to tuck up under, and the box follows it.
+ *
+ * @summary a shared post with a flair and a hidden shared title
+ */
+export const CrosspostFlair = meta.story({
+  args: { crosspost: CROSSPOST, flair: QUESTION, ...text },
+  play: async ({ canvas, canvasElement }) => {
+    const wide = isWide()
+    const card = canvas.getByRole('article')
+    const header = card.querySelector('header')!
+    const box = canvas.getByRole('group', { name: 'Original post' })
+    const pill = canvas.getByText('Question')
+    await expect(canvas.getAllByRole('heading')).toHaveLength(1)
+    await expect(box.contains(pill)).toBe(false)
+    await expect(gap(header, pill)).toBe(4)
+    await expect(boxOf(pill).height).toBe(16)
+    await expect(gap(pill, box)).toBe(wide ? 14 : 8)
+    await expect(pill.getAttribute('class')).toMatch(/flair/)
+    await atRest(canvasElement)
+    await expectCardLook(canvasElement, 'post-card-crosspost-flair')
   },
 })

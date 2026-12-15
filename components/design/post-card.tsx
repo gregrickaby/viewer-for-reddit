@@ -95,6 +95,28 @@ interface PostCardBaseProps {
     backgroundColor: string | null
     textColor: 'light' | 'dark'
   } | null
+  /**
+   * Marks the post as a share of another post and draws its content in a bordered box that
+   * shows the original: its community and time, its title, the content, and a footer with
+   * its counts. `upvotes` and `comments` are whole phrases as they read on screen, such as
+   * `101 upvotes` and `3 comments`. The original's community and title link to their own
+   * pages, above the card's link to the shared post.
+   *
+   * When the shared post's title is the same as the original's (spaces trimmed), it isn't
+   * drawn again: the card's link stays, with the title visually hidden, and the original's
+   * title is the card's one heading, an `h2`. When the titles differ, the shared title keeps
+   * its place above the box as the `h2` and the original's title is an `h3`. With `removal`
+   * the notice replaces the whole box and nothing of the original is drawn.
+   */
+  crosspost?: {
+    community: { href: string; name: string }
+    time: string
+    dateTime: string
+    title: string
+    href: string
+    upvotes: string
+    comments: string
+  } | null
 }
 
 type PostCardContentProps =
@@ -145,7 +167,13 @@ type PostCardContentProps =
 
 type PostCardProps = PostCardBaseProps & PostCardContentProps
 
-function Flair({ flair }: { flair: NonNullable<PostCardBaseProps['flair']> }) {
+function Flair({
+  alone = false,
+  flair,
+}: {
+  alone?: boolean
+  flair: NonNullable<PostCardBaseProps['flair']>
+}) {
   const tone = flair.backgroundColor
     ? flair.textColor === 'dark'
       ? styles.flairDark
@@ -153,7 +181,7 @@ function Flair({ flair }: { flair: NonNullable<PostCardBaseProps['flair']> }) {
     : ''
   return (
     <p
-      className={`${styles.flair} ${tone}`}
+      className={`${styles.flair} ${tone}${alone ? ` ${styles.flairAlone}` : ''}`}
       style={flair.backgroundColor ? { backgroundColor: flair.backgroundColor } : undefined}
     >
       {flair.parts.map((part, index) =>
@@ -275,6 +303,7 @@ export function PostCard(props: PostCardProps) {
     commentCount,
     commentLabel,
     community,
+    crosspost,
     dateTime,
     archived = false,
     distinguished = null,
@@ -298,12 +327,97 @@ export function PostCard(props: PostCardProps) {
   const label = coverLabel(nsfw, spoiler)
   const crowded = Boolean(join) || pinned || locked || archived
   const titleId = `post-title-${postId}`
-  const heading = (
+  const cross = crosspost && !removal ? crosspost : null
+  const ownTitleDrawn = !cross || cross.title.trim() !== title.trim()
+  const heading = ownTitleDrawn ? (
     <h2 className={styles.title} id={titleId}>
       <Link className={styles.link} href={href as Route}>
         {title}
       </Link>
     </h2>
+  ) : (
+    <Link className={styles.link} href={href as Route} id={titleId}>
+      <span className="visually-hidden">{title}</span>
+    </Link>
+  )
+  const OriginalHeading = ownTitleDrawn ? 'h3' : 'h2'
+
+  const link = props.kind === 'link' ? props : null
+  const address = link ? (
+    <p className={styles.url}>
+      <a href={link.url} rel="noopener noreferrer" target="_blank">
+        {link.url}
+      </a>
+    </p>
+  ) : null
+  const thumbnail = link?.thumbnail ? (
+    <a
+      aria-hidden="true"
+      className={styles.thumbnail}
+      href={link.url}
+      rel="noopener noreferrer"
+      tabIndex={-1}
+      target="_blank"
+    >
+      {gate ? (
+        <>
+          <BlurredCover src={link.thumbnailBlurred} />
+          <span aria-hidden="true" className={styles.scrim} />
+        </>
+      ) : (
+        <Image alt="" fill sizes="130px" src={link.thumbnail} unoptimized />
+      )}
+      <ExternalBadge />
+    </a>
+  ) : null
+  const content = (
+    <>
+      {!removal && props.kind === 'text' && props.preview ? (
+        <Gate enabled={gate && spoiler} label={label} text>
+          <p className={styles.preview}>{props.preview}</p>
+        </Gate>
+      ) : null}
+
+      {!removal && props.kind === 'image' ? (
+        <div
+          className={styles.media}
+          style={{ aspectRatio: `${props.image.width} / ${props.image.height}` }}
+        >
+          <Gate cover={props.image.blurred} enabled={gate} label={label}>
+            <div aria-hidden="true" className={styles.backdropFrame}>
+              <Image
+                alt=""
+                aria-hidden="true"
+                className={styles.backdrop}
+                fill
+                sizes="620px"
+                src={props.image.src}
+                unoptimized
+              />
+            </div>
+            <Image
+              alt={props.image.alt}
+              className={styles.picture}
+              fill
+              sizes="620px"
+              src={props.image.src}
+              unoptimized
+            />
+          </Gate>
+        </div>
+      ) : null}
+
+      {!removal && props.kind === 'video' ? (
+        <div
+          className={`${styles.media} ${styles.videoBox}`}
+          style={{ aspectRatio: `${props.video.width} / ${props.video.height}` }}
+        >
+          <Gate cover={props.video.blurred} enabled={gate} label={label}>
+            <div className={styles.player}>{props.video.player}</div>
+          </Gate>
+        </div>
+      ) : null}
+    </>
   )
 
   return (
@@ -369,42 +483,19 @@ export function PostCard(props: PostCardProps) {
         </p>
       ) : null}
 
-      {props.kind === 'link' && !removal ? (
+      {props.kind === 'link' && !removal && !cross ? (
         <div className={`${styles.linkRow} ${props.thumbnail ? styles.hasThumbnail : ''}`}>
           <div className={styles.linkText}>
             {heading}
             {flair ? <Flair flair={flair} /> : null}
-            <p className={styles.url}>
-              <a href={props.url} rel="noopener noreferrer" target="_blank">
-                {props.url}
-              </a>
-            </p>
+            {address}
           </div>
-          {props.thumbnail ? (
-            <a
-              aria-hidden="true"
-              className={styles.thumbnail}
-              href={props.url}
-              rel="noopener noreferrer"
-              tabIndex={-1}
-              target="_blank"
-            >
-              {gate ? (
-                <>
-                  <BlurredCover src={props.thumbnailBlurred} />
-                  <span aria-hidden="true" className={styles.scrim} />
-                </>
-              ) : (
-                <Image alt="" fill sizes="130px" src={props.thumbnail} unoptimized />
-              )}
-              <ExternalBadge />
-            </a>
-          ) : null}
+          {thumbnail}
         </div>
       ) : (
         <>
           {heading}
-          {flair ? <Flair flair={flair} /> : null}
+          {flair ? <Flair alone={!ownTitleDrawn} flair={flair} /> : null}
           {removal ? (
             <Notice>
               <Icon name="trash" size={24} />
@@ -414,51 +505,40 @@ export function PostCard(props: PostCardProps) {
         </>
       )}
 
-      {!removal && props.kind === 'text' && props.preview ? (
-        <Gate enabled={gate && spoiler} label={label} text>
-          <p className={styles.preview}>{props.preview}</p>
-        </Gate>
-      ) : null}
-
-      {!removal && props.kind === 'image' ? (
-        <div
-          className={styles.media}
-          style={{ aspectRatio: `${props.image.width} / ${props.image.height}` }}
-        >
-          <Gate cover={props.image.blurred} enabled={gate} label={label}>
-            <div aria-hidden="true" className={styles.backdropFrame}>
-              <Image
-                alt=""
-                aria-hidden="true"
-                className={styles.backdrop}
-                fill
-                sizes="620px"
-                src={props.image.src}
-                unoptimized
-              />
+      {cross ? (
+        <div aria-label="Original post" className={styles.crosspost} role="group">
+          <p className={styles.crossWho}>
+            <Link className={styles.crossCommunity} href={cross.community.href as Route}>
+              <span className={styles.crossName}>r/{cross.community.name}</span>
+            </Link>
+            <span aria-hidden="true" className={styles.dot}>
+              •
+            </span>
+            <time className={styles.time} dateTime={cross.dateTime}>
+              {cross.time}
+            </time>
+          </p>
+          <OriginalHeading className={styles.crossTitle}>
+            <Link className={styles.crossLink} href={cross.href as Route}>
+              {cross.title}
+            </Link>
+          </OriginalHeading>
+          {props.kind === 'link' ? (
+            <div className={`${styles.linkRow} ${props.thumbnail ? styles.hasThumbnail : ''}`}>
+              <div className={styles.linkText}>{address}</div>
+              {thumbnail}
             </div>
-            <Image
-              alt={props.image.alt}
-              className={styles.picture}
-              fill
-              sizes="620px"
-              src={props.image.src}
-              unoptimized
-            />
-          </Gate>
+          ) : null}
+          {content}
+          <p className={styles.crossStats}>
+            <span>{cross.upvotes}</span>
+            <span aria-hidden="true">·</span>
+            <span>{cross.comments}</span>
+          </p>
         </div>
-      ) : null}
-
-      {!removal && props.kind === 'video' ? (
-        <div
-          className={`${styles.media} ${styles.videoBox}`}
-          style={{ aspectRatio: `${props.video.width} / ${props.video.height}` }}
-        >
-          <Gate cover={props.video.blurred} enabled={gate} label={label}>
-            <div className={styles.player}>{props.video.player}</div>
-          </Gate>
-        </div>
-      ) : null}
+      ) : (
+        content
+      )}
 
       <footer className={styles.actions}>
         {vote}
