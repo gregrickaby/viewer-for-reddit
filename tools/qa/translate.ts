@@ -196,4 +196,5 @@ await safari(dir)
 for (const line of results) console.log(line)
 for (const line of problems.filter((p) => p.startsWith('console'))) console.log(line)
 console.log(problems.length === 0 ? 'ok' : `${problems.length} problem(s)`)
+if (problems.length > 0) process.exitCode = 1
 console.log(`screenshots: ${dir}`)
