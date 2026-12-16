@@ -15,6 +15,27 @@ import { VideoControls } from '@/components/design/video-controls'
 
 const WHITE = 'rgb(255, 255, 255)'
 
+function frames(count: number) {
+  return new Promise<void>((resolve) => {
+    const next = (left: number) =>
+      requestAnimationFrame(() => (left > 1 ? next(left - 1) : resolve()))
+    next(count)
+  })
+}
+
+/**
+ * Paints the page once more with an invisible change. Chromium draws the settings menu's corner
+ * two ways at the frame's rounded corner: the bad one matches the menu forced to `overflow-y:
+ * scroll`, survives a 5 second wait, and goes away with one more paint.
+ */
+async function repaint() {
+  const outline = document.body.style.outline
+  document.body.style.outline = '1px solid transparent'
+  await frames(2)
+  document.body.style.outline = outline
+  await frames(2)
+}
+
 /** The look the owner approved, for the controls as they rest: nothing focused or hovered, the picture decoded and no fade running. */
 async function expectControlsLook(canvasElement: HTMLElement, name: string) {
   ;(document.activeElement as HTMLElement | null)?.blur()
@@ -27,7 +48,8 @@ async function expectControlsLook(canvasElement: HTMLElement, name: string) {
   )
   await Promise.all([...canvasElement.querySelectorAll('img')].map((img) => img.decode()))
   await new Promise((resolve) => setTimeout(resolve, 500))
-  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  await frames(2)
+  await repaint()
   await expectApprovedLook(canvasElement, name, { forcedStates: false })
 }
 
