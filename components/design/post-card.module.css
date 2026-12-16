@@ -402,6 +402,44 @@
     }
   }
 
+  .galleryView {
+    position: relative;
+    z-index: 1;
+    pointer-events: auto;
+  }
+
+  /*
+   * The gallery draws its own box, radius and border and sizes itself, so this box only holds it
+   * and the gate. The card's link covers it; the gallery takes clicks back.
+   */
+  .galleryBox {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+    border-radius: var(--radius-3);
+    background: var(--surface-card);
+    pointer-events: none;
+
+    /* Open, the gallery sizes the box, not the details. */
+    & > .gate[open] {
+      position: static;
+    }
+
+    /* The cover's one border; the open gallery has its own. */
+    & .gate:not([open]) > .gateSummary::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: var(--radius-3);
+      box-shadow: inset 0 0 0 1px var(--border);
+    }
+
+    /* Find in page searches a closed details and opens it on a match, so the closed gallery isn't rendered. */
+    & .gate:not([open]) > .galleryView {
+      display: none;
+    }
+  }
+
   /* A video sits on black, with no blurred backdrop. */
   .videoBox {
     background: var(--video-fill);
@@ -662,9 +700,35 @@
       border-radius: 0;
     }
 
+    /* The gallery runs over the side borders too, square, with no border of its own. */
+    & .galleryBox {
+      --gallery-radius: 0;
+      --gallery-edge: transparent;
+
+      width: calc(100% + 24px);
+      margin-inline: -12px;
+      border-radius: 0;
+
+      & .gate:not([open]) > .gateSummary::after {
+        display: none;
+      }
+    }
+
     & > :is(.preview, .linkRow, .textGate) {
       margin-block-end: var(--space-2);
     }
+  }
+
+  /*
+   * While the gallery's cover is closed the box is the gallery's fixed height, as the cover fills it. An
+   * empty gallery leaves nothing to hold, so the box goes.
+   */
+  .galleryBox:has(> .gate:not([open])) {
+    height: min(540px, 100vw);
+  }
+
+  .galleryBox:has(.galleryView:empty) {
+    display: none;
   }
 
   /* Vote, comments, Save, Share: 32px pills, 12px apart, one row that never wraps or scrolls. */

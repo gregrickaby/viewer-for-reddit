@@ -43,7 +43,7 @@ interface PostCardBaseProps {
   distinguished?: 'moderator' | 'admin' | null
   /**
    * Replaces the post's content with a gray notice with a trash can, "Post removed" or "Post deleted", for every
-   * kind of post. The text, picture, video, link address and thumbnail are left out of the
+   * kind of post. The text, picture, gallery, video, link address and thumbnail are left out of the
    * markup, and no NSFW or spoiler cover is drawn. The header, tags, title, flair and action
    * row stay. A click on the notice opens the post.
    */
@@ -66,7 +66,7 @@ interface PostCardBaseProps {
   /** The Join button, for a community the reader hasn't joined. */
   join?: ReactNode
   /**
-   * Hides a post's picture, video, thumbnail or text behind a cover. An image or video gets a
+   * Hides a post's picture, gallery, video, thumbnail or text behind a cover. An image, gallery or video gets a
    * button that reveals it, and a link post's thumbnail stays covered with no button. A text
    * post covers its preview with an 88px box when `spoiler` is set, and has no cover otherwise
    * or when it has no preview. The button reads "View NSFW content" for `nsfw`, "View spoiler"
@@ -154,6 +154,26 @@ type PostCardContentProps =
         player: ReactNode
         blurred?: string
       }
+    }
+  | {
+      kind: 'gallery'
+      /**
+       * The gallery, as a `Gallery`, and `blurred`, a small blurred copy of the first picture for
+       * the NSFW cover.
+       *
+       * The box is `min(540px, 100vw)` high, whatever the pictures' shapes, so it takes no size.
+       * The gallery is a slot because it scrolls and has buttons: it sits above the card's link,
+       * so its arrows, dots and captions never open the post. Give every item the card's own
+       * `href`, also in a crosspost (the shared post, as for a picture), so a click on a picture
+       * opens the post, over the page, with or without JavaScript. An empty gallery takes no
+       * space and no clicks.
+       *
+       * On a gated post the view sits in a closed `<details>` and is not rendered until the
+       * reveal, so find in page can't open it. Nothing in it may load before then: never pass
+       * `priority` to the gallery of a gated post, which loads the first picture at once, and
+       * let nothing else in the view request a file before it is shown.
+       */
+      gallery: { blurred?: string; view: ReactNode }
     }
   | {
       kind: 'link'
@@ -294,7 +314,7 @@ function Gate({
  * A post in the feed. The whole card opens the post through the title's link, and every other
  * control sits above it. It has no state and no handlers, so it renders on the server: the
  * vote, save, share, more and join controls come in as slots, and an island can supply them.
- * It covers text, image, video and link posts.
+ * It covers text, image, gallery, video and link posts.
  *
  * @summary a feed post with its header, title, text, picture or link, and action row
  */
@@ -403,6 +423,14 @@ export function PostCard(props: PostCardProps) {
               src={props.image.src}
               unoptimized
             />
+          </Gate>
+        </div>
+      ) : null}
+
+      {!removal && props.kind === 'gallery' ? (
+        <div className={styles.galleryBox}>
+          <Gate cover={props.gallery.blurred} enabled={gate} label={label}>
+            <div className={styles.galleryView}>{props.gallery.view}</div>
           </Gate>
         </div>
       ) : null}

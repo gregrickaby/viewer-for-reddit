@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 
-import { Activity } from 'react'
+import { Activity, type ComponentProps } from 'react'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -15,6 +15,15 @@ import {
   stepTarget,
   type GalleryItem,
 } from '@/components/design/gallery'
+
+// The link's own prefetch observer would join the gallery's in these tests, so it is a plain anchor here.
+vi.mock('next/link', () => ({
+  default: ({ children, href, ...rest }: ComponentProps<'a'>) => (
+    <a href={href} {...rest}>
+      {children}
+    </a>
+  ),
+}))
 
 const WIDTH = 400
 const PITCH = WIDTH + 8

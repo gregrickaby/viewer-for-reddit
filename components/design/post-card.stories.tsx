@@ -5,6 +5,7 @@ import type { within } from 'storybook/test'
 import preview from '@/.storybook/preview'
 import { Action } from '@/components/design/action'
 import { Button } from '@/components/design/button'
+import { Gallery, type GalleryItem } from '@/components/design/gallery'
 import { PostCard } from '@/components/design/post-card'
 import {
   boxOf,
@@ -2776,5 +2777,244 @@ export const CrosspostFlair = meta.story({
     await expect(pill.getAttribute('class')).toMatch(/flair/)
     await atRest(canvasElement)
     await expectCardLook(canvasElement, 'post-card-crosspost-flair')
+  },
+})
+
+const GALLERY_KEYS = ['3-4', '16-9', '1-1', '4-3'] as const
+
+/** A gallery whose pictures all open `href`, as a card passes it; the first carries a caption. */
+function cardGallery(href: string, token?: string) {
+  const items: GalleryItem[] = GALLERY_KEYS.map((key, index) => {
+    const image = sampleImage(key)
+    return {
+      ...(index === 0 ? { caption: 'He pressed the lever with his paw.' } : {}),
+      href,
+      image: {
+        alt: image.alt,
+        height: image.height,
+        src: token ? bust(image.src, `${token}-${key}`) : image.src,
+        width: image.width,
+      },
+      key,
+    }
+  })
+  return {
+    blurred: sampleImage('3-4').blurred,
+    view: <Gallery items={items} label="Pictures of the pug" />,
+  }
+}
+
+/** The link on the picture of one slide, counted from 1. */
+function slideLink(canvas: ReturnType<typeof within>, slide: number) {
+  return canvas.getByRole('group', { name: `${slide} of 4` }).querySelector('a')!
+}
+
+/** The gallery's own box inside a card: the element with the strip and the arrows. */
+function galleryBox(canvasElement: HTMLElement) {
+  return canvasElement.querySelector('[aria-roledescription="slide"]')!.parentElement!
+    .parentElement!
+}
+
+/**
+ * A gallery post. The box is the same width, radius and side padding as a picture's, and a fixed
+ * height, whatever the pictures' shapes. Its arrows, dots and caption take clicks; a picture
+ * opens the post, and a vertical scroll over it still scrolls the page.
+ *
+ * @summary a feed post with a picture gallery
+ */
+export const GalleryPost = meta.story({
+  name: 'Gallery',
+  args: { gallery: cardGallery(base.href), kind: 'gallery' },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const reached = recordClicks(canvasElement)
+    const card = canvas.getByRole('article')
+    const title = canvas.getByRole('heading', { level: 2 })
+    const box = galleryBox(canvasElement)
+    const holder = box.closest('[class*="galleryBox"]')!
+    const rect = box.getBoundingClientRect()
+
+    // Same width and side padding as a picture, a fixed height, one border and the card's radius.
+    await expect(Math.round(rect.left)).toBe(Math.round(title.getBoundingClientRect().left))
+    await expect(Math.round(rect.width)).toBe(boxOf(card).width - 32)
+    await expect(Math.round(rect.height)).toBe(Math.min(540, window.innerWidth))
+    await expect(getComputedStyle(box).borderRadius).toBe('16px')
+    await expect(getComputedStyle(holder, '::after').content).toBe('none')
+    await expect(getComputedStyle(box, '::after').boxShadow).not.toBe('none')
+    await expect(gap(title, holder)).toBeGreaterThanOrEqual(0)
+
+    // Every part takes its own clicks back from the card's link.
+    const next = canvas.getByRole('button', { name: 'Next page' })
+    const caption = canvas.getByText('He pressed the lever with his paw.')
+    await expect(hitOnPicture(next)).toBe(next)
+    await expect(hitOnPicture(caption).closest('[class*="caption"]')).not.toBeNull()
+    const picture = slideLink(canvas, 1)
+    await expect(hitOnPicture(picture).closest('a')?.getAttribute('href')).toBe(base.href)
+
+    // The arrow moves the strip, and neither it nor a picture's blank bar opens the post twice.
+    await userEvent.click(next)
+    await expect(reached).toEqual(['button:Next page'])
+    await waitFor(() =>
+      expect(canvas.getByRole('group', { name: '2 of 4' }).hasAttribute('inert')).toBe(false),
+    )
+    await userEvent.click(slideLink(canvas, 2))
+    await expect(reached.at(-1)).toBe(`link:${base.href}`)
+
+    // The title link and the action row still work.
+    await userEvent.click(title.querySelector('a')!)
+    await expect(reached.at(-1)).toBe(`link:${base.href}`)
+    await expect(canvasElement.scrollWidth).toBeLessThanOrEqual(canvasElement.clientWidth)
+
+    // Back on the first picture, at rest.
+    await userEvent.click(canvas.getByRole('button', { name: 'Previous page' }))
+    await waitFor(() =>
+      expect(canvas.getByRole('group', { name: '1 of 4' }).hasAttribute('inert')).toBe(false),
+    )
+    await atRest(canvasElement)
+    await expectCardLook(canvasElement, 'post-card-gallery')
+  },
+})
+
+/**
+ * A gallery behind an NSFW cover. The cover is the blurred first picture, and nothing of the
+ * gallery is requested until the button is pressed. Then the arrows work, focus stays on the
+ * button (now "Hide NSFW content"), and pressing it covers the gallery again.
+ *
+ * @summary an NSFW gallery behind a cover, then revealed
+ */
+export const GalleryNsfw = meta.story({
+  name: 'Gallery nsfw',
+  beforeEach: () => performance.clearResourceTimings(),
+  args: {
+    gallery: cardGallery(NSFW_IMAGE_HREF, 'gallery-nsfw'),
+    gate: true,
+    kind: 'gallery',
+    nsfw: true,
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const reached = recordClicks(canvasElement)
+    const gate = canvasElement.querySelector('details')!
+    const summary = gate.querySelector('summary')!
+    const view = gate.querySelector<HTMLElement>('[class*="galleryView"]')!
+    await expect(gate.open).toBe(false)
+    await expect(canvas.getByText('View NSFW content')).toBeVisible()
+    await expect(summary.querySelector('img')!.getAttribute('src')).toContain('blurred-image-3-4')
+    // The closed gallery isn't rendered, so find in page can't match a caption and open the cover.
+    await expect(getComputedStyle(view).display).toBe('none')
+    // The box is the same height covered and revealed.
+    const holder = gate.parentElement!
+    const FIXED = Math.min(540, window.innerWidth)
+    await expect(Math.abs(holder.getBoundingClientRect().height - FIXED)).toBeLessThanOrEqual(1)
+    // The cover keeps the card's corners and its one border.
+    await expect(getComputedStyle(summary, '::after').borderRadius).toBe('16px')
+    await expect(getComputedStyle(summary, '::after').boxShadow).not.toBe('none')
+    await expect(canvas.queryByRole('button', { name: 'Next page' })).toBeNull()
+    await expectNotRequested(/probe=gallery-nsfw/)
+
+    await userEvent.click(canvas.getByText('View NSFW content'))
+    await expect(gate.open).toBe(true)
+    await expect(view.checkVisibility()).toBe(true)
+    await expect(Math.abs(holder.getBoundingClientRect().height - FIXED)).toBeLessThanOrEqual(1)
+    await expect(
+      Math.abs(galleryBox(canvasElement).getBoundingClientRect().height - FIXED),
+    ).toBeLessThanOrEqual(1)
+    await expect(reached.filter((entry) => entry.startsWith('link:'))).toEqual([])
+    const next = canvas.getByRole('button', { name: 'Next page' })
+    await expect(next).toBeVisible()
+    await expect(hitOnPicture(next)).toBe(next)
+    await userEvent.click(next)
+    await waitFor(() =>
+      expect(canvas.getByRole('group', { name: '2 of 4' }).hasAttribute('inert')).toBe(false),
+    )
+    await expect(reached.filter((entry) => entry.startsWith('link:'))).toEqual([])
+
+    // Focus can sit on the summary, which reads "Hide" while it has it; pressing it covers the gallery.
+    summary.focus({ focusVisible: true } as FocusOptions)
+    await expect(summary.innerText).toBe('Hide NSFW content')
+    summary.click()
+    await expect(gate.open).toBe(false)
+    await expect(document.activeElement).toBe(summary)
+    await expect(view.checkVisibility()).toBe(false)
+    await atRest(canvasElement)
+    await expectCardLook(canvasElement, 'post-card-gallery-nsfw')
+  },
+})
+
+/**
+ * A shared gallery: it runs over the box's side borders with square corners and no border of its
+ * own. A click on a picture opens the shared post, as a picture does; only the title in the box
+ * opens the original.
+ *
+ * @summary a shared gallery in a box that shows the original
+ */
+export const CrosspostGallery = meta.story({
+  args: { crosspost: CROSSPOST, gallery: cardGallery(base.href), kind: 'gallery' },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const { box, boxRect, stats } = await expectCrossBox(canvas, canvasElement)
+    const holder = canvasElement.querySelector<HTMLElement>('[class*="galleryBox"]')!
+    const inner = galleryBox(canvasElement)
+    await expect(holder.getBoundingClientRect().left).toBe(boxRect.left)
+    await expect(holder.getBoundingClientRect().right).toBe(boxRect.right)
+    await expect(getComputedStyle(holder).borderRadius).toBe('0px')
+    await expect(getComputedStyle(inner).borderRadius).toBe('0px')
+    await expect(gap(holder, stats)).toBe(0)
+    const reached = recordClicks(canvasElement)
+    await userEvent.click(slideLink(canvas, 1))
+    await expect(reached.at(-1)).toBe(`link:${base.href}`)
+    await expect(box.contains(holder)).toBe(true)
+    await atRest(canvasElement)
+    await expectCardLook(canvasElement, 'post-card-crosspost-gallery')
+  },
+})
+
+/**
+ * A gallery with no pictures takes no space and no clicks, and one with a single picture draws
+ * its box with no arrows or dots, at the same fixed height.
+ *
+ * @summary a card with an empty gallery, and one with a single picture
+ */
+export const GalleryFew = meta.story({
+  name: 'Gallery few',
+  args: { kind: 'gallery', gallery: cardGallery(base.href) },
+  render: () => (
+    <>
+      <PostCard
+        {...base}
+        gallery={{ view: <Gallery items={[]} label="No pictures" /> }}
+        kind="gallery"
+        postId="empty"
+      />
+      <PostCard
+        {...base}
+        gallery={{
+          view: (
+            <Gallery
+              items={[
+                {
+                  href: base.href,
+                  image: sampleImage('16-9'),
+                  key: 'only',
+                },
+              ]}
+              label="One picture"
+            />
+          ),
+        }}
+        kind="gallery"
+        postId="single"
+      />
+    </>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const [empty, single] = [...canvasElement.querySelectorAll('article')]
+    const holder = empty!.querySelector<HTMLElement>('[class*="galleryBox"]')!
+    await expect(getComputedStyle(holder).display).toBe('none')
+    await expect(holder.getBoundingClientRect().height).toBe(0)
+    await expect(canvas.queryByRole('group', { name: 'No pictures' })).toBeNull()
+    const group = canvas.getByRole('group', { name: 'One picture' })
+    await expect(single!.contains(group)).toBe(true)
+    await expect(canvas.queryByRole('button', { name: 'Next page' })).toBeNull()
+    await expect(Math.round(group.getBoundingClientRect().height)).toBe(
+      Math.min(540, window.innerWidth),
+    )
   },
 })

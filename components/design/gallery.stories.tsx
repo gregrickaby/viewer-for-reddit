@@ -586,7 +586,10 @@ export const Keyboard = meta.story({
 
     // From a link inside the picture, the keys work too, and focus stays on the gallery.
     const link = canvas.getAllByRole('link').find((candidate) => !candidate.closest('[inert]'))!
-    link.focus()
+    link.focus({ focusVisible: true } as FocusOptions)
+    // The slide clips its content, so the keyboard ring sits inside the picture.
+    await expect(getComputedStyle(link).outlineStyle).toBe('solid')
+    await expect(getComputedStyle(link).outlineOffset).toBe('-2px')
     await press('ArrowRight', link)
     await expectPage(canvasElement, 2, 3)
     await expect(strip).toHaveFocus()

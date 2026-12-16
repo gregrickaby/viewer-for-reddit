@@ -2,6 +2,8 @@
 
 /* oxlint-disable nextjs/no-img-element -- the caller passes the renditions it wants as `srcSet` */
 /* oxlint-disable jsx-a11y/no-noninteractive-tabindex, jsx-a11y/no-noninteractive-element-interactions -- the strip is a scroller, so it takes focus and the arrow keys */
+import type { Route } from 'next'
+import Link from 'next/link'
 import {
   useEffect,
   useLayoutEffect,
@@ -50,7 +52,10 @@ export interface GalleryImage {
 interface GalleryItemBase {
   /** The text under the picture, clamped to two lines with a "more" button. */
   caption?: string
-  /** The full picture. The slide links to it, so it opens without JavaScript. */
+  /**
+   * Where the picture links to, so it opens without JavaScript: a path in the app, such as a
+   * post, goes through `next/link`; a full picture on another host is a plain link.
+   */
   href?: string
   /** A stable key, such as the media id. */
   key: string
@@ -194,6 +199,37 @@ function Caption({ caption, link }: Pick<GalleryItem, 'caption' | 'link'>) {
   )
 }
 
+/** A path on this site, such as a post. Anything with a host, in either form, is another site's. */
+function isInApp(href: string) {
+  return href.startsWith('/') && !href.startsWith('//')
+}
+
+/** A slide's picture link: `next/link` for a page in the app, so a post opens over the page, else a plain link. */
+function PictureLink({
+  children,
+  href,
+  label,
+  onClick,
+  zoom,
+}: {
+  children: ReactNode
+  href: string
+  label: string | undefined
+  onClick: (event: MouseEvent<HTMLAnchorElement>) => void
+  zoom: boolean
+}) {
+  const className = zoom ? `${styles.hit} ${styles.zoom}` : styles.hit
+  return isInApp(href) ? (
+    <Link aria-label={label} className={className} href={href as Route} onClick={onClick}>
+      {children}
+    </Link>
+  ) : (
+    <a aria-label={label} className={className} href={href} onClick={onClick}>
+      {children}
+    </a>
+  )
+}
+
 function Slide({
   count,
   index,
@@ -278,14 +314,14 @@ function Slide({
         ) : null
       ) : null}
       {image && item.href ? (
-        <a
-          aria-label={shown ? undefined : image.alt}
-          className={onOpen ? `${styles.hit} ${styles.zoom}` : styles.hit}
+        <PictureLink
           href={item.href}
+          label={shown ? undefined : image.alt}
           onClick={(event) => onOpen?.(index, event)}
+          zoom={Boolean(onOpen)}
         >
           {picture}
-        </a>
+        </PictureLink>
       ) : image ? (
         <div className={styles.hit}>{picture}</div>
       ) : (
