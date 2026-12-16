@@ -15,6 +15,16 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Coolify sets SOURCE_COMMIT. Tabs left open across a deploy reload instead of mixing builds.
   deploymentId: process.env.SOURCE_COMMIT,
+  // Version 9 served profiles at /u/name, so old links still arrive there.
+  redirects() {
+    return [
+      {
+        source: '/u/:username',
+        destination: '/user/:username',
+        permanent: true,
+      },
+    ]
+  },
   experimental: {
     // Runs the React Compiler natively instead of through Babel: about 15% faster builds here.
     turbopackRustReactCompiler: true,
