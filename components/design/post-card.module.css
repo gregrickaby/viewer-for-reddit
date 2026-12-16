@@ -123,26 +123,13 @@
     color: var(--mark-moderator);
   }
 
-  .admin {
-    color: var(--mark-admin);
-  }
-
-  .distinguished {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    gap: 2px;
+  .who [data-mark] {
     margin-inline-start: var(--space-2);
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0.05em;
-    line-height: 16px;
-    text-transform: uppercase;
   }
 
   /* With Join or status icons in the header, a narrow card keeps only the mark's icon: the name stays on screen. */
   @container card (width < 400px) {
-    .crowded .distinguishedText {
+    .crowded [data-mark-text] {
       display: none;
     }
   }
@@ -290,21 +277,8 @@
    * the bottom margin leaves 8px (14px) before what follows: the slot's 4px (12px) plus the nudge.
    * The card's link covers the pill, so a click on it opens the post.
    */
-  .flair {
-    box-sizing: border-box;
-    display: block;
-    width: fit-content;
-    max-width: 100%;
-    height: 16px;
+  .card [data-flair] {
     margin: calc(-1 * var(--card-gap)) 0 8px;
-    padding: 0 6px;
-    overflow: hidden;
-    border-radius: 20px;
-    background: var(--flair-fill);
-    color: var(--action-contrast);
-    font: 400 12px/16px var(--font-ui);
-    text-overflow: ellipsis;
-    white-space: nowrap;
 
     @media (width >= 768px) {
       margin-block: calc(2px - var(--card-gap)) 14px;
@@ -312,24 +286,8 @@
   }
 
   /* Without a drawn title above it, the pill has nothing to tuck up under. */
-  .flairAlone {
+  .card [data-flair][data-alone] {
     margin-block-start: 0;
-  }
-
-  .flairDark {
-    color: var(--flair-text-dark);
-  }
-
-  .flairLight {
-    color: var(--text-on-dark);
-  }
-
-  .flairEmoji {
-    display: inline-block;
-    width: 16px;
-    height: 16px;
-    object-fit: contain;
-    vertical-align: top;
   }
 
   .crossWho {

@@ -4,6 +4,7 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 
 import { Action } from '@/components/design/action'
+import { DistinguishedMark, Flair, type FlairProps } from '@/components/design/author-marks'
 import { Community } from '@/components/design/community'
 import { Icon } from '@/components/design/icon'
 import { Notice } from '@/components/design/notice'
@@ -97,11 +98,7 @@ interface PostCardBaseProps {
    * a neutral gray and the text follows the theme. A long flair is cut with an ellipsis by the
    * style, never in script.
    */
-  flair?: {
-    parts: ({ kind: 'text'; text: string } | { kind: 'emoji'; name: string; src: string })[]
-    backgroundColor: string | null
-    textColor: 'light' | 'dark'
-  } | null
+  flair?: FlairProps | null
   /**
    * Marks the post as a share of another post and draws its content in a bordered box that
    * shows the original: its community and time, its title, the content, and a footer with
@@ -232,47 +229,6 @@ type PostCardContentProps =
     }
 
 type PostCardProps = PostCardBaseProps & PostCardContentProps
-
-function Flair({
-  alone = false,
-  flair,
-}: {
-  alone?: boolean
-  flair: NonNullable<PostCardBaseProps['flair']>
-}) {
-  const tone = flair.backgroundColor
-    ? flair.textColor === 'dark'
-      ? styles.flairDark
-      : styles.flairLight
-    : ''
-  return (
-    <p
-      className={`${styles.flair} ${tone}${alone ? ` ${styles.flairAlone}` : ''}`}
-      style={flair.backgroundColor ? { backgroundColor: flair.backgroundColor } : undefined}
-    >
-      {flair.parts.map((part, index) =>
-        part.kind === 'emoji' ? (
-          <Image
-            alt={`:${part.name}:`}
-            className={styles.flairEmoji}
-            height={16}
-            key={index}
-            src={part.src}
-            unoptimized
-            width={16}
-          />
-        ) : (
-          part.text
-        ),
-      )}
-    </p>
-  )
-}
-
-const DISTINGUISHED = {
-  admin: { icon: 'admin-filled', label: 'Post distinguished by admin', text: 'ADMIN' },
-  moderator: { icon: 'mod-filled', label: 'Post distinguished by moderator', text: 'MOD' },
-} as const
 
 /** A 12px status icon with 4px beside it, named by text and not by color. */
 function Status({
@@ -532,18 +488,7 @@ export function PostCard(props: PostCardProps) {
           <time className={styles.time} dateTime={dateTime}>
             {time}
           </time>
-          {distinguished ? (
-            <span
-              aria-label={DISTINGUISHED[distinguished].label}
-              className={`${styles.distinguished} ${
-                distinguished === 'admin' ? styles.admin : styles.moderator
-              }`}
-              role="img"
-            >
-              <Icon name={DISTINGUISHED[distinguished].icon} size={12} />
-              <span className={styles.distinguishedText}>{DISTINGUISHED[distinguished].text}</span>
-            </span>
-          ) : null}
+          {distinguished ? <DistinguishedMark distinguished={distinguished} noun="Post" /> : null}
         </div>
         <div className={styles.end}>
           <span aria-hidden="true" className={styles.spacer} />

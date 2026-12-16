@@ -1,0 +1,221 @@
+@layer components {
+  .comment {
+    --avatar: 24px;
+
+    min-width: 0;
+    font-family: var(--font-ui);
+
+    @media (width >= 768px) {
+      --avatar: 32px;
+    }
+  }
+
+  .header {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  /* The picture is the 32px atom, scaled to 24px under 768px. */
+  .avatar {
+    display: block;
+    flex: none;
+    width: var(--avatar);
+    height: var(--avatar);
+
+    & > * {
+      transform-origin: 0 0;
+      scale: 0.75;
+
+      @media (width >= 768px) {
+        scale: 1;
+      }
+    }
+  }
+
+  .who {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    margin: 0;
+    color: var(--text-2);
+    font: 400 12px/16px var(--font-ui);
+  }
+
+  /*
+   * The name line sits 1px above the middle of the picture on a phone. With flair it starts 2px
+   * above the picture and is followed by an 18px row for the pill and 2px of space; from 768px
+   * it starts level with the picture and the row takes 18px as well.
+   */
+  .about {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-width: 0;
+    min-height: var(--avatar);
+    padding-block-start: 3px;
+
+    @media (width >= 768px) {
+      padding-block-start: 8px;
+    }
+  }
+
+  .withFlair {
+    padding-block: 0 2px;
+
+    @media (width >= 768px) {
+      padding-block: 0;
+    }
+
+    & .who {
+      margin-block-start: -2px;
+
+      @media (width >= 768px) {
+        margin-block-start: 0;
+      }
+    }
+  }
+
+  /* The pill sits in an 18px row: 1px above and below it. */
+  .about [data-flair] {
+    margin-block: 1px;
+  }
+
+  /* A flair with no color of its own is a 1px outline drawn outside the pill, level with the name. */
+  .about [data-flair][data-plain] {
+    max-width: calc(100% - 2px);
+    margin-inline-start: 1px;
+    background: none;
+    outline: 1px solid var(--border);
+  }
+
+  .name {
+    display: flex;
+    min-width: 0;
+    color: var(--text-1);
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .nameText {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .op {
+    flex: none;
+    margin-inline-start: var(--space-1);
+    color: var(--mark-op);
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .who [data-mark] {
+    margin-inline-start: var(--space-1);
+  }
+
+  .dot {
+    flex: none;
+    margin-inline: var(--space-1);
+  }
+
+  .time {
+    flex: none;
+    color: var(--text-2);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  a.name:focus-visible,
+  .time:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) {
+    a.name:hover,
+    .time:hover {
+      text-decoration: underline;
+    }
+  }
+
+  /*
+   * A 28px tap area on touch screens for the 16px name and time: 6px above, 6px below when no
+   * flair sits there, and 4px at each side, which leaves the gap between the two links open.
+   */
+  @media (pointer: coarse) {
+    a.name,
+    .time {
+      position: relative;
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset: -6px -4px;
+      }
+    }
+
+    /* The name line sits 2px above the header with flair, so the reach up is capped to keep clear of the buttons above. */
+    .withFlair .who :is(a.name, .time)::after {
+      inset-block: -2px 0;
+
+      @media (width >= 768px) {
+        inset-block-start: -4px;
+      }
+    }
+  }
+
+  .body {
+    padding: var(--space-1);
+    margin-inline-start: var(--avatar);
+    color: var(--text-body);
+    font: 400 14px/20px var(--font-ui);
+    overflow-wrap: anywhere;
+
+    @media (width >= 768px) {
+      padding-inline: var(--space-2);
+    }
+
+    & > :first-child {
+      margin-block-start: 0;
+    }
+
+    & > :last-child {
+      margin-block-end: 0;
+    }
+
+    & a {
+      color: var(--link);
+      text-decoration: none;
+    }
+
+    & :is(p, ul, ol, blockquote, pre) {
+      margin-block: var(--space-2) 0;
+    }
+  }
+
+  .actions {
+    display: flex;
+    align-items: center;
+    min-height: 32px;
+    margin-block-end: var(--space-1);
+    margin-inline-start: calc(var(--avatar) + var(--space-2));
+  }
+
+  @media (hover: hover) {
+    .body a:hover {
+      text-decoration: underline;
+    }
+  }
+
+  .share {
+    display: none;
+
+    @media (width >= 768px) {
+      display: contents;
+    }
+  }
+}
