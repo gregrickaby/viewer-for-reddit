@@ -11,6 +11,7 @@ import {
 import { Icon, type IconName } from '@/components/design/icon'
 import { VideoSettings } from '@/components/design/video-settings'
 
+import playButton from './play-button.module.css'
 import styles from './video-controls.module.css'
 
 export type VideoStatus = 'playing' | 'paused' | 'ended'
@@ -355,7 +356,7 @@ export function VideoControls({
         <button
           aria-keyshortcuts="K Space"
           aria-label="Play"
-          className={styles.bigPlay}
+          className={playButton.root}
           onClick={onPlayToggle}
           type="button"
         >

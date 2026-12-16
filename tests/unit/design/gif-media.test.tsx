@@ -106,10 +106,40 @@ describe('GifMedia', () => {
     expect(video.loop).toBe(true)
     expect(video.controls).toBe(false)
     expect(video.hasAttribute('playsinline')).toBe(true)
-    expect(video.getAttribute('poster')).toBe('/still.jpg')
+    // The still is a lazy picture behind the video, never the video's own poster, which a hidden video downloads.
+    expect(video.hasAttribute('poster')).toBe(false)
+    const still = container.querySelector('img')!
+    expect(still.getAttribute('src')).toBe('/still.jpg')
+    expect(still.getAttribute('loading')).toBe('lazy')
+    expect(still.getAttribute('alt')).toBe('')
+    expect(still.compareDocumentPosition(video) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(video.hasAttribute('src')).toBe(false)
     setNear(true)
     expect(video.getAttribute('src')).toBe('/clip.mp4')
+  })
+
+  it('keeps the clip transparent and the still showing until the first playing event, then undoes both on release', () => {
+    const { container } = clip()
+    const box = container.firstElementChild!
+    const video = container.querySelector('video')!
+    setNear(true)
+    see(1)
+    // A first frame can paint before any play, and the still may not match its shape.
+    fireEvent(video, new Event('loadeddata'))
+    expect(box.hasAttribute('data-live')).toBe(false)
+    fireEvent(video, new Event('playing'))
+    expect(box.hasAttribute('data-live')).toBe(true)
+    setNear(false)
+    expect(box.hasAttribute('data-live')).toBe(false)
+    setNear(true)
+    expect(box.hasAttribute('data-live')).toBe(false)
+  })
+
+  it('draws no still when there is no poster', () => {
+    const { container } = render(
+      <GifMedia alt="A looping clip" clip="/clip.mp4" height={9} width={16} />,
+    )
+    expect(container.querySelector('img')).toBeNull()
   })
 
   it('plays only while near and at least half visible', () => {
@@ -134,7 +164,7 @@ describe('GifMedia', () => {
     setNear(false)
     expect(video.hasAttribute('src')).toBe(false)
     expect(load).toHaveBeenCalled()
-    expect(video.getAttribute('poster')).toBe('/still.jpg')
+    expect(container.querySelector('img')!.getAttribute('src')).toBe('/still.jpg')
     play.mockClear()
     setNear(true)
     expect(video.getAttribute('src')).toBe('/clip.mp4')

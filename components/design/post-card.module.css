@@ -402,17 +402,23 @@
     }
   }
 
-  .galleryView {
+  /* What a slot's view sits in, and nothing more: the view draws its own box. */
+  .slotView {
     position: relative;
+  }
+
+  /* A view with controls of its own: above the card's link, taking clicks back from the box. */
+  .interactive {
     z-index: 1;
     pointer-events: auto;
   }
 
   /*
-   * The gallery draws its own box, radius and border and sizes itself, so this box only holds it
-   * and the gate. The card's link covers it; the gallery takes clicks back.
+   * The box a gallery, embed or GIF sits in. The view draws its own box, radius and border and
+   * sizes itself, so this one holds it and the gate. The card's link covers it; the view takes
+   * clicks back.
    */
-  .galleryBox {
+  .slotBox {
     position: relative;
     width: 100%;
     overflow: hidden;
@@ -420,12 +426,12 @@
     background: var(--surface-card);
     pointer-events: none;
 
-    /* Open, the gallery sizes the box, not the details. */
+    /* Open, the view sizes the box, not the details. */
     & > .gate[open] {
       position: static;
     }
 
-    /* The cover's one border; the open gallery has its own. */
+    /* The cover's one border; the open view has its own. */
     & .gate:not([open]) > .gateSummary::after {
       content: '';
       position: absolute;
@@ -434,10 +440,17 @@
       box-shadow: inset 0 0 0 1px var(--border);
     }
 
-    /* Find in page searches a closed details and opens it on a match, so the closed gallery isn't rendered. */
-    & .gate:not([open]) > .galleryView {
+    /* Find in page searches a closed details and opens it on a match, so the closed view isn't rendered. */
+    & .gate:not([open]) > .slotView {
       display: none;
     }
+  }
+
+  /* The embed and the GIF are black boxes of the clip's shape, between 220px and 540px high, as their views are, so the cover matches. */
+  :is(.embedBox, .gifBox) {
+    min-height: 220px;
+    max-height: 540px;
+    background: var(--video-fill);
   }
 
   /* A video sits on black, with no blurred backdrop. */
@@ -700,10 +713,10 @@
       border-radius: 0;
     }
 
-    /* The gallery runs over the side borders too, square, with no border of its own. */
-    & .galleryBox {
-      --gallery-radius: 0;
-      --gallery-edge: transparent;
+    /* The gallery, the embed and the GIF run over the side borders too, square, with no border of their own. */
+    & .slotBox {
+      --media-radius: 0;
+      --media-edge: transparent;
 
       width: calc(100% + 24px);
       margin-inline: -12px;
@@ -727,7 +740,7 @@
     height: min(540px, 100vw);
   }
 
-  .galleryBox:has(.galleryView:empty) {
+  .galleryBox:has(.slotView:empty) {
     display: none;
   }
 

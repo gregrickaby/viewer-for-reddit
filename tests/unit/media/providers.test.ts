@@ -91,7 +91,7 @@ describe('YouTube', () => {
     const embed = embedOf('https://youtu.be/dQw4w9WgXcQ?t=1m30s')
     expect(embed).toMatchObject({ provider: 'youtube', aspectRatio: 16 / 9, height: null })
     expect(embed.iframeSrc).toBe(
-      'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&playsinline=1&start=90',
+      'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&mute=1&playsinline=1&start=90',
     )
     const media = resolveMedia(linkTo('https://youtu.be/dQw4w9WgXcQ')) as Embed
     expect(media.poster?.src).toBe('https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg')

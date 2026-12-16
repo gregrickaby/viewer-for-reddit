@@ -1,24 +1,16 @@
 import { expect, waitFor } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
-import { EmbedPreview, type EmbedPlayer } from '@/components/design/embed-preview'
+import { EmbedPreview } from '@/components/design/embed-preview'
+import { REDGIFS, YOUTUBE } from '@/components/design/story/embed-players'
 import {
   boxOf,
   expectApprovedLook,
   expectTapArea,
   hoverWithMouse,
 } from '@/components/design/story/play'
-import { sampleImage } from '@/components/design/story/sample-media'
-
-/** A local page standing in for a provider's player, so a story never reaches YouTube. */
-const PLAYER_PAGE = `<!doctype html><body style="margin:0;display:grid;place-items:center;height:100vh;background:#111;color:#fff;font:16px sans-serif"><button autofocus>Sample player</button>`
-
-const player: EmbedPlayer = {
-  allow: 'autoplay; fullscreen; picture-in-picture',
-  sandbox: 'allow-scripts allow-same-origin',
-  src: `data:text/html,${encodeURIComponent(PLAYER_PAGE)}`,
-  title: 'Sample player',
-}
+import { Remountable, remountStory } from '@/components/design/story/remount'
+import { sampleBigBuckBunny } from '@/components/design/story/sample-media'
 
 const meta = preview.meta({
   title: 'Components/Embed',
@@ -31,15 +23,16 @@ const meta = preview.meta({
     ),
   ],
   args: {
-    cover: sampleImage('16-9').src,
-    href: 'https://video.example/watch?v=sample',
-    label: 'Fjord from a cliff top',
-    player,
+    badge: YOUTUBE.badge,
+    cover: sampleBigBuckBunny().src,
+    href: YOUTUBE.href,
+    label: YOUTUBE.label,
+    player: YOUTUBE.player,
   },
 })
 
 /**
- * A 16:9 embed, as YouTube posts show. The badge is dark gray at rest and red while the box is
+ * A 16:9 embed, as YouTube posts show (Big Buck Bunny). The badge is dark gray at rest and red while the box is
  * hovered or the link has focus. A plain click loads the player and moves focus into it. It sits
  * over a post link in a wrapper with `pointer-events: none`, and the player still takes clicks.
  *
@@ -57,15 +50,18 @@ export const Embed = meta.story({
         style={{ position: 'absolute', inset: 0 }}
       />
       <div style={{ pointerEvents: 'none', position: 'relative' }}>
-        <EmbedPreview {...args} />
+        <Remountable>
+          <EmbedPreview {...args} />
+        </Remountable>
       </div>
     </div>
   ),
   play: async ({ canvas, canvasElement, userEvent }) => {
-    const link = canvas.getByRole('link', { name: 'Play video: Fjord from a cliff top' })
-    await expect(link).toHaveAttribute('href', 'https://video.example/watch?v=sample')
+    const link = canvas.getByRole('link', { name: 'Play video: Big Buck Bunny' })
+    await expect(link).toHaveAttribute('href', YOUTUBE.href)
     await expectTapArea(link)
     await expectApprovedLook(canvasElement, 'embed-rest', { forcedStates: false })
+    await expect(canvasElement.querySelector('svg[viewBox="0 0 68 48"]')).not.toBeNull()
     const body = canvasElement.querySelector<SVGPathElement>('svg path')!
     await expect(getComputedStyle(body).fill).toBe('rgb(54, 54, 54)')
     if (await hoverWithMouse(link)) {
@@ -78,23 +74,44 @@ export const Embed = meta.story({
       if (!found) throw new Error('The player has not loaded')
       return found
     })
-    await expect(frame).toHaveAccessibleName('Sample player')
+    await expect(frame).toHaveAccessibleName(YOUTUBE.player.title)
+    await expect(frame.getAttribute('src')).toBe(YOUTUBE.player.src)
+    await expect(frame.getAttribute('allow')).toBe(YOUTUBE.player.allow)
+    await expect(frame.getAttribute('sandbox')).toBe(YOUTUBE.player.sandbox)
+    await expect(frame.getAttribute('referrerpolicy')).toBe('strict-origin-when-cross-origin')
     await expect(document.activeElement).toBe(frame)
     const { left, top, width, height } = frame.getBoundingClientRect()
     await expect(document.elementFromPoint(left + width / 2, top + height / 2)).toBe(frame)
+    await expect(boxOf(frame)).toEqual(boxOf(frame.parentElement!))
+
+    // The story rests on the preview with its badge, not on the loaded player.
+    remountStory()
+    await waitFor(() => expect(canvasElement.querySelector('iframe')).toBeNull())
+    await expect(canvas.getByRole('link', { name: 'Play video: Big Buck Bunny' })).toBeVisible()
+    ;(document.activeElement as HTMLElement | null)?.blur()
   },
 })
 
 /**
- * A portrait clip's embed. The box takes the clip's shape, capped at 540px high, with the same
- * badge, so another provider's player (Redgifs, say) drops in without a new box.
+ * A portrait clip's embed. The box takes the clip's shape, capped at 540px high, with the
+ * play button of the Video preview instead of YouTube's badge, so another provider's player drops
+ * in without a new box. This one is a Redgifs clip.
  *
- * @summary a tall embed box with the same badge
+ * @summary a tall embed box with the play button
  */
 export const Portrait = meta.story({
-  args: { aspectRatio: 9 / 16, cover: sampleImage('9-16').src, label: 'Pug in a blanket' },
-  play: async ({ canvasElement }) => {
+  args: {
+    aspectRatio: 1080 / 1920,
+    badge: REDGIFS.badge,
+    cover: REDGIFS.poster,
+    href: REDGIFS.href,
+    label: 'Redgifs clip',
+    player: REDGIFS.player,
+  },
+  play: async ({ canvas, canvasElement }) => {
     const box = canvasElement.querySelector('div > div')!
     await waitFor(() => expect(boxOf(box).height).toBe(540))
+    await expect(canvasElement.querySelector('svg[viewBox="0 0 68 48"]')).toBeNull()
+    await expect(canvas.getByRole('link', { name: 'Play video: Redgifs clip' })).toBeVisible()
   },
 })

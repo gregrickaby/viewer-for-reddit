@@ -6,6 +6,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'r
 import { inFullscreen } from '@/lib/fullscreen'
 
 import styles from './embed-preview.module.css'
+import { Icon } from './icon'
+import playButton from './play-button.module.css'
 
 /** The iframe a click swaps in. The parent decides every value; nothing here loads it early. The frame always sends `strict-origin-when-cross-origin`. */
 export interface EmbedPlayer {
@@ -20,6 +22,12 @@ export interface EmbedPlayer {
 }
 
 export interface EmbedPreviewProps {
+  /**
+   * The play control drawn over the box. `play` is the white play triangle the Video preview
+   * shows, and the default. `youtube` is the 68 x 48 badge YouTube draws, gray at rest and red on
+   * hover; only YouTube's own embed uses it.
+   */
+  badge?: 'play' | 'youtube'
   /** Width over height of the box. 16 / 9 for YouTube; a portrait clip passes a number below 1. Ignored when `height` is set. */
   aspectRatio?: number
   /** Reddit's preview picture, shown as a cover. Null leaves the black box with only the badge. It must already be validated. */
@@ -38,8 +46,8 @@ export interface EmbedPreviewProps {
 const SEEN_RATIO = 0.5
 
 /**
- * A click-to-load embed preview: a black box with Reddit's picture and the 68 x 48 play badge
- * YouTube draws. It is a link to the original page, so it works without JavaScript and opens
+ * A click-to-load embed preview: a black box with Reddit's picture and a play control: the
+ * play button of the Video preview (a white triangle with a shadow), or YouTube's 68 x 48 badge when `badge` is `youtube`. It is a link to the original page, so it works without JavaScript and opens
  * as usual on a modifier click. A plain click swaps in the player and moves focus into it.
  * Scrolling the player out of view (or below half visible once it was seen) drops back to the
  * preview, which unloads it and stops its sound, except while it is fullscreen. Focus that was in
@@ -48,12 +56,14 @@ const SEEN_RATIO = 0.5
  */
 export function EmbedPreview({
   aspectRatio = 16 / 9,
+  badge = 'play',
   cover,
   height,
   href,
   label,
   player,
 }: EmbedPreviewProps) {
+  const youtube = badge === 'youtube'
   const [active, setActive] = useState(false)
   const boxRef = useRef<HTMLDivElement>(null)
   const frameRef = useRef<HTMLIFrameElement>(null)
@@ -132,20 +142,30 @@ export function EmbedPreview({
       ) : null}
       <a
         aria-label={`Play video: ${label}`}
-        className={styles.link}
+        className={youtube ? styles.link : `${playButton.root} ${styles.playLink}`}
         href={href}
         onClick={activate}
         ref={linkRef}
         rel="noopener noreferrer nofollow ugc"
         target="_blank"
       >
-        <svg aria-hidden="true" className={styles.badge} height="48" viewBox="0 0 68 48" width="68">
-          <path
-            className={styles.badgeBody}
-            d="M66.52 7.74c-.78-2.93-2.49-5.41-5.42-6.19C55.79.13 34 0 34 0S12.21.13 6.9 1.55c-2.93.78-4.63 3.26-5.42 6.19C.06 13.05 0 24 0 24s.06 10.95 1.48 16.26c.78 2.93 2.49 5.41 5.42 6.19C12.21 47.87 34 48 34 48s21.79-.13 27.1-1.55c2.93-.78 4.64-3.26 5.42-6.19C67.94 34.95 68 24 68 24s-.06-10.95-1.48-16.26z"
-          />
-          <path d="M45 24 27 14v20" fill="#fff" />
-        </svg>
+        {youtube ? (
+          <svg
+            aria-hidden="true"
+            className={styles.badge}
+            height="48"
+            viewBox="0 0 68 48"
+            width="68"
+          >
+            <path
+              className={styles.badgeBody}
+              d="M66.52 7.74c-.78-2.93-2.49-5.41-5.42-6.19C55.79.13 34 0 34 0S12.21.13 6.9 1.55c-2.93.78-4.63 3.26-5.42 6.19C.06 13.05 0 24 0 24s.06 10.95 1.48 16.26c.78 2.93 2.49 5.41 5.42 6.19C12.21 47.87 34 48 34 48s21.79-.13 27.1-1.55c2.93-.78 4.64-3.26 5.42-6.19C67.94 34.95 68 24 68 24s-.06-10.95-1.48-16.26z"
+            />
+            <path d="M45 24 27 14v20" fill="#fff" />
+          </svg>
+        ) : (
+          <Icon name="play-filled" size={32} />
+        )}
       </a>
     </div>
   )

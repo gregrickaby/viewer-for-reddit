@@ -3,7 +3,7 @@ import { SAMPLE_CAPTIONS, sampleVideo, type RatioKey } from '@/components/design
 /**
  * A plain video for the card's player slot: native controls, muted, no autoplay. It stands in
  * for the real player, whose controls the design doesn't copy. With `lazy`, for a post behind
- * the NSFW gate, it has no poster and loads nothing until played, as the card's `player` rule
+ * a cover, it has no poster and loads nothing until played, as the card's `player` rule
  * asks.
  */
 export function SampleVideo({ lazy = false, ratio }: { lazy?: boolean; ratio: RatioKey }) {

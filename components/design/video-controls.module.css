@@ -104,41 +104,6 @@
     }
   }
 
-  .bigPlay {
-    position: absolute;
-    inset: 0;
-    display: grid;
-    place-items: center;
-    width: 100%;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: inherit;
-    cursor: pointer;
-    pointer-events: auto;
-
-    & svg {
-      filter: drop-shadow(3px 3px 2px var(--player-glyph-shadow));
-      transition: scale 150ms ease;
-
-      @media (prefers-reduced-motion: reduce) {
-        transition: none;
-      }
-    }
-
-    @media (hover: hover) {
-      &:hover svg {
-        scale: 1.2;
-      }
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--text-on-dark);
-      outline-offset: -4px;
-      box-shadow: inset 0 0 0 6px var(--scrim-hover);
-    }
-  }
-
   /*
    * Both sliders are native range inputs. The input is one thumb wider than the track it draws
    * as its background, so the thumb's center travels exactly along the track and hangs over its

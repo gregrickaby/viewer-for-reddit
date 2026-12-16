@@ -69,6 +69,24 @@ describe('EmbedPreview', () => {
     expect(container.querySelector('iframe')).toBeNull()
   })
 
+  it('draws the play button by default and the YouTube badge only when asked', () => {
+    const youtubeBadge = 'svg[viewBox="0 0 68 48"]'
+    const first = view()
+    expect(first.container.querySelector(youtubeBadge)).toBeNull()
+    expect(first.container.querySelector('a svg')).not.toBeNull()
+    first.unmount()
+    const second = render(
+      <EmbedPreview
+        badge="youtube"
+        cover={COVER}
+        href="https://video.example/watch?v=abc"
+        label="A sample clip"
+        player={player}
+      />,
+    )
+    expect(second.container.querySelector(youtubeBadge)).not.toBeNull()
+  })
+
   it('loads the player on a plain click and moves focus into it', () => {
     const { container } = view()
     fireEvent.click(screen.getByRole('link'))

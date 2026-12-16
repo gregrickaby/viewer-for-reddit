@@ -129,7 +129,7 @@ describe('post card gallery', () => {
         kind="gallery"
       />,
     )
-    const view = container.querySelector('[class*="galleryView"]')!
+    const view = container.querySelector('[class*="slotView"]')!
     expect(view.childElementCount).toBe(0)
     expect(screen.queryByRole('group', { name: 'Pictures of the pug' })).toBeNull()
   })

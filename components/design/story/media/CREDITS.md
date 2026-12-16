@@ -18,6 +18,12 @@ CC0, from Wikimedia Commons:
 - Kegon Falls in winter, by ILoveHirasawaYui, the frozen waterfall clips: <https://commons.wikimedia.org/wiki/File:Kegon_Falls_in_winter,_2025-1-28.webm>
 - Bumblebee on flowers, by Роман Рябенко, the bumblebee clips: <https://commons.wikimedia.org/wiki/File:Bumblebee_on_flowers.webm>
 
+CC BY 3.0, by the Blender Foundation (<https://peach.blender.org>, <https://creativecommons.org/licenses/by/3.0/>):
+
+- Big Buck Bunny, the still `embed-big-buck-bunny.jpg` is YouTube's own thumbnail for <https://www.youtube.com/watch?v=aqz-KE-bpKQ> (<https://i.ytimg.com/vi/aqz-KE-bpKQ/hq720.jpg>), resized to 1200px wide. The YouTube embed stories play this video.
+
+The Redgifs stories show a real clip's poster, loaded from Redgifs only after the cover opens (<https://www.redgifs.com/watch/secondhandbrokengar>); `blurred-embed-redgifs.jpg` is a 64px-wide blurred copy of it, the NSFW cover.
+
 The posters, the blurred copies (`blurred-*.jpg`, 64px wide, used as the NSFW covers), the community pictures (`avatar-*.jpg`) and the link thumbnail (`thumb-1.jpg`) are made from the files above: stills from the videos and crops of the photos.
 
 `captions.vtt` is a one-line captions file written for these stories.

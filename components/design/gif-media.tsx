@@ -15,7 +15,8 @@ interface GifMediaBase {
   /**
    * A still frame. It shows before the GIF loads, under reduced motion, while stopped, and after
    * the clip is released. Without one, a stopped image GIF is a black box. It must already be a
-   * safe media address.
+   * safe media address. A clip's still is a lazy picture behind the video, not the video's
+   * `poster`, so a hidden GIF, such as one behind a cover, requests nothing.
    */
   poster?: string | null
   /** Width of the clip or image, for the box's shape. */
@@ -76,6 +77,11 @@ export function GifMedia({ alt, clip, height, image, poster = null, width }: Gif
     setSeenReduced(reduced)
     setChoice(null)
   }
+  // True from the clip's first `playing` event until it is released. Before that the video draws
+  // nothing and the still shows, so a first frame painted early, or one shaped unlike the still,
+  // never covers it.
+  const [live, setLive] = useState(false)
+  if (live && !near) setLive(false)
   const wanted = choice ?? !reduced
   const playing = wanted && visible && near
   const showsPause = wanted && !halted
@@ -170,21 +176,37 @@ export function GifMedia({ alt, clip, height, image, poster = null, width }: Gif
   const imageSrc = wanted && near ? image : (poster ?? undefined)
 
   return (
-    <div className={styles.box} ref={boxRef} style={{ aspectRatio: `${width} / ${height}` }}>
+    <div
+      className={styles.box}
+      data-live={live ? '' : undefined}
+      ref={boxRef}
+      style={{ aspectRatio: `${width} / ${height}` }}
+    >
+      {clip && poster ? (
+        <img
+          alt=""
+          aria-hidden="true"
+          className={styles.still}
+          decoding="async"
+          loading="lazy"
+          src={poster}
+        />
+      ) : null}
       {clip ? (
         <video
           aria-label={alt}
-          className={`${styles.media} ${styles.scripted}`}
+          className={`${styles.media} ${styles.clip} ${styles.scripted}`}
           height={height}
           loop
           muted
+          onEmptied={() => setLive(false)}
           onPause={() => {
             // A pause we didn't ask for while it should play: the browser stopped it.
             if (playing) setHalted(true)
           }}
           onPlay={() => setHalted(false)}
+          onPlaying={() => setLive(true)}
           playsInline
-          poster={poster ?? undefined}
           preload="metadata"
           ref={videoRef}
           width={width}

@@ -146,6 +146,21 @@ export function sampleImage(key: RatioKey) {
   }
 }
 
+/** YouTube's own still of Big Buck Bunny, the video the YouTube embed stories play, and its blurred copy. */
+export function sampleBigBuckBunny() {
+  return {
+    blurred: file('blurred-embed-big-buck-bunny.jpg'),
+    height: 9,
+    src: file('embed-big-buck-bunny.jpg'),
+    width: 16,
+  }
+}
+
+/** A 64px-wide blurred copy of the Redgifs clip's poster (`REDGIFS.poster`), for the NSFW cover, so the sharp poster stays remote. */
+export function sampleRedgifsBlurred() {
+  return file('blurred-embed-redgifs.jpg')
+}
+
 /** A clip in the given shape: its poster, a blurred copy of the poster, and its source. */
 export function sampleVideo(key: RatioKey) {
   const { height, width } = ratioOf(key)

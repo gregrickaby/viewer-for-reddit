@@ -5,8 +5,11 @@ import type { within } from 'storybook/test'
 import preview from '@/.storybook/preview'
 import { Action } from '@/components/design/action'
 import { Button } from '@/components/design/button'
+import { EmbedPreview, type EmbedPlayer } from '@/components/design/embed-preview'
 import { Gallery, type GalleryItem } from '@/components/design/gallery'
+import { GifMedia } from '@/components/design/gif-media'
 import { PostCard } from '@/components/design/post-card'
+import { REDGIFS, YOUTUBE } from '@/components/design/story/embed-players'
 import {
   boxOf,
   byTheme,
@@ -16,10 +19,13 @@ import {
   isCoarsePointer,
 } from '@/components/design/story/play'
 import columns from '@/components/design/story/post-card-column.module.css'
+import { Remountable, remountStory } from '@/components/design/story/remount'
 import {
   RATIOS,
   ratioOf,
   sampleAvatar,
+  sampleBigBuckBunny,
+  sampleRedgifsBlurred,
   sampleImage,
   sampleThumbnail,
   sampleThumbnailBlurred,
@@ -595,68 +601,6 @@ export const NsfwImageRevealed = meta.story({
   },
 })
 
-/**
- * An NSFW video shows its poster blurred, not a player, so nothing loads or plays until the
- * reader presses the button.
- *
- * @summary an NSFW video post behind a blur and a View button
- */
-export const NsfwVideo = meta.story({
-  name: 'Nsfw video',
-  beforeEach: () => performance.clearResourceTimings(),
-  args: {
-    gate: true,
-    kind: 'video',
-    nsfw: true,
-    title: 'Bumblebee working the flowers, 16:9',
-    community: { href: '/r/Bumblebees', name: 'Bumblebees' },
-    href: '/r/Bumblebees/comments/nsfw2/bumblebee_flowers',
-    postId: 'nsfw2',
-    video: {
-      height: 9,
-      player: <SampleVideo lazy ratio="16-9" />,
-      blurred: sampleVideo('16-9').blurred,
-      width: 16,
-    },
-  },
-  play: async ({ canvas, canvasElement }) => {
-    const video = canvasElement.querySelector('video')!
-    await expect(video).not.toBeVisible()
-    await expect(video.paused).toBe(true)
-    // Nothing is requested for the clip, and nothing is loaded in the player, before reveal.
-    await expectNotRequested(/video-16-9\.webm|(^|\/)poster-16-9\.jpg/)
-    await expect(canvasElement.querySelector('details img')!.getAttribute('src')).toContain(
-      'blurred-poster-16-9',
-    )
-    await expect(video.readyState).toBe(0)
-    await expect(getComputedStyle(canvasElement.querySelector('details img')!).filter).toBe(
-      'blur(40px)',
-    )
-    await expect(canvasElement.querySelector('details')!.open).toBe(false)
-    await expect(canvas.getByText('View NSFW content')).toBeVisible()
-  },
-})
-
-/**
- * Pressing the button shows the player, paused, and doesn't open the post. The story starts
- * closed and presses it.
- *
- * @summary an NSFW video post after the button is pressed
- */
-export const NsfwVideoRevealed = meta.story({
-  name: 'Nsfw video revealed',
-  args: NsfwVideo.input.args,
-  play: async ({ canvas, canvasElement, userEvent }) => {
-    const reached = recordClicks(canvasElement)
-    const video = canvasElement.querySelector('video')!
-    await expect(canvasElement.querySelector('details')!.open).toBe(false)
-    await userEvent.click(canvas.getByText('View NSFW content'))
-    await expect(video).toBeVisible()
-    await expect(video.paused).toBe(true)
-    await expect(reached.filter((entry) => entry.startsWith('link:'))).toEqual([])
-  },
-})
-
 /** A player made here, not taken from the samples: a lazy picture and a lazy frame, each under its own probe name. */
 function ProbePlayer() {
   return (
@@ -686,13 +630,13 @@ function ProbePlayer() {
  *
  * @summary the closed gate requests nothing a player marks lazy
  */
-export const NsfwLazyPlayer = meta.story({
-  name: 'Nsfw lazy player',
+export const SpoilerLazyPlayer = meta.story({
+  name: 'Spoiler lazy player',
   beforeEach: () => performance.clearResourceTimings(),
   args: {
     gate: true,
     kind: 'video',
-    nsfw: true,
+    spoiler: true,
     title: 'A player that loads when it is seen',
     video: {
       blurred: sampleVideo('16-9').blurred,
@@ -703,7 +647,7 @@ export const NsfwLazyPlayer = meta.story({
   },
   play: async ({ canvas, canvasElement, userEvent }) => {
     await expectNotRequested(/probe=lazy-/)
-    await userEvent.click(canvas.getByText('View NSFW content'))
+    await userEvent.click(canvas.getByText('View spoiler'))
     await waitFor(() => expect(requested(/probe=lazy-image/)).toHaveLength(1))
     await expect(canvasElement.querySelector('details')!.open).toBe(true)
   },
@@ -2894,7 +2838,7 @@ export const GalleryNsfw = meta.story({
     const reached = recordClicks(canvasElement)
     const gate = canvasElement.querySelector('details')!
     const summary = gate.querySelector('summary')!
-    const view = gate.querySelector<HTMLElement>('[class*="galleryView"]')!
+    const view = gate.querySelector<HTMLElement>('[class*="slotView"]')!
     await expect(gate.open).toBe(false)
     await expect(canvas.getByText('View NSFW content')).toBeVisible()
     await expect(summary.querySelector('img')!.getAttribute('src')).toContain('blurred-image-3-4')
@@ -3016,5 +2960,470 @@ export const GalleryFew = meta.story({
     await expect(Math.round(group.getBoundingClientRect().height)).toBe(
       Math.min(540, window.innerWidth),
     )
+  },
+})
+
+/**
+ * An embed preview as a card passes it: Big Buck Bunny's own still for YouTube, a local file, or
+ * the clip's poster for Redgifs, which is portrait (1080 by 1920).
+ */
+function cardEmbed(provider: 'redgifs' | 'youtube') {
+  const redgifs = provider === 'redgifs'
+  const still = sampleBigBuckBunny()
+  const aspectRatio = redgifs ? 1080 / 1920 : still.width / still.height
+  const cover = redgifs ? REDGIFS.poster : still.src
+  const player = redgifs ? REDGIFS : YOUTUBE
+  return {
+    aspectRatio,
+    blurred: redgifs ? sampleRedgifsBlurred() : still.blurred,
+    view: (
+      <EmbedPreview
+        aspectRatio={aspectRatio}
+        badge={player.badge}
+        cover={cover}
+        href={player.href}
+        label={base.title}
+        player={player.player}
+      />
+    ),
+  }
+}
+
+/**
+ * A GIF clip at a shape, as a card passes it. With `token` the clip and its still take probe
+ * names, so a story can prove a cover requests neither.
+ */
+function cardGif(key: '16-9' | '9-16', token?: string) {
+  const video = sampleVideo(key)
+  return {
+    blurred: video.blurred,
+    height: video.height,
+    view: (
+      <GifMedia
+        alt="A bumblebee on flowers"
+        clip={token ? bust(video.src, `${token}-clip`) : video.src}
+        height={video.height}
+        poster={token ? bust(video.poster, `${token}-poster`) : video.poster}
+        width={video.width}
+      />
+    ),
+    width: video.width,
+  }
+}
+
+/** The card's box around the embed or the GIF: the element that holds the cover and the view. */
+function mediaHolder(canvasElement: HTMLElement, kind: 'embed' | 'gif') {
+  return canvasElement.querySelector<HTMLElement>(`[class*="${kind}Box"]`)!
+}
+
+/** The preview's or the GIF's own box, which draws its radius and its border. */
+function ownBox(holder: HTMLElement) {
+  return holder.querySelector<HTMLElement>('[class*="View"]')!.firstElementChild as HTMLElement
+}
+
+/** The height a box of this width and shape has: the shape's height between 220px and 540px. */
+function heightFor(width: number, ratio: number) {
+  return Math.min(540, Math.max(220, width / ratio))
+}
+
+/** Proves the holder is its own box: not in the picture box, one border, and the same size as the box inside. */
+async function expectOwnBox(holder: HTMLElement) {
+  const inner = ownBox(holder)
+  await expect(holder.closest('[class*="media"]')).toBeNull()
+  await expect(getComputedStyle(holder, '::after').content).toBe('none')
+  await expect(getComputedStyle(inner, '::after').boxShadow).not.toBe('none')
+  await expect(
+    Math.abs(inner.getBoundingClientRect().height - holder.getBoundingClientRect().height),
+  ).toBeLessThanOrEqual(1)
+  await expect(
+    Math.abs(inner.getBoundingClientRect().width - holder.getBoundingClientRect().width),
+  ).toBeLessThanOrEqual(1)
+}
+
+/** The ring a focused control draws must lie inside the box that clips it. */
+async function expectRingInside(control: HTMLElement, holder: HTMLElement) {
+  control.focus({ focusVisible: true } as FocusOptions)
+  await expect(control.matches(':focus-visible')).toBe(true)
+  const style = getComputedStyle(control)
+  await expect(style.outlineStyle).toBe('solid')
+  const grow = parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth)
+  const ring = control.getBoundingClientRect()
+  const clip = holder.getBoundingClientRect()
+  await expect(ring.left - grow).toBeGreaterThanOrEqual(clip.left - 0.5)
+  await expect(ring.top - grow).toBeGreaterThanOrEqual(clip.top - 0.5)
+  await expect(ring.right + grow).toBeLessThanOrEqual(clip.right + 0.5)
+  await expect(ring.bottom + grow).toBeLessThanOrEqual(clip.bottom + 0.5)
+  control.blur()
+}
+
+/**
+ * Presses a preview's link and waits for the player's frame, then checks the frame's own
+ * attributes, its size and its focus. Nothing inside the frame is read, so a slow or offline
+ * provider can't change the result.
+ */
+async function playEmbed(
+  canvasElement: HTMLElement,
+  userEvent: { click: (element: Element) => Promise<void> },
+  link: Element,
+  player: EmbedPlayer = YOUTUBE.player,
+) {
+  await userEvent.click(link)
+  const frame = await waitFor(() => {
+    const found = canvasElement.querySelector('iframe')
+    if (!found) throw new Error('The player has not loaded')
+    return found
+  })
+  await expect(frame).toHaveAccessibleName(player.title)
+  await expect(frame.getAttribute('src')).toBe(player.src)
+  await expect(frame.getAttribute('allow')).toBe(player.allow)
+  await expect(frame.getAttribute('sandbox')).toBe(player.sandbox)
+  await expect(frame.getAttribute('referrerpolicy')).toBe('strict-origin-when-cross-origin')
+  await expect(document.activeElement).toBe(frame)
+  const holder = frame.closest<HTMLElement>('[class*="embedBox"]')!
+  await expect(boxOf(frame)).toEqual(boxOf(holder))
+  return frame
+}
+
+/**
+ * A YouTube post (Big Buck Bunny). The preview has its own box, radius and border, in the picture's place, the
+ * same width and side padding. Its link takes the click, so a tap loads the player in place, never
+ * opens the post, and nothing is requested from the provider before it. The story ends back on the
+ * preview.
+ *
+ * @summary a YouTube post whose preview a tap turns into the player
+ */
+export const Youtube = meta.story({
+  args: { embed: cardEmbed('youtube'), kind: 'embed' },
+  render: (args) => (
+    <Remountable>
+      <PostCard {...args} />
+    </Remountable>
+  ),
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const reached = recordClicks(canvasElement)
+    const card = canvas.getByRole('article')
+    const title = canvas.getByRole('heading', { level: 2 })
+    const holder = mediaHolder(canvasElement, 'embed')
+    const rect = holder.getBoundingClientRect()
+    const link = canvas.getByRole('link', { name: `Play video: ${base.title}` })
+
+    await expect(Math.round(rect.left)).toBe(Math.round(title.getBoundingClientRect().left))
+    await expect(Math.round(rect.width)).toBe(boxOf(card).width - 32)
+    await expect(Math.abs(rect.height - heightFor(rect.width, 16 / 9))).toBeLessThanOrEqual(1)
+    await expect(getComputedStyle(ownBox(holder)).borderRadius).toBe('16px')
+    await expect(gap(title, holder)).toBeGreaterThanOrEqual(0)
+    await expectOwnBox(holder)
+    await expect(canvasElement.querySelector('iframe')).toBeNull()
+    await expect(hitOnPicture(link)).toBe(link)
+    await expect(link.querySelector('svg[viewBox="0 0 68 48"]')).not.toBeNull()
+    await expectRingInside(link, holder)
+
+    const frame = await playEmbed(canvasElement, userEvent, link)
+    await expect(reached.filter((entry) => entry === `link:${base.href}`)).toEqual([])
+    await expect(frame.closest('[class*="slotView"]')).not.toBeNull()
+    await expect(Math.abs(holder.getBoundingClientRect().height - rect.height)).toBeLessThanOrEqual(
+      1,
+    )
+    await expect(hitOnPicture(frame)).toBe(frame)
+
+    // The story rests on the preview, not on the loaded player.
+    remountStory()
+    await waitFor(() => expect(canvasElement.querySelector('iframe')).toBeNull())
+    await expect(canvas.getByRole('link', { name: `Play video: ${base.title}` })).toBeVisible()
+    await atRest(canvasElement)
+  },
+})
+
+/**
+ * A GIF post. The GIF has its own box in the picture's place. A press on the picture opens the post;
+ * only the GIF label takes its own press: it stops the clip and plays it again. The story ends
+ * with the clip playing.
+ *
+ * @summary a GIF post whose label stops and starts it, and whose picture opens the post
+ */
+export const Gif = meta.story({
+  args: { gif: cardGif('16-9'), kind: 'gif' },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const reached = recordClicks(canvasElement)
+    const card = canvas.getByRole('article')
+    const title = canvas.getByRole('heading', { level: 2 })
+    const holder = mediaHolder(canvasElement, 'gif')
+    const rect = holder.getBoundingClientRect()
+    const video = canvasElement.querySelector('video')!
+    const label = canvas.getByRole('button', { name: /GIF$/ })
+
+    await expect(Math.round(rect.left)).toBe(Math.round(title.getBoundingClientRect().left))
+    await expect(Math.round(rect.width)).toBe(boxOf(card).width - 32)
+    await expect(Math.abs(rect.height - heightFor(rect.width, 16 / 9))).toBeLessThanOrEqual(1)
+    await expect(getComputedStyle(ownBox(holder)).borderRadius).toBe('16px')
+    await expectOwnBox(holder)
+    await expect(hitOnPicture(label)).toBe(label)
+    await expectRingInside(label, holder)
+
+    // A press on the picture reaches the card's link; the label takes its own.
+    await expect(hitOnPicture(video).closest('a')?.getAttribute('href')).toBe(base.href)
+    await userEvent.click(hitOnPicture(video))
+    await expect(reached.at(-1)).toBe(`link:${base.href}`)
+    await waitFor(() => expect(video.paused).toBe(false), { timeout: 8000 })
+    await userEvent.click(label)
+    await expect(reached.at(-1)).toBe('button:Pause GIF')
+    await waitFor(() => expect(video.paused).toBe(true))
+    await userEvent.click(canvas.getByRole('button', { name: 'Play GIF' }))
+    await expect(reached.at(-1)).toBe('button:Play GIF')
+    await waitFor(() => expect(video.paused).toBe(false))
+    await expect(canvas.getByRole('button', { name: 'Pause GIF' })).toBeVisible()
+    await atRest(canvasElement)
+  },
+})
+
+/**
+ * A Redgifs post, usually NSFW, behind the cover. The clip is portrait (1080 by 1920), so the box is
+ * 540px high at every width. The cover is the blurred preview, in the same
+ * box the player fills, so the card is the same height before and after the reveal. Nothing of the
+ * preview is requested until the button is pressed, and the closed preview isn't rendered, so
+ * find in page can't open the cover.
+ *
+ * @summary a portrait Redgifs embed behind an NSFW cover, revealed, then covered again
+ */
+export const RedgifsNsfw = meta.story({
+  name: 'Redgifs NSFW',
+  beforeEach: () => performance.clearResourceTimings(),
+  args: {
+    embed: cardEmbed('redgifs'),
+    gate: true,
+    href: NSFW_IMAGE_HREF,
+    kind: 'embed',
+    nsfw: true,
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const reached = recordClicks(canvasElement)
+    const gate = canvasElement.querySelector('details')!
+    const summary = gate.querySelector('summary')!
+    const view = gate.querySelector<HTMLElement>('[class*="slotView"]')!
+    const holder = mediaHolder(canvasElement, 'embed')
+    const covered = holder.getBoundingClientRect().height
+    await expect(Math.round(covered)).toBe(540)
+    await expect(gate.open).toBe(false)
+    await expect(canvas.getByText('View NSFW content')).toBeVisible()
+    await expect(summary.querySelector('img')!.getAttribute('src')).toContain(
+      'blurred-embed-redgifs',
+    )
+    await expect(getComputedStyle(summary.querySelector('img')!).filter).toBe('blur(40px)')
+    await expect(getComputedStyle(view).display).toBe('none')
+    await expect(canvas.queryByRole('link', { name: /Play video/ })).toBeNull()
+    await expect(
+      Math.abs(covered - heightFor(holder.getBoundingClientRect().width, 1080 / 1920)),
+    ).toBeLessThanOrEqual(1)
+    await expect(getComputedStyle(summary, '::after').borderRadius).toBe('16px')
+    await expect(getComputedStyle(summary, '::after').boxShadow).not.toBe('none')
+    await expectRingInside(summary, holder)
+    await expectNotRequested(/SecondhandBrokenGar-poster|redgifs\.com\/ifr/)
+
+    await userEvent.click(canvas.getByText('View NSFW content'))
+    await expect(gate.open).toBe(true)
+    // The sharp poster loads only now; the player waits for a tap.
+    await waitFor(() => expect(requested(/SecondhandBrokenGar-poster/).length).toBeGreaterThan(0))
+    await expect(requested(/redgifs\.com\/ifr/)).toEqual([])
+    await expect(view.checkVisibility()).toBe(true)
+    await expect(Math.abs(holder.getBoundingClientRect().height - covered)).toBeLessThanOrEqual(1)
+    await expect(
+      Math.abs(ownBox(holder).getBoundingClientRect().height - covered),
+    ).toBeLessThanOrEqual(1)
+    await expect(reached.filter((entry) => entry.startsWith('link:'))).toEqual([])
+    await expectOwnBox(holder)
+    await expectRingInside(canvas.getByRole('link', { name: /Play video/ }), holder)
+    await expect(canvasElement.querySelector('svg[viewBox="0 0 68 48"]')).toBeNull()
+
+    summary.focus({ focusVisible: true } as FocusOptions)
+    await expect(summary.innerText).toBe('Hide NSFW content')
+    summary.click()
+    await expect(gate.open).toBe(false)
+    await expect(view.checkVisibility()).toBe(false)
+    await atRest(canvasElement)
+  },
+})
+
+/**
+ * After the reveal, a tap on the preview loads the player in place and doesn't open the post. The
+ * story ends with the player loaded.
+ *
+ * @summary an NSFW embed revealed, then played
+ */
+export const RedgifsNsfwPlaying = meta.story({
+  name: 'Redgifs NSFW playing',
+  args: RedgifsNsfw.input.args,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const reached = recordClicks(canvasElement)
+    const holder = mediaHolder(canvasElement, 'embed')
+    await userEvent.click(canvas.getByText('View NSFW content'))
+    const link = canvas.getByRole('link', { name: /Play video/ })
+    await expect(hitOnPicture(link)).toBe(link)
+    const height = holder.getBoundingClientRect().height
+    const frame = await playEmbed(canvasElement, userEvent, link, REDGIFS.player)
+    await expect(reached.filter((entry) => entry === `link:${NSFW_IMAGE_HREF}`)).toEqual([])
+    await expect(Math.abs(holder.getBoundingClientRect().height - height)).toBeLessThanOrEqual(1)
+    await expect(hitOnPicture(frame)).toBe(frame)
+    await atRest(canvasElement)
+  },
+})
+
+/**
+ * A spoiler GIF behind the cover. Nothing of it is requested, and it doesn't play, until the
+ * button is pressed; revealed, it plays in the same box, and pressing the button again covers it
+ * and stops it.
+ *
+ * @summary a spoiler GIF behind a cover, revealed, then covered again
+ */
+export const GifSpoiler = meta.story({
+  name: 'Gif spoiler',
+  beforeEach: () => performance.clearResourceTimings(),
+  args: {
+    gate: true,
+    gif: cardGif('16-9', 'gif-spoiler'),
+    href: NSFW_IMAGE_HREF,
+    kind: 'gif',
+    spoiler: true,
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const reached = recordClicks(canvasElement)
+    const gate = canvasElement.querySelector('details')!
+    const summary = gate.querySelector('summary')!
+    const view = gate.querySelector<HTMLElement>('[class*="slotView"]')!
+    const video = canvasElement.querySelector('video')!
+    const holder = mediaHolder(canvasElement, 'gif')
+    const covered = holder.getBoundingClientRect().height
+    await expect(gate.open).toBe(false)
+    await expect(getComputedStyle(view).display).toBe('none')
+    await expect(canvas.getByText('View spoiler')).toBeVisible()
+    await expect(summary.querySelector('img')!.getAttribute('src')).toContain('blurred-poster-16-9')
+    await expect(canvas.queryByRole('button', { name: /GIF$/ })).toBeNull()
+    await expect(
+      Math.abs(covered - heightFor(holder.getBoundingClientRect().width, 16 / 9)),
+    ).toBeLessThanOrEqual(1)
+    await expect(getComputedStyle(summary, '::after').boxShadow).not.toBe('none')
+    await expect(video.paused).toBe(true)
+    await expect(video.hasAttribute('src')).toBe(false)
+    await expectRingInside(summary, holder)
+    await expectNotRequested(/probe=gif-spoiler/)
+
+    await userEvent.click(canvas.getByText('View spoiler'))
+    await expect(gate.open).toBe(true)
+    await expect(Math.abs(holder.getBoundingClientRect().height - covered)).toBeLessThanOrEqual(1)
+    await expect(reached.filter((entry) => entry.startsWith('link:'))).toEqual([])
+    await waitFor(() => expect(video.paused).toBe(false), { timeout: 8000 })
+    const label = canvas.getByRole('button', { name: 'Pause GIF' })
+    await expect(hitOnPicture(label)).toBe(label)
+    await expectOwnBox(holder)
+    await expectRingInside(label, holder)
+
+    summary.focus({ focusVisible: true } as FocusOptions)
+    await expect(summary.innerText).toBe('Hide spoiler')
+    summary.click()
+    await expect(gate.open).toBe(false)
+    await waitFor(() => expect(video.paused).toBe(true))
+    await atRest(canvasElement)
+  },
+})
+
+/**
+ * A GIF whose card is given no size (0 by 0) still shows all of it once revealed: the open box
+ * grows to the GIF, so the GIF and its label are never cut off.
+ *
+ * @summary a gated GIF with no size, revealed
+ */
+export const GifNoSize = meta.story({
+  name: 'Gif no size',
+  args: {
+    gate: true,
+    gif: { ...cardGif('9-16'), height: 0, width: 0 },
+    kind: 'gif',
+    spoiler: true,
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const holder = mediaHolder(canvasElement, 'gif')
+    await userEvent.click(canvas.getByText('View spoiler'))
+    const label = canvas.getByRole('button', { name: /GIF$/ })
+    const inner = ownBox(holder).getBoundingClientRect()
+    const box = holder.getBoundingClientRect()
+    await expect(box.height).toBeGreaterThanOrEqual(inner.height - 1)
+    await expect(label.getBoundingClientRect().bottom).toBeLessThanOrEqual(box.bottom + 0.5)
+    await expect(label.getBoundingClientRect().right).toBeLessThanOrEqual(box.right + 0.5)
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    await atRest(canvasElement)
+  },
+})
+
+/**
+ * A shared embed: it runs over the box's side borders with square corners and no border of its
+ * own. A tap plays it and opens neither post; only the titles open theirs.
+ *
+ * @summary a shared YouTube post in a box that shows the original
+ */
+export const CrosspostEmbed = meta.story({
+  args: { crosspost: CROSSPOST, embed: cardEmbed('youtube'), kind: 'embed' },
+  render: (args) => (
+    <Remountable>
+      <PostCard {...args} />
+    </Remountable>
+  ),
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const { box, boxRect, stats, title } = await expectCrossBox(canvas, canvasElement)
+    const holder = mediaHolder(canvasElement, 'embed')
+    const inner = ownBox(holder)
+    const reached = recordClicks(canvasElement)
+    await expect(holder.getBoundingClientRect().left).toBe(boxRect.left)
+    await expect(holder.getBoundingClientRect().right).toBe(boxRect.right)
+    await expect(getComputedStyle(holder).borderRadius).toBe('0px')
+    await expect(getComputedStyle(inner).borderRadius).toBe('0px')
+    await expect(getComputedStyle(inner, '::after').boxShadow).toContain('rgba(0, 0, 0, 0)')
+    await expect(gap(title, holder)).toBe(12)
+    await expect(gap(holder, stats)).toBe(0)
+    await expect(box.contains(holder)).toBe(true)
+    await expect(
+      Math.abs(
+        holder.getBoundingClientRect().height -
+          heightFor(holder.getBoundingClientRect().width, 16 / 9),
+      ),
+    ).toBeLessThanOrEqual(1)
+    await playEmbed(canvasElement, userEvent, canvas.getByRole('link', { name: /Play video/ }))
+    await expect(reached.filter((entry) => entry === `link:${base.href}`)).toEqual([])
+    await expect(reached.filter((entry) => entry === `link:${CROSSPOST.href}`)).toEqual([])
+    remountStory()
+    await waitFor(() => expect(canvasElement.querySelector('iframe')).toBeNull())
+    await expect(canvas.getByRole('link', { name: /Play video/ })).toBeVisible()
+    await atRest(canvasElement)
+  },
+})
+
+/**
+ * A shared GIF: the same square box inside the original's. A press on the picture opens the shared
+ * post, as a picture does; only the title in the box opens the original.
+ *
+ * @summary a shared GIF in a box that shows the original
+ */
+export const CrosspostGif = meta.story({
+  args: { crosspost: CROSSPOST, gif: cardGif('16-9'), kind: 'gif' },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const { box, boxRect, stats, title } = await expectCrossBox(canvas, canvasElement)
+    const holder = mediaHolder(canvasElement, 'gif')
+    const inner = ownBox(holder)
+    const reached = recordClicks(canvasElement)
+    const video = canvasElement.querySelector('video')!
+    await expect(holder.getBoundingClientRect().left).toBe(boxRect.left)
+    await expect(holder.getBoundingClientRect().right).toBe(boxRect.right)
+    await expect(getComputedStyle(holder).borderRadius).toBe('0px')
+    await expect(getComputedStyle(inner).borderRadius).toBe('0px')
+    await expect(getComputedStyle(inner, '::after').boxShadow).toContain('rgba(0, 0, 0, 0)')
+    await expect(gap(title, holder)).toBe(12)
+    await expect(gap(holder, stats)).toBe(0)
+    await expect(box.contains(holder)).toBe(true)
+    await userEvent.click(hitOnPicture(video))
+    await expect(reached.at(-1)).toBe(`link:${base.href}`)
+    await waitFor(() => expect(video.paused).toBe(false), { timeout: 8000 })
+    await userEvent.click(canvas.getByRole('button', { name: 'Pause GIF' }))
+    await waitFor(() => expect(video.paused).toBe(true))
+    await userEvent.click(canvas.getByRole('button', { name: 'Play GIF' }))
+    await waitFor(() => expect(video.paused).toBe(false))
+    await atRest(canvasElement)
   },
 })

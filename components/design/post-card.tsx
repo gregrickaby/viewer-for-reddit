@@ -43,7 +43,7 @@ interface PostCardBaseProps {
   distinguished?: 'moderator' | 'admin' | null
   /**
    * Replaces the post's content with a gray notice with a trash can, "Post removed" or "Post deleted", for every
-   * kind of post. The text, picture, gallery, video, link address and thumbnail are left out of the
+   * kind of post. The text, picture, gallery, embed, GIF, video, link address and thumbnail are left out of the
    * markup, and no NSFW or spoiler cover is drawn. The header, tags, title, flair and action
    * row stay. A click on the notice opens the post.
    */
@@ -66,7 +66,7 @@ interface PostCardBaseProps {
   /** The Join button, for a community the reader hasn't joined. */
   join?: ReactNode
   /**
-   * Hides a post's picture, gallery, video, thumbnail or text behind a cover. An image, gallery or video gets a
+   * Hides a post's picture, gallery, embed, GIF, video, thumbnail or text behind a cover. An image, gallery, embed, GIF or video gets a
    * button that reveals it, and a link post's thumbnail stays covered with no button. A text
    * post covers its preview with an 88px box when `spoiler` is set, and has no cover otherwise
    * or when it has no preview. The button reads "View NSFW content" for `nsfw`, "View spoiler"
@@ -174,6 +174,43 @@ type PostCardContentProps =
        * let nothing else in the view request a file before it is shown.
        */
       gallery: { blurred?: string; view: ReactNode }
+    }
+  | {
+      kind: 'embed'
+      /**
+       * The embed, as an `EmbedPreview`, its `aspectRatio` (width over height), and `blurred`, a
+       * small blurred copy of the preview picture for the NSFW cover.
+       *
+       * The box is sized here, with the 220px and 540px limits the preview has, so the cover and
+       * the preview are the same height; pass the same ratio to both. It draws its own radius and
+       * border, so it replaces the picture box instead of sitting in it. The view is a slot
+       * because it has a link of its own: it sits above the card's link, so a tap never opens
+       * the post. With JavaScript the tap loads the player in place; without it the link opens
+       * the original page. The player isn't requested before the tap; the preview's own picture is. This
+       * kind has no fixed height, so an audio embed such as Spotify's doesn't fit it.
+       *
+       * On a gated post the view sits in a closed `<details>` that is not rendered until the
+       * reveal, so find in page can't open it, and the preview's picture isn't requested.
+       */
+      embed: { aspectRatio: number; blurred?: string; view: ReactNode }
+    }
+  | {
+      kind: 'gif'
+      /**
+       * The GIF, as a `GifMedia`, its `width` and `height` (the box's shape, as for a video) and
+       * `blurred`, a small blurred copy of the still for the NSFW cover.
+       *
+       * The box has the 220px and 540px limits the GIF has, so the cover and the GIF are the
+       * same height; pass the same size to both. A press on the picture opens the post, and only
+       * the GIF label takes its own press. In a crosspost the picture opens the shared post.
+       *
+       * On a gated post the view sits in a closed `<details>` that is not rendered until the
+       * reveal, so find in page can't open it. With JavaScript the clip gets no source until the
+       * GIF is near the screen, and a closed view is never near it, and the still is a lazy
+       * picture, so nothing is requested before the reveal. Without JavaScript the `<noscript>`
+       * copy of the clip is part of the closed view and may still load.
+       */
+      gif: { blurred?: string; height: number; view: ReactNode; width: number }
     }
   | {
       kind: 'link'
@@ -314,7 +351,7 @@ function Gate({
  * A post in the feed. The whole card opens the post through the title's link, and every other
  * control sits above it. It has no state and no handlers, so it renders on the server: the
  * vote, save, share, more and join controls come in as slots, and an island can supply them.
- * It covers text, image, gallery, video and link posts.
+ * It covers text, image, gallery, embed, GIF, video and link posts.
  *
  * @summary a feed post with its header, title, text, picture or link, and action row
  */
@@ -428,9 +465,31 @@ export function PostCard(props: PostCardProps) {
       ) : null}
 
       {!removal && props.kind === 'gallery' ? (
-        <div className={styles.galleryBox}>
+        <div className={`${styles.slotBox} ${styles.galleryBox}`}>
           <Gate cover={props.gallery.blurred} enabled={gate} label={label}>
-            <div className={styles.galleryView}>{props.gallery.view}</div>
+            <div className={`${styles.slotView} ${styles.interactive}`}>{props.gallery.view}</div>
+          </Gate>
+        </div>
+      ) : null}
+
+      {!removal && props.kind === 'embed' ? (
+        <div
+          className={`${styles.slotBox} ${styles.embedBox}`}
+          style={{ aspectRatio: String(props.embed.aspectRatio) }}
+        >
+          <Gate cover={props.embed.blurred} enabled={gate} label={label}>
+            <div className={`${styles.slotView} ${styles.interactive}`}>{props.embed.view}</div>
+          </Gate>
+        </div>
+      ) : null}
+
+      {!removal && props.kind === 'gif' ? (
+        <div
+          className={`${styles.slotBox} ${styles.gifBox}`}
+          style={{ aspectRatio: `${props.gif.width} / ${props.gif.height}` }}
+        >
+          <Gate cover={props.gif.blurred} enabled={gate} label={label}>
+            <div className={styles.slotView}>{props.gif.view}</div>
           </Gate>
         </div>
       ) : null}
