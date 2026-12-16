@@ -11,4 +11,12 @@
   .narrowest {
     width: 320px;
   }
+
+  /* The short heading over each card in a story that shows several. */
+  .heading {
+    margin: 0;
+    padding: var(--space-6) var(--space-4) var(--space-2);
+    color: var(--text-2);
+    font: var(--type-label);
+  }
 }

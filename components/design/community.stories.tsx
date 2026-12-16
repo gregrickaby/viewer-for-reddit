@@ -8,7 +8,7 @@ import { StateTable } from '@/components/design/story/state-table'
 import { TEST_PICTURE } from '@/components/design/story/test-picture'
 
 const meta = preview.meta({
-  title: 'Atoms/Community',
+  title: 'Molecules/Community',
   component: Community,
   args: { href: '/r/PlantClinic', name: 'PlantClinic', src: TEST_PICTURE },
 })

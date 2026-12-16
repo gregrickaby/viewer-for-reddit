@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url'
 import { defineMain } from '@storybook/nextjs-vite/node'
 import { mergeConfig, type Plugin } from 'vite'
 
-import { STORY_CATEGORIES } from './categories.ts'
+import { LEVEL_ORDER, STORY_CATEGORIES } from './categories.ts'
 
 /*
  * The pseudo states addon rewrites every stylesheet rule and throws on the view transition
@@ -40,5 +40,11 @@ export default defineMain({
       plugins: [dropViewTransitionTypes],
       resolve: { alias: { '@': fileURLToPath(new URL('../', import.meta.url)) } },
     }),
-  storySorts: [{ order: [...STORY_CATEGORIES] }],
+  storySorts: [
+    {
+      order: STORY_CATEGORIES.flatMap((category) =>
+        LEVEL_ORDER[category] ? [category, LEVEL_ORDER[category]] : [category],
+      ),
+    },
+  ],
 })

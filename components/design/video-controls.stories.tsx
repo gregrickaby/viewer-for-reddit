@@ -54,7 +54,7 @@ async function expectControlsLook(canvasElement: HTMLElement, name: string) {
 }
 
 const meta = preview.meta({
-  title: 'Components/Video controls',
+  title: 'Molecules/Video controls',
   component: VideoControls,
   args: {
     bigPlay: false,

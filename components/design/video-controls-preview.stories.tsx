@@ -10,7 +10,7 @@ const BLACK = 'rgb(0, 0, 0)'
 const WHITE = 'rgb(255, 255, 255)'
 
 const meta = preview.meta({
-  title: 'Components/Video preview',
+  title: 'Molecules/Video preview',
   component: VideoControls,
   args: {
     bigPlay: false,

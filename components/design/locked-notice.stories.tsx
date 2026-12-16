@@ -5,7 +5,7 @@ import { LockedNotice } from '@/components/design/locked-notice'
 import { boxOf, byTheme, expectApprovedLook } from '@/components/design/story/play'
 
 const meta = preview.meta({
-  title: 'Components/Locked notice',
+  title: 'Molecules/Locked notice',
   component: LockedNotice,
 })
 

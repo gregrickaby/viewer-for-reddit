@@ -42,7 +42,7 @@ function PreviewClip() {
 }
 
 const meta = preview.meta({
-  title: 'Components/Video player',
+  title: 'Organisms/Video player',
   component: VideoPlayer,
   args: { label: 'Sample clip' },
 })
@@ -324,6 +324,10 @@ export const Settings = meta.story({
     await expect(document.activeElement).toBe(gear)
     await userEvent.unhover(video)
     await userEvent.unhover(gear)
+
+    // The story rests on the settings menu it is named for.
+    gear.click()
+    await canvas.findByRole('menu')
   },
 })
 

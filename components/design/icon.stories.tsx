@@ -6,7 +6,7 @@ import { IconGallery } from '@/components/design/story/icon-gallery'
 import { boxOf } from '@/components/design/story/play'
 
 const meta = preview.meta({
-  title: 'Icons/Icon',
+  title: 'Foundations/Icon',
   component: Icon,
   args: { name: 'home', size: 24 },
   argTypes: { size: { control: { type: 'number', min: 12, max: 96 } } },

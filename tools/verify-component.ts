@@ -36,11 +36,12 @@ try {
 
 const storyFiles = list('components/design', '.stories.tsx')
 const testFiles = list('tests/unit/design', '.test.tsx')
+// The helpers in story/ count too: story files reach components through them.
 const sources = Object.fromEntries(
-  list('components/design', '.tsx').map((file) => [
-    file,
-    readFileSync(path.join(repoRoot, file), 'utf8'),
-  ]),
+  [
+    ...list('components/design', '.tsx'),
+    ...list('components/design/story', '.tsx').filter((file) => !file.endsWith('.stories.tsx')),
+  ].map((file) => [file, readFileSync(path.join(repoRoot, file), 'utf8')]),
 )
 // Only names that run: a test file with no story to show it can't be verified here.
 const names = componentNames(storyFiles, testFiles).filter(

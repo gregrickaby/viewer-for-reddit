@@ -6,7 +6,7 @@ import { Notice } from '@/components/design/notice'
 import { boxOf, byTheme } from '@/components/design/story/play'
 
 const meta = preview.meta({
-  title: 'Components/Notice',
+  title: 'Molecules/Notice',
   component: Notice,
 })
 

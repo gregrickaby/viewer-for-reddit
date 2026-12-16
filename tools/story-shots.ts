@@ -3,7 +3,7 @@
  * clipped to the story's content plus a margin, at device scale 2 for the phone. Waits for
  * images, fonts and the story's play function.
  *
- *   npm run story:shots -- components-gallery--captions components-gallery--middle-of-many [--out dir] [--port 6007]
+ *   npm run story:shots -- organisms-gallery--captions organisms-gallery--middle-of-many [--out dir] [--port 6007]
  *
  * The port is 6006, or `STORYBOOK_PORT`, or `--port`. The default output folder is
  * `.plans/look/` in this checkout. Prints the files written.

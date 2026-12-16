@@ -128,6 +128,22 @@ describe('storiesFor', () => {
     ])
   })
 
+  it('follows imports through the helpers in story/', () => {
+    const shared = {
+      'components/design/gif-media.tsx': '',
+      'components/design/story/kit.tsx': "import { GifMedia } from '@/components/design/gif-media'",
+      'components/design/story/outer.tsx': "import { Cases } from '@/components/design/story/kit'",
+      'components/design/card-types.stories.tsx':
+        "import { Cases } from '@/components/design/story/kit'",
+      'components/design/card-layout.stories.tsx': "import { Cases } from './story/outer'",
+      'components/design/card-other.stories.tsx': '',
+    }
+    expect(storiesFor('gif-media', shared)).toEqual([
+      'components/design/card-layout.stories.tsx',
+      'components/design/card-types.stories.tsx',
+    ])
+  })
+
   it('finds nothing for a component no story reaches', () => {
     expect(storiesFor('nothing', sources)).toEqual([])
     expect(storiesFor('gallery-x', sources)).toEqual([])

@@ -1,9 +1,16 @@
-import type { ReactNode } from 'react'
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { expect, fn, waitFor } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { Gallery, type GalleryItem } from '@/components/design/gallery'
-import { boxOf, expectApprovedLook, expectTapArea, pressKey } from '@/components/design/story/play'
+import {
+  boxOf,
+  expectApprovedLook,
+  expectTapArea,
+  interact,
+  pressKey,
+  withMoves,
+} from '@/components/design/story/play'
 import { sampleImage, type RatioKey } from '@/components/design/story/sample-media'
 
 const GAP = 8
@@ -13,6 +20,21 @@ const PILL = '[class*="pill"]'
 
 function Column({ children, width = 620 }: { children: ReactNode; width?: number }) {
   return <div style={{ maxWidth: '100%', width }}>{children}</div>
+}
+
+/**
+ * Opens the gallery on a page, before the first paint, so a story named for that page never
+ * shows the first one while it loads.
+ */
+function StartOn({ children, page }: { children: ReactNode; page: number }) {
+  const box = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const strip = box.current?.querySelector<HTMLElement>(
+      '[aria-roledescription="slide"]',
+    )?.parentElement
+    strip?.scrollTo({ behavior: 'instant', left: page * (strip.clientWidth + GAP), top: 0 })
+  }, [page])
+  return <div ref={box}>{children}</div>
 }
 
 /** Pictures of the given shapes, each linking to its full size. */
@@ -32,7 +54,7 @@ const NINE = ['3-4', '16-9', '1-1', '2-3', '3-2', '4-5', '9-16', '21-9', '4-3'] 
 const onOpen = fn()
 
 const meta = preview.meta({
-  title: 'Components/Gallery',
+  title: 'Organisms/Gallery',
   component: Gallery,
   decorators: [
     (Story) => (
@@ -206,18 +228,28 @@ export const TwoPictures = meta.story({
     await expect(pill!.querySelector('[data-parity]')).toBeNull()
 
     // A click on the dimmed arrow neither moves the strip nor reaches the picture's link.
-    onOpen.mockClear()
-    await click(previous)
-    await nextFrames()
-    await expect(strip.scrollLeft).toBe(0)
-    await expect(onOpen).not.toHaveBeenCalled()
-
-    await click(next)
-    await expectPage(canvasElement, 1, 2)
-    await click(next)
-    await nextFrames()
-    await expectPage(canvasElement, 1, 2)
+    await interact(async () => {
+      onOpen.mockClear()
+      await click(previous)
+      await nextFrames()
+      await expect(strip.scrollLeft).toBe(0)
+      await expect(onOpen).not.toHaveBeenCalled()
+      await click(next)
+      await expectPage(canvasElement, 1, 2)
+      await click(next)
+      await nextFrames()
+      await expectPage(canvasElement, 1, 2)
+    })
   },
+})
+
+/** The page turns run here, out of the sidebar, so the story above never leaves the first picture it is named for. */
+export const TwoPicturesTurn = TwoPictures.extend({
+  name: 'Two pictures turn',
+  tags: ['!dev', '!autodocs', '!manifest'],
+  play: withMoves(async (context) => {
+    await TwoPictures.input.play?.(context)
+  }),
 })
 
 /**
@@ -250,6 +282,22 @@ export const FirstPage = meta.story({
   },
 })
 
+/** The pill of the fourth of nine, as both stories that reach it see it. */
+async function expectFourthOfNine(canvasElement: HTMLElement) {
+  const { pill, strip } = parts(canvasElement)
+  await waitFor(() => expect(boxOf(pill!)).toEqual({ width: 88, height: 16 }))
+  await expect(pageOf(strip)).toBe(3)
+  const dot = pill!.querySelector<HTMLElement>(
+    '[class*="dot"]:not([class*="dots"]):not([class*="Window"])',
+  )!
+  await expect(getComputedStyle(dot).width).toBe('6px')
+  const dots = [...pill!.querySelectorAll<HTMLElement>('[class*="edge"]')]
+  await expect(dots).toHaveLength(2)
+  const current = pill!.querySelector<HTMLElement>('[class*="current"]')!
+  await waitFor(() => expect(Math.round(rect(current).left - rect(pill!).left)).toBe(2 + 3 + 36))
+  await expect(getComputedStyle(current).backgroundColor).toBe('rgb(255, 255, 255)')
+}
+
 /**
  * The fourth of nine, reached with the arrow. The pill is seven dots wide (88px) with the
  * current one in the fourth place and the dots at both ends half size. The dots slide so the
@@ -259,25 +307,16 @@ export const FirstPage = meta.story({
  */
 export const MiddleOfMany = meta.story({
   args: { items: pictures(NINE) },
-  play: async ({ canvas, canvasElement }) => {
-    const { pill, strip } = parts(canvasElement)
-    const next = canvas.getByRole('button', { name: 'Next page' })
-    for (const page of [1, 2, 3]) {
-      await click(next)
-      await expectPage(canvasElement, page, 9)
-    }
-    await waitFor(() => expect(boxOf(pill!)).toEqual({ width: 88, height: 16 }))
-    await expect(pageOf(strip)).toBe(3)
-    const dot = pill!.querySelector<HTMLElement>(
-      '[class*="dot"]:not([class*="dots"]):not([class*="Window"])',
-    )!
-    await expect(getComputedStyle(dot).width).toBe('6px')
-    const dots = [...pill!.querySelectorAll<HTMLElement>('[class*="edge"]')]
-    await expect(dots).toHaveLength(2)
-    const current = pill!.querySelector<HTMLElement>('[class*="current"]')!
-    await waitFor(() => expect(Math.round(rect(current).left - rect(pill!).left)).toBe(2 + 3 + 36))
-    await expect(getComputedStyle(current).backgroundColor).toBe('rgb(255, 255, 255)')
-    await expectGalleryLook(canvasElement, 'gallery-middle-of-many')
+  decorators: [
+    (Story) => (
+      <StartOn page={3}>
+        <Story />
+      </StartOn>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    await expectPage(canvasElement, 3, 9, true)
+    await expectFourthOfNine(canvasElement)
   },
 })
 
@@ -289,18 +328,17 @@ export const MiddleOfMany = meta.story({
  */
 export const LastPage = meta.story({
   args: { items: pictures(NINE) },
-  play: async ({ canvas, canvasElement }) => {
-    const { pill, strip } = parts(canvasElement)
-    const next = canvas.getByRole('button', { name: 'Next page' })
-    for (let page = 1; page <= 8; page++) {
-      await click(next)
-      await waitFor(() => expect(pageOf(strip)).toBe(page), { timeout: 4000 })
-    }
-    await expectPage(canvasElement, 8, 9)
+  decorators: [
+    (Story) => (
+      <StartOn page={8}>
+        <Story />
+      </StartOn>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const { pill } = parts(canvasElement)
+    await expectPage(canvasElement, 8, 9, true)
     await waitFor(() => expect(boxOf(pill!)).toEqual({ width: 52, height: 16 }))
-    await click(next)
-    await nextFrames(4)
-    await expectPage(canvasElement, 8, 9)
   },
 })
 
@@ -316,17 +354,28 @@ export const MixedShapes = meta.story({
     const { box, slides, strip } = parts(canvasElement)
     const height = Math.round(rect(box).height)
     const next = canvas.getByRole('button', { name: 'Next page' })
-    for (let page = 0; page < 5; page++) {
-      if (page > 0) await click(next)
-      await expectPage(canvasElement, page, 5, page === 0)
-      await expect(Math.round(rect(box).height)).toBe(height)
-      const picture = slides[page]!.querySelector<HTMLImageElement>('a img')!
-      await waitFor(() => expect(picture.complete).toBe(true))
-      const fit = rect(picture)
-      await expect(fit.height).toBeLessThanOrEqual(height + 1)
-      await expect(fit.width).toBeLessThanOrEqual(rect(strip).width + 1)
-    }
+    await interact(async () => {
+      for (let page = 0; page < 5; page++) {
+        if (page > 0) await click(next)
+        await expectPage(canvasElement, page, 5, page === 0)
+        await expect(Math.round(rect(box).height)).toBe(height)
+        const picture = slides[page]!.querySelector<HTMLImageElement>('a img')!
+        await waitFor(() => expect(picture.complete).toBe(true))
+        const fit = rect(picture)
+        await expect(fit.height).toBeLessThanOrEqual(height + 1)
+        await expect(fit.width).toBeLessThanOrEqual(rect(strip).width + 1)
+      }
+    })
   },
+})
+
+/** The moves of the story above run here, out of the sidebar, so it never leaves the state it is named for. */
+export const MixedShapesTurn = MixedShapes.extend({
+  name: 'Mixed shapes turn',
+  tags: ['!dev', '!autodocs', '!manifest'],
+  play: withMoves(async (context) => {
+    await MixedShapes.input.play?.(context)
+  }),
 })
 
 const LONG =
@@ -378,98 +427,109 @@ export const Captions = meta.story({
       rect(pill!).top,
     )
 
-    await click(next)
-    await expectPage(canvasElement, 1, 4)
-    const more = await waitFor(() => {
-      const button = slides[1]!.querySelector<HTMLButtonElement>('button[class*="more"]')
-      if (!button) throw new Error('no more button yet')
-      return button
+    await interact(async () => {
+      await click(next)
+      await expectPage(canvasElement, 1, 4)
+      const more = await waitFor(() => {
+        const button = slides[1]!.querySelector<HTMLButtonElement>('button[class*="more"]')
+        if (!button) throw new Error('no more button yet')
+        return button
+      })
+      await expect(more).toHaveTextContent('more')
+      await expect(more).toHaveAttribute('aria-expanded', 'false')
+      await expectGalleryLook(canvasElement, 'gallery-caption-long')
+      const clamped = text(slides[1]!)!
+      await expect(clamped.scrollHeight).toBeGreaterThan(clamped.clientHeight)
+      await expect(Math.round(clamped.clientHeight)).toBe(32)
+      // The tap area is 44px square: 24px up over the text, 4px down, 8px each side.
+      const { bottom, left, right, top } = rect(more)
+      await expect(Math.round(right - left) + 16).toBeGreaterThanOrEqual(44)
+      await expect(Math.round(bottom - top) + 28).toBe(44)
+      for (const [x, y] of [
+        [left - 7, top - 23],
+        [right + 7, top - 23],
+        [left - 7, bottom + 3],
+        // The caption's rounded corner clips the last few pixels.
+        [right + 3, bottom + 3],
+      ] as const) {
+        await expect(document.elementFromPoint(x, y)).toBe(more)
+      }
+      await userEvent.click(more)
+      await expect(more).toHaveTextContent('less')
+      await expect(more).toHaveAttribute('aria-expanded', 'true')
+      // Open, the text shows in full, or scrolls under the caption's cap and is a stop in the tab order.
+      await expect(clamped.getAttribute('tabindex') === '0').toBe(
+        clamped.scrollHeight > clamped.clientHeight + 1,
+      )
+      // The open caption stops short of the arrows' tap area.
+      const arrow = canvas.getByRole('button', { name: 'Next page' })
+      await expect(
+        rect(slides[1]!.querySelector('div[data-expanded]')!).top,
+      ).toBeGreaterThanOrEqual(rect(arrow).bottom + 6 - 1)
+      await userEvent.click(more)
+      await expect(more).toHaveTextContent('more')
+
+      await click(next)
+      await expectPage(canvasElement, 2, 4)
+      const link = slides[2]!.querySelector<HTMLAnchorElement>('a[target="_blank"]')!
+      await expect(link).toHaveAttribute('rel', 'noopener nofollow ugc')
+      await expect(link.textContent).toBe('example.com/trail-guide/ridge')
+      await expect(boxOf(link).height).toBeLessThanOrEqual(16)
+      await expect(getComputedStyle(link).fontWeight).toBe('700')
+      await expect(slides[2]!.querySelector('p[title]')).toBeNull()
+
+      await click(next)
+      await expectPage(canvasElement, 3, 4)
+      await expect(Math.round(text(slides[3]!)!.clientHeight)).toBe(16)
+      await expect(slides[3]!.querySelector('a[target="_blank"]')).not.toBeNull()
+      await waitFor(() => expect(slides[3]!.querySelector('button[class*="more"]')).not.toBeNull())
+      // Beside the link the caption's text is one line, so the tap area is 44px tall: 24px up, 4 down.
+      const beside = slides[3]!.querySelector<HTMLElement>('button[class*="more"]')!
+      const edge = rect(beside)
+      await expect(Math.round(edge.height) + 28).toBe(44)
+      for (const y of [edge.top - 23, edge.bottom + 3]) {
+        await expect(document.elementFromPoint(edge.left + edge.width / 2, y)).toBe(beside)
+      }
+      const bothLink = slides[3]!.querySelector<HTMLElement>('a[target="_blank"]')!
+      await expect(rect(bothLink).right).toBeLessThanOrEqual(edge.left - 8)
+
+      // Open, the text scrolls under the cap and the row with the link and "less" stays whole,
+      // with the caption's 4px of padding under it.
+      await userEvent.click(beside)
+      await expect(beside).toHaveTextContent('less')
+      const open = slides[3]!.querySelector<HTMLElement>('div[data-expanded]')!
+      const openText = text(slides[3]!)!
+      const row = beside.parentElement!
+      const expectRowWhole = async () => {
+        await expect(rect(open).bottom - rect(row).bottom).toBeGreaterThanOrEqual(3.5)
+        await expect(rect(row).top).toBeGreaterThanOrEqual(rect(openText).bottom - 0.5)
+        await expect(rect(row).height).toBeGreaterThanOrEqual(15.5)
+        await expect(rect(bothLink).bottom).toBeLessThanOrEqual(rect(open).bottom - 4 + 0.5)
+      }
+      await expectRowWhole()
+      openText.scrollTop = openText.scrollHeight
+      await nextFrames()
+      await expectRowWhole()
+      if (openText.scrollHeight > openText.clientHeight + 1) {
+        // The scrolling text is a named stop in the tab order, only while it overflows.
+        await expect(openText).toHaveAttribute('tabindex', '0')
+        await expect(openText).toHaveAttribute('aria-label', 'Caption text')
+      }
+      openText.scrollTop = 0
+      await expectGalleryLook(canvasElement, 'gallery-caption-open-link')
+      await expect(rect(box).height).toBeGreaterThan(0)
+      await expect(strip.scrollLeft).not.toBe(0)
     })
-    await expect(more).toHaveTextContent('more')
-    await expect(more).toHaveAttribute('aria-expanded', 'false')
-    await expectGalleryLook(canvasElement, 'gallery-caption-long')
-    const clamped = text(slides[1]!)!
-    await expect(clamped.scrollHeight).toBeGreaterThan(clamped.clientHeight)
-    await expect(Math.round(clamped.clientHeight)).toBe(32)
-    // The tap area is 44px square: 24px up over the text, 4px down, 8px each side.
-    const { bottom, left, right, top } = rect(more)
-    await expect(Math.round(right - left) + 16).toBeGreaterThanOrEqual(44)
-    await expect(Math.round(bottom - top) + 28).toBe(44)
-    for (const [x, y] of [
-      [left - 7, top - 23],
-      [right + 7, top - 23],
-      [left - 7, bottom + 3],
-      // The caption's rounded corner clips the last few pixels.
-      [right + 3, bottom + 3],
-    ] as const) {
-      await expect(document.elementFromPoint(x, y)).toBe(more)
-    }
-    await userEvent.click(more)
-    await expect(more).toHaveTextContent('less')
-    await expect(more).toHaveAttribute('aria-expanded', 'true')
-    // Open, the text shows in full, or scrolls under the caption's cap and is a stop in the tab order.
-    await expect(clamped.getAttribute('tabindex') === '0').toBe(
-      clamped.scrollHeight > clamped.clientHeight + 1,
-    )
-    // The open caption stops short of the arrows' tap area.
-    const arrow = canvas.getByRole('button', { name: 'Next page' })
-    await expect(rect(slides[1]!.querySelector('div[data-expanded]')!).top).toBeGreaterThanOrEqual(
-      rect(arrow).bottom + 6 - 1,
-    )
-    await userEvent.click(more)
-    await expect(more).toHaveTextContent('more')
-
-    await click(next)
-    await expectPage(canvasElement, 2, 4)
-    const link = slides[2]!.querySelector<HTMLAnchorElement>('a[target="_blank"]')!
-    await expect(link).toHaveAttribute('rel', 'noopener nofollow ugc')
-    await expect(link.textContent).toBe('example.com/trail-guide/ridge')
-    await expect(boxOf(link).height).toBeLessThanOrEqual(16)
-    await expect(getComputedStyle(link).fontWeight).toBe('700')
-    await expect(slides[2]!.querySelector('p[title]')).toBeNull()
-
-    await click(next)
-    await expectPage(canvasElement, 3, 4)
-    await expect(Math.round(text(slides[3]!)!.clientHeight)).toBe(16)
-    await expect(slides[3]!.querySelector('a[target="_blank"]')).not.toBeNull()
-    await waitFor(() => expect(slides[3]!.querySelector('button[class*="more"]')).not.toBeNull())
-    // Beside the link the caption's text is one line, so the tap area is 44px tall: 24px up, 4 down.
-    const beside = slides[3]!.querySelector<HTMLElement>('button[class*="more"]')!
-    const edge = rect(beside)
-    await expect(Math.round(edge.height) + 28).toBe(44)
-    for (const y of [edge.top - 23, edge.bottom + 3]) {
-      await expect(document.elementFromPoint(edge.left + edge.width / 2, y)).toBe(beside)
-    }
-    const bothLink = slides[3]!.querySelector<HTMLElement>('a[target="_blank"]')!
-    await expect(rect(bothLink).right).toBeLessThanOrEqual(edge.left - 8)
-
-    // Open, the text scrolls under the cap and the row with the link and "less" stays whole,
-    // with the caption's 4px of padding under it.
-    await userEvent.click(beside)
-    await expect(beside).toHaveTextContent('less')
-    const open = slides[3]!.querySelector<HTMLElement>('div[data-expanded]')!
-    const openText = text(slides[3]!)!
-    const row = beside.parentElement!
-    const expectRowWhole = async () => {
-      await expect(rect(open).bottom - rect(row).bottom).toBeGreaterThanOrEqual(3.5)
-      await expect(rect(row).top).toBeGreaterThanOrEqual(rect(openText).bottom - 0.5)
-      await expect(rect(row).height).toBeGreaterThanOrEqual(15.5)
-      await expect(rect(bothLink).bottom).toBeLessThanOrEqual(rect(open).bottom - 4 + 0.5)
-    }
-    await expectRowWhole()
-    openText.scrollTop = openText.scrollHeight
-    await nextFrames()
-    await expectRowWhole()
-    if (openText.scrollHeight > openText.clientHeight + 1) {
-      // The scrolling text is a named stop in the tab order, only while it overflows.
-      await expect(openText).toHaveAttribute('tabindex', '0')
-      await expect(openText).toHaveAttribute('aria-label', 'Caption text')
-    }
-    openText.scrollTop = 0
-    await expectGalleryLook(canvasElement, 'gallery-caption-open-link')
-    await expect(rect(box).height).toBeGreaterThan(0)
-    await expect(strip.scrollLeft).not.toBe(0)
   },
+})
+
+/** The moves of the story above run here, out of the sidebar, so it never leaves the state it is named for. */
+export const CaptionsOpen = Captions.extend({
+  name: 'Captions open',
+  tags: ['!dev', '!autodocs', '!manifest'],
+  play: withMoves(async (context) => {
+    await Captions.input.play?.(context)
+  }),
 })
 
 /**
@@ -514,9 +574,20 @@ export const NarrowCard = meta.story({
     await expect(Math.round(rect(box).right - rect(next).right)).toBe(12)
     await expect(Math.round(rect(box).bottom - rect(pill!).bottom)).toBe(21)
     await expectTapArea(next)
-    await click(next)
-    await expectPage(canvasElement, 1, 3)
+    await interact(async () => {
+      await click(next)
+      await expectPage(canvasElement, 1, 3)
+    })
   },
+})
+
+/** The moves of the story above run here, out of the sidebar, so it never leaves the state it is named for. */
+export const NarrowCardTurns = NarrowCard.extend({
+  name: 'Narrow card turns',
+  tags: ['!dev', '!autodocs', '!manifest'],
+  play: withMoves(async (context) => {
+    await NarrowCard.input.play?.(context)
+  }),
 })
 
 /**
@@ -561,39 +632,50 @@ export const Keyboard = meta.story({
   args: { items: pictures(['3-4', '16-9', '1-1']) },
   play: async ({ canvas, canvasElement }) => {
     const { slides, strip } = parts(canvasElement)
-    strip.focus()
-    await expect(strip).toHaveFocus()
-    await press('ArrowLeft', strip)
-    await nextFrames(4)
-    await expect(pageOf(strip)).toBe(0)
+    await interact(async () => {
+      strip.focus()
+      await expect(strip).toHaveFocus()
+      await press('ArrowLeft', strip)
+      await nextFrames(4)
+      await expect(pageOf(strip)).toBe(0)
 
-    await press('ArrowRight', strip)
-    await expectPage(canvasElement, 1, 3)
-    await press('ArrowRight', strip)
-    await expectPage(canvasElement, 2, 3)
-    await press('ArrowRight', strip)
-    await nextFrames(4)
-    await expectPage(canvasElement, 2, 3)
-    await press('ArrowLeft', strip)
-    await expectPage(canvasElement, 1, 3)
+      await press('ArrowRight', strip)
+      await expectPage(canvasElement, 1, 3)
+      await press('ArrowRight', strip)
+      await expectPage(canvasElement, 2, 3)
+      await press('ArrowRight', strip)
+      await nextFrames(4)
+      await expectPage(canvasElement, 2, 3)
+      await press('ArrowLeft', strip)
+      await expectPage(canvasElement, 1, 3)
 
-    // Pictures out of view can't be reached or read by a screen reader.
-    await expect(slides[1]!.hasAttribute('inert')).toBe(false)
-    await expect(slides[0]!.hasAttribute('inert')).toBe(true)
-    await expect(
-      canvas.getAllByRole('link').filter((link) => !link.closest('[inert]')),
-    ).toHaveLength(1)
+      // Pictures out of view can't be reached or read by a screen reader.
+      await expect(slides[1]!.hasAttribute('inert')).toBe(false)
+      await expect(slides[0]!.hasAttribute('inert')).toBe(true)
+      await expect(
+        canvas.getAllByRole('link').filter((link) => !link.closest('[inert]')),
+      ).toHaveLength(1)
 
-    // From a link inside the picture, the keys work too, and focus stays on the gallery.
-    const link = canvas.getAllByRole('link').find((candidate) => !candidate.closest('[inert]'))!
-    link.focus({ focusVisible: true } as FocusOptions)
-    // The slide clips its content, so the keyboard ring sits inside the picture.
-    await expect(getComputedStyle(link).outlineStyle).toBe('solid')
-    await expect(getComputedStyle(link).outlineOffset).toBe('-2px')
-    await press('ArrowRight', link)
-    await expectPage(canvasElement, 2, 3)
-    await expect(strip).toHaveFocus()
+      // From a link inside the picture, the keys work too, and focus stays on the gallery.
+      const link = canvas.getAllByRole('link').find((candidate) => !candidate.closest('[inert]'))!
+      link.focus({ focusVisible: true } as FocusOptions)
+      // The slide clips its content, so the keyboard ring sits inside the picture.
+      await expect(getComputedStyle(link).outlineStyle).toBe('solid')
+      await expect(getComputedStyle(link).outlineOffset).toBe('-2px')
+      await press('ArrowRight', link)
+      await expectPage(canvasElement, 2, 3)
+      await expect(strip).toHaveFocus()
+    })
   },
+})
+
+/** The moves of the story above run here, out of the sidebar, so it never leaves the state it is named for. */
+export const KeyboardMoves = Keyboard.extend({
+  name: 'Keyboard moves',
+  tags: ['!dev', '!autodocs', '!manifest'],
+  play: withMoves(async (context) => {
+    await Keyboard.input.play?.(context)
+  }),
 })
 
 /**
@@ -607,23 +689,34 @@ export const SwipeAndArrows = meta.story({
   play: async ({ canvas, canvasElement }) => {
     const { strip } = parts(canvasElement)
     const pitch = strip.clientWidth + GAP
-    strip.scrollTo({ left: 2 * pitch, behavior: 'instant' })
-    await expectPage(canvasElement, 2, 9)
+    await interact(async () => {
+      strip.scrollTo({ left: 2 * pitch, behavior: 'instant' })
+      await expectPage(canvasElement, 2, 9)
 
-    const next = canvas.getByRole('button', { name: 'Next page' })
-    await click(next)
-    await click(next)
-    await expectPage(canvasElement, 4, 9)
+      const next = canvas.getByRole('button', { name: 'Next page' })
+      await click(next)
+      await click(next)
+      await expectPage(canvasElement, 4, 9)
 
-    strip.scrollTo({ left: 1 * pitch, behavior: 'instant' })
-    await expectPage(canvasElement, 1, 9)
-    await click(canvas.getByRole('button', { name: 'Previous page' }))
-    await expectPage(canvasElement, 0, 9)
-    await expect(canvas.getByRole('button', { name: 'Previous page' })).toHaveAttribute(
-      'aria-disabled',
-      'true',
-    )
+      strip.scrollTo({ left: 1 * pitch, behavior: 'instant' })
+      await expectPage(canvasElement, 1, 9)
+      await click(canvas.getByRole('button', { name: 'Previous page' }))
+      await expectPage(canvasElement, 0, 9)
+      await expect(canvas.getByRole('button', { name: 'Previous page' })).toHaveAttribute(
+        'aria-disabled',
+        'true',
+      )
+    })
   },
+})
+
+/** The moves of the story above run here, out of the sidebar, so it never leaves the state it is named for. */
+export const SwipeAndArrowsMoves = SwipeAndArrows.extend({
+  name: 'Swipe and arrows move',
+  tags: ['!dev', '!autodocs', '!manifest'],
+  play: withMoves(async (context) => {
+    await SwipeAndArrows.input.play?.(context)
+  }),
 })
 
 /**
@@ -650,14 +743,60 @@ export const RightToLeft = meta.story({
     await expect(rect(slides[0]!).left).toBeGreaterThan(rect(slides[1]!).left)
     await expect(previous).toHaveAttribute('aria-disabled', 'true')
 
-    await click(next)
-    await expectPage(canvasElement, 1, 3)
-    await expect(strip.scrollLeft).toBeLessThan(0)
+    await interact(async () => {
+      await click(next)
+      await expectPage(canvasElement, 1, 3)
+      await expect(strip.scrollLeft).toBeLessThan(0)
 
-    strip.focus()
-    await press('ArrowLeft', strip)
-    await expectPage(canvasElement, 2, 3)
-    await press('ArrowRight', strip)
-    await expectPage(canvasElement, 1, 3)
+      strip.focus()
+      await press('ArrowLeft', strip)
+      await expectPage(canvasElement, 2, 3)
+      await press('ArrowRight', strip)
+      await expectPage(canvasElement, 1, 3)
+    })
+  },
+})
+
+/** The moves of the story above run here, out of the sidebar, so it never leaves the state it is named for. */
+export const RightToLeftTurns = RightToLeft.extend({
+  name: 'Right to left turns',
+  tags: ['!dev', '!autodocs', '!manifest'],
+  play: withMoves(async (context) => {
+    await RightToLeft.input.play?.(context)
+  }),
+})
+
+/** The arrow presses that reach these pages run here, out of the sidebar, so the stories above open on their page and never move. */
+export const MiddleOfManyReached = meta.story({
+  name: 'Fourth of nine, reached with the arrow',
+  tags: ['!dev', '!autodocs', '!manifest'],
+  args: { items: pictures(NINE) },
+  play: async ({ canvas, canvasElement }) => {
+    const next = canvas.getByRole('button', { name: 'Next page' })
+    for (const page of [1, 2, 3]) {
+      await click(next)
+      await expectPage(canvasElement, page, 9)
+    }
+    await expectFourthOfNine(canvasElement)
+    await expectGalleryLook(canvasElement, 'gallery-middle-of-many')
+  },
+})
+
+export const LastPageReached = meta.story({
+  name: 'Last of nine, reached with the arrow',
+  tags: ['!dev', '!autodocs', '!manifest'],
+  args: { items: pictures(NINE) },
+  play: async ({ canvas, canvasElement }) => {
+    const { pill, strip } = parts(canvasElement)
+    const next = canvas.getByRole('button', { name: 'Next page' })
+    for (let page = 1; page <= 8; page++) {
+      await click(next)
+      await waitFor(() => expect(pageOf(strip)).toBe(page), { timeout: 4000 })
+    }
+    await expectPage(canvasElement, 8, 9)
+    await waitFor(() => expect(boxOf(pill!)).toEqual({ width: 52, height: 16 }))
+    await click(next)
+    await nextFrames(4)
+    await expectPage(canvasElement, 8, 9)
   },
 })

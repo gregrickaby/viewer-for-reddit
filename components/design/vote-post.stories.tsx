@@ -8,7 +8,7 @@ import { StateTable } from '@/components/design/story/state-table'
 import { VotePost, type VoteState } from '@/components/design/vote'
 
 const meta = preview.meta({
-  title: 'Atoms/Vote on a post',
+  title: 'Molecules/Vote on a post',
   component: VotePost,
   args: { count: '1.2K', score: 1204, vote: 'none', onVote: fn() },
 })

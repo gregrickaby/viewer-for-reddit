@@ -2,14 +2,14 @@ import { expect, waitFor } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { GifMedia } from '@/components/design/gif-media'
-import { boxOf, expectApprovedLook } from '@/components/design/story/play'
+import { boxOf, expectApprovedLook, interact, withMoves } from '@/components/design/story/play'
 import { sampleImage, sampleVideo } from '@/components/design/story/sample-media'
 
 const wide = sampleVideo('16-9')
 const tall = sampleVideo('9-16')
 
 const meta = preview.meta({
-  title: 'Components/GIF',
+  title: 'Molecules/GIF',
   component: GifMedia,
   decorators: [
     (Story) => (
@@ -45,13 +45,24 @@ export const Clip = meta.story({
     await expect(pause).toBeVisible()
     await expect(pause).toHaveTextContent('GIF')
     await expect(pause.querySelector('svg')).toBeNull()
-    await userEvent.click(pause)
-    await waitFor(() => expect(video.paused).toBe(true))
-    const play = canvas.getByRole('button', { name: 'Play GIF' })
-    await expect(play.querySelector('svg')).not.toBeNull()
-    await userEvent.click(play)
-    await waitFor(() => expect(video.paused).toBe(false))
+    await interact(async () => {
+      await userEvent.click(pause)
+      await waitFor(() => expect(video.paused).toBe(true))
+      const play = canvas.getByRole('button', { name: 'Play GIF' })
+      await expect(play.querySelector('svg')).not.toBeNull()
+      await userEvent.click(play)
+      await waitFor(() => expect(video.paused).toBe(false))
+    })
   },
+})
+
+/** The stop and play run here, out of the sidebar, so the story above never leaves the playing clip it is named for. */
+export const ClipStops = Clip.extend({
+  name: 'Clip stops and plays',
+  tags: ['!dev', '!autodocs', '!manifest'],
+  play: withMoves(async (context) => {
+    await Clip.input.play?.(context)
+  }),
 })
 
 /**
@@ -94,13 +105,24 @@ export const ImageFile = meta.story({
     await waitFor(() => expect(img.getAttribute('src')).toBe(sampleImage('16-9').src))
     await waitFor(() => expect(img.complete).toBe(true))
     await expectApprovedLook(canvasElement, 'gif-label-at-rest', { forcedStates: false })
-    await userEvent.click(canvas.getByRole('button', { name: 'Pause GIF' }))
-    await waitFor(() => expect(img.getAttribute('src')).toBe(wide.poster))
-    await waitFor(() => expect(img.complete).toBe(true))
-    // The click leaves the label focused; the approved picture has no ring.
-    ;(document.activeElement as HTMLElement | null)?.blur()
-    await expectApprovedLook(canvasElement, 'gif-stopped', { forcedStates: false })
+    await interact(async () => {
+      await userEvent.click(canvas.getByRole('button', { name: 'Pause GIF' }))
+      await waitFor(() => expect(img.getAttribute('src')).toBe(wide.poster))
+      await waitFor(() => expect(img.complete).toBe(true))
+      // The click leaves the label focused; the approved picture has no ring.
+      ;(document.activeElement as HTMLElement | null)?.blur()
+      await expectApprovedLook(canvasElement, 'gif-stopped', { forcedStates: false })
+    })
   },
+})
+
+/** The stop runs here, out of the sidebar, so the story above never leaves the image it is named for. */
+export const ImageFileStops = ImageFile.extend({
+  name: 'Image file stops',
+  tags: ['!dev', '!autodocs', '!manifest'],
+  play: withMoves(async (context) => {
+    await ImageFile.input.play?.(context)
+  }),
 })
 
 /**

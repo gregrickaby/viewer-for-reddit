@@ -93,6 +93,18 @@ function expectForcedStatesShow(canvasElement: HTMLElement, pressed: boolean) {
 }
 
 /**
+ * True where `expectApprovedLook` compares a picture: the Vitest run that checks screenshots,
+ * in Chromium on a desktop screen. A story that prepares for the picture does so only then.
+ */
+export function comparesLooks(): boolean {
+  return (
+    !!import.meta.env.SB_SCREENSHOTS &&
+    !isCoarsePointer() &&
+    navigator.userAgent.includes('Chrome/')
+  )
+}
+
+/**
  * Compares what the story drew with the screenshot the owner approved, for the theme being
  * tested. It runs only in the Vitest run that compares screenshots, in Chromium on a desktop
  * screen, and does nothing in the Storybook UI. Baselines live in `__screenshots__` next to
@@ -104,8 +116,7 @@ export async function expectApprovedLook(
   name: string,
   { forcedStates = true, pressed = true }: { forcedStates?: boolean; pressed?: boolean } = {},
 ) {
-  if (!import.meta.env.SB_SCREENSHOTS) return
-  if (isCoarsePointer() || !navigator.userAgent.includes('Chrome/')) return
+  if (!comparesLooks()) return
   const [{ expect: browserExpect }, { page }] = await Promise.all([
     import('vitest'),
     import('vitest/browser'),
@@ -142,4 +153,33 @@ export async function pressKey(key: string): Promise<boolean> {
   const { userEvent } = await import('vitest/browser')
   await userEvent.keyboard(`{${key}}`)
   return true
+}
+
+let interactive = false
+
+/** Turns the interactive mode of `interact` on for a hidden test story, and off again after it. */
+export function setInteractive(on: boolean) {
+  interactive = on
+}
+
+/**
+ * Runs the steps of a check that change what the screen shows: opening or closing a cover,
+ * pressing play, turning a page. A story a person opens never leaves its named state while it
+ * loads, so these run only in the hidden test stories, which also compare the pictures taken
+ * after the steps. The steps before the call run everywhere.
+ */
+export async function interact(run: () => Promise<void>) {
+  if (interactive) await run()
+}
+
+/** Runs a play function in a hidden test story: its `interact` steps run. */
+export function withMoves<Context>(play: (context: Context) => Promise<void>) {
+  return async (context: Context) => {
+    setInteractive(true)
+    try {
+      await play(context)
+    } finally {
+      setInteractive(false)
+    }
+  }
 }

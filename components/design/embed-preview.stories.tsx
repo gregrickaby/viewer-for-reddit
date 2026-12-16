@@ -8,12 +8,14 @@ import {
   expectApprovedLook,
   expectTapArea,
   hoverWithMouse,
+  interact,
+  withMoves,
 } from '@/components/design/story/play'
 import { Remountable, remountStory } from '@/components/design/story/remount'
 import { sampleBigBuckBunny } from '@/components/design/story/sample-media'
 
 const meta = preview.meta({
-  title: 'Components/Embed',
+  title: 'Molecules/Embed',
   component: EmbedPreview,
   decorators: [
     (Story) => (
@@ -36,7 +38,7 @@ const meta = preview.meta({
  * hovered or the link has focus. A plain click loads the player and moves focus into it. It sits
  * over a post link in a wrapper with `pointer-events: none`, and the player still takes clicks.
  *
- * @summary the 16:9 embed preview with its play badge, then the player after a click
+ * @summary the 16:9 embed preview with its play badge
  */
 export const Embed = meta.story({
   render: (args) => (
@@ -68,28 +70,39 @@ export const Embed = meta.story({
       await waitFor(() => expect(getComputedStyle(body).fill).toBe('rgb(255, 0, 0)'))
       await expectApprovedLook(canvasElement, 'embed-hover', { forcedStates: false })
     }
-    await userEvent.click(link)
-    const frame = await waitFor(() => {
-      const found = canvasElement.querySelector('iframe')
-      if (!found) throw new Error('The player has not loaded')
-      return found
-    })
-    await expect(frame).toHaveAccessibleName(YOUTUBE.player.title)
-    await expect(frame.getAttribute('src')).toBe(YOUTUBE.player.src)
-    await expect(frame.getAttribute('allow')).toBe(YOUTUBE.player.allow)
-    await expect(frame.getAttribute('sandbox')).toBe(YOUTUBE.player.sandbox)
-    await expect(frame.getAttribute('referrerpolicy')).toBe('strict-origin-when-cross-origin')
-    await expect(document.activeElement).toBe(frame)
-    const { left, top, width, height } = frame.getBoundingClientRect()
-    await expect(document.elementFromPoint(left + width / 2, top + height / 2)).toBe(frame)
-    await expect(boxOf(frame)).toEqual(boxOf(frame.parentElement!))
+    await interact(async () => {
+      await userEvent.click(link)
+      const frame = await waitFor(() => {
+        const found = canvasElement.querySelector('iframe')
+        if (!found) throw new Error('The player has not loaded')
+        return found
+      })
+      await expect(frame).toHaveAccessibleName(YOUTUBE.player.title)
+      await expect(frame.getAttribute('src')).toBe(YOUTUBE.player.src)
+      await expect(frame.getAttribute('allow')).toBe(YOUTUBE.player.allow)
+      await expect(frame.getAttribute('sandbox')).toBe(YOUTUBE.player.sandbox)
+      await expect(frame.getAttribute('referrerpolicy')).toBe('strict-origin-when-cross-origin')
+      await expect(document.activeElement).toBe(frame)
+      const { left, top, width, height } = frame.getBoundingClientRect()
+      await expect(document.elementFromPoint(left + width / 2, top + height / 2)).toBe(frame)
+      await expect(boxOf(frame)).toEqual(boxOf(frame.parentElement!))
 
-    // The story rests on the preview with its badge, not on the loaded player.
-    remountStory()
-    await waitFor(() => expect(canvasElement.querySelector('iframe')).toBeNull())
-    await expect(canvas.getByRole('link', { name: 'Play video: Big Buck Bunny' })).toBeVisible()
+      // The story rests on the preview with its badge, not on the loaded player.
+      remountStory()
+      await waitFor(() => expect(canvasElement.querySelector('iframe')).toBeNull())
+      await expect(canvas.getByRole('link', { name: 'Play video: Big Buck Bunny' })).toBeVisible()
+    })
     ;(document.activeElement as HTMLElement | null)?.blur()
   },
+})
+
+/** The play runs here, out of the sidebar, so the story above never leaves the preview it is named for. */
+export const EmbedPlays = Embed.extend({
+  name: 'Embed plays in place',
+  tags: ['!dev', '!autodocs', '!manifest'],
+  play: withMoves(async (context) => {
+    await Embed.input.play?.(context)
+  }),
 })
 
 /**

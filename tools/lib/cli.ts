@@ -153,7 +153,7 @@ function moduleName(file: string): string {
 
 function importsModule(source: string, name: string): boolean {
   const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  return new RegExp(`from '(?:\\./|@/components/design/)${escaped}'`).test(source)
+  return new RegExp(`from '(?:\\./|@/components/design/)(?:story/)?${escaped}'`).test(source)
 }
 
 /**
@@ -164,19 +164,28 @@ function importsModule(source: string, name: string): boolean {
 export function storiesFor(name: string, sources: Record<string, string>): string[] {
   const files = Object.keys(sources)
   const isStory = (file: string) => file.endsWith(STORY_SUFFIX)
+  const isHelper = (file: string) => !isStory(file) && file.includes('/story/')
   const importers = (module: string) =>
     files.filter(
       (file) =>
         (isStory(file) || moduleName(file) !== module) &&
         importsModule(sources[file] as string, module),
     )
+  // A story file reaches a component through a helper in story/ as well, so the helper's own importers count.
+  const storyImporters = (module: string, seen = new Set<string>()): string[] => {
+    if (seen.has(module)) return []
+    seen.add(module)
+    return importers(module).flatMap((file) =>
+      isStory(file) ? [file] : isHelper(file) ? storyImporters(moduleName(file), seen) : [],
+    )
+  }
   const found = new Set(
     files.filter((file) => isStory(file) && baseName(file, STORY_SUFFIX) === name),
   )
-  for (const file of importers(name)) if (isStory(file)) found.add(file)
+  for (const file of storyImporters(name)) found.add(file)
   if (!found.size) {
     for (const parent of importers(name)) {
-      for (const file of importers(moduleName(parent))) if (isStory(file)) found.add(file)
+      for (const file of storyImporters(moduleName(parent))) found.add(file)
     }
   }
   return [...found].sort()
