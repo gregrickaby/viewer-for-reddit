@@ -4,7 +4,7 @@ import preview from '@/.storybook/preview'
 import { currentTheme, isCoarsePointer } from '@/components/design/story/play'
 
 const meta = preview.meta({
-  title: 'Test environment',
+  title: 'Tests/Environment',
   // Runs in every browser and theme of the test run; the sidebar and docs don't list it.
   tags: ['!dev', '!autodocs', '!manifest'],
   render: () => <p>Test environment</p>,
