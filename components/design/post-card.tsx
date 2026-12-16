@@ -169,13 +169,15 @@ type PostCardContentProps =
        * the NSFW cover.
        *
        * The box is `min(540px, 100vw)` high, whatever the pictures' shapes, so it takes no size.
+       * The card sets that height while the cover is closed; `Gallery` sets it once the cover is
+       * open or there is none.
        * The gallery is a slot because it scrolls and has buttons: it sits above the card's link,
        * so its arrows, dots and captions never open the post. Give every item the card's own
        * `href`, also in a crosspost (the shared post, as for a picture), so a click on a picture
        * opens the post, over the page, with or without JavaScript. An empty gallery takes no
        * space and no clicks.
        *
-       * On a gated post the view sits in a closed `<details>` and is not rendered until the
+       * On a gated post the view sits in a closed `<details>` and is not displayed until the
        * reveal, so find in page can't open it. Nothing in it may load before then: never pass
        * `priority` to the gallery of a gated post, which loads the first picture at once, and
        * let nothing else in the view request a file before it is shown.
@@ -196,7 +198,7 @@ type PostCardContentProps =
        * the original page. The player isn't requested before the tap; the preview's own picture is. This
        * kind has no fixed height, so an audio embed such as Spotify's doesn't fit it.
        *
-       * On a gated post the view sits in a closed `<details>` that is not rendered until the
+       * On a gated post the view sits in a closed `<details>` that is not displayed until the
        * reveal, so find in page can't open it, and the preview's picture isn't requested.
        */
       embed: { aspectRatio: number; blurred?: string; view: ReactNode }
@@ -211,7 +213,7 @@ type PostCardContentProps =
        * same height; pass the same size to both. A press on the picture opens the post, and only
        * the GIF label takes its own press. In a crosspost the picture opens the shared post.
        *
-       * On a gated post the view sits in a closed `<details>` that is not rendered until the
+       * On a gated post the view sits in a closed `<details>` that is not displayed until the
        * reveal, so find in page can't open it. With JavaScript the clip gets no source until the
        * GIF is near the screen, and a closed view is never near it, and the still is a lazy
        * picture, so nothing is requested before the reveal. Without JavaScript the `<noscript>`
