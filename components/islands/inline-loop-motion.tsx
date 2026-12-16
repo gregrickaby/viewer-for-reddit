@@ -2,8 +2,9 @@
 
 import { useEffect, useRef } from 'react'
 
+import { useReducedMotion } from '@/lib/use-reduced-motion'
+
 import { registerPlayer } from './player-registry'
-import { useReducedMotion } from './use-reduced-motion'
 
 /** Each inline loop's server-rendered source, kept while it is unloaded. */
 const sources = new WeakMap<HTMLVideoElement, string>()

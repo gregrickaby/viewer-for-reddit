@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState } from 'react'
 
+import { useReducedMotion } from '@/lib/use-reduced-motion'
+
 import { registerPlayer } from './player-registry'
 import styles from './players.module.css'
-import { useReducedMotion } from './use-reduced-motion'
 
 export interface AutoplayVideoProps {
   mp4: string

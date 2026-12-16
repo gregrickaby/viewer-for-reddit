@@ -1,0 +1,86 @@
+@layer components {
+  /* The media box every post kind shares, on black: 220px to 540px high, in the clip's shape. */
+  .box {
+    position: relative;
+    width: 100%;
+    min-height: 220px;
+    max-height: 540px;
+    overflow: hidden;
+    border-radius: var(--radius-3);
+    background: var(--video-fill);
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      border-radius: inherit;
+      box-shadow: inset 0 0 0 1px var(--border);
+      pointer-events: none;
+    }
+  }
+
+  .media {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  /*
+   * The "GIF" label is the one control. The word is 12px bold caps in white at 60%, 12px from the
+   * right and 17px from the bottom; the button around it is a 44px tap area that adds no look.
+   * It takes clicks back from a wrapper with `pointer-events: none`.
+   */
+  .label {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    z-index: 3;
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-end;
+    gap: 4px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 12px 17px 0;
+    border: 0;
+    background: none;
+    color: rgb(255 255 255 / 60%);
+    font: 700 12px / 12px var(--font-ui);
+    text-transform: uppercase;
+    cursor: pointer;
+    pointer-events: auto;
+
+    &:focus-visible {
+      outline: 2px solid var(--text-on-dark);
+      outline-offset: -4px;
+      box-shadow: inset 0 0 0 4px rgb(0 0 0 / 60%);
+    }
+  }
+
+  .triangle {
+    flex: none;
+    align-self: flex-end;
+    margin-bottom: 1px;
+  }
+
+  /* The same word, drawn where no script runs and there is nothing to press. */
+  .staticLabel {
+    position: absolute;
+    right: 12px;
+    bottom: 17px;
+    z-index: 1;
+    color: rgb(255 255 255 / 60%);
+    font: 700 12px / 12px var(--font-ui);
+    text-transform: uppercase;
+    pointer-events: none;
+  }
+
+  /* Elements that only make sense with JavaScript; the <noscript> copy has the clip. Last, so it beats the display set above. */
+  .scripted {
+    @media (scripting: none) {
+      display: none;
+    }
+  }
+}
