@@ -167,3 +167,29 @@ export const AtTheEdge = meta.story({
     }
   },
 })
+
+/**
+ * The small menu from 768px, where the browser can anchor it, doesn't lock the page behind it. A
+ * sheet does: under 768px, and where the browser can't anchor.
+ *
+ * @summary the page keeps scrolling behind the anchored menu
+ */
+export const LockOnlyForASheet = meta.story({
+  name: 'Locks the page only as a sheet',
+  render: () => (
+    <>
+      <MenuStage>
+        <Menu id="mt-story-lock" title="Options" triggerLabel="More">
+          {rows()}
+        </Menu>
+      </MenuStage>
+      <div style={{ height: '300vh' }} />
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const root = document.documentElement
+    const { panel } = await openMenu(canvasElement)
+    await expect(getComputedStyle(root).overflow).toBe(isAnchored() ? 'visible' : 'hidden')
+    panel.hidePopover()
+  },
+})

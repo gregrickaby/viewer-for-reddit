@@ -1,7 +1,7 @@
 import { expect, fn } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
-import { Button } from '@/components/design/button'
+import { Button, ButtonLink } from '@/components/design/button'
 import { boxOf, byTheme, expectApprovedLook, expectTapArea } from '@/components/design/story/play'
 import { FORCED_STATES } from '@/components/design/story/pseudo-states'
 import { StateTable } from '@/components/design/story/state-table'
@@ -100,6 +100,30 @@ export const ExtraSmall = meta.story({
     await expectTapArea(button)
     await userEvent.click(button)
     await expect(args.onClick).toHaveBeenCalledTimes(1)
+  },
+})
+
+/**
+ * An action that leaves the page, such as signing in again, drawn as a button. It is a link, so it
+ * keeps its address, query string included, and a visited address doesn't change its color.
+ *
+ * @summary a link drawn as a button
+ */
+export const AsLink = meta.story({
+  name: 'As a link',
+  render: () => (
+    <ButtonLink href="/api/auth/login?returnTo=%2Fr%2FPugLife">Sign in again</ButtonLink>
+  ),
+  play: async ({ canvas }) => {
+    const link = canvas.getByRole('link', { name: 'Sign in again' })
+    await expect(link).toHaveAttribute('href', '/api/auth/login?returnTo=%2Fr%2FPugLife')
+    await expect(boxOf(link).height).toBe(40)
+    await expect(getComputedStyle(link).textDecorationLine).toBe('none')
+    await expect(getComputedStyle(link).backgroundColor).toBe(
+      byTheme('rgb(0, 0, 0)', 'rgb(238, 241, 243)'),
+    )
+    await expect(getComputedStyle(link).color).toBe(byTheme('rgb(255, 255, 255)', 'rgb(0, 0, 0)'))
+    await expectTapArea(link)
   },
 })
 

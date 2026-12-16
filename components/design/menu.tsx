@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 
 import { Action } from '@/components/design/action'
 import { Icon, type IconName } from '@/components/design/icon'
+import { MenuPanel } from '@/components/design/menu-panel'
 
 import styles from './menu.module.css'
 
@@ -62,7 +63,6 @@ export function Menu({
   triggerPlace = 'comment',
   triggerText,
 }: MenuProps) {
-  const titleId = `${id}-title`
   return (
     <>
       <Action
@@ -72,39 +72,9 @@ export function Menu({
         place={triggerPlace}
         popoverTarget={id}
       />
-      <dialog
-        aria-labelledby={titleId}
-        className={styles.panel}
-        data-sheet=""
-        id={id}
-        popover="auto"
-      >
-        <div className={styles.sheet} tabIndex={-1}>
-          <div className={styles.head}>
-            <span className={styles.title} id={titleId}>
-              {title}
-            </span>
-            <button
-              aria-label="Close"
-              className={styles.close}
-              popoverTarget={id}
-              popoverTargetAction="hide"
-              type="button"
-            >
-              <Icon name="close" size={20} />
-            </button>
-          </div>
-          <ul className={styles.list}>{children}</ul>
-        </div>
-        <button
-          aria-hidden="true"
-          className={styles.scrim}
-          popoverTarget={id}
-          popoverTargetAction="hide"
-          tabIndex={-1}
-          type="button"
-        />
-      </dialog>
+      <MenuPanel id={id} placement="anchored" title={title}>
+        <ul className={styles.list}>{children}</ul>
+      </MenuPanel>
     </>
   )
 }

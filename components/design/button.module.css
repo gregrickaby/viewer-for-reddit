@@ -81,6 +81,19 @@
     cursor: not-allowed;
   }
 
+  /* A link drawn as a button: no underline, and the visited color doesn't take over. */
+  .link {
+    text-decoration: none;
+
+    &.primary:visited {
+      color: var(--primary-contrast);
+    }
+
+    &.secondary:visited {
+      color: var(--action-contrast);
+    }
+  }
+
   /* Forced colors drops fills, so the pill edge comes back as a border. */
   @media (forced-colors: active) {
     .button {

@@ -109,12 +109,17 @@ export function comparesLooks(): boolean {
  * tested. It runs only in the Vitest run that compares screenshots, in Chromium on a desktop
  * screen, and does nothing in the Storybook UI. Baselines live in `__screenshots__` next to
  * the stories; `npm run test:storybook:update` rewrites them. A story that isn't a table of
- * forced states passes `forcedStates: false`.
+ * forced states passes `forcedStates: false`, and one that opens over the page passes `element`
+ * to photograph that instead of the canvas's first child.
  */
 export async function expectApprovedLook(
   canvasElement: HTMLElement,
   name: string,
-  { forcedStates = true, pressed = true }: { forcedStates?: boolean; pressed?: boolean } = {},
+  {
+    forcedStates = true,
+    pressed = true,
+    element,
+  }: { forcedStates?: boolean; pressed?: boolean; element?: Element } = {},
 ) {
   if (!comparesLooks()) return
   const [{ expect: browserExpect }, { page }] = await Promise.all([
@@ -127,7 +132,7 @@ export async function expectApprovedLook(
     expectForcedStatesShow(canvasElement, pressed)
   }
   await browserExpect
-    .element(page.elementLocator(canvasElement.firstElementChild!))
+    .element(page.elementLocator(element ?? canvasElement.firstElementChild!))
     .toMatchScreenshot(`${name}-${currentTheme()}`)
 }
 

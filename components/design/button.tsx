@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes } from 'react'
+import type { AnchorHTMLAttributes, ButtonHTMLAttributes } from 'react'
 
 import styles from './button.module.css'
 
@@ -34,5 +34,26 @@ export function Button({
     >
       {children}
     </button>
+  )
+}
+
+interface ButtonLinkProps extends Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'className'> {
+  /** Where the link goes. A plain link, so the browser makes a full page load. */
+  href: string
+  /** The same two looks as `Button`. */
+  variant?: 'primary' | 'secondary'
+}
+
+/**
+ * A link that looks like `Button`, for an action that leaves the page, such as signing in again.
+ * It is an `a`, so it keeps the address as given, query string included.
+ *
+ * @summary a link drawn as a pill button
+ */
+export function ButtonLink({ children, variant = 'primary', ...rest }: ButtonLinkProps) {
+  return (
+    <a className={`${styles.button} ${styles[variant]} ${styles.link}`} {...rest}>
+      {children}
+    </a>
   )
 }

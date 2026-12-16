@@ -1,0 +1,111 @@
+@layer components {
+  /* The form fills the sheet under the title, so the reasons can scroll above the buttons. */
+  .form {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    margin: 0;
+
+    /* A sending Report stays in the tab order, so focus isn't lost, but it takes no press and reads as faded. */
+    & button[aria-disabled='true'] {
+      opacity: 0.6;
+      cursor: progress;
+      pointer-events: none;
+    }
+  }
+
+  /* The reasons scroll here when there are many; the buttons under them never move. */
+  .scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+
+    /* 24px, and the 8px inside each row and heading brings their content to the title's 32px. */
+    padding: 0 calc(var(--space-6) - var(--space-2));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-block-end: 1px solid var(--border);
+    touch-action: pan-y;
+  }
+
+  .fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0 0 var(--space-2);
+    border: 0;
+  }
+
+  .legend {
+    padding: var(--space-4) var(--space-2) var(--space-1);
+    color: var(--text-body);
+    font: var(--type-label);
+  }
+
+  .group {
+    margin: var(--space-3) 0 var(--space-1);
+    padding-inline: var(--space-2);
+    color: var(--text-2);
+    font: var(--type-community);
+    overflow-wrap: anywhere;
+  }
+
+  /* A 44px row: the radio in a 24px slot, then the rule's name, which wraps when it is long. */
+  .option {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    min-height: 44px;
+    padding: var(--space-2);
+    border-radius: var(--radius-2);
+    color: var(--text-1);
+    font: 400 16px/20px var(--font-ui);
+    cursor: pointer;
+
+    &:active {
+      background: var(--surface-hover);
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--surface-hover);
+      }
+    }
+  }
+
+  /* Sending: the reasons fade and take no tap, and the chosen radio keeps focus. */
+  .pending .scroll {
+    opacity: 0.6;
+    cursor: progress;
+
+    & .option {
+      pointer-events: none;
+    }
+  }
+
+  .radio {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin: 2px 4px 2px 0;
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+  }
+
+  .label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .error {
+    flex: none;
+    margin: 0;
+    padding: var(--space-3) var(--space-6) 0;
+    color: var(--text-1);
+    font: var(--type-label);
+    overflow-wrap: anywhere;
+  }
+}

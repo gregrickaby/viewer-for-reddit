@@ -15,6 +15,11 @@ export function isAnchored(): boolean {
   return matchMedia('(width >= 768px)').matches && canAnchor()
 }
 
+/** The panel's sheet: the box with the title and the body, first inside the panel. */
+export function sheetOf(panel: HTMLElement) {
+  return panel.firstElementChild as HTMLElement
+}
+
 /** The first menu in the canvas: its button and its panel. */
 export function menuIn(root: HTMLElement) {
   const trigger = root.querySelector<HTMLElement>(
@@ -37,7 +42,7 @@ export async function openMenu(root: HTMLElement) {
   }
   await waitFor(() => expect(panel.matches(':popover-open')).toBe(true))
   // The sheet slides up, so wait for it to stop before measuring.
-  const sheet = panel.querySelector('ul')!.parentElement!
+  const sheet = sheetOf(panel)
   await waitFor(() => expect(getComputedStyle(sheet).transform).toBe('none'))
   return { panel, trigger }
 }
@@ -55,7 +60,7 @@ const RGB = {
  */
 export async function expectOpenPanel(canvasElement: HTMLElement) {
   const { panel, trigger } = await openMenu(canvasElement)
-  const sheet = panel.querySelector<HTMLElement>('ul')!.parentElement!
+  const sheet = sheetOf(panel)
   const style = getComputedStyle(sheet)
   const rect = sheet.getBoundingClientRect()
   await expect(panel).toBeVisible()

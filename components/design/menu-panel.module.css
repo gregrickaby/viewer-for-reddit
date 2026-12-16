@@ -1,0 +1,261 @@
+@layer components {
+  /*
+   * Under 768px the popover itself fills the screen and holds a scrim and the sheet. The browser's
+   * own backdrop lets taps and drags through to the page, so a tap on the dimmed page would also
+   * open a card's link; the scrim is a real button that closes the panel and takes those taps.
+   * The popover's styles are reset: its inset, margin, border, padding and colors. Its font is set
+   * because the panel sits inside a card header that has a 12px one.
+   */
+  .panel {
+    box-sizing: border-box;
+    position: fixed;
+    inset: 0;
+    flex-direction: column;
+    justify-content: flex-end;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    background: transparent;
+    color: var(--text-1);
+    font: 400 16px/20px var(--font-ui);
+    cursor: default;
+    overscroll-behavior: contain;
+    touch-action: none;
+
+    &:popover-open {
+      display: flex;
+    }
+
+    &:focus-visible {
+      outline: none;
+    }
+
+    &::backdrop {
+      background: transparent;
+    }
+  }
+
+  .scrim {
+    position: absolute;
+    inset: 0;
+    padding: 0;
+    border: 0;
+    background: var(--scrim);
+    cursor: default;
+  }
+
+  /* The sheet: rounded top corners, as tall as its rows up to 80% of the screen. */
+  .sheet {
+    &:focus-visible,
+    &:focus {
+      outline: none;
+    }
+
+    box-sizing: border-box;
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    max-height: min(80dvh, calc(100dvh - 48px));
+    overflow: hidden;
+    border-radius: var(--radius-3) var(--radius-3) 0 0;
+
+    /* White in light. In dark Reddit's sheet is #181c1f, the hover surface, one step above the page. */
+    background: light-dark(var(--surface-card), var(--surface-hover));
+  }
+
+  /*
+   * The sheet slides up and the page dims as it opens. Closing is instant, so a tap that closes it
+   * never lands on something that is still fading. People who ask for less motion get none.
+   */
+  @media (prefers-reduced-motion: no-preference) {
+    .panel:popover-open {
+      & .sheet {
+        transition: transform 0.2s ease-out;
+
+        @starting-style {
+          transform: translateY(100%);
+        }
+      }
+
+      & .scrim {
+        transition: opacity 0.2s ease-out;
+
+        @starting-style {
+          opacity: 0;
+        }
+      }
+    }
+  }
+
+  /* The title at the left, the close button at the right, and a line under both. */
+  .head {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    margin-inline: var(--space-4);
+    padding-block: var(--space-4);
+    border-block-end: 1px solid var(--border);
+  }
+
+  .title {
+    margin: 0;
+    padding-inline: var(--space-4);
+    color: var(--text-body);
+    font: 600 18px/24px var(--font-ui);
+  }
+
+  /* A 36px gray circle, with a 44px tap area on touch screens. */
+  .close {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--action-fill);
+    color: var(--action-contrast);
+    cursor: pointer;
+
+    &:active {
+      background: var(--action-fill-hover);
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--action-fill-hover);
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    @media (pointer: coarse) {
+      &::after {
+        content: '';
+        position: absolute;
+        inset: -4px;
+      }
+    }
+  }
+
+  /* Text under the title's line, in line with the title: 16px of the head's margin and 16px of its own. */
+  .text {
+    margin: 0;
+    padding: var(--space-4) var(--space-6);
+    color: var(--text-1);
+    font: var(--type-body);
+    overflow-wrap: anywhere;
+
+    /* An empty status stays in the page, at no height, so the browser announces what arrives. */
+    &:empty {
+      padding: 0;
+    }
+  }
+
+  /* The buttons at the end, clear of the home bar. */
+  .footer {
+    display: flex;
+    flex: none;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    padding: var(--space-4) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
+  }
+
+  /*
+   * Anchored (a menu): from 768px a browser that can anchor the panel draws a small menu under
+   * the button. Its end edge meets the button's end edge, and it flips or shifts to stay on
+   * screen. Without anchoring the sheet above stays, at every width.
+   */
+  @media (width >= 768px) {
+    @supports (position-area: block-end) {
+      .anchored {
+        inset: auto;
+        width: max-content;
+        height: auto;
+        margin: var(--space-1) 0;
+        overflow: visible;
+        justify-content: flex-start;
+        position-area: block-end span-inline-start;
+        position-try-fallbacks:
+          flip-block,
+          flip-inline,
+          flip-block flip-inline;
+        touch-action: auto;
+
+        & .scrim {
+          display: none;
+        }
+
+        & .sheet {
+          min-width: 192px;
+          max-width: min(320px, calc(100vw - 16px));
+          max-height: min(480px, calc(100dvh - 16px));
+          border: 1px solid var(--border);
+          border-radius: var(--radius-2);
+          box-shadow: var(--shadow-2);
+        }
+
+        &:popover-open .sheet {
+          transition: none;
+        }
+
+        & .head {
+          margin: 0;
+          padding: var(--space-3) var(--space-4) var(--space-1);
+          border: 0;
+        }
+
+        & .title {
+          padding: 0;
+          font: var(--type-button);
+        }
+
+        & .close {
+          display: none;
+        }
+      }
+    }
+  }
+
+  /*
+   * Centered (a form): from 768px the sheet stays a panel over the dimmed page, in the middle of
+   * the screen, with all four corners rounded. The scrim and the close button stay.
+   */
+  @media (width >= 768px) {
+    .centered {
+      justify-content: center;
+      align-items: center;
+
+      & .sheet {
+        width: 480px;
+        max-width: calc(100vw - 32px);
+        max-height: min(640px, calc(100dvh - 32px));
+        border-radius: var(--radius-3);
+        box-shadow: var(--shadow-2);
+      }
+
+      &:popover-open .sheet {
+        transition: none;
+      }
+    }
+  }
+
+  @media (forced-colors: active) {
+    .sheet {
+      border: 1px solid CanvasText;
+    }
+  }
+}
