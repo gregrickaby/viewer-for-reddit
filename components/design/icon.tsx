@@ -6,6 +6,8 @@ export const ICON_NAMES = [
   'back',
   'captions-filled',
   'captions',
+  'caret-left',
+  'caret-right',
   'check',
   'chevron-down',
   'chevron-left',
@@ -143,6 +145,22 @@ const SHAPES: Record<IconName, ReactNode> = {
     <g transform="scale(1.2)">
       <path
         d="M10 13.7a.897.897 0 01-.636-.264l-4.6-4.6a.9.9 0 111.272-1.273L10 11.526l3.964-3.963a.9.9 0 011.272 1.273l-4.6 4.6A.897.897 0 0110 13.7Z"
+        fill="currentColor"
+      />
+    </g>
+  ),
+  'caret-left': (
+    <g transform="scale(1.2)">
+      <path
+        d="M6.3 10c0-.23.088-.46.264-.636l4.6-4.6a.9.9 0 111.273 1.272L8.474 10l3.963 3.964a.9.9 0 01-1.273 1.272l-4.6-4.6A.897.897 0 016.3 10Z"
+        fill="currentColor"
+      />
+    </g>
+  ),
+  'caret-right': (
+    <g transform="scale(1.2)">
+      <path
+        d="M13.7 10c0 .23-.088.46-.264.636l-4.6 4.6a.9.9 0 11-1.273-1.272L11.526 10 7.563 6.036a.9.9 0 011.273-1.272l4.6 4.6A.897.897 0 0113.7 10Z"
         fill="currentColor"
       />
     </g>

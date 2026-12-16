@@ -1,0 +1,398 @@
+@layer components {
+  .root {
+    --gallery-link: rgb(98 159 255);
+    --gallery-faint: color-mix(in srgb, var(--text-on-dark) 25%, transparent);
+    --sign: 1;
+
+    position: relative;
+    width: 100%;
+
+    &:dir(rtl) {
+      --sign: -1;
+    }
+  }
+
+  /* The box never changes height between slides: a tall or wide picture is letterboxed. */
+  .box {
+    position: relative;
+    width: 100%;
+    height: min(540px, 100vw);
+    overflow: hidden;
+    border-radius: var(--radius-3);
+    background: var(--surface-card);
+    isolation: isolate;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      border-radius: inherit;
+      box-shadow: inset 0 0 0 1px var(--border);
+      pointer-events: none;
+    }
+  }
+
+  .strip {
+    display: flex;
+    gap: 8px;
+    height: 100%;
+    overflow: auto hidden;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: -2px;
+    }
+  }
+
+  .slide {
+    position: relative;
+    display: flex;
+    flex: 0 0 100%;
+    justify-content: center;
+    height: 100%;
+    overflow: hidden;
+    background: rgb(0 0 0 / 20%);
+    scroll-snap-align: center;
+    scroll-snap-stop: always;
+  }
+
+  .broken {
+    background: var(--video-fill);
+  }
+
+  /*
+   * The blur fades to transparent at its own edges. The frame reaches 48px past the slide (two
+   * sigma of the 24px blur), which the slide clips, so the bars stay colored up to the edge.
+   */
+  .backdropFrame {
+    position: absolute;
+    inset: -48px;
+  }
+
+  .backdrop {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.3;
+    filter: blur(24px);
+    transform: scale(1.2);
+  }
+
+  .hit {
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .zoom {
+    cursor: zoom-in;
+  }
+
+  .picture {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .alt {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    padding: 0 56px;
+    color: var(--text-on-dark);
+    font: var(--type-label);
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  .media {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+  }
+
+  .arrow {
+    position: absolute;
+    inset-block-start: 50%;
+    z-index: 3;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--scrim);
+    color: var(--text-on-dark);
+    cursor: pointer;
+    transform: translateY(-50%);
+    touch-action: manipulation;
+
+    /* The tap area is 44px square, with no change to the 32px circle. */
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -6px;
+    }
+
+    @media (hover: hover) {
+      &:hover:not([aria-disabled='true']) {
+        background: var(--scrim-hover);
+      }
+    }
+
+    &[aria-disabled='true'] {
+      color: var(--gallery-faint);
+      cursor: not-allowed;
+    }
+
+    &:dir(rtl) svg {
+      transform: scaleX(-1);
+    }
+
+    /* Without scripting nothing can move the strip, so the controls would only lie. */
+    @media (scripting: none) {
+      display: none;
+    }
+  }
+
+  .previous {
+    inset-inline-start: 12px;
+  }
+
+  .next {
+    inset-inline-end: 12px;
+  }
+
+  .pill {
+    position: absolute;
+    inset-block-end: 21px;
+    inset-inline: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    width: fit-content;
+    height: 16px;
+    margin-inline: auto;
+    padding: 0 2px;
+    border-radius: 8px;
+    background: var(--scrim);
+    pointer-events: none;
+
+    @media (scripting: none) {
+      display: none;
+    }
+  }
+
+  .dotWindow {
+    width: calc(var(--visible) * 12px);
+    overflow: hidden;
+    transition: width 250ms ease;
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+
+  .dots {
+    position: relative;
+    display: flex;
+    align-items: center;
+    transform: translateX(calc(var(--first) * -12px * var(--sign)));
+    transition: transform 250ms ease;
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+
+  .dot {
+    flex: none;
+    width: 6px;
+    height: 6px;
+    margin: 3px;
+    border-radius: var(--radius-pill);
+    background: var(--gallery-faint);
+    transition: transform 250ms ease;
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+
+  .edge {
+    transform: scale(0.5);
+  }
+
+  /* The current dot is its own element, so it can slide and stretch from one dot to the next. */
+  .current {
+    position: absolute;
+    inset-block-start: 3px;
+    inset-inline-start: 3px;
+    height: 6px;
+    border-radius: 4px;
+    background: var(--text-on-dark);
+    transform: translateX(calc(var(--page) * 12px * var(--sign)));
+    transition: transform 250ms ease;
+    width: 6px;
+
+    &[data-parity='0'] {
+      animation: stretch-even 250ms ease;
+    }
+
+    &[data-parity='1'] {
+      animation: stretch-odd 250ms ease;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+      animation: none;
+    }
+  }
+
+  @keyframes stretch-even {
+    50% {
+      width: 18px;
+    }
+  }
+
+  @keyframes stretch-odd {
+    50% {
+      width: 18px;
+    }
+  }
+
+  /* Over the dots (the pill's top is 37px up) and below the arrows' tap area on any box height. */
+  .captionWrap {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    max-height: calc(50% - 54px);
+    margin-bottom: 32px;
+    padding: 8px;
+    pointer-events: none;
+  }
+
+  /* Only the text scrolls when the caption hits its cap; the row under it stays whole. */
+  .caption {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 4px 8px;
+    border: 0.5px solid var(--scrim-border);
+    border-radius: var(--radius-2);
+    background: rgb(0 0 0 / 60%);
+    box-shadow:
+      0 4px 4px rgb(0 0 0 / 15%),
+      0 1px 4px rgb(0 0 0 / 15%);
+    color: var(--text-on-dark);
+    font: 400 12px/16px var(--font-ui);
+    pointer-events: auto;
+
+    &[data-expanded='true'] {
+      background: rgb(0 0 0 / 80%);
+    }
+  }
+
+  .captionText {
+    margin: 0;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow-wrap: anywhere;
+
+    &:focus-visible {
+      outline: 2px solid var(--text-on-dark);
+      outline-offset: 2px;
+    }
+
+    .caption[data-single='true'] & {
+      -webkit-line-clamp: 1;
+      line-clamp: 1;
+    }
+
+    .caption[data-expanded='true'] & {
+      display: block;
+      min-height: 0;
+      overflow-y: auto;
+    }
+
+    /* Without scripting there is no "more", so the whole text shows. */
+    @media (scripting: none) {
+      display: block;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-line-clamp: none;
+      line-clamp: none;
+
+      .caption[data-single='true'] & {
+        -webkit-line-clamp: none;
+        line-clamp: none;
+      }
+    }
+  }
+
+  .captionRow {
+    flex: none;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+    height: 16px;
+  }
+
+  .captionLink {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--gallery-link);
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .more {
+    position: relative;
+    flex: none;
+    margin-inline-start: auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--gallery-link);
+    cursor: pointer;
+    font: inherit;
+    font-weight: 700;
+    min-width: 28px;
+    text-align: end;
+
+    /*
+     * The tap area is 44px square: 24px up over the caption text, and out to the box's padding
+     * at the sides and bottom, short of the dots and the link.
+     */
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -24px -8px -4px;
+    }
+  }
+}

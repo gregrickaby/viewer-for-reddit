@@ -12,6 +12,8 @@ const USES: Record<IconName, string> = {
   spoiler: 'The spoiler mark on a post',
   trash: 'The removed and deleted post notice',
   back: 'Go back to the previous screen',
+  'caret-left': 'Previous picture, on the gallery arrow',
+  'caret-right': 'Next picture, on the gallery arrow',
   check: 'The selected option in a menu',
   'chevron-down': 'Open a menu or expand a section',
   'chevron-left': 'Back to the main menu, in the video player settings',
