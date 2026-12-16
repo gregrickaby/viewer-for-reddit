@@ -6,6 +6,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type FocusEvent,
   type MouseEvent,
   type PointerEvent,
@@ -55,6 +56,23 @@ export function statusOf(paused: boolean, ended: boolean): VideoStatus {
   return ended ? 'ended' : paused ? 'paused' : 'playing'
 }
 
+const TOUCH_ONLY = '(any-hover: none) and (any-pointer: coarse)'
+
+function subscribeTouchOnly(notify: () => void) {
+  const query = matchMedia(TOUCH_ONLY)
+  query.addEventListener('change', notify)
+  return () => query.removeEventListener('change', notify)
+}
+
+/** A phone or tablet with no mouse. Reddit leaves the quality choice out there. */
+function useTouchOnly(): boolean {
+  return useSyncExternalStore(
+    subscribeTouchOnly,
+    () => matchMedia(TOUCH_ONLY).matches,
+    () => false,
+  )
+}
+
 /** Focus inside the box that came from the keyboard, not from a click, which leaves none to keep. */
 function hasKeyboardFocus(box: HTMLElement | null): boolean {
   const active = document.activeElement
@@ -76,10 +94,16 @@ interface VideoPlayerProps {
   label: string
   /** Starts over at the end, as a short silent loop does. */
   loop?: boolean
+  /** Called with a quality label such as `720p`, or `null` for Auto, when someone chooses one. */
+  onQualityChange?: (quality: string | null) => void
   /** Called after the sound changes, with the volume and whether it is muted. */
   onVolumeChange?: (sound: VideoSound) => void
   /** The picture shown before the first play. */
   poster?: string
+  /** The quality labels the stream offers. Without them, or on a phone, the menu has no quality row. */
+  qualities?: readonly string[]
+  /** The quality in use: a label from `qualities`, or `null` for Auto. */
+  quality?: string | null
   preload?: 'none' | 'metadata' | 'auto'
   src?: string
   /** The `<video>` element, for an island that loads its own source or plays and pauses it. */
@@ -99,9 +123,12 @@ export function VideoPlayer({
   initialVolume = RESTORED_VOLUME,
   label,
   loop,
+  onQualityChange,
   onVolumeChange,
   poster,
   preload = 'metadata',
+  qualities,
+  quality = null,
   src,
   videoRef,
 }: VideoPlayerProps) {
@@ -118,6 +145,9 @@ export function VideoPlayer({
   const [idle, setIdle] = useState(true)
   const [volumeOpen, setVolumeOpen] = useState(false)
   const [fullscreen, setFullscreen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [speed, setSpeed] = useState(1)
+  const touchOnly = useTouchOnly()
 
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const lastMove = useRef(0)
@@ -133,6 +163,10 @@ export function VideoPlayer({
   const settleTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const pictureClicked = useRef(false)
   const restoreFocus = useRef(false)
+  const menuOpen = useRef(false)
+  const speedNow = useRef(1)
+  // The press that closed the menu on the picture: its click is that press's, not a play toggle.
+  const dismissPress = useRef<globalThis.PointerEvent | null>(null)
 
   const status = statusOf(paused, ended)
 
@@ -190,8 +224,11 @@ export function VideoPlayer({
       overVolume.current = false
       seeking.current = false
       adjusting.current = false
+      menuOpen.current = false
+      dismissPress.current = null
       setIdle(true)
       setVolumeOpen(false)
+      setSettingsOpen(false)
     }
   }, [])
 
@@ -240,10 +277,23 @@ export function VideoPlayer({
     return () => document.removeEventListener('fullscreenchange', change)
   }, [])
 
+  // In fullscreen the browser takes Escape to leave it. Where it lets a page keep the key while
+  // a menu is open, Escape only closes the menu.
+  useEffect(() => {
+    if (!settingsOpen || !fullscreen) return
+    const keyboard = (
+      navigator as Navigator & {
+        keyboard?: { lock?: (keys: string[]) => Promise<void>; unlock?: () => void }
+      }
+    ).keyboard
+    Promise.resolve(keyboard?.lock?.(['Escape'])).catch(() => {})
+    return () => keyboard?.unlock?.()
+  }, [settingsOpen, fullscreen])
+
   function poke() {
     setIdle(false)
     clearTimeout(timer.current)
-    if (overBar.current || seeking.current) return
+    if (overBar.current || seeking.current || menuOpen.current) return
     timer.current = setTimeout(() => setIdle(true), IDLE_MS)
   }
 
@@ -280,6 +330,7 @@ export function VideoPlayer({
   // A finger down means no mouse is over the controls any more: whatever hover was last
   // recorded is stale, and would hold the bar up for good.
   function down(event: PointerEvent) {
+    if (dismissPress.current !== event.nativeEvent) dismissPress.current = null
     if (event.pointerType === 'touch') {
       overBar.current = false
       overVolume.current = false
@@ -294,7 +345,44 @@ export function VideoPlayer({
   }
 
   function leave(event: PointerEvent) {
-    if (event.pointerType !== 'touch' && !seeking.current) hideAtOnce()
+    if (event.pointerType !== 'touch' && !seeking.current && !menuOpen.current) hideAtOnce()
+  }
+
+  // Opening the menu closes the volume pop-up, and the bar stays up for as long as it is open.
+  function changeMenu(open: boolean) {
+    menuOpen.current = open
+    setSettingsOpen(open)
+    if (open) {
+      overVolume.current = false
+      pictureClicked.current = false
+      setVolumeOpen(false)
+      clearTimeout(timer.current)
+      setIdle(false)
+    } else {
+      // The panel under the pointer is gone, and the bar may never be told the pointer left.
+      overBar.current = false
+      poke()
+    }
+  }
+
+  // The browser puts a video back to its default speed whenever it loads a source.
+  function chooseSpeed(next: number) {
+    speedNow.current = next
+    setSpeed(next)
+    const element = video.current
+    if (!element) return
+    element.defaultPlaybackRate = next
+    element.playbackRate = next
+  }
+
+  // Something else changed the speed, such as the owner's own script: show it.
+  function followSpeed() {
+    const element = video.current
+    if (!element) return
+    if (element.playbackRate === speedNow.current) return
+    speedNow.current = element.playbackRate
+    element.defaultPlaybackRate = element.playbackRate
+    setSpeed(element.playbackRate)
   }
 
   function togglePlay() {
@@ -339,6 +427,12 @@ export function VideoPlayer({
   // A click toggles at once, like reddit.com. The second click of a double click is skipped,
   // and the double click undoes the first, so the clip ends where it was and goes fullscreen.
   function clickPicture(event: MouseEvent) {
+    // The click that ends the press which closed the menu only closes it.
+    if (dismissPress.current) {
+      dismissPress.current = null
+      pictureClicked.current = false
+      return
+    }
     if (event.detail >= 2) return
     togglePlay()
     poke()
@@ -366,6 +460,7 @@ export function VideoPlayer({
       onClickCapture={noteClick}
       onFocus={focused}
       onKeyDown={poke}
+      onPointerCancel={() => (dismissPress.current = null)}
       onPointerDown={down}
       onPointerEnter={enter}
       onPointerLeave={leave}
@@ -386,6 +481,7 @@ export function VideoPlayer({
         onPause={sync}
         onPlay={played}
         onPlaying={sync}
+        onRateChange={followSpeed}
         onSeeked={sync}
         onTimeUpdate={sync}
         onVolumeChange={() => {
@@ -405,7 +501,7 @@ export function VideoPlayer({
         currentTime={time}
         duration={duration}
         fullscreen={fullscreen}
-        idle={idle}
+        idle={idle && !settingsOpen}
         muted={sound.muted}
         onBarHoverChange={(over) => {
           overBar.current = over
@@ -419,6 +515,7 @@ export function VideoPlayer({
         onFullscreenToggle={toggleFullscreen}
         onMuteToggle={() => applySound(toggleSound(sound))}
         onPlayToggle={togglePlay}
+        onQualityChange={onQualityChange}
         onSeek={seek}
         onSeekDrag={(active) => {
           seeking.current = active
@@ -429,6 +526,11 @@ export function VideoPlayer({
             poke()
           }
         }}
+        onSettingsDismiss={(event) => {
+          if (event.target === video.current) dismissPress.current = event
+        }}
+        onSettingsOpenChange={changeMenu}
+        onSpeedChange={chooseSpeed}
         onVolumeChange={(volume) => applySound(soundFromVolume(volume))}
         onVolumeDrag={(active) => {
           adjusting.current = active
@@ -436,8 +538,13 @@ export function VideoPlayer({
         }}
         onVolumeOpenChange={(open) => {
           overVolume.current = open
+          if (open && menuOpen.current) changeMenu(false)
           if (open || !adjusting.current) setVolumeOpen(open)
         }}
+        qualities={touchOnly ? undefined : qualities}
+        quality={quality}
+        settingsOpen={settingsOpen}
+        speed={speed}
         status={status}
         volume={sound.volume}
         volumeOpen={volumeOpen}

@@ -859,4 +859,360 @@ describe('video player', () => {
       expect(screen.getByRole('button', { name: 'Enter fullscreen' })).toBeTruthy()
     })
   })
+
+  describe('settings menu', () => {
+    function openSettings() {
+      fireEvent.click(screen.getByRole('button', { name: 'Settings' }), { detail: 1 })
+    }
+
+    function chooseSpeed(name: string) {
+      openSettings()
+      fireEvent.click(screen.getByRole('menuitem', { name: /Playback speed/ }))
+      fireEvent.click(screen.getByRole('menuitemradio', { name: name }))
+    }
+
+    it('has a gear that offers the speed, and no quality row without qualities', () => {
+      const { video } = setup()
+      startPlaying(video)
+      openSettings()
+      expect(screen.getByRole('menuitem', { name: /Playback speed/ }).textContent).toContain('1x')
+      expect(screen.queryByRole('menuitem', { name: /Video quality/ })).toBeNull()
+    })
+
+    it('plays at the chosen speed, and keeps it across a reload, a loop and a replay', () => {
+      const { video } = setup()
+      startPlaying(video)
+      chooseSpeed('1.5x')
+      expect(video.playbackRate).toBe(1.5)
+      expect(video.defaultPlaybackRate).toBe(1.5)
+      // A new source resets the element to its default speed, which was set to follow.
+      video.playbackRate = video.defaultPlaybackRate
+      emit(video, 'loadstart')
+      emit(video, 'emptied')
+      expect(video.playbackRate).toBe(1.5)
+      media.ended = true
+      media.paused = true
+      emit(video, 'ended')
+      fireEvent.click(screen.getByRole('button', { name: 'Replay' }))
+      expect(video.playbackRate).toBe(1.5)
+      openSettings()
+      expect(screen.getByRole('menuitem', { name: /Playback speed/ }).textContent).toContain('1.5x')
+    })
+
+    it('offers the qualities it is given, and tells its owner the choice', () => {
+      const onQualityChange = vi.fn()
+      const { video } = setup({
+        onQualityChange,
+        qualities: ['480p', '1080p'],
+        quality: '1080p',
+      })
+      startPlaying(video)
+      openSettings()
+      expect(screen.getByRole('menuitem', { name: /Video quality/ }).textContent).toContain('1080p')
+      fireEvent.click(screen.getByRole('menuitem', { name: /Video quality/ }))
+      fireEvent.click(screen.getByRole('menuitemradio', { name: '480p' }))
+      expect(onQualityChange).toHaveBeenCalledWith('480p')
+    })
+
+    it('leaves the quality out on a phone with no mouse', () => {
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        addEventListener: () => {},
+        matches: query.includes('any-pointer: coarse'),
+        removeEventListener: () => {},
+      }))
+      try {
+        const { video } = setup({ qualities: ['480p', '1080p'] })
+        startPlaying(video)
+        openSettings()
+        expect(screen.queryByRole('menuitem', { name: /Video quality/ })).toBeNull()
+        expect(screen.getByRole('menuitem', { name: /Playback speed/ })).toBeTruthy()
+      } finally {
+        vi.unstubAllGlobals()
+      }
+    })
+
+    it('keeps the controls up while the menu is open, and fades them 1500 ms after it closes', () => {
+      const { controls, video } = setup()
+      startPlaying(video)
+      expect(controls.getAttribute('data-faded')).toBe('true')
+      fireEvent.pointerMove(video)
+      openSettings()
+      act(() => {
+        vi.advanceTimersByTime(IDLE_MS * 3)
+      })
+      expect(controls.getAttribute('data-faded')).toBe('false')
+      fireEvent.pointerLeave(controls.parentElement!, { pointerType: 'mouse' })
+      expect(controls.getAttribute('data-faded')).toBe('false')
+      openSettings()
+      expect(screen.queryByRole('menu')).toBeNull()
+      act(() => {
+        vi.advanceTimersByTime(IDLE_MS - 1)
+      })
+      expect(controls.getAttribute('data-faded')).toBe('false')
+      act(() => {
+        vi.advanceTimersByTime(1)
+      })
+      expect(controls.getAttribute('data-faded')).toBe('true')
+    })
+
+    it('closes on a tap on the picture without pausing it, however long the press lasts', () => {
+      const { video } = setup()
+      startPlaying(video)
+      openSettings()
+      fireEvent.pointerDown(video, { pointerType: 'touch' })
+      expect(screen.queryByRole('menu')).toBeNull()
+      act(() => {
+        vi.advanceTimersByTime(5000)
+      })
+      fireEvent.click(video, { detail: 1 })
+      expect(media.paused).toBe(false)
+      fireEvent.click(video, { detail: 1 })
+      expect(media.paused).toBe(true)
+    })
+
+    it('lets the picture have its click after a press that became a scroll', () => {
+      const { video } = setup()
+      startPlaying(video)
+      openSettings()
+      fireEvent.pointerDown(video, { pointerType: 'touch' })
+      fireEvent.pointerCancel(video, { pointerType: 'touch' })
+      fireEvent.click(video, { detail: 1 })
+      expect(media.paused).toBe(true)
+    })
+
+    it('lets the picture have its click after a right click that opened no click', () => {
+      const { video } = setup()
+      startPlaying(video)
+      openSettings()
+      fireEvent.pointerDown(video, { button: 2, pointerType: 'mouse' })
+      fireEvent.pointerDown(video, { button: 0, pointerType: 'mouse' })
+      fireEvent.click(video, { detail: 1 })
+      expect(media.paused).toBe(true)
+    })
+
+    it('lets a press outside the player close the menu and change nothing else', () => {
+      const { video } = setup()
+      startPlaying(video)
+      openSettings()
+      fireEvent.pointerDown(document.body)
+      expect(screen.queryByRole('menu')).toBeNull()
+      fireEvent.click(video, { detail: 1 })
+      expect(media.paused).toBe(true)
+    })
+
+    it('does not count the click that ends a press on the picture as a first click of a double click', () => {
+      const { video } = setup()
+      startPlaying(video)
+      openSettings()
+      fireEvent.pointerDown(video, { pointerType: 'mouse' })
+      fireEvent.click(video, { detail: 1 })
+      fireEvent.doubleClick(video)
+      expect(media.paused).toBe(false)
+    })
+
+    it('forgets a click on the picture when the menu opens, so a later double click leaves playback alone', () => {
+      const { video } = setup()
+      startPlaying(video)
+      fireEvent.click(video, { detail: 1 })
+      expect(media.paused).toBe(true)
+      fireEvent.keyDown(screen.getByRole('button', { name: 'Settings' }), { key: 'ArrowDown' })
+      expect(screen.getByRole('menu')).toBeTruthy()
+      fireEvent.doubleClick(video)
+      expect(media.paused).toBe(true)
+    })
+
+    it('fades the controls after a choice made with the mouse, even if the bar never saw the pointer leave', () => {
+      const { controls, video } = setup()
+      startPlaying(video)
+      fireEvent.pointerMove(video)
+      const bar = screen.getByRole('button', { name: 'Pause' }).parentElement!.parentElement!
+      fireEvent.pointerEnter(bar, { pointerType: 'mouse' })
+      openSettings()
+      fireEvent.click(screen.getByRole('menuitem', { name: /Playback speed/ }))
+      fireEvent.click(screen.getByRole('menuitemradio', { name: '2x' }))
+      act(() => {
+        vi.advanceTimersByTime(IDLE_MS)
+      })
+      expect(controls.getAttribute('data-faded')).toBe('true')
+    })
+
+    it('holds the controls up again when the pointer moves over the bar after that', () => {
+      const { controls, video } = setup()
+      startPlaying(video)
+      const bar = screen.getByRole('button', { name: 'Pause' }).parentElement!.parentElement!
+      openSettings()
+      openSettings()
+      fireEvent.pointerMove(bar, { pointerType: 'mouse' })
+      act(() => {
+        vi.advanceTimersByTime(IDLE_MS * 3)
+      })
+      expect(controls.getAttribute('data-faded')).toBe('false')
+    })
+
+    it('shows a speed that something else set, and keeps it through a reload', () => {
+      const { video } = setup()
+      startPlaying(video)
+      video.playbackRate = 1.25
+      emit(video, 'ratechange')
+      openSettings()
+      expect(screen.getByRole('menuitem', { name: /Playback speed/ }).textContent).toContain(
+        '1.25x',
+      )
+      expect(video.defaultPlaybackRate).toBe(1.25)
+      // A reload sets the rate to the default, which is kept equal to the reader's speed.
+      emit(video, 'loadstart')
+      emit(video, 'emptied')
+      video.playbackRate = video.defaultPlaybackRate
+      emit(video, 'ratechange')
+      expect(video.playbackRate).toBe(1.25)
+      expect(screen.getByRole('menuitem', { name: /Playback speed/ }).textContent).toContain(
+        '1.25x',
+      )
+      // With preload none nothing more loads until the first play: a speed set now still counts.
+      video.playbackRate = 2
+      emit(video, 'ratechange')
+      expect(screen.getByRole('menuitem', { name: /Playback speed/ }).textContent).toContain('2x')
+      expect(video.defaultPlaybackRate).toBe(2)
+    })
+
+    it('keeps Escape from reaching the page behind the player', () => {
+      const { video } = setup()
+      startPlaying(video)
+      openSettings()
+      const behind = vi.fn()
+      document.addEventListener('keydown', behind)
+      fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
+      document.removeEventListener('keydown', behind)
+      expect(behind).not.toHaveBeenCalled()
+      expect(screen.queryByRole('menu')).toBeNull()
+    })
+
+    it('closes the volume pop-up when it opens, and the menu when the pop-up opens', () => {
+      const { controls, video } = setup()
+      startPlaying(video)
+      const volume = screen.getByRole('button', { name: 'Mute' }).parentElement!
+      const popup = () => controls.querySelector('[data-open]')!.getAttribute('data-open')
+      fireEvent.pointerEnter(volume, { pointerType: 'mouse' })
+      expect(popup()).toBe('true')
+      openSettings()
+      expect(popup()).toBe('false')
+      expect(screen.getByRole('menu')).toBeTruthy()
+      fireEvent.pointerEnter(volume, { pointerType: 'mouse' })
+      expect(popup()).toBe('true')
+      expect(screen.queryByRole('menu')).toBeNull()
+    })
+
+    it('stays open when the video ends, and keeps working', () => {
+      const { video } = setup()
+      startPlaying(video)
+      openSettings()
+      media.ended = true
+      media.paused = true
+      emit(video, 'ended')
+      expect(screen.getByRole('menu')).toBeTruthy()
+      fireEvent.click(screen.getByRole('menuitem', { name: /Playback speed/ }))
+      fireEvent.click(screen.getByRole('menuitemradio', { name: '2x' }))
+      expect(video.playbackRate).toBe(2)
+    })
+
+    it('stays open when the source fails, so the speed can still be changed', () => {
+      const { video } = setup()
+      startPlaying(video)
+      openSettings()
+      emit(video, 'error')
+      expect(screen.getByRole('menu')).toBeTruthy()
+    })
+
+    it('closes when the page is hidden, and comes back closed', async () => {
+      const element = () => (
+        <Activity mode="visible">
+          <VideoPlayer label="Waterfall" src="clip.webm" />
+        </Activity>
+      )
+      const view = render(element())
+      await act(async () => {})
+      startPlaying(view.container.querySelector('video')!)
+      openSettings()
+      expect(screen.getByRole('menu')).toBeTruthy()
+      view.rerender(
+        <Activity mode="hidden">
+          <VideoPlayer label="Waterfall" src="clip.webm" />
+        </Activity>,
+      )
+      view.rerender(element())
+      await act(async () => {})
+      expect(screen.queryByRole('menu')).toBeNull()
+    })
+
+    it('leaves no listeners behind when it is removed with the menu open', () => {
+      const view = setup()
+      startPlaying(view.video)
+      openSettings()
+      view.unmount()
+      const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'Escape' })
+      document.dispatchEvent(event)
+      expect(event.defaultPrevented).toBe(false)
+    })
+
+    describe('in fullscreen', () => {
+      function keyboard() {
+        const lock = vi.fn(() => Promise.resolve())
+        const unlock = vi.fn()
+        Object.defineProperty(navigator, 'keyboard', {
+          configurable: true,
+          value: { lock, unlock },
+        })
+        return { lock, unlock }
+      }
+
+      afterEach(() => {
+        Reflect.deleteProperty(navigator, 'keyboard')
+      })
+
+      function goFullscreen(container: HTMLElement) {
+        Object.defineProperty(document, 'fullscreenElement', {
+          configurable: true,
+          value: container.firstElementChild,
+        })
+        Object.defineProperty(document, 'exitFullscreen', {
+          configurable: true,
+          value: () => Promise.resolve(),
+        })
+        act(() => {
+          document.dispatchEvent(new Event('fullscreenchange'))
+        })
+      }
+
+      it('holds Escape for the menu while it is open, and lets go when it closes', () => {
+        const { lock, unlock } = keyboard()
+        const { container, video } = setup()
+        startPlaying(video)
+        goFullscreen(container)
+        expect(lock).not.toHaveBeenCalled()
+        openSettings()
+        expect(lock).toHaveBeenCalledWith(['Escape'])
+        fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
+        expect(unlock).toHaveBeenCalled()
+      })
+
+      it('works where the browser has no keyboard lock', () => {
+        const { container, video } = setup()
+        startPlaying(video)
+        goFullscreen(container)
+        openSettings()
+        expect(screen.getByRole('menu')).toBeTruthy()
+      })
+
+      it('works where the lock is refused', async () => {
+        const { lock } = keyboard()
+        lock.mockImplementation(() => Promise.reject(new Error('refused')))
+        const { container, video } = setup()
+        startPlaying(video)
+        goFullscreen(container)
+        openSettings()
+        await act(async () => {})
+        expect(screen.getByRole('menu')).toBeTruthy()
+      })
+    })
+  })
 })

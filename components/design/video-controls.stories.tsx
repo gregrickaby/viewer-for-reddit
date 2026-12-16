@@ -1,3 +1,4 @@
+import { useState, type ComponentProps } from 'react'
 import { expect, fn, waitFor } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
@@ -363,5 +364,507 @@ export const Narrow = meta.story({
     await expect(boxOf(play.querySelector('svg')!)).toEqual({ width: 20, height: 20 })
     await expectTapArea(mute)
     await expectControlsLook(canvasElement, 'video-controls-narrow')
+  },
+})
+
+type ControlsProps = ComponentProps<typeof VideoControls>
+
+/** The controls with their menu state kept, as the player keeps it, so the menu can be driven. */
+function WithMenu({
+  args,
+  ratio,
+  width,
+}: {
+  args: ControlsProps
+  ratio: '16-9' | '9-16'
+  width: number
+}) {
+  const [open, setOpen] = useState(args.settingsOpen ?? false)
+  const [speed, setSpeed] = useState(args.speed ?? 1)
+  const [quality, setQuality] = useState<string | null>(args.quality ?? null)
+  return (
+    <VideoFrame ratio={ratio} width={width}>
+      <Still ratio={ratio} />
+      <VideoControls
+        {...args}
+        onQualityChange={(next) => {
+          setQuality(next)
+          args.onQualityChange?.(next)
+        }}
+        onSettingsOpenChange={(next) => {
+          setOpen(next)
+          args.onSettingsOpenChange?.(next)
+        }}
+        onSpeedChange={(next) => {
+          setSpeed(next)
+          args.onSpeedChange?.(next)
+        }}
+        quality={quality}
+        settingsOpen={open}
+        speed={speed}
+      />
+    </VideoFrame>
+  )
+}
+
+const QUALITIES = ['480p', '1080p', '720p', '360p']
+
+const withQuality = {
+  onQualityChange: fn(),
+  onSettingsOpenChange: fn(),
+  onSpeedChange: fn(),
+  qualities: QUALITIES,
+}
+
+const speedOnly = { onSettingsOpenChange: fn(), onSpeedChange: fn() }
+
+function rowPitch(menu: HTMLElement) {
+  return rect(menu.querySelector('[role^="menuitem"]')!).height
+}
+
+/** What the menu's panel must look like in every view: a 60% black box, radius 4, white text. */
+async function expectPanel(menu: HTMLElement, gear: HTMLElement, frame: HTMLElement) {
+  const panel = getComputedStyle(menu)
+  await expect(panel.backgroundColor).toBe('rgba(0, 0, 0, 0.6)')
+  await expect(panel.borderRadius).toBe('4px')
+  await expect(panel.color).toBe(WHITE)
+  await expect(panel.fontSize).toBe('14px')
+  // Fully inside the player, and hanging off the gear's top edge, centered when there is room.
+  await expect(rect(menu).left).toBeGreaterThanOrEqual(rect(frame).left)
+  await expect(rect(menu).right).toBeLessThanOrEqual(rect(frame).right)
+  await expect(rect(menu).top).toBeGreaterThanOrEqual(rect(frame).top)
+  // On the gear's top edge, or sunk into its empty top when a short player needs the room.
+  await expect(rect(menu).bottom - rect(gear).top).toBeLessThanOrEqual(6.5)
+  await expect(rect(menu).bottom - rect(gear).top).toBeGreaterThanOrEqual(-0.5)
+
+  const center = rect(gear).left + rect(gear).width / 2
+  const free =
+    rect(menu).left > rect(frame).left + 4.5 && rect(menu).right < rect(frame).right - 4.5
+  if (rect(menu).width === 208 && free) {
+    await expect(Math.abs(rect(menu).left + 104 - center)).toBeLessThan(1)
+  }
+}
+
+/** Leaves the pointer off the bar, as a real one is when the story's reader looks away. */
+async function leave(
+  userEvent: { unhover: (element: Element) => Promise<void> },
+  canvasElement: HTMLElement,
+) {
+  await userEvent.unhover(frameOf(canvasElement).frame)
+}
+
+/**
+ * The gear sits between the time and the fullscreen button, 42px square with a 20px icon. It
+ * shows when the menu has a row, and it fades with the other controls.
+ *
+ * @summary the settings gear in the bar, menu closed
+ */
+export const SettingsGear = meta.story({
+  args: withQuality,
+  render: (args) => <WithMenu args={args} ratio="16-9" width={588} />,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const { frame } = frameOf(canvasElement)
+    const gear = canvas.getByRole('button', { name: 'Settings' })
+    const fullscreen = canvas.getByRole('button', { name: 'Enter fullscreen' })
+    const time = canvasElement.querySelector<HTMLElement>('[class*="time"]')!
+    await expect(boxOf(gear)).toEqual({ width: 42, height: 42 })
+    await expect(boxOf(gear.querySelector('svg')!)).toEqual({ width: 20, height: 20 })
+    await expect(getComputedStyle(gear).color).toBe(WHITE)
+    await expect(gear).toHaveAttribute('aria-haspopup', 'menu')
+    await expect(gear).toHaveAttribute('aria-expanded', 'false')
+    await expect(canvas.queryByRole('menu')).toBeNull()
+    // Time, gear, fullscreen, speaker: 42px apart, the gear's center 109px from the right edge.
+    await expect(rect(time).right).toBeLessThan(rect(gear).left)
+    await expect(Math.round(rect(fullscreen).left - rect(gear).left)).toBe(42)
+    await expect(Math.round(rect(frame).right - (rect(gear).left + 21))).toBe(109)
+    await expect(Math.round(rect(frame).bottom - (rect(gear).top + 21))).toBe(25)
+    await expectTapArea(gear)
+    await userEvent.unhover(gear)
+    await expectControlsLook(canvasElement, 'video-controls-settings-gear')
+  },
+})
+
+/**
+ * A playing video at rest hides the gear with the rest of the bar. Only the speaker stays.
+ *
+ * @summary the gear fades with the bar
+ */
+export const SettingsGearResting = meta.story({
+  args: { ...withQuality, idle: true },
+  render: (args) => <WithMenu args={args} ratio="16-9" width={588} />,
+  play: async ({ canvas }) => {
+    const gear = canvas.getByRole('button', { name: 'Settings' })
+    await expect(getComputedStyle(gear.parentElement!.parentElement!).opacity).toBe('0')
+    await expect(getComputedStyle(gear.parentElement!.parentElement!).pointerEvents).toBe('none')
+  },
+})
+
+/**
+ * The menu open on a desktop: Video quality first, then Playback speed, each with its value at
+ * 70% and a 12px chevron. It is 208px wide, 60% black, with 4px corners, hanging off the top of
+ * the gear and centered on it. The bar stays up while the menu is open, even at rest.
+ *
+ * @summary the settings menu open, with quality and speed
+ */
+export const SettingsMenu = meta.story({
+  args: { ...withQuality, idle: true, quality: '720p', settingsOpen: true, speed: 1.5 },
+  render: (args) => <WithMenu args={args} ratio="16-9" width={588} />,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const { frame } = frameOf(canvasElement)
+    const gear = canvas.getByRole('button', { name: 'Settings' })
+    const menu = canvas.getByRole('menu', { name: 'Settings' })
+    await expect(gear).toHaveAttribute('aria-expanded', 'true')
+    await expect(canvasElement.querySelector('[data-faded]')).toHaveAttribute('data-faded', 'false')
+    await expectPanel(menu, gear, frame)
+    await expect(boxOf(menu).width).toBe(208)
+    const rows = canvas.getAllByRole('menuitem')
+    await expect(rows.map((row) => row.textContent)).toEqual([
+      'Video quality720p',
+      'Playback speed1.5x',
+    ])
+    for (const row of rows) {
+      await expect(Math.abs(rect(row).height - 31.4)).toBeLessThan(0.6)
+      const style = getComputedStyle(row)
+      await expect(style.paddingTop).toBe('8px')
+      await expect(style.paddingLeft).toBe('12px')
+      await expect(style.backgroundColor).toBe('rgba(0, 0, 0, 0)')
+      await expect(style.color).toBe(WHITE)
+      const chevron = row.querySelector('svg')!
+      await expect(boxOf(chevron)).toEqual({ width: 12, height: 12 })
+      // The text starts 12px from the edge, the chevron ends 12px from it.
+      await expect(Math.round(rect(row.firstElementChild!).left - rect(menu).left)).toBe(12)
+      await expect(Math.round(rect(menu).right - rect(chevron).right)).toBe(12)
+      await expect(getComputedStyle(row.querySelector('[class*="value"]')!).opacity).toBe('0.7')
+    }
+    await expect(rows[0]).toHaveAttribute('aria-haspopup', 'menu')
+    await expect(
+      canvas.queryByRole('menuitem', { name: /Autoplay|Transcript|Captions/ }),
+    ).toBeNull()
+    await leave(userEvent, canvasElement)
+    await expectControlsLook(canvasElement, 'video-controls-settings-menu')
+  },
+})
+
+/**
+ * On a phone the menu has Playback speed only: Reddit leaves the quality choice out. The gear
+ * keeps its place in the bar and the menu stays inside the 390px player.
+ *
+ * @summary the settings menu on a phone, speed only
+ */
+export const SettingsMenuPhone = meta.story({
+  args: { ...speedOnly, settingsOpen: true, status: 'paused', currentTime: 0 },
+  render: (args) => <WithMenu args={args} ratio="9-16" width={390} />,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const { frame } = frameOf(canvasElement)
+    const gear = canvas.getByRole('button', { name: 'Settings' })
+    const menu = canvas.getByRole('menu', { name: 'Settings' })
+    await expect(rect(frame).width).toBeLessThanOrEqual(390)
+    await expectPanel(menu, gear, frame)
+    await expect(canvas.getAllByRole('menuitem')).toHaveLength(1)
+    await expect(canvas.getByRole('menuitem', { name: /Playback speed/ }).textContent).toBe(
+      'Playback speed1x',
+    )
+    await expect(canvas.queryByRole('menuitem', { name: /Video quality/ })).toBeNull()
+    // Reddit's rows are 31.4px apart, shorter than a 44px tap target: the rows match Reddit.
+    await expect(rowPitch(menu)).toBeLessThan(44)
+    await leave(userEvent, canvasElement)
+    await expectControlsLook(canvasElement, 'video-controls-settings-menu-phone')
+  },
+})
+
+/**
+ * The Playback speed list: a back row with a 12px chevron, a 1px divider at half strength,
+ * then 0.5x, 1x, 1.5x and 2x with a 12px column for the check mark. Choosing one applies it
+ * and closes the menu.
+ *
+ * @summary the playback speed submenu
+ */
+export const SpeedMenu = meta.story({
+  args: { ...withQuality, settingsOpen: true, speed: 1.5 },
+  render: (args) => <WithMenu args={args} ratio="16-9" width={588} />,
+  play: async ({ args, canvas, canvasElement, userEvent }) => {
+    const { frame } = frameOf(canvasElement)
+    const gear = canvas.getByRole('button', { name: 'Settings' })
+    await userEvent.click(canvas.getByRole('menuitem', { name: /Playback speed/ }))
+    const menu = canvas.getByRole('menu', { name: 'Playback speed' })
+    await expectPanel(menu, gear, frame)
+    const back = canvas.getByRole('menuitem', { name: 'Playback speed' })
+    await expect(boxOf(back.querySelector('svg')!)).toEqual({ width: 12, height: 12 })
+    await expect(getComputedStyle(back).justifyContent).toMatch(/start$/)
+    const divider = menu.querySelector('hr')!
+    await expect(rect(divider).height).toBe(1)
+    await expect(getComputedStyle(divider).opacity).toBe('0.5')
+    await expect(Math.round(rect(divider).width)).toBe(208 - 16)
+    const options = canvas.getAllByRole('menuitemradio')
+    await expect(options.map((option) => option.textContent)).toEqual(['0.5x', '1x', '1.5x', '2x'])
+    await expect(options.map((option) => option.getAttribute('aria-checked'))).toEqual([
+      'false',
+      'false',
+      'true',
+      'false',
+    ])
+    // The check sits in a 12px column, 12px from the edge, so every label lines up.
+    const labels = options.map((option) => rect(option.querySelector('[class*="option"]')!).left)
+    await expect(new Set(labels.map(Math.round)).size).toBe(1)
+    await expect(Math.round(labels[0]! - rect(menu).left)).toBe(12 + 12 + 4)
+    const check = options[2]!.querySelector('svg')!
+    await expect(boxOf(check)).toEqual({ width: 12, height: 12 })
+    await expect(options[0]!.querySelector('svg')).toBeNull()
+    await expect(document.activeElement).toBe(options[2])
+    await leave(userEvent, canvasElement)
+    await expectControlsLook(canvasElement, 'video-controls-speed-menu')
+    await userEvent.click(options[3]!)
+    await expect(args.onSpeedChange).toHaveBeenCalledWith(2)
+    await waitFor(() => expect(canvas.queryByRole('menu')).toBeNull())
+    await expect(gear).toHaveAttribute('aria-expanded', 'false')
+    await leave(userEvent, canvasElement)
+  },
+})
+
+/**
+ * The Video quality list: Auto first, then what the stream offers, highest first. The chosen
+ * one has the check. A quality that is no longer offered reads as Auto.
+ *
+ * @summary the video quality submenu
+ */
+export const QualityMenu = meta.story({
+  args: { ...withQuality, quality: '720p', settingsOpen: true },
+  render: (args) => <WithMenu args={args} ratio="16-9" width={588} />,
+  play: async ({ args, canvas, canvasElement, userEvent }) => {
+    const { frame } = frameOf(canvasElement)
+    const gear = canvas.getByRole('button', { name: 'Settings' })
+    await userEvent.click(canvas.getByRole('menuitem', { name: /Video quality/ }))
+    const menu = canvas.getByRole('menu', { name: 'Video quality' })
+    await expectPanel(menu, gear, frame)
+    const options = canvas.getAllByRole('menuitemradio')
+    await expect(options.map((option) => option.textContent)).toEqual([
+      'Auto',
+      '1080p',
+      '720p',
+      '480p',
+      '360p',
+    ])
+    await expect(options.map((option) => option.getAttribute('aria-checked'))).toEqual([
+      'false',
+      'false',
+      'true',
+      'false',
+      'false',
+    ])
+    await leave(userEvent, canvasElement)
+    await expectControlsLook(canvasElement, 'video-controls-quality-menu')
+    await userEvent.click(canvas.getByRole('menuitem', { name: 'Video quality' }))
+    await expect(canvas.getByRole('menu', { name: 'Settings' })).toBeVisible()
+    await expect(document.activeElement).toBe(
+      canvas.getByRole('menuitem', { name: /Video quality/ }),
+    )
+    await userEvent.click(canvas.getByRole('menuitem', { name: /Video quality/ }))
+    await userEvent.click(canvas.getByRole('menuitemradio', { name: 'Auto' }))
+    await expect(args.onQualityChange).toHaveBeenCalledWith(null)
+    await waitFor(() => expect(canvas.queryByRole('menu')).toBeNull())
+    await leave(userEvent, canvasElement)
+  },
+})
+
+/**
+ * A small player: 220px wide and 124px tall. The menu keeps inside it, with the room above the
+ * gear as its most height, and scrolls when a list is longer.
+ *
+ * @summary the menu in a narrow, short player
+ */
+export const SettingsMenuSmall = meta.story({
+  args: { ...withQuality, currentTime: 0, settingsOpen: true, status: 'paused' },
+  render: (args) => <WithMenu args={args} ratio="16-9" width={220} />,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const { frame } = frameOf(canvasElement)
+    const gear = canvas.getByRole('button', { name: 'Settings' })
+    const menu = canvas.getByRole('menu', { name: 'Settings' })
+    await expectPanel(menu, gear, frame)
+    await expect(rect(menu).width).toBeLessThanOrEqual(rect(frame).width - 8)
+    await userEvent.click(canvas.getByRole('menuitem', { name: /Video quality/ }))
+    const list = canvas.getByRole('menu', { name: 'Video quality' })
+    await expectPanel(list, gear, frame)
+    await expect(list.scrollHeight).toBeGreaterThan(list.clientHeight)
+    await expect(getComputedStyle(list).overflowY).toBe('auto')
+    await leave(userEvent, canvasElement)
+  },
+})
+
+/**
+ * The keyboard: ArrowDown on the gear opens the menu and enters it, the arrows, Home and End
+ * move between rows, ArrowRight opens a list and ArrowLeft goes back to its row, and Escape
+ * closes the menu and returns focus to the gear.
+ *
+ * @summary the settings menu with the keyboard
+ */
+export const SettingsKeyboard = meta.story({
+  args: withQuality,
+  render: (args) => <WithMenu args={args} ratio="16-9" width={588} />,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const gear = canvas.getByRole('button', { name: 'Settings' })
+    gear.focus()
+    await userEvent.keyboard('{ArrowDown}')
+    const quality = await canvas.findByRole('menuitem', { name: /Video quality/ })
+    const speed = canvas.getByRole('menuitem', { name: /Playback speed/ })
+    await waitFor(() => expect(document.activeElement).toBe(quality))
+    await userEvent.keyboard('{ArrowDown}')
+    await expect(document.activeElement).toBe(speed)
+    await userEvent.keyboard('{ArrowDown}')
+    await expect(document.activeElement).toBe(quality)
+    await userEvent.keyboard('{End}')
+    await expect(document.activeElement).toBe(speed)
+    await userEvent.keyboard('{Home}')
+    await expect(document.activeElement).toBe(quality)
+    await userEvent.keyboard('{ArrowRight}')
+    const auto = await canvas.findByRole('menuitemradio', { name: 'Auto' })
+    await waitFor(() => expect(document.activeElement).toBe(auto))
+    await expect(auto).toHaveAttribute('aria-checked', 'true')
+    await userEvent.keyboard('{ArrowLeft}')
+    await waitFor(() =>
+      expect(document.activeElement).toBe(canvas.getByRole('menuitem', { name: /Video quality/ })),
+    )
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(canvas.queryByRole('menu')).toBeNull())
+    await expect(document.activeElement).toBe(gear)
+    await leave(userEvent, canvasElement)
+  },
+})
+
+/**
+ * A press outside the menu closes it. A press on another control closes it and works that
+ * control. What a click on the picture does is up to the owner.
+ *
+ * @summary the menu closes on a press outside it
+ */
+export const SettingsLightDismiss = meta.story({
+  args: { ...withQuality, settingsOpen: true },
+  render: (args) => <WithMenu args={args} ratio="16-9" width={588} />,
+  play: async ({ args, canvas, canvasElement, userEvent }) => {
+    await expect(canvas.getByRole('menu')).toBeVisible()
+    const picture = canvasElement.querySelector('img')!
+    const clicked = fn()
+    picture.addEventListener('click', clicked)
+    await userEvent.click(picture)
+    await waitFor(() => expect(canvas.queryByRole('menu')).toBeNull())
+    // The press only closes it: what the click does is the owner's.
+    await expect(clicked).toHaveBeenCalledTimes(1)
+    await expect(args.onSettingsOpenChange).toHaveBeenLastCalledWith(false)
+    await userEvent.click(canvas.getByRole('button', { name: 'Settings' }))
+    await expect(canvas.getByRole('menu')).toBeVisible()
+    await userEvent.click(canvas.getByRole('button', { name: 'Pause' }))
+    await expect(args.onPlayToggle).toHaveBeenCalledTimes(1)
+    await expect(canvas.queryByRole('menu')).toBeNull()
+    picture.removeEventListener('click', clicked)
+    await leave(userEvent, canvasElement)
+  },
+})
+
+/**
+ * The phone in landscape: a 358px wide, 201px tall player. The speed list, with its back row and
+ * divider, fits whole, up to the player's top edge, with nothing to scroll.
+ *
+ * @summary the speed list fits a 358x201 player
+ */
+export const SettingsMenuLandscape = meta.story({
+  args: { ...withQuality, currentTime: 0, settingsOpen: true, status: 'paused' },
+  render: (args) => <WithMenu args={args} ratio="16-9" width={358} />,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const { frame } = frameOf(canvasElement)
+    const gear = canvas.getByRole('button', { name: 'Settings' })
+    await userEvent.click(canvas.getByRole('menuitem', { name: /Playback speed/ }))
+    const menu = canvas.getByRole('menu', { name: 'Playback speed' })
+    await expectPanel(menu, gear, frame)
+    await expect(rect(frame).width).toBeLessThanOrEqual(358)
+    if (rect(frame).width === 358) await expect(Math.round(rect(frame).height)).toBe(201)
+    await expect(menu.scrollHeight).toBeLessThanOrEqual(menu.clientHeight + 0.5)
+    const last = canvas.getByRole('menuitemradio', { name: '2x' })
+    await expect(rect(last).bottom).toBeLessThanOrEqual(rect(menu).bottom + 0.5)
+    await leave(userEvent, canvasElement)
+    await expectControlsLook(canvasElement, 'video-controls-settings-menu-landscape')
+  },
+})
+
+/**
+ * Safari focuses the nearest focusable box around a button that is pressed. A post page has
+ * one, so focus landing on it must not close the menu.
+ *
+ * @summary the menu stays open inside a focusable box
+ */
+export const SettingsInFocusableBox = meta.story({
+  args: withQuality,
+  render: (args) => (
+    <div data-box tabIndex={-1}>
+      <WithMenu args={args} ratio="16-9" width={588} />
+    </div>
+  ),
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Settings' }))
+    const menu = await canvas.findByRole('menu')
+    canvasElement.querySelector<HTMLElement>('[data-box]')!.focus()
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    await expect(menu).toBeVisible()
+    await userEvent.click(canvas.getByRole('menuitem', { name: /Playback speed/ }))
+    await expect(canvas.getByRole('menu', { name: 'Playback speed' })).toBeVisible()
+    await leave(userEvent, canvasElement)
+  },
+})
+
+/**
+ * Tab leaves the menu and closes it, and the page goes on from the gear. It needs a real key
+ * press, so it runs only where one can be sent.
+ *
+ * @summary Tab closes the settings menu
+ */
+export const SettingsTab = meta.story({
+  args: withQuality,
+  render: (args) => <WithMenu args={args} ratio="16-9" width={588} />,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const gear = canvas.getByRole('button', { name: 'Settings' })
+    gear.focus()
+    await userEvent.keyboard('{ArrowDown}')
+    await canvas.findByRole('menu')
+    for (const row of canvas.getAllByRole('menuitem'))
+      await expect(row).toHaveAttribute('tabindex', '-1')
+    // Safari's Tab skips buttons, so where it leaves the player is the browser's to say.
+    if ((await pressKey('Tab')) && navigator.userAgent.includes('Chrome/')) {
+      await waitFor(() => expect(canvas.queryByRole('menu')).toBeNull())
+      await expect(document.activeElement).toBe(
+        canvas.getByRole('button', { name: 'Enter fullscreen' }),
+      )
+    }
+    await leave(userEvent, canvasElement)
+  },
+})
+
+/**
+ * A scrolling list in a 220px wide player: Chrome makes a scroll container a tab stop when it
+ * has nothing focusable inside, so a real Tab must still leave the menu and close it, not come
+ * back to the list. It needs a real key press, so it runs only where one can be sent.
+ *
+ * @summary Tab leaves a scrolling quality list
+ */
+export const SettingsTabScrolling = meta.story({
+  args: { ...withQuality, currentTime: 0, status: 'paused' },
+  render: (args) => <WithMenu args={args} ratio="16-9" width={220} />,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const gear = canvas.getByRole('button', { name: 'Settings' })
+    gear.focus()
+    await userEvent.keyboard('{ArrowDown}')
+    await userEvent.click(await canvas.findByRole('menuitem', { name: /Video quality/ }))
+    const list = canvas.getByRole('menu', { name: 'Video quality' })
+    await expect(list.scrollHeight).toBeGreaterThan(list.clientHeight)
+    // The arrow keys scroll the focused row into view.
+    await userEvent.keyboard('{End}')
+    const last = canvas.getAllByRole('menuitemradio').at(-1)!
+    await expect(document.activeElement).toBe(last)
+    await waitFor(() => expect(rect(last).bottom).toBeLessThanOrEqual(rect(list).bottom + 1))
+    // Safari's Tab skips buttons, so where it leaves the player is the browser's to say.
+    if ((await pressKey('Tab')) && navigator.userAgent.includes('Chrome/')) {
+      await waitFor(() => expect(canvas.queryByRole('menu')).toBeNull())
+      await expect(document.activeElement).toBe(
+        canvas.getByRole('button', { name: 'Enter fullscreen' }),
+      )
+    }
+    await leave(userEvent, canvasElement)
   },
 })

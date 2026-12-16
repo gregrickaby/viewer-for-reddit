@@ -1,6 +1,7 @@
 import type { CSSProperties, KeyboardEvent, PointerEvent } from 'react'
 
 import { Icon, type IconName } from '@/components/design/icon'
+import { VideoSettings } from '@/components/design/video-settings'
 
 import styles from './video-controls.module.css'
 
@@ -94,6 +95,22 @@ interface VideoControlsProps {
   volumeOpen: boolean
   /** Shows the big play button over the picture, and hides the bar, before the first play. */
   bigPlay: boolean
+  /** The settings menu is open. It keeps the bar from fading. */
+  settingsOpen?: boolean
+  /** The playback speed. The gear and its Playback speed row show when `onSpeedChange` is given. */
+  speed?: number
+  /** The quality labels the stream offers, such as `720p`. The Video quality row needs these and `onQualityChange`. */
+  qualities?: readonly string[]
+  /** The chosen quality, or `null` for Auto. */
+  quality?: string | null
+  /** The new quality label, or `null` for Auto. */
+  onQualityChange?: (quality: string | null) => void
+  /** A press outside the open menu closed it. Called first, with the press. */
+  onSettingsDismiss?: (event: globalThis.PointerEvent) => void
+  /** The gear asks for the settings menu to open or close. */
+  onSettingsOpenChange?: (open: boolean) => void
+  /** The new playback speed. */
+  onSpeedChange?: (speed: number) => void
   onFullscreenToggle: () => void
   onMuteToggle: () => void
   onPlayToggle: () => void
@@ -112,9 +129,10 @@ interface VideoControlsProps {
 }
 
 /**
- * The controls drawn over a video: the play button, progress bar, time, fullscreen button and
- * volume. It holds no state and touches no video: everything comes in as props and goes out
- * through handlers. It fills its positioned parent.
+ * The controls drawn over a video: the play button, progress bar, time, the settings gear and its
+ * menu, the fullscreen button and volume. It touches no video: everything comes in as props and
+ * goes out through handlers, and whether the menu is open is a prop too. The only state it holds
+ * is which list the open menu is showing. It fills its positioned parent.
  *
  * @summary the controls bar over a video, with its big play button
  */
@@ -129,17 +147,25 @@ export function VideoControls({
   onFullscreenToggle,
   onMuteToggle,
   onPlayToggle,
+  onQualityChange,
   onSeek,
   onSeekDrag,
+  onSettingsDismiss,
+  onSettingsOpenChange,
+  onSpeedChange,
   onVolumeChange,
   onVolumeDrag,
   onVolumeOpenChange,
+  qualities,
+  quality,
+  settingsOpen = false,
+  speed,
   status,
   volume,
   volumeOpen,
 }: VideoControlsProps) {
   const silent = isSilent(muted, volume)
-  const faded = idle && status === 'playing'
+  const faded = idle && status === 'playing' && !settingsOpen
   const known = Number.isFinite(duration) && duration > 0
   const played = known ? Math.min(1, Math.max(0, currentTime / duration)) : 0
   const position = silent ? 0 : sliderFromVolume(volume)
@@ -152,7 +178,7 @@ export function VideoControls({
   }
 
   return (
-    <div className={styles.root} data-faded={faded} data-status={status}>
+    <div className={styles.root} data-controls data-faded={faded} data-status={status}>
       {bigPlay ? (
         <button aria-label="Play" className={styles.bigPlay} onClick={onPlayToggle} type="button">
           <Icon name="play-filled" size={32} />
@@ -167,6 +193,9 @@ export function VideoControls({
             }}
             onPointerLeave={(event) => {
               if (event.pointerType !== 'touch') onBarHoverChange?.(false)
+            }}
+            onPointerMove={(event) => {
+              if (event.pointerType !== 'touch') onBarHoverChange?.(true)
             }}
           >
             <div className={`${styles.group} ${styles.fading}`}>
@@ -201,6 +230,16 @@ export function VideoControls({
                 {formatClock(currentTime)}
                 <span className={styles.duration}> / {formatClock(duration)}</span>
               </span>
+              <VideoSettings
+                onDismiss={onSettingsDismiss}
+                onOpenChange={(open) => onSettingsOpenChange?.(open)}
+                onQualityChange={onQualityChange}
+                onSpeedChange={onSpeedChange}
+                open={settingsOpen}
+                qualities={qualities}
+                quality={quality}
+                speed={speed}
+              />
               <button
                 aria-label={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
                 className={styles.button}

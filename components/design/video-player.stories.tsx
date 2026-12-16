@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { expect, waitFor } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
@@ -217,5 +218,183 @@ export const InPostCard = meta.story({
     await waitFor(() => expect(video.paused).toBe(true))
     await expect(location.href).toBe(url)
     await expect(canvas.getByRole('button', { name: 'Play' })).toBeVisible()
+  },
+})
+
+/** The clip with a quality choice that it keeps, as an island that owns the stream would. */
+function QualityClip() {
+  const [quality, setQuality] = useState<string | null>(null)
+  const { poster, src } = sampleVideo('16-9')
+  return (
+    <VideoPlayer
+      initialMuted
+      label="Sample clip"
+      loop
+      onQualityChange={setQuality}
+      poster={poster}
+      qualities={['480p', '1080p', '720p']}
+      quality={quality}
+    >
+      <source src={src} type="video/webm" />
+    </VideoPlayer>
+  )
+}
+
+/**
+ * The settings menu on a real clip. Playback speed changes how fast the clip plays and is kept
+ * when it loops. Video quality is data in and a choice out, and is left out on a touch screen
+ * with no mouse. The bar stays up while the menu is open, a press on the picture closes the menu
+ * without pausing, and Escape closes it and returns focus to the gear.
+ *
+ * @summary a working player with the settings menu
+ */
+export const Settings = meta.story({
+  args: { label: 'Sample clip' },
+  render: () => (
+    <VideoFrame maxHeight={540} ratio="16-9" width={588}>
+      <QualityClip />
+    </VideoFrame>
+  ),
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const { root, video } = parts(canvasElement)
+    const touchOnly = matchMedia('(any-hover: none) and (any-pointer: coarse)').matches
+    await loaded(video)
+    await userEvent.click(canvas.getByRole('button', { name: 'Play' }))
+    await waitFor(() => expect(video.paused).toBe(false), { timeout: 5000 })
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    await userEvent.hover(video)
+    await waitFor(() => expect(root).toHaveAttribute('data-faded', 'false'))
+
+    // `userEvent` keeps the `pointer-events: none` it read while the bar was faded.
+    const gear = canvas.getByRole('button', { name: 'Settings' })
+    gear.click()
+    const menu = await canvas.findByRole('menu', { name: 'Settings' })
+    await expect(canvas.queryByRole('menuitem', { name: /Video quality/ }) === null).toBe(touchOnly)
+    // The bar does not fade while the menu is open.
+    await new Promise((resolve) => setTimeout(resolve, 2000))
+    await expect(root).toHaveAttribute('data-faded', 'false')
+    await expect(menu).toBeVisible()
+
+    // A speed applies to the clip, and survives a loop back to the start.
+    await userEvent.click(canvas.getByRole('menuitem', { name: /Playback speed/ }))
+    await userEvent.click(canvas.getByRole('menuitemradio', { name: '2x' }))
+    await waitFor(() => expect(video.playbackRate).toBe(2))
+    await waitFor(() => expect(canvas.queryByRole('menu')).toBeNull())
+    await expect(document.activeElement).toBe(gear)
+    video.currentTime = Math.max(0, video.duration - 0.2)
+    await waitFor(() => expect(video.currentTime).toBeLessThan(1), { timeout: 6000 })
+    await expect(video.playbackRate).toBe(2)
+
+    if (!touchOnly) {
+      gear.click()
+      await userEvent.click(await canvas.findByRole('menuitem', { name: /Video quality/ }))
+      await userEvent.click(canvas.getByRole('menuitemradio', { name: '480p' }))
+      await waitFor(() => expect(canvas.queryByRole('menu')).toBeNull())
+      gear.click()
+      await expect(
+        (await canvas.findByRole('menuitem', { name: /Video quality/ })).textContent,
+      ).toContain('480p')
+    } else {
+      gear.click()
+    }
+
+    // A press on the picture closes the menu and leaves the clip playing.
+    await canvas.findByRole('menu')
+    await userEvent.click(video)
+    await waitFor(() => expect(canvas.queryByRole('menu')).toBeNull())
+    await expect(video.paused).toBe(false)
+
+    // Escape closes it and returns to the gear.
+    gear.click()
+    await canvas.findByRole('menu')
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(canvas.queryByRole('menu')).toBeNull())
+    await expect(document.activeElement).toBe(gear)
+    await userEvent.unhover(video)
+    await userEvent.unhover(gear)
+  },
+})
+
+/**
+ * Choosing a speed with the mouse takes the menu from under the pointer. The bar must still
+ * fade 1.5 seconds later, though the pointer never left it.
+ *
+ * @summary the controls fade after a speed is picked with the mouse
+ */
+export const SettingsFade = meta.story({
+  render: () => (
+    <VideoFrame maxHeight={540} ratio="16-9" width={588}>
+      <QualityClip />
+    </VideoFrame>
+  ),
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const { root, video } = parts(canvasElement)
+    await loaded(video)
+    await userEvent.click(canvas.getByRole('button', { name: 'Play' }))
+    await waitFor(() => expect(video.paused).toBe(false), { timeout: 5000 })
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    await userEvent.hover(video)
+    await waitFor(() => expect(root).toHaveAttribute('data-faded', 'false'))
+    canvas.getByRole('button', { name: 'Settings' }).click()
+    await userEvent.click(await canvas.findByRole('menuitem', { name: /Playback speed/ }))
+    await userEvent.click(canvas.getByRole('menuitemradio', { name: '1.5x' }))
+    await waitFor(() => expect(canvas.queryByRole('menu')).toBeNull())
+    await waitFor(() => expect(root).toHaveAttribute('data-faded', 'true'), { timeout: 4000 })
+    await userEvent.unhover(video)
+  },
+})
+
+/**
+ * A reload resets the clip to its default speed, which the player keeps equal to the chosen one,
+ * so the speed survives it. A speed an owner sets on the element, before or after a reload, is
+ * taken as the new choice.
+ *
+ * @summary the speed survives a reload, and follows the owner
+ */
+export const SettingsSpeedReload = meta.story({
+  render: () => {
+    const { poster, src } = sampleVideo('16-9')
+    return (
+      <VideoFrame maxHeight={540} ratio="16-9" width={588}>
+        <VideoPlayer initialMuted label="Sample clip" poster={poster} preload="none">
+          <source src={src} type="video/webm" />
+        </VideoPlayer>
+      </VideoFrame>
+    )
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const { video } = parts(canvasElement)
+    canvas.getByRole('button', { name: 'Play' }).focus()
+    // `preload="none"`: the owner sets a speed while nothing has loaded yet.
+    video.playbackRate = 1.5
+    await waitFor(() => expect(video.defaultPlaybackRate).toBe(1.5))
+    video.load()
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    await expect(video.playbackRate).toBe(1.5)
+    await userEvent.click(canvas.getByRole('button', { name: 'Play' }))
+    await waitFor(() => expect(video.paused).toBe(false), { timeout: 5000 })
+    await expect(video.playbackRate).toBe(1.5)
+    canvas.getByRole('button', { name: 'Settings' }).click()
+    await expect(
+      (await canvas.findByRole('menuitem', { name: /Playback speed/ })).textContent,
+    ).toContain('1.5x')
+    // The reader's choice survives a reload.
+    await userEvent.click(canvas.getByRole('menuitem', { name: /Playback speed/ }))
+    await userEvent.click(canvas.getByRole('menuitemradio', { name: '2x' }))
+    video.load()
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    await expect(video.playbackRate).toBe(2)
+    await expect(video.defaultPlaybackRate).toBe(2)
+    // A speed set right after a source swap is the owner's, not undone by the reload's events.
+    video.load()
+    video.playbackRate = 1.5
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    await expect(video.playbackRate).toBe(1.5)
+    canvas.getByRole('button', { name: 'Settings' }).click()
+    await expect(
+      (await canvas.findByRole('menuitem', { name: /Playback speed/ })).textContent,
+    ).toContain('1.5x')
+    video.pause()
+    await userEvent.unhover(video)
   },
 })
