@@ -37,4 +37,33 @@
       outline: none;
     }
   }
+
+  /* Over the picture and the captions, under the controls. It never takes a click. */
+  .loading {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: var(--text-on-dark);
+    opacity: 0.9;
+    pointer-events: none;
+  }
+
+  .spinner {
+    width: 64px;
+    height: 64px;
+    animation: spin 1s linear infinite;
+
+    /* Slower, not stopped: the viewer still sees that it is working. */
+    @media (prefers-reduced-motion: reduce) {
+      animation-duration: 6s;
+    }
+  }
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
 }

@@ -2516,3 +2516,344 @@ describe('keys before the first play, and with Shift', () => {
     expect(media.paused).toBe(true)
   })
 })
+
+describe('loading spinner', () => {
+  const FRAME_MS = 16
+
+  function frame() {
+    act(() => {
+      vi.advanceTimersByTime(FRAME_MS)
+    })
+  }
+
+  function spinner(container: HTMLElement) {
+    return container.querySelector('[data-loading]')
+  }
+
+  /** The viewer asks for play on a clip that has nothing to show yet. */
+  function askForPlay(video: HTMLVideoElement) {
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }))
+    return video
+  }
+
+  it('is not there before anyone asks for play', () => {
+    const { container, video } = setup()
+    emit(video, 'waiting')
+    emit(video, 'stalled')
+    frame()
+    expect(spinner(container)).toBeNull()
+    expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy()
+  })
+
+  it('shows one frame after play when the clip cannot play yet', () => {
+    const { container, video } = setup()
+    askForPlay(video)
+    expect(spinner(container)).toBeNull()
+    frame()
+    expect(spinner(container)).toBeTruthy()
+  })
+
+  it('has a hidden svg with a track and a half-circle arc, and takes no clicks', () => {
+    const { container, video } = setup()
+    askForPlay(video)
+    frame()
+    const svg = spinner(container)!.querySelector('svg')!
+    expect(svg.getAttribute('aria-hidden')).toBe('true')
+    expect(svg.getAttribute('viewBox')).toBe('0 0 120 120')
+    const [track, arc] = svg.querySelectorAll('circle')
+    expect(track?.getAttribute('stroke-width')).toBe('8')
+    expect(track?.getAttribute('stroke-opacity')).toBe('0.25')
+    expect(arc?.getAttribute('stroke-width')).toBe('10')
+    expect(arc?.getAttribute('stroke-opacity')).toBe('0.75')
+    expect(arc?.getAttribute('pathLength')).toBe('100')
+    expect(arc?.getAttribute('stroke-dasharray')).toBe('100')
+    expect(arc?.getAttribute('stroke-dashoffset')).toBe('50')
+    expect(container.querySelector('[role="status"], [aria-live]')).toBeNull()
+  })
+
+  it('does not show when the clip can already play', () => {
+    const { container, video } = setup()
+    media.readyState = 4
+    askForPlay(video)
+    frame()
+    expect(spinner(container)).toBeNull()
+  })
+
+  it('does not show when playing comes inside that frame', () => {
+    const { container, video } = setup()
+    askForPlay(video)
+    media.readyState = 4
+    emit(video, 'playing')
+    frame()
+    expect(spinner(container)).toBeNull()
+  })
+
+  it('does not show when the clip can play again inside that frame, even if no event came', () => {
+    const { container, video } = setup()
+    askForPlay(video)
+    media.readyState = 3
+    frame()
+    expect(spinner(container)).toBeNull()
+  })
+
+  it('shows on waiting while playing, and on a stall with nothing to show', () => {
+    const { container, video } = setup()
+    startPlaying(video)
+    media.paused = false
+    media.readyState = 2
+    emit(video, 'waiting')
+    frame()
+    expect(spinner(container)).toBeTruthy()
+    emit(video, 'canplay')
+    expect(spinner(container)).toBeNull()
+    emit(video, 'stalled')
+    frame()
+    expect(spinner(container)).toBeTruthy()
+  })
+
+  it('does not show for a stall with data to play', () => {
+    const { container, video } = setup()
+    startPlaying(video)
+    media.paused = false
+    media.readyState = 4
+    emit(video, 'stalled')
+    frame()
+    expect(spinner(container)).toBeNull()
+  })
+
+  it.each(['canplay', 'playing', 'pause', 'ended', 'error'])('goes away on %s', (type) => {
+    const { container, video } = setup()
+    askForPlay(video)
+    frame()
+    expect(spinner(container)).toBeTruthy()
+    if (type === 'pause') media.paused = true
+    if (type === 'ended') media.ended = true
+    if (type === 'error') {
+      Object.defineProperty(video, 'error', { configurable: true, value: { code: 3 } })
+    }
+    emit(video, type)
+    expect(spinner(container)).toBeNull()
+  })
+
+  it('stays off while the clip is paused', () => {
+    const { container, video } = setup()
+    startPlaying(video)
+    media.paused = true
+    media.readyState = 1
+    emit(video, 'waiting')
+    emit(video, 'stalled')
+    frame()
+    expect(spinner(container)).toBeNull()
+  })
+
+  it('goes away when a pause comes inside the frame', () => {
+    const { container, video } = setup()
+    askForPlay(video)
+    media.paused = true
+    emit(video, 'pause')
+    frame()
+    expect(spinner(container)).toBeNull()
+  })
+
+  it('never shows with the error message', () => {
+    const { container, video } = setup()
+    askForPlay(video)
+    frame()
+    expect(spinner(container)).toBeTruthy()
+    failWith(video, 4)
+    expect(container.querySelector('[data-error]')).toBeTruthy()
+    expect(spinner(container)).toBeNull()
+    emit(video, 'waiting')
+    frame()
+    expect(spinner(container)).toBeNull()
+  })
+
+  it('cancels the pending frame on unmount', () => {
+    const request = vi.spyOn(globalThis, 'requestAnimationFrame')
+    const cancel = vi.spyOn(globalThis, 'cancelAnimationFrame')
+    const { container, unmount, video } = setup()
+    // A pause that sends no event, so only the cleanup can cancel.
+    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
+    askForPlay(video)
+    const pending = request.mock.results.map((result) => result.value as number)
+    cancel.mockClear()
+    unmount()
+    const cancelled = cancel.mock.calls.map(([id]) => id)
+    for (const id of pending) expect(cancelled).toContain(id)
+    expect(() => frame()).not.toThrow()
+    expect(container.querySelector('[data-loading]')).toBeNull()
+  })
+
+  it('replaces the pending frame when events repeat', () => {
+    const request = vi.spyOn(globalThis, 'requestAnimationFrame')
+    const cancel = vi.spyOn(globalThis, 'cancelAnimationFrame')
+    const { container, video } = setup()
+    askForPlay(video)
+    const first = request.mock.results.length
+    const before = new Set(request.mock.results.map((result) => result.value as number))
+    cancel.mockClear()
+    emit(video, 'waiting')
+    const second = request.mock.results.slice(first).map((result) => result.value as number)
+    expect(second).toHaveLength(1)
+    expect(cancel.mock.calls).toHaveLength(1)
+    expect(before.has(cancel.mock.calls[0]![0] as number)).toBe(true)
+    cancel.mockClear()
+    emit(video, 'stalled')
+    expect(cancel.mock.calls.map(([id]) => id)).toEqual(second)
+    frame()
+    expect(container.querySelectorAll('[data-loading]')).toHaveLength(1)
+  })
+
+  it('goes when a new source empties the element and no pause event comes', () => {
+    const { container, rerender, video } = setup()
+    askForPlay(video)
+    frame()
+    expect(spinner(container)).toBeTruthy()
+    media.paused = true
+    rerender(<VideoPlayer label="Waterfall" src="other.webm" />)
+    emit(video, 'emptied')
+    expect(spinner(container)).toBeNull()
+    frame()
+    expect(spinner(container)).toBeNull()
+    // Play on a clip that can play must not bring back a stall the emptied element left behind.
+    media.readyState = 4
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }))
+    frame()
+    expect(spinner(container)).toBeNull()
+  })
+
+  it('stays while a first source fails and a fallback is left, and goes with the last one', () => {
+    const { container } = render(
+      <VideoPlayer label="Waterfall">
+        <source src="a.webm" type="video/webm" />
+        <source src="b.mp4" type="video/mp4" />
+      </VideoPlayer>,
+    )
+    const [first, last] = container.querySelectorAll('source')
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }))
+    frame()
+    expect(spinner(container)).toBeTruthy()
+    act(() => {
+      first!.dispatchEvent(new Event('error'))
+    })
+    expect(spinner(container)).toBeTruthy()
+    expect(container.querySelector('[data-error]')).toBeNull()
+    act(() => {
+      last!.dispatchEvent(new Event('error'))
+    })
+    expect(container.querySelector('[data-error]')).toBeTruthy()
+    expect(spinner(container)).toBeNull()
+  })
+
+  describe('while a dropped connection reloads', () => {
+    beforeEach(() => {
+      reloads()
+    })
+
+    afterEach(() => {
+      Reflect.deleteProperty(navigator, 'onLine')
+      holdPlay = false
+      pendingPlays.length = 0
+      loadedWith.length = 0
+    })
+
+    it('shows for a clip that was playing, through the wait and the reload, and goes when it plays', () => {
+      const { container, video } = setup()
+      startPlaying(video)
+      media.paused = false
+      media.readyState = 4
+      media.currentTime = 9
+      failWith(video, 2)
+      expect(spinner(container)).toBeTruthy()
+      act(() => {
+        vi.advanceTimersByTime(0)
+      })
+      expect(spinner(container)).toBeTruthy()
+      metadataArrives(video)
+      expect(spinner(container)).toBeTruthy()
+      media.readyState = 4
+      emit(video, 'playing')
+      expect(spinner(container)).toBeNull()
+    })
+
+    it('does not show for a clip that was paused', () => {
+      const { container, video } = setup()
+      startPlaying(video)
+      media.paused = true
+      media.currentTime = 4
+      failWith(video, 2)
+      act(() => {
+        vi.advanceTimersByTime(0)
+      })
+      frame()
+      expect(spinner(container)).toBeNull()
+    })
+
+    it('goes when the viewer pauses while it reloads', () => {
+      const { container, video } = setup()
+      startPlaying(video)
+      media.paused = false
+      failWith(video, 2)
+      expect(spinner(container)).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
+      expect(spinner(container)).toBeNull()
+    })
+
+    it('goes when the viewer pauses after the reload reached its metadata, and stays off a frame later', () => {
+      const { container, video } = setup()
+      startPlaying(video)
+      media.paused = false
+      failWith(video, 2)
+      act(() => {
+        vi.advanceTimersByTime(0)
+      })
+      metadataArrives(video)
+      frame()
+      expect(spinner(container)).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
+      expect(spinner(container)).toBeNull()
+      frame()
+      expect(spinner(container)).toBeNull()
+    })
+
+    it('goes on a pause in the offline wait, after a pause, a play and a frame', () => {
+      Object.defineProperty(navigator, 'onLine', { configurable: true, value: false })
+      const { container, video } = setup()
+      startPlaying(video)
+      media.paused = false
+      failWith(video, 2)
+      expect(spinner(container)).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Play' }))
+      frame()
+      expect(spinner(container)).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
+      expect(spinner(container)).toBeNull()
+    })
+
+    it('goes when the source is removed during a retry wait', () => {
+      const { container, rerender, video } = setup()
+      startPlaying(video)
+      media.paused = false
+      failWith(video, 2)
+      expect(spinner(container)).toBeTruthy()
+      rerender(<VideoPlayer label="Waterfall" src={undefined} />)
+      expect(spinner(container)).toBeNull()
+    })
+
+    it('gives way to the message when the tries run out', () => {
+      const { container, video } = setup()
+      startPlaying(video)
+      media.paused = false
+      for (const wait of [0, 500, 1000, 2000, 4000]) {
+        failWith(video, 2)
+        act(() => {
+          vi.advanceTimersByTime(wait)
+        })
+      }
+      failWith(video, 2)
+      expect(container.querySelector('[data-error]')).toBeTruthy()
+      expect(spinner(container)).toBeNull()
+    })
+  })
+})

@@ -40,6 +40,9 @@ const SMOOTH_BELOW_SECONDS = 60
 /** Seconds the arrow keys, and J and L, move the clip. */
 const SEEK_KEYS: Record<string, number> = { ArrowLeft: -5, ArrowRight: 5, j: -10, l: 10 }
 
+/** `HTMLMediaElement.HAVE_FUTURE_DATA`: enough to play from here. Less than this is stuck. */
+const HAVE_FUTURE_DATA = 3
+
 const FAILURE_TEXT: Record<VideoFailure, string> = {
   network: 'This video is no longer available.',
   unplayable: 'This video cannot be played.',
@@ -66,6 +69,37 @@ export function VideoError({ announce = true, failure, onDoubleClick, ref }: Vid
       tabIndex={-1}
     >
       {FAILURE_TEXT[failure]}
+    </div>
+  )
+}
+
+/** The reddit.com spinner: a faint ring with a half circle turning on it. */
+function LoadingSpinner() {
+  return (
+    <div className={styles.loading} data-loading>
+      <svg aria-hidden="true" className={styles.spinner} focusable="false" viewBox="0 0 120 120">
+        <circle
+          cx="60"
+          cy="60"
+          fill="none"
+          r="54"
+          stroke="currentColor"
+          strokeOpacity="0.25"
+          strokeWidth="8"
+        />
+        <circle
+          cx="60"
+          cy="60"
+          fill="none"
+          pathLength="100"
+          r="54"
+          stroke="currentColor"
+          strokeDasharray="100"
+          strokeDashoffset="50"
+          strokeOpacity="0.75"
+          strokeWidth="10"
+        />
+      </svg>
     </div>
   )
 }
@@ -205,6 +239,8 @@ export function VideoPlayer({
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [speed, setSpeed] = useState(1)
   const [captionsOn, setCaptionsOn] = useState(initialCaptions)
+  const [stalled, setStalled] = useState(false)
+  const [recovering, setRecovering] = useState(false)
   // Changing `crossorigin` under a loaded source can reload it, so it is decided once per source:
   // a captions address that arrives later must not interrupt the clip.
   const [access, setAccess] = useState<{ crossOrigin: 'anonymous' | undefined; src?: string }>({
@@ -237,12 +273,14 @@ export function VideoPlayer({
   const recovery = useVideoRecovery({ onChange: sync, onFail: resetControls, src, video })
   const { failure } = recovery
   const restoreFocus = useRef(false)
+  const stallFrame = useRef(0)
   const menuOpen = useRef(false)
   const speedNow = useRef(1)
   // The press that closed the menu on the picture: its click is that press's, not a play toggle.
   const dismissPress = useRef<globalThis.PointerEvent | null>(null)
 
   const status = statusOf(paused, ended)
+  const loading = (stalled || recovering) && status === 'playing' && !failure
 
   function sync() {
     const element = video.current
@@ -257,10 +295,37 @@ export function VideoPlayer({
       setEnded(element.ended)
       setTime(element.currentTime)
     }
+    setRecovering(recovery.active() && recovery.intent.current.playing)
     if (Number.isFinite(element.duration)) setDuration(element.duration)
     else if (!recovery.active()) setDuration(0)
     setSound({ muted: element.muted, volume: element.volume })
   }
+
+  // Reddit's rule: one frame after a wait or a play that can't start, and only if it still can't.
+  // A quick start or a seek inside buffered data has moved on by then, so nothing flashes.
+  function awaitData() {
+    const element = video.current
+    if (!element || element.paused || element.readyState >= HAVE_FUTURE_DATA) return
+    cancelAnimationFrame(stallFrame.current)
+    stallFrame.current = requestAnimationFrame(() => {
+      const current = video.current
+      if (current && !current.paused && current.readyState < HAVE_FUTURE_DATA) {
+        setStalled(true)
+      }
+    })
+  }
+
+  function dataArrived() {
+    cancelAnimationFrame(stallFrame.current)
+    setStalled(false)
+  }
+
+  useEffect(
+    () => () => {
+      cancelAnimationFrame(stallFrame.current)
+    },
+    [],
+  )
 
   function reportSound() {
     const element = video.current
@@ -421,6 +486,7 @@ export function VideoPlayer({
     if (!started && hasKeyboardFocus(root.current)) restoreFocus.current = true
     setStarted(true)
     sync()
+    awaitData()
   }
 
   function focused(event: FocusEvent) {
@@ -674,11 +740,24 @@ export function VideoPlayer({
         className={styles.video}
         crossOrigin={access.crossOrigin}
         loop={loop}
+        onCanPlay={dataArrived}
         onClick={clickPicture}
         onDoubleClick={doubleClickPicture}
         onDurationChange={sync}
-        onEmptied={sync}
-        onEnded={sync}
+        onEmptied={() => {
+          dataArrived()
+          sync()
+        }}
+        onEnded={() => {
+          dataArrived()
+          sync()
+        }}
+        onError={(event) => {
+          // React bubbles a `<source>`'s error here, and an earlier source has a fallback.
+          if (event.target !== event.currentTarget) return
+          dataArrived()
+          sync()
+        }}
         onLoadStart={() => {
           // Our own reload keeps whatever is showing until it succeeds or fails again.
           recovery.onLoadStart()
@@ -688,11 +767,13 @@ export function VideoPlayer({
           sync()
         }}
         onPause={() => {
+          dataArrived()
           recovery.onPause()
           sync()
         }}
         onPlay={played}
         onPlaying={() => {
+          dataArrived()
           recovery.onPlaying()
           sync()
         }}
@@ -702,6 +783,7 @@ export function VideoPlayer({
           recovery.onSeeked()
           sync()
         }}
+        onStalled={awaitData}
         onTimeUpdate={() => {
           recovery.onProgress()
           sync()
@@ -710,6 +792,7 @@ export function VideoPlayer({
           sync()
           reportSound()
         }}
+        onWaiting={awaitData}
         playsInline
         poster={poster}
         preload={preload}
@@ -746,6 +829,7 @@ export function VideoPlayer({
           {captionsOn && track.available && !settingsOpen ? (
             <CaptionBox lines={track.lines} />
           ) : null}
+          {loading ? <LoadingSpinner /> : null}
           <VideoControls
             bigPlay={!started}
             captions={captionsOn}

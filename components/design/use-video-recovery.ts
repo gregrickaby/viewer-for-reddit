@@ -199,6 +199,8 @@ export function useVideoRecovery({ onChange, onFail, src, video }: Options) {
         time: target.current ?? element.currentTime,
       }
       retry()
+      // The controls and the spinner now follow the intent.
+      onChange()
     } else {
       fail(failureOf(element))
     }
@@ -303,6 +305,7 @@ export function useVideoRecovery({ onChange, onFail, src, video }: Options) {
     if (seenSrc.current === src) return
     seenSrc.current = src
     cancel()
+    onChange()
     // oxlint-disable-next-line react/exhaustive-deps
   }, [src])
 

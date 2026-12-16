@@ -1151,6 +1151,156 @@ export const NetworkDropRecovers = meta.story({
   },
 })
 
+/** The spinner, which is in the player only while it has been asked to play and cannot yet. */
+function spinnerOf(canvasElement: HTMLElement) {
+  return canvasElement.querySelector<HTMLElement>('[data-loading]')
+}
+
+/** A player with no file to load, started the way a viewer does: the browser waits for a source. */
+async function startWithoutSource(
+  canvas: { getByRole: (role: 'button', options: { name: string }) => HTMLElement },
+  canvasElement: HTMLElement,
+  userEvent: { click: (element: Element) => Promise<void> },
+) {
+  const { video } = parts(canvasElement)
+  await userEvent.click(canvas.getByRole('button', { name: 'Play' }))
+  await waitFor(() => expect(spinnerOf(canvasElement)).toBeVisible(), { timeout: 5000 })
+  await expect(video.readyState).toBeLessThan(3)
+  await expect(video.paused).toBe(false)
+  return video
+}
+
+async function expectSpinnerLook(canvasElement: HTMLElement) {
+  const player = canvasElement.querySelector<HTMLElement>('[role="group"]')!
+  const layer = spinnerOf(canvasElement)!
+  const style = getComputedStyle(layer)
+  await expect(style.opacity).toBe('0.9')
+  await expect(style.pointerEvents).toBe('none')
+  await expect(style.display).toBe('flex')
+  await expect(layer.getBoundingClientRect().toJSON()).toEqual(
+    player.getBoundingClientRect().toJSON(),
+  )
+  const svg = layer.querySelector('svg')!
+  await expect(svg).toHaveAttribute('aria-hidden', 'true')
+  await expect(svg.getBoundingClientRect().width).toBe(64)
+  await expect(svg.getBoundingClientRect().height).toBe(64)
+  await expect(getComputedStyle(svg).animationDuration).toMatch(/^(1|6)s$/)
+  await expect(getComputedStyle(svg).animationIterationCount).toBe('infinite')
+  // The layer takes no click: the point under its middle belongs to the picture.
+  const box = layer.getBoundingClientRect()
+  const top = document.elementsFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+  await expect(top.includes(layer)).toBe(false)
+}
+
+/**
+ * Holds the spinner at its first angle, with the bar faded and no focus ring, so the picture is
+ * the same every run, then compares the approved look and lets the spinner turn again.
+ */
+async function expectLoadingScreenshot(canvasElement: HTMLElement, name: string) {
+  const { root } = parts(canvasElement)
+  ;(document.activeElement as HTMLElement | null)?.blur()
+  await waitFor(() => expect(root).toHaveAttribute('data-faded', 'true'), { timeout: 4000 })
+  const bar = root.querySelector<HTMLElement>('button')!.parentElement!
+  await waitFor(() => expect(getComputedStyle(bar).opacity).toBe('0'))
+  const turns = spinnerOf(canvasElement)!
+    .querySelector('svg')!
+    .getAnimations()
+    .filter((animation) => animation instanceof CSSAnimation)
+  for (const animation of turns) {
+    animation.pause()
+    animation.currentTime = 0
+  }
+  await new Promise((resolve) => setTimeout(resolve, 500))
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  try {
+    await expectApprovedLook(canvasElement, name, { forcedStates: false })
+  } finally {
+    for (const animation of turns) animation.play()
+  }
+}
+
+/**
+ * A clip that was asked to play and has nothing to show: the browser has no source to load. The
+ * spinner sits over the picture, a half circle turning on a faint ring, and takes no clicks.
+ *
+ * @summary the loading spinner over a clip that cannot start yet
+ */
+export const Loading = meta.story({
+  render: () => (
+    <VideoFrame ratio="16-9" width={588}>
+      <VideoPlayer initialMuted label="Sample clip" poster={sampleVideo('16-9').poster} />
+    </VideoFrame>
+  ),
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await startWithoutSource(canvas, canvasElement, userEvent)
+    await expectSpinnerLook(canvasElement)
+    await expect(canvasElement.querySelector('[data-error]')).toBeNull()
+    await expect(canvas.queryByRole('button', { name: 'Play' })).toBeNull()
+    await expectLoadingScreenshot(canvasElement, 'video-loading')
+  },
+})
+
+/**
+ * The same state on a tall clip, which is the shape a phone shows. The spinner stays 64 pixels
+ * and centred.
+ *
+ * @summary the loading spinner over a tall clip
+ */
+export const LoadingPortrait = meta.story({
+  render: () => (
+    <VideoFrame maxHeight={540} ratio="9-16" width={588}>
+      <VideoPlayer initialMuted label="Sample clip" poster={sampleVideo('9-16').poster} />
+    </VideoFrame>
+  ),
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await startWithoutSource(canvas, canvasElement, userEvent)
+    await expectSpinnerLook(canvasElement)
+    await expectLoadingScreenshot(canvasElement, 'video-loading-portrait')
+  },
+})
+
+/** A clip whose file is not there yet: the source comes from a button, as a slow network would. */
+function BlockedClip() {
+  const [src, setSrc] = useState<string | undefined>(undefined)
+  const { poster, src: file } = sampleVideo('16-9')
+  return (
+    <>
+      <p>
+        <button onClick={() => setSrc(file)} type="button">
+          Load clip
+        </button>
+      </p>
+      <VideoFrame ratio="16-9" width={588}>
+        <VideoPlayer initialMuted label="Sample clip" poster={poster} src={src} />
+      </VideoFrame>
+    </>
+  )
+}
+
+/**
+ * Play on a clip with no file shows the spinner, and a pause takes it away. Play again shows it
+ * again. When the file arrives and the clip plays, the spinner is gone and stays gone.
+ *
+ * @summary the spinner shows while a clip waits for its file, and clears on pause and on play
+ */
+export const LoadingClears = meta.story({
+  render: () => <BlockedClip />,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const video = await startWithoutSource(canvas, canvasElement, userEvent)
+    video.pause()
+    await waitFor(() => expect(spinnerOf(canvasElement)).toBeNull())
+    await userEvent.click(canvas.getByRole('button', { name: 'Play' }))
+    await waitFor(() => expect(spinnerOf(canvasElement)).toBeVisible(), { timeout: 5000 })
+    canvas.getByRole('button', { name: 'Load clip' }).click()
+    await waitFor(() => expect(video.readyState).toBeGreaterThan(0), { timeout: 8000 })
+    // A browser may carry on with the play that was waiting, or leave the clip paused.
+    if (video.paused) await Promise.resolve(video.play()).catch(() => {})
+    await waitFor(() => expect(video.currentTime).toBeGreaterThan(0.2), { timeout: 8000 })
+    await expect(spinnerOf(canvasElement)).toBeNull()
+    video.pause()
+  },
+})
+
 /**
  * The keys work with focus inside the player: Space and K play and pause, the arrows and J and
  * L seek, the up and down arrows change the volume, M mutes. On a button Space does that
