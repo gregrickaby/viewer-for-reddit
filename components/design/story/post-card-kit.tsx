@@ -7,6 +7,7 @@ import { EmbedPreview, type EmbedPlayer } from '@/components/design/embed-previe
 import { Gallery, type GalleryItem } from '@/components/design/gallery'
 import { GifMedia } from '@/components/design/gif-media'
 import { PostCard } from '@/components/design/post-card'
+import { PostMenu } from '@/components/design/post-menu'
 import { REDGIFS, YOUTUBE } from '@/components/design/story/embed-players'
 import {
   boxOf,
@@ -83,6 +84,7 @@ function Cases({ cases }: { cases: Case[] }) {
           <PostCard
             {...({
               ...base,
+              more: moreFor(ids[index]!),
               ...item.props,
               postId: ids[index],
             } as PostCardProps)}
@@ -104,8 +106,14 @@ function Cases({ cases }: { cases: Case[] }) {
   )
 }
 
+/** Closes every open menu, which sits over the page in the top layer and would catch the next tap. */
+export function closeMenus() {
+  for (const panel of document.querySelectorAll<HTMLElement>(':popover-open')) panel.hidePopover()
+}
+
 /** Puts back what a check moved: the focus, every scrolled box such as a gallery's strip, and the page. */
 function putBack(root: HTMLElement) {
+  closeMenus()
   ;(document.activeElement as HTMLElement | null)?.blur()
   for (const element of root.querySelectorAll<HTMLElement>('*')) {
     if (element.scrollLeft || element.scrollTop) {
@@ -232,10 +240,25 @@ export function clearRequests() {
 
 let since = 0
 
+/** The "..." menu for a card: every row, with handlers that do nothing, and an id from the post's. */
+export function moreFor(postId: string) {
+  return (
+    <PostMenu
+      copyMarkdown={{ onClick: noop }}
+      follow={{ following: false, onClick: noop }}
+      hide={{ onClick: noop }}
+      openOnReddit={`https://www.reddit.com/comments/${postId}/`}
+      postId={postId}
+      report={{ onClick: noop }}
+    />
+  )
+}
+
+function noop() {}
+
 export const slots = {
-  more: <Action aria-label="More" icon="more" place="comment" />,
   save: <Action aria-label="Save" icon="saved" label="Save" place="post" />,
-  share: <Action icon="share" label="Share" place="post" />,
+  share: <Action aria-label="Share" icon="share" label="Share" place="post" />,
   vote: <VotePost count="1.2K" score={1204} vote="none" />,
 }
 
@@ -265,6 +288,7 @@ export const COMMUNITIES = {
 
 export const base = {
   ...slots,
+  more: moreFor('abc123'),
   commentCount: '84',
   commentLabel: '84 comments',
   community: COMMUNITIES.PugLife,

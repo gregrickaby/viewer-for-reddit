@@ -13,6 +13,7 @@ import {
   expectCardLook,
   expectShape,
   isWide,
+  moreFor,
   join,
   mergedStory,
   playCases,
@@ -47,10 +48,17 @@ async function expectCrowdedHeaderFits(canvas: Canvas, canvasElement: HTMLElemen
     header.querySelector('[aria-hidden="true"]')!,
     card.querySelector('time')!,
     canvas.getByRole('img', { name: 'Post distinguished by admin' }),
+    // Under 768px Join sits after the time and the mark, and the dot that sets it apart comes first.
+    ...(isWide()
+      ? []
+      : [
+          canvas.getByRole('button', { name: 'Join' }).previousElementSibling!,
+          canvas.getByRole('button', { name: 'Join' }),
+        ]),
     ...['Stickied post', 'Locked post', 'Archived post'].map((name) =>
       canvas.getByRole('img', { name }),
     ),
-    canvas.getByRole('button', { name: 'Join' }),
+    ...(isWide() ? [canvas.getByRole('button', { name: 'Join' })] : []),
     canvas.getByRole('button', { name: 'More' }).querySelector('svg')!,
   ].map((el) => el.getBoundingClientRect())
   const cardRect = card.getBoundingClientRect()
@@ -113,6 +121,58 @@ const narrowCases: Case[] = [
       await expect(getComputedStyle(canvas.getByText('Share')).display).not.toBe('none')
     },
   },
+  {
+    title: 'Action row at 320px',
+    width: 'narrowest',
+    props: {
+      ...text,
+      commentCount: '9.9K',
+      commentLabel: '9.9K comments',
+      vote: <VotePost count="9.9K" score={9904} vote="none" />,
+    },
+    check: async ({ canvas, canvasElement }) => {
+      const card = canvasElement.querySelector('article')!
+      await expect(boxOf(card).width).toBe(320)
+      const footer = card.querySelector('footer')!
+      await expect(footer.scrollWidth).toBeLessThanOrEqual(footer.clientWidth)
+      const items = [...footer.children].map((child) => child.getBoundingClientRect())
+      await expect(items).toHaveLength(4)
+      await expect(new Set(items.map((item) => Math.round(item.top))).size).toBe(1)
+      // The last item ends inside the 16px padding, so it never reaches the card's edge.
+      await expect(Math.round(items.at(-1)!.right)).toBeLessThanOrEqual(
+        card.getBoundingClientRect().right - 16,
+      )
+      // Save and Share keep their names with the labels hidden.
+      await expect(getComputedStyle(canvas.getByText('Save')).display).toBe('none')
+      await expect(getComputedStyle(canvas.getByText('Share')).display).toBe('none')
+      await expect(canvas.getByRole('button', { name: 'Share' })).toBeVisible()
+    },
+  },
+  ...[
+    ['320px', 'narrowest', 320],
+    ['360px', 'narrow', 360],
+  ].map(([label, width, size]): Case => ({
+    title: `Action row with long counts at ${label}`,
+    width: width as 'narrow' | 'narrowest',
+    props: {
+      ...text,
+      commentCount: '999.5k',
+      commentLabel: '999.5k comments',
+      vote: <VotePost count="123.5k" score={123456} vote="none" />,
+    },
+    check: async ({ canvasElement }) => {
+      const card = canvasElement.querySelector('article')!
+      await expect(boxOf(card).width).toBe(size)
+      const footer = card.querySelector('footer')!
+      const items = [...footer.children].map((child) => child.getBoundingClientRect())
+      await expect(new Set(items.map((item) => Math.round(item.top))).size).toBe(1)
+      // Five and six characters of count close the gaps and drop the labels, and the row still ends inside the padding.
+      await expect(Math.round(items.at(-1)!.right)).toBeLessThanOrEqual(
+        card.getBoundingClientRect().right - 16,
+      )
+      await expect(footer.scrollWidth).toBeLessThanOrEqual(footer.clientWidth)
+    },
+  })),
   {
     title: 'Marks and Join at 360px',
     width: 'narrow',
@@ -182,6 +242,49 @@ const longCases: Case[] = [
       await expect(boxOf(canvasElement.querySelector('header')!).height).toBe(32)
     },
   },
+  {
+    title: 'Long name, mod mark, status icon and Join at 320px',
+    width: 'narrowest',
+    props: {
+      ...text,
+      community: {
+        href: '/r/PugsAndOtherSnortyDogBreedsForBeginnersAndExpertsWhoLoveBlankets',
+        name: 'PugsAndOtherSnortyDogBreedsForBeginnersAndExpertsWhoLoveBlankets',
+        src: sampleAvatar(1),
+      },
+      distinguished: 'moderator',
+      join,
+      pinned: true,
+    },
+    check: async ({ canvas, canvasElement }) => {
+      const card = canvasElement.querySelector('article')!
+      const cardRect = card.getBoundingClientRect()
+      const link = canvas.getByRole('link', { name: /^r\/PugsAndOther/ })
+      const button = canvas.getByRole('button', { name: 'Join' })
+      const more = canvas.getByRole('button', { name: 'More' })
+      await expect(boxOf(card).width).toBe(320)
+      await expect(card.scrollWidth).toBeLessThanOrEqual(card.clientWidth)
+      await expect(boxOf(canvasElement.querySelector('header')!).height).toBe(32)
+      await expect(boxOf(link.querySelector('img')!).width).toBe(24)
+      // The name gives way: it is cut with an ellipsis, and everything after it stays whole.
+      const name = link.querySelector(':scope > span:last-child')!
+      await expect(name.scrollWidth).toBeGreaterThan(name.clientWidth)
+      await expect(name.clientWidth).toBeGreaterThan(24)
+      const pinned = canvas.getByRole('img', { name: 'Stickied post' })
+      const after = [
+        canvasElement.querySelector('time')!,
+        canvas.getByRole('img', { name: 'Post distinguished by moderator' }),
+        // Join follows the time and the mark under 768px, and the status icons from 768px.
+        ...(isWide() ? [pinned, button] : [button, pinned]),
+        more,
+      ].map((el) => el.getBoundingClientRect())
+      await expect(link.getBoundingClientRect().right).toBeLessThanOrEqual(after[0]!.left)
+      for (const [index, rect] of after.entries()) {
+        if (index > 0) await expect(after[index - 1]!.right).toBeLessThanOrEqual(rect.left + 0.5)
+        await expect(rect.right).toBeLessThanOrEqual(cardRect.right + 0.5)
+      }
+    },
+  },
 ]
 
 /** The community each sample's subject belongs to. */
@@ -249,6 +352,11 @@ const shapes = shapeCases()
 
 const feedProps = { ...slots }
 
+/** The menu for the card with this post id, as props. */
+function menuOf(postId: string) {
+  return { more: moreFor(postId) }
+}
+
 /** A feed of text, image, video, link and NSFW posts, with a hairline under each. */
 export const Feed = meta.story({
   name: 'Feed',
@@ -259,6 +367,7 @@ export const Feed = meta.story({
         <PostCard
           {...base}
           {...feedProps}
+          {...menuOf('abc123')}
           kind="text"
           preview={PREVIEW}
           title="Our pug learned to open the back door"
@@ -266,6 +375,7 @@ export const Feed = meta.story({
         <PostCard
           {...base}
           {...feedProps}
+          {...menuOf('def456')}
           commentCount="312"
           commentLabel="312 comments"
           community={COMMUNITIES.Aquariums}
@@ -279,6 +389,7 @@ export const Feed = meta.story({
         <PostCard
           {...base}
           {...feedProps}
+          {...menuOf('ghi789')}
           community={COMMUNITIES.DogTraining}
           href="/r/DogTraining/comments/ghi789/crate_training_schedules"
           join={join}
@@ -292,6 +403,7 @@ export const Feed = meta.story({
         <PostCard
           {...base}
           {...feedProps}
+          {...menuOf('jkl012')}
           community={{ href: '/r/DogTraining', name: 'DogTraining' }}
           href="/r/DogTraining/comments/jkl012/where_to_buy_puppy_food"
           kind="link"
@@ -303,6 +415,7 @@ export const Feed = meta.story({
         <PostCard
           {...base}
           {...feedProps}
+          {...menuOf('pqr678')}
           community={COMMUNITIES.DogTraining}
           href="/r/DogTraining/comments/pqr678/black_puppy"
           image={sampleImage('3-4')}
@@ -314,6 +427,7 @@ export const Feed = meta.story({
         <PostCard
           {...base}
           {...feedProps}
+          {...menuOf('stu901')}
           community={COMMUNITIES.FjordViews}
           href="/r/FjordViews/comments/stu901/fjord_from_a_cliff"
           image={sampleImage('16-9')}
@@ -325,6 +439,7 @@ export const Feed = meta.story({
         <PostCard
           {...base}
           {...feedProps}
+          {...menuOf('vwx234')}
           community={COMMUNITIES.WinterWaterfalls}
           href="/r/WinterWaterfalls/comments/vwx234/frozen_waterfall"
           kind="video"
@@ -340,6 +455,7 @@ export const Feed = meta.story({
         <PostCard
           {...base}
           {...feedProps}
+          {...menuOf('yza567')}
           community={COMMUNITIES.Aquariums}
           gate
           href="/r/Aquariums/comments/yza567/nsfw_jellyfish"
@@ -353,6 +469,7 @@ export const Feed = meta.story({
         <PostCard
           {...base}
           {...feedProps}
+          {...menuOf('mno345')}
           community={{ href: '/r/BlanketForts', name: 'BlanketForts', src: sampleAvatar(1) }}
           href="/r/BlanketForts/comments/mno345/blanket_fort"
           kind="text"

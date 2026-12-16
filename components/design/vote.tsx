@@ -41,7 +41,12 @@ function Vote({
     .filter(Boolean)
     .join(' ')
   return (
-    <div aria-label="Vote" className={classes} role="group">
+    <div
+      aria-label="Vote"
+      className={classes}
+      data-long={count.length > 4 || undefined}
+      role="group"
+    >
       <button
         aria-label={`Upvote ${about}`}
         aria-pressed={vote === 'up'}

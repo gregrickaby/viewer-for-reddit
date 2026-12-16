@@ -3,11 +3,13 @@ import { expect, waitFor } from 'storybook/test'
 import preview from '@/.storybook/preview'
 import { PostCard } from '@/components/design/post-card'
 import { REDGIFS } from '@/components/design/story/embed-players'
+import { isAnchored } from '@/components/design/story/menu-play'
 import { boxOf, byTheme, expectTapArea, hoverWithMouse } from '@/components/design/story/play'
 import {
   NSFW_IMAGE_HREF,
   atRest,
   base,
+  closeMenus,
   bust,
   cardEmbed,
   clearRequests,
@@ -136,6 +138,16 @@ const checkClickable: Check = async ({ canvas, canvasElement, userEvent }) => {
   reached.length = 0
   await userEvent.click(canvas.getByRole('button', { name: 'Save' }))
   await userEvent.click(canvas.getByRole('button', { name: 'More' }))
+  // On a phone the open sheet and its scrim cover the page, so a tap on the link reaches the scrim
+  // and never the link.
+  if (!isAnchored()) {
+    const link = canvas.getByRole('link', { name: '84 comments' })
+    const rect = link.getBoundingClientRect()
+    const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)!
+    await expect(hit.closest('[popover]')).not.toBeNull()
+    await expect(link.contains(hit)).toBe(false)
+  }
+  closeMenus()
   await userEvent.click(canvas.getByRole('link', { name: '84 comments' }))
   await expect(reached).toEqual(['button:Save', 'button:More', `link:${base.href}`])
 }

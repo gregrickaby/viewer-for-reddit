@@ -19,6 +19,13 @@ describe.each([
     expect(screen.getByRole('button', { name: `Downvote ${place}, score 1,204` })).toBeTruthy()
   })
 
+  it('marks a count of five or more characters, so a narrow action row can make room', () => {
+    const { rerender } = render(<Vote count="1.2K" score={1204} vote="none" />)
+    expect(screen.getByRole('group', { name: 'Vote' }).hasAttribute('data-long')).toBe(false)
+    rerender(<Vote count="123.5k" score={123456} vote="none" />)
+    expect(screen.getByRole('group', { name: 'Vote' }).hasAttribute('data-long')).toBe(true)
+  })
+
   it('names only the thing when there is no score', () => {
     render(<Vote count="•" vote="none" />)
     expect(screen.getByRole('button', { name: `Upvote ${place}` })).toBeTruthy()

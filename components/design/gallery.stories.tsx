@@ -112,9 +112,19 @@ async function expectGalleryLook(canvasElement: HTMLElement, name: string) {
   )
   await Promise.all(pictures.map((img) => img.decode()))
   await Promise.all(document.getAnimations().map((animation) => animation.finished))
+  await moveMouseAway()
   await new Promise((resolve) => setTimeout(resolve, 500))
   await nextFrames()
   await expectApprovedLook(canvasElement, name, { forcedStates: false })
+}
+
+/** Puts the real mouse in a corner away from the gallery, so no hover look is left on it. */
+async function moveMouseAway() {
+  if (!('__vitest_browser__' in globalThis) || !matchMedia('(hover: hover)').matches) return
+  const { userEvent } = await import('vitest/browser')
+  await userEvent.hover(document.documentElement, {
+    position: { x: window.innerWidth - 4, y: window.innerHeight - 4 },
+  })
 }
 
 async function nextFrames(count = 2) {

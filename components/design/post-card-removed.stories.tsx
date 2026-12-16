@@ -117,7 +117,7 @@ const removedCases: Case[] = [
       url: 'https://example.com/guides/first-dog/choosing-a-breeder',
     },
     check: async ({ canvas, canvasElement }) => {
-      await expect(canvasElement.querySelector('a[target="_blank"]')).toBeNull()
+      await expect(canvasElement.querySelector('a[target="_blank"]:not([popover] *)')).toBeNull()
       await expect(canvasElement.textContent).not.toContain('example.com')
       await expectNotice(canvas, canvasElement, 'Post deleted', true)
       await expectCardLook(canvasElement, 'post-card-deleted-link-with-flair')

@@ -48,7 +48,7 @@ interface PostCardBaseProps {
    * row stay. A click on the notice opens the post.
    */
   removal?: 'removed' | 'deleted' | null
-  /** The comment count as it reads on screen, such as `1.2K`. Four characters at most. */
+  /** The comment count as it reads on screen, such as `1.2K`. Up to four characters is the width the row is approved for; five or six, such as `12.3k` or `123.5k`, mark the row `data-long` and it makes room on narrow cards by closing gaps and dropping the Save and Share labels. */
   commentCount: string
   /** The comments link's accessible name. It starts with the visible count, such as `1.2K comments`. */
   commentLabel: string
@@ -59,11 +59,18 @@ interface PostCardBaseProps {
    * is hidden and the name stays.
    */
   save: ReactNode
-  /** The Share action. */
+  /**
+   * The Share action. Give it a visible label and an `aria-label`: on a card narrower than
+   * 359px (363px with a count of five or six characters) the label is hidden and the name stays.
+   */
   share: ReactNode
-  /** The "..." button at the top right of the header. */
+  /** The "..." button at the top right of the header, with the `Menu` it opens, such as a `PostMenu`. */
   more: ReactNode
-  /** The Join button, for a community the reader hasn't joined. */
+  /**
+   * The Join button, for a community the reader hasn't joined. Under 768px it is plain blue text
+   * after the time, separated by a dot, and from 768px the filled button at the right. It is
+   * one element, so a screen reader reads it once. Pass a `Button` of size `xs`.
+   */
   join?: ReactNode
   /**
    * Hides a post's picture, gallery, embed, GIF, video, thumbnail or text behind a cover. An image, gallery, embed, GIF or video gets a
@@ -537,6 +544,7 @@ export function PostCard(props: PostCardProps) {
           ) : null}
         </div>
         <div className={styles.end}>
+          <span aria-hidden="true" className={styles.spacer} />
           {pinned || locked || archived ? (
             <div className={styles.statuses}>
               {pinned ? (
@@ -548,7 +556,14 @@ export function PostCard(props: PostCardProps) {
               ) : null}
             </div>
           ) : null}
-          {join ? <div className={styles.join}>{join}</div> : null}
+          {join ? (
+            <div className={styles.join}>
+              <span aria-hidden="true" className={styles.joinDot}>
+                •
+              </span>
+              {join}
+            </div>
+          ) : null}
           <div className={styles.more}>{more}</div>
         </div>
       </header>
@@ -627,7 +642,7 @@ export function PostCard(props: PostCardProps) {
         content
       )}
 
-      <footer className={styles.actions}>
+      <footer className={styles.actions} data-long={commentCount.length > 4 || undefined}>
         {vote}
         <Action
           aria-label={commentLabel}
@@ -637,7 +652,7 @@ export function PostCard(props: PostCardProps) {
           place="post"
         />
         <div className={styles.save}>{save}</div>
-        {share}
+        <div className={styles.share}>{share}</div>
       </footer>
     </article>
   )

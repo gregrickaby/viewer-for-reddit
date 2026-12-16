@@ -1,0 +1,191 @@
+// @vitest-environment happy-dom
+import { cleanup, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import { Menu, MenuItem } from '@/components/design/menu'
+import { renderServer } from '@/tests/helpers/render-server'
+
+afterEach(cleanup)
+
+const noop = () => {}
+
+function panelOf(container: HTMLElement) {
+  return container.querySelector<HTMLElement>('[popover]')!
+}
+
+function menu(id = 'menu-a') {
+  return (
+    <Menu id={id} title="Options" triggerLabel="More">
+      <MenuItem icon="hide" onClick={noop}>
+        Hide
+      </MenuItem>
+    </Menu>
+  )
+}
+
+describe('menu', () => {
+  it('points its trigger at a labelled popover that the browser opens without script', () => {
+    const { container } = render(menu())
+    const trigger = screen.getByRole('button', { name: 'More', hidden: true })
+    const panel = panelOf(container)
+    expect(panel.getAttribute('popover')).toBe('auto')
+    expect(panel.id).toBe('menu-a')
+    expect(trigger.getAttribute('popovertarget')).toBe('menu-a')
+    expect(panel.tagName).toBe('DIALOG')
+    expect(panel.getAttribute('aria-labelledby')).toBe('menu-a-title')
+    expect(container.querySelector('#menu-a-title')?.textContent).toBe('Options')
+  })
+
+  it('does not claim a menu role or a popup type it has no arrow keys for', () => {
+    const { container } = render(menu())
+    expect(container.querySelector('[role="menu"], [role="menuitem"]')).toBeNull()
+    expect(container.querySelector('[aria-haspopup]')).toBeNull()
+  })
+
+  it('closes from a close button and from a scrim that is hidden from screen readers, both aimed at the panel', () => {
+    const { container } = render(menu())
+    const close = container.querySelector('button[aria-label="Close"]')!
+    expect(close.getAttribute('popovertarget')).toBe('menu-a')
+    expect(close.getAttribute('popovertargetaction')).toBe('hide')
+    const scrim = container.querySelector('button[aria-hidden="true"]')!
+    expect(scrim.getAttribute('popovertarget')).toBe('menu-a')
+    expect(scrim.getAttribute('popovertargetaction')).toBe('hide')
+    expect(scrim.getAttribute('tabindex')).toBe('-1')
+  })
+
+  it('keeps two separately rendered pages of one feed apart, because each id comes from its own post', async () => {
+    const page = (id: string) => renderServer(menu(id))
+    const first = await page('post-menu-a1')
+    const second = await page('post-menu-b2')
+    expect(first).toContain('id="post-menu-a1"')
+    expect(second).toContain('id="post-menu-b2"')
+    expect(second).not.toContain('post-menu-a1')
+  })
+
+  it('is a dialog popover, so the browser moves focus into it on any render', async () => {
+    const html = await renderServer(menu())
+    expect(html).toMatch(/<dialog[^>]*popover="auto"/)
+    expect(html).not.toContain('autofocus')
+  })
+})
+
+describe('menu item', () => {
+  it('is a link for an address on the site and a new-tab link for an outside one', () => {
+    render(
+      <Menu id="m" title="Options" triggerLabel="More">
+        <MenuItem href="/r/PugLife" icon="external">
+          Inside
+        </MenuItem>
+        <MenuItem href="https://www.reddit.com/r/PugLife/" icon="external">
+          Outside
+        </MenuItem>
+      </Menu>,
+    )
+    const inside = screen.getByRole('link', { name: 'Inside', hidden: true })
+    const outside = screen.getByRole('link', { name: 'Outside', hidden: true })
+    expect(inside.getAttribute('target')).toBeNull()
+    expect(outside.getAttribute('target')).toBe('_blank')
+    expect(outside.getAttribute('rel')).toBe('noopener noreferrer')
+  })
+
+  it('is a submit button in its own form when it has an action', () => {
+    render(
+      <Menu id="m" title="Options" triggerLabel="More">
+        <MenuItem
+          action="/hide"
+          fields={<input name="id" type="hidden" value="t3_abc" />}
+          icon="hide"
+        >
+          Hide
+        </MenuItem>
+      </Menu>,
+    )
+    const hide = screen.getByRole('button', { name: 'Hide', hidden: true })
+    expect(hide.getAttribute('type')).toBe('submit')
+    const form = hide.closest('form')!
+    expect(form.getAttribute('action')).toBe('/hide')
+    expect(form.getAttribute('method')).toBe('post')
+    expect(form.querySelector('input[name="id"]')).toBeTruthy()
+  })
+
+  it('sets no method on a form whose action is a function, which React would warn about', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    render(
+      <Menu id="m" title="Options" triggerLabel="More">
+        <MenuItem action={async () => {}} icon="hide">
+          Hide
+        </MenuItem>
+      </Menu>,
+    )
+    expect(
+      screen
+        .getByRole('button', { name: 'Hide', hidden: true })
+        .closest('form')
+        ?.hasAttribute('method'),
+    ).toBe(false)
+    expect(error).not.toHaveBeenCalled()
+    error.mockRestore()
+  })
+
+  it('is a plain button with a handler, in no form', () => {
+    const onClick = vi.fn()
+    render(
+      <Menu id="m" title="Options" triggerLabel="More">
+        <MenuItem icon="report" onClick={onClick}>
+          Report
+        </MenuItem>
+      </Menu>,
+    )
+    const report = screen.getByRole('button', { name: 'Report', hidden: true })
+    expect(report.getAttribute('type')).toBe('button')
+    expect(report.closest('form')).toBeNull()
+    report.click()
+    expect(onClick).toHaveBeenCalledTimes(1)
+  })
+
+  it('stays in the tab order while pending but cannot submit or fire, and leaves the tab order when disabled', () => {
+    const onClick = vi.fn()
+    render(
+      <Menu id="m" title="Options" triggerLabel="More">
+        <MenuItem action="/hide" icon="hide" pending>
+          Hide
+        </MenuItem>
+        <MenuItem icon="share" onClick={onClick} pending>
+          Copy
+        </MenuItem>
+        <MenuItem disabled icon="report" onClick={noop}>
+          Report
+        </MenuItem>
+      </Menu>,
+    )
+    const hide = screen.getByRole('button', { name: 'Hide', hidden: true })
+    expect(hide.getAttribute('aria-busy')).toBe('true')
+    expect(hide.getAttribute('aria-disabled')).toBe('true')
+    expect(hide.getAttribute('type')).toBe('button')
+    expect((hide as HTMLButtonElement).disabled).toBe(false)
+    screen.getByRole('button', { name: 'Copy', hidden: true }).click()
+    expect(onClick).not.toHaveBeenCalled()
+    expect(
+      (screen.getByRole('button', { name: 'Report', hidden: true }) as HTMLButtonElement).disabled,
+    ).toBe(true)
+  })
+
+  it('marks the current row as pressed on a button and current on a link', () => {
+    render(
+      <Menu id="m" title="Options" triggerLabel="More">
+        <MenuItem icon="notifications" on onClick={noop}>
+          Following
+        </MenuItem>
+        <MenuItem href="/r/PugLife" icon="external" on>
+          Community
+        </MenuItem>
+      </Menu>,
+    )
+    expect(
+      screen.getByRole('button', { name: 'Following', hidden: true }).getAttribute('aria-pressed'),
+    ).toBe('true')
+    expect(
+      screen.getByRole('link', { name: 'Community', hidden: true }).getAttribute('aria-current'),
+    ).toBe('true')
+  })
+})

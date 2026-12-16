@@ -45,10 +45,14 @@
     }
   }
 
+  /*
+   * One row of boxes: `.who` and `.end` only group the markup, so every item can be ordered on its
+   * own. A phone moves Join up next to the time; the spacer pushes what follows it to the right.
+   */
   .header {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    gap: var(--space-1);
     height: 32px;
     margin-block: -4px var(--space-1);
     font: var(--type-label);
@@ -57,10 +61,7 @@
   }
 
   .who {
-    display: flex;
-    align-items: center;
-    min-width: 0;
-    gap: var(--space-1);
+    display: contents;
 
     /* Long names get an ellipsis, and the picture keeps its size. */
     & a {
@@ -92,16 +93,18 @@
   }
 
   .end {
-    display: flex;
-    flex: none;
-    align-items: center;
-    gap: var(--space-1);
-    padding-inline-start: var(--space-2);
+    display: contents;
+  }
+
+  .spacer {
+    flex: 1 1 0;
+    min-width: 0;
   }
 
   /* Pinned, locked and archived: 12px icons with 4px beside each, under the card's link like the flair. */
   .statuses {
     display: flex;
+    flex: none;
     align-items: center;
     gap: var(--space-1);
   }
@@ -148,6 +151,55 @@
   .more {
     position: relative;
     z-index: 1;
+    flex: none;
+  }
+
+  .join {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .joinDot {
+    margin-inline-start: var(--space-1);
+    color: var(--text-2);
+
+    @media (width >= 768px) {
+      display: none;
+    }
+  }
+
+  /*
+   * Under 768px Join is blue text after the time, in the same 24px box and with the same
+   * 44px tap area, so nothing moves. The selector's weight beats the button's hover, pressed
+   * and disabled colors.
+   */
+  @media (width < 768px) {
+    .join {
+      order: 1;
+    }
+
+    .spacer,
+    .statuses,
+    .more {
+      order: 2;
+    }
+
+    .join :is(button, button:hover, button:active) {
+      padding-inline: 0;
+      background: none;
+      color: var(--link);
+    }
+
+    .join button:disabled {
+      color: var(--text-disabled);
+    }
+
+    @media (pointer: coarse) {
+      .join button::after {
+        inset: -11px -6px;
+      }
+    }
   }
 
   /*
@@ -157,12 +209,17 @@
   .more {
     margin-inline-end: calc(-1 * var(--space-2));
 
-    & :is(button, a) {
+    & > :is(button, a) {
       justify-content: center;
       width: 32px;
       padding: 0;
       color: var(--text-1);
     }
+  }
+
+  /* A `PostMenu` with no rows draws nothing, and the box goes with it. */
+  .more:empty {
+    display: none;
   }
 
   .tags {
@@ -758,18 +815,61 @@
     }
   }
 
-  .save {
+  .save,
+  .share {
     display: flex;
   }
 
   /*
-   * With a 4-character vote count and comment count, the row is 349px wide with the Save label
-   * and 317px without. The query reads the card's content width, so a card under 382px wide
-   * (350px of content) shows Save as an icon, and 360px (328px) still fits.
+   * The row has three steps: A with the Save and Share labels, B with Save as an icon, C with both
+   * as icons. The query reads the card's content width, which is the card minus 32px.
+   *
+   * With counts of up to four characters, the widest ("999K" and "999K") are A 359px, B 327px and
+   * C 289px. Save is an icon under 350px of content (a card under 382px wide; the approved
+   * "room to spare" case keeps its label at 390px) and Share under 327px (a card under 359px).
+   * "999K" twice is 1px over on a 320px card and up to 9px over from 382px to 390px.
+   *
+   * Counts of five or six characters ("12.3k", "123.5k"), which the vote or the comments mark
+   * with `data-long`, need A 376px, B 343px and C 305px. Their gaps close from 12px to 8px under
+   * 376px, Save is an icon under 364px, Share under 331px, and under 293px the comments, Save and
+   * Share pills lose 2px of padding a side.
    */
   @container card (width < 350px) {
     .save span {
       display: none;
+    }
+  }
+
+  @container card (width < 327px) {
+    .share span {
+      display: none;
+    }
+  }
+
+  @container card (width < 376px) {
+    .actions:is([data-long], :has([data-long])) {
+      gap: var(--space-2);
+    }
+  }
+
+  @container card (width < 364px) {
+    .actions:is([data-long], :has([data-long])) .save span {
+      display: none;
+    }
+  }
+
+  @container card (width < 331px) {
+    .actions:is([data-long], :has([data-long])) .share span {
+      display: none;
+    }
+  }
+
+  /* Tighter pills, only where five or six characters of count meet the narrowest cards. */
+  @container card (width < 293px) {
+    .actions:is([data-long], :has([data-long])) > a,
+    .actions:is([data-long], :has([data-long])) .save > button,
+    .actions:is([data-long], :has([data-long])) .share > button {
+      padding-inline: 10px;
     }
   }
 }

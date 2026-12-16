@@ -173,4 +173,26 @@
       scroll-behavior: auto !important;
     }
   }
+
+  /*
+   * On iOS a drag that starts on a row of an open menu sheet passes the scroll to the page behind,
+   * because the list has nothing to scroll and `overscroll-behavior` only holds a scroller that
+   * does. While a sheet is open the page stops scrolling and keeps its position: under 768px, and
+   * at every width in a browser without anchor positioning, which keeps the sheet. The sheet's
+   * panel (components/design/menu.tsx) carries `data-sheet`. A post opened over the page scrolls
+   * on its own and isn't locked.
+   */
+  @media (width < 768px) {
+    html:has([data-sheet]:popover-open) {
+      overflow: hidden;
+    }
+  }
+
+  @media (width >= 768px) {
+    @supports not (position-area: block-end) {
+      html:has([data-sheet]:popover-open) {
+        overflow: hidden;
+      }
+    }
+  }
 }

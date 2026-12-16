@@ -1,0 +1,236 @@
+import type { Route } from 'next'
+import Link from 'next/link'
+import type { ReactNode } from 'react'
+
+import { Action } from '@/components/design/action'
+import { Icon, type IconName } from '@/components/design/icon'
+
+import styles from './menu.module.css'
+
+interface MenuProps {
+  /**
+   * The panel's id, which the trigger points at. It must be unique on the whole page, across
+   * pages of a feed, so build it from the thing the menu belongs to, such as `post-menu-abc123`.
+   */
+  id: string
+  /** The panel's title, such as `Options`. It names the panel for screen readers. */
+  title: string
+  /** The trigger's accessible name, such as `More`. */
+  triggerLabel: string
+  /** The trigger's icon. */
+  triggerIcon?: IconName
+  /** Text drawn next to the trigger's icon, for a trigger that isn't an icon alone. */
+  triggerText?: string
+  /** Filled gray on a post, plain on a comment, as for `Action`. */
+  triggerPlace?: 'post' | 'comment'
+  /** The rows, as `MenuItem`s. */
+  children: ReactNode
+}
+
+/**
+ * A button that opens a panel of rows, with no script: the button and the panel are linked by
+ * the browser's popover support, which also closes the panel on Escape and on a tap outside it,
+ * and puts focus back on the button. Under 768px the panel is a sheet at the bottom of the
+ * screen over a dimmed page, with a title, a round close button and a line under them, and
+ * scrolls inside when it is too tall. From 768px it is a small menu under the button, ending at
+ * the button's end edge, flipped or shifted to stay on screen. A browser without anchor
+ * positioning keeps the sheet at every width.
+ *
+ * Focus: the panel is a `dialog` popover, so opening it runs the browser's dialog focusing steps
+ * and moves focus into it, with no script and on a client render too. Chromium focuses the close
+ * button on a phone or the first row from 768px; Safari focuses the sheet, which is focusable
+ * (`tabindex=-1`, no outline) and comes first, so a tap leaves no ring on the close button. The
+ * scrim comes last.
+ * Escape and the close button put focus back on the button in Chromium, and so does a tap on
+ * the phone sheet's scrim; Safari doesn't restore focus after a tap on either. A tap outside the desktop menu is the browser's own light dismiss and
+ * leaves focus where the tap landed. A Tab past the last row leaves the panel for the page
+ * behind it: a non-modal popover can't hold focus without script.
+ *
+ * It is a labelled dialog holding a list of links and buttons, not an ARIA menu, so it makes no
+ * promise of arrow-key navigation: Tab moves between the rows.
+ *
+ * It renders the trigger and then the panel, side by side, so the parent places both.
+ *
+ * @summary a button that opens a bottom sheet on phones and a small menu from 768px
+ */
+export function Menu({
+  children,
+  id,
+  title,
+  triggerIcon = 'more',
+  triggerLabel,
+  triggerPlace = 'comment',
+  triggerText,
+}: MenuProps) {
+  const titleId = `${id}-title`
+  return (
+    <>
+      <Action
+        aria-label={triggerLabel}
+        icon={triggerIcon}
+        label={triggerText}
+        place={triggerPlace}
+        popoverTarget={id}
+      />
+      <dialog
+        aria-labelledby={titleId}
+        className={styles.panel}
+        data-sheet=""
+        id={id}
+        popover="auto"
+      >
+        <div className={styles.sheet} tabIndex={-1}>
+          <div className={styles.head}>
+            <span className={styles.title} id={titleId}>
+              {title}
+            </span>
+            <button
+              aria-label="Close"
+              className={styles.close}
+              popoverTarget={id}
+              popoverTargetAction="hide"
+              type="button"
+            >
+              <Icon name="close" size={20} />
+            </button>
+          </div>
+          <ul className={styles.list}>{children}</ul>
+        </div>
+        <button
+          aria-hidden="true"
+          className={styles.scrim}
+          popoverTarget={id}
+          popoverTargetAction="hide"
+          tabIndex={-1}
+          type="button"
+        />
+      </dialog>
+    </>
+  )
+}
+
+interface MenuItemBaseProps {
+  /** The row's icon. */
+  icon: IconName
+  /** The row's label. */
+  children: ReactNode
+  /** Marks the row as the current choice: a gray row, with `aria-pressed` on a button or `aria-current` on a link. */
+  on?: boolean
+}
+
+interface MenuItemLinkProps extends MenuItemBaseProps {
+  /**
+   * Makes the row a link. An address on the same site is a `Link`; one starting with `http`
+   * opens in a new tab.
+   */
+  href: string
+  action?: undefined
+  fields?: undefined
+  onClick?: undefined
+  disabled?: undefined
+  pending?: undefined
+}
+
+interface MenuItemActionProps extends MenuItemBaseProps {
+  href?: undefined
+  /**
+   * Makes the row a submit button in a form with this action, a Server Action or an address, so
+   * it works without script.
+   */
+  action: string | ((formData: FormData) => void | Promise<void>)
+  /** Hidden inputs for the form. */
+  fields?: ReactNode
+  onClick?: undefined
+  /** Grays the row and stops it from being pressed. */
+  disabled?: boolean
+  /**
+   * The row's work is running. The row stays in the tab order, reads as busy and dimmed, and
+   * ignores presses, Enter and Space included.
+   */
+  pending?: boolean
+}
+
+interface MenuItemClickProps extends MenuItemBaseProps {
+  href?: undefined
+  action?: undefined
+  fields?: undefined
+  /** A plain button's press handler, for a client island that wraps the menu. */
+  onClick: () => void
+  disabled?: boolean
+  pending?: boolean
+}
+
+type MenuItemProps = MenuItemLinkProps | MenuItemActionProps | MenuItemClickProps
+
+/**
+ * One row of a `Menu`: an icon and a label, as a link, a button, or a submit button in its own
+ * form. A row is at least 44px tall on a phone.
+ *
+ * @summary a row of icon and label for a menu
+ */
+export function MenuItem(props: MenuItemProps) {
+  const { children, icon, on = false } = props
+  const content = (
+    <>
+      <span className={styles.icon}>
+        <Icon name={icon} size={20} />
+      </span>
+      <span className={styles.label}>{children}</span>
+    </>
+  )
+  const className = `${styles.item}${on ? ` ${styles.on}` : ''}`
+
+  if (props.href !== undefined) {
+    const { href } = props
+    return (
+      <li className={styles.row}>
+        {/^https?:\/\//.test(href) ? (
+          <a
+            aria-current={on ? 'true' : undefined}
+            className={className}
+            href={href}
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            {content}
+          </a>
+        ) : (
+          <Link aria-current={on ? 'true' : undefined} className={className} href={href as Route}>
+            {content}
+          </Link>
+        )}
+      </li>
+    )
+  }
+
+  const { action, disabled = false, fields, onClick, pending = false } = props
+  const button = (
+    <button
+      aria-busy={pending || undefined}
+      aria-disabled={pending || undefined}
+      aria-pressed={on || undefined}
+      className={`${className}${pending ? ` ${styles.pending}` : ''}`}
+      disabled={disabled}
+      onClick={pending ? undefined : onClick}
+      type={action === undefined || pending ? 'button' : 'submit'}
+    >
+      {content}
+    </button>
+  )
+  return (
+    <li className={styles.row}>
+      {action === undefined ? (
+        button
+      ) : (
+        <form
+          action={action}
+          className={styles.form}
+          method={typeof action === 'string' ? 'post' : undefined}
+        >
+          {fields}
+          {button}
+        </form>
+      )}
+    </li>
+  )
+}

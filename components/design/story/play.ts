@@ -155,6 +155,18 @@ export async function pressKey(key: string): Promise<boolean> {
   return true
 }
 
+/**
+ * Clicks the point with the real mouse, so the browser's own pointer handling applies, such as
+ * a tap outside a popover closing it. It needs the Vitest browser, so it returns false in the
+ * Storybook UI.
+ */
+export async function clickAt(x: number, y: number): Promise<boolean> {
+  if (!('__vitest_browser__' in globalThis)) return false
+  const { page } = await import('vitest/browser')
+  await page.elementLocator(document.documentElement).click({ position: { x, y } })
+  return true
+}
+
 let interactive = false
 
 /** Turns the interactive mode of `interact` on for a hidden test story, and off again after it. */

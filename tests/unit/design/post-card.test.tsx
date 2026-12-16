@@ -374,6 +374,23 @@ describe('post card', () => {
     expect(screen.getByRole('button', { name: 'Join' })).toBeTruthy()
   })
 
+  it('draws Join once, with a dot before it that screen readers skip, for the phone layout', () => {
+    render(<PostCard {...base} join={<button type="button">Join</button>} kind="text" />)
+    const join = screen.getByRole('button', { name: 'Join' })
+    expect(screen.getAllByText('Join')).toHaveLength(1)
+    const dot = join.previousElementSibling!
+    expect(dot.textContent).toBe('•')
+    expect(dot.getAttribute('aria-hidden')).toBe('true')
+  })
+
+  it('marks the action row when the comment count is long, so a narrow card can make room', () => {
+    const { rerender } = render(<PostCard {...base} kind="text" />)
+    const footer = () => screen.getByRole('article').querySelector('footer')!
+    expect(footer().hasAttribute('data-long')).toBe(false)
+    rerender(<PostCard {...base} commentCount="12.3k" kind="text" />)
+    expect(footer().hasAttribute('data-long')).toBe(true)
+  })
+
   it('puts the vote, comments, save and share controls in the action row in that order', () => {
     render(<PostCard {...base} kind="text" />)
     const footer = screen.getByRole('article').querySelector('footer')!

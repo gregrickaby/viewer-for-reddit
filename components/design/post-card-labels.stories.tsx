@@ -1,6 +1,7 @@
 import { expect } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
+import { Button } from '@/components/design/button'
 import { PostCard } from '@/components/design/post-card'
 import { boxOf, byTheme, expectTapArea } from '@/components/design/story/play'
 import {
@@ -416,14 +417,11 @@ const checkJoin: Check = async ({ canvas, canvasElement }) => {
   const button = canvas.getByRole('button', { name: 'Join' })
   const more = canvas.getByRole('button', { name: 'More' })
   const card = canvasElement.querySelector('article')!
+  const time = canvasElement.querySelector('time')!
+  const style = getComputedStyle(button)
+  await expect(canvas.getAllByText('Join')).toHaveLength(1)
   await expect(boxOf(button).height).toBe(24)
-  await expect(getComputedStyle(button).paddingLeft).toBe('11px')
-  await expect(getComputedStyle(button).paddingRight).toBe('11px')
-  await expect(Math.abs(button.getBoundingClientRect().width - 49.5)).toBeLessThanOrEqual(2)
-  await expect(getComputedStyle(button).backgroundColor).toBe(
-    byTheme('rgb(0, 0, 0)', 'rgb(238, 241, 243)'),
-  )
-  await expect(getComputedStyle(button).color).toBe(byTheme('rgb(255, 255, 255)', 'rgb(0, 0, 0)'))
+  await expect(boxOf(canvasElement.querySelector('header')!).height).toBe(32)
   await expect(boxOf(more)).toEqual({ width: 32, height: 32 })
   await expect(button.getBoundingClientRect().right).toBeLessThanOrEqual(
     more.getBoundingClientRect().left,
@@ -431,6 +429,32 @@ const checkJoin: Check = async ({ canvas, canvasElement }) => {
   // The icon, not the 32px button, sits on the content edge (16px in from the card's edge).
   const icon = more.querySelector('svg')!.getBoundingClientRect()
   await expect(Math.round(card.getBoundingClientRect().right - icon.right)).toBe(16)
+  if (isWide()) {
+    await expect(style.paddingLeft).toBe('11px')
+    await expect(style.paddingRight).toBe('11px')
+    await expect(Math.abs(button.getBoundingClientRect().width - 49.5)).toBeLessThanOrEqual(2)
+    await expect(style.backgroundColor).toBe(byTheme('rgb(0, 0, 0)', 'rgb(238, 241, 243)'))
+    await expect(style.color).toBe(byTheme('rgb(255, 255, 255)', 'rgb(0, 0, 0)'))
+  } else {
+    // On a phone it is plain blue text after the time and a dot: "3 hr. ago · Join".
+    await expect(style.backgroundColor).toBe('rgba(0, 0, 0, 0)')
+    await expect(style.color).toBe(byTheme('rgb(17, 91, 202)', 'rgb(100, 142, 252)'))
+    await expect(style.fontWeight).toBe('700')
+    await expect(style.fontSize).toBe('12px')
+    const dot = button.previousElementSibling!
+    await expect(dot.textContent).toBe('•')
+    await expect(dot).toHaveAttribute('aria-hidden', 'true')
+    await expect(time.getBoundingClientRect().right).toBeLessThan(dot.getBoundingClientRect().left)
+    await expect(dot.getBoundingClientRect().right).toBeLessThan(
+      button.getBoundingClientRect().left,
+    )
+    await expect(
+      Math.abs(dot.getBoundingClientRect().left - time.getBoundingClientRect().right),
+    ).toBeLessThanOrEqual(10)
+    await expect(
+      Math.abs(button.getBoundingClientRect().left - dot.getBoundingClientRect().right),
+    ).toBeLessThanOrEqual(10)
+  }
   await expectTapArea(button)
   await expectTapArea(more)
 }
@@ -481,4 +505,41 @@ export const Join = meta.story({
   args: { ...base, ...text, join },
   decorators: [inColumn],
   play: playCheck(checkJoin),
+})
+
+const checkJoined: Check = async ({ canvas }) => {
+  const button = canvas.getByRole('button', { name: 'Joined' })
+  const style = getComputedStyle(button)
+  await expect(canvas.getAllByText('Joined')).toHaveLength(1)
+  await expect(boxOf(button).height).toBe(24)
+  if (isWide()) {
+    await expect(style.backgroundColor).toBe(byTheme('rgb(229, 235, 238)', 'rgb(42, 50, 54)'))
+    await expect(style.color).toBe(byTheme('rgb(0, 0, 0)', 'rgb(255, 255, 255)'))
+  } else {
+    await expect(style.backgroundColor).toBe('rgba(0, 0, 0, 0)')
+    await expect(style.color).toBe(byTheme('rgb(17, 91, 202)', 'rgb(100, 142, 252)'))
+  }
+  await expectTapArea(button)
+}
+
+/**
+ * A community the reader has joined, if the card shows it: the same box as Join, in the gray
+ * button on 768px and up. Under 768px it follows the same rule as Join: plain blue text after the time
+ * and a dot.
+ *
+ * @summary the Joined button, gray from 768px and blue text on a phone
+ */
+export const Joined = meta.story({
+  name: 'Joined',
+  args: {
+    ...base,
+    ...text,
+    join: (
+      <Button size="xs" variant="secondary">
+        Joined
+      </Button>
+    ),
+  },
+  decorators: [inColumn],
+  play: playCheck(checkJoined),
 })
