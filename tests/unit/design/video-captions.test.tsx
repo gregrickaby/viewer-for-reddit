@@ -867,3 +867,47 @@ describe('going back to an earlier file', () => {
     expect(captionButton()).toBeTruthy()
   })
 })
+
+describe('the C key', () => {
+  it('turns captions on and off like the CC button, and not while held', () => {
+    const onCaptionsChange = vi.fn()
+    setup({ onCaptionsChange })
+    ready()
+    const group = document.querySelector('[role="group"]')!
+    expect(fireEvent.keyDown(group, { key: 'c' })).toBe(false)
+    expect(onCaptionsChange).toHaveBeenLastCalledWith(true)
+    expect(captionButton()!.getAttribute('aria-pressed')).toBe('true')
+    fireEvent.keyDown(group, { key: 'c', repeat: true })
+    expect(onCaptionsChange).toHaveBeenCalledTimes(1)
+    fireEvent.keyDown(group, { key: 'C' })
+    expect(onCaptionsChange).toHaveBeenLastCalledWith(false)
+  })
+
+  it('names the CC button for it', () => {
+    setup()
+    ready()
+    expect(captionButton()!.getAttribute('aria-keyshortcuts')).toBe('C')
+  })
+
+  it('does nothing before the file has captions to show', () => {
+    const onCaptionsChange = vi.fn()
+    setup({ onCaptionsChange })
+    start()
+    const group = document.querySelector('[role="group"]')!
+    expect(fireEvent.keyDown(group, { key: 'c' })).toBe(true)
+    expect(onCaptionsChange).not.toHaveBeenCalled()
+  })
+
+  it('takes the caption box away while the error message covers the player', () => {
+    setup({ initialCaptions: true })
+    const element = ready()
+    show(element, [cue('Hello')])
+    expect(document.querySelector('[data-captions]')).not.toBeNull()
+    const video = document.querySelector('video')!
+    act(() => {
+      video.dispatchEvent(new Event('error'))
+    })
+    expect(document.querySelector('[data-captions]')).toBeNull()
+    expect(screen.getByRole('alert')).toBeTruthy()
+  })
+})

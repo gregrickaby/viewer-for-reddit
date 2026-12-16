@@ -19,6 +19,7 @@ const media = {
   muted: false,
   networkState: 1,
   paused: true,
+  readyState: 0,
   volume: 1,
 }
 
@@ -31,6 +32,7 @@ beforeEach(() => {
     muted: false,
     networkState: 1,
     paused: true,
+    readyState: 0,
     volume: 1,
   })
   const proto = HTMLMediaElement.prototype
@@ -41,6 +43,7 @@ beforeEach(() => {
     'muted',
     'networkState',
     'paused',
+    'readyState',
     'volume',
   ] as const) {
     vi.spyOn(proto, key, 'get').mockImplementation(() => media[key])
@@ -328,7 +331,7 @@ describe('video player', () => {
       source.dispatchEvent(new Event('error'))
     })
     expect(media.paused).toBe(true)
-    expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy()
+    expect(screen.getByRole('alert').textContent).toBe('This video cannot be played.')
   })
 
   it('pauses when play() is rejected for a reason other than an interruption', async () => {
@@ -405,18 +408,14 @@ describe('video player', () => {
     expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy()
   })
 
-  it('reloads a source that failed before the first play, so the error pauses it again', async () => {
+  it('reloads a source that failed without an error event, then plays', async () => {
     const calls: string[] = []
     const { video } = setup({
       children: <source src="bad.webm" type="video/webm" />,
       src: undefined,
     })
-    const source = video.querySelector('source')!
-    vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(function (
-      this: HTMLMediaElement,
-    ) {
+    vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {
       calls.push('load')
-      queueMicrotask(() => source.dispatchEvent(new Event('error')))
     })
     vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(function (
       this: HTMLMediaElement,
@@ -427,14 +426,26 @@ describe('video player', () => {
       return new Promise(() => {})
     })
     media.networkState = 3
-    act(() => {
-      source.dispatchEvent(new Event('error'))
-    })
     fireEvent.click(screen.getByRole('button', { name: 'Play' }))
     await act(async () => {})
     expect(calls).toEqual(['load', 'play'])
+    expect(video.querySelector('[data-error]')).toBeNull()
+  })
+
+  it('shows the message where the big button was when a source fails before the first play', () => {
+    const { container, video } = setup({
+      children: <source src="bad.webm" type="video/webm" />,
+      src: undefined,
+    })
+    media.networkState = 3
+    act(() => {
+      video.querySelector('source')!.dispatchEvent(new Event('error'))
+    })
+    expect(container.querySelector('[data-error]')!.textContent).toBe(
+      'This video cannot be played.',
+    )
+    expect(screen.queryByRole('button')).toBeNull()
     expect(media.paused).toBe(true)
-    expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy()
   })
 
   it('does not reload a source that is loading', () => {
@@ -1115,12 +1126,13 @@ describe('video player', () => {
       expect(video.playbackRate).toBe(2)
     })
 
-    it('stays open when the source fails, so the speed can still be changed', () => {
+    it('closes when the source fails, with the rest of the controls', () => {
       const { video } = setup()
       startPlaying(video)
       openSettings()
       emit(video, 'error')
-      expect(screen.getByRole('menu')).toBeTruthy()
+      expect(screen.queryByRole('menu')).toBeNull()
+      expect(screen.getByRole('alert')).toBeTruthy()
     })
 
     it('closes when the page is hidden, and comes back closed', async () => {
@@ -1214,5 +1226,1293 @@ describe('video player', () => {
         expect(screen.getByRole('menu')).toBeTruthy()
       })
     })
+  })
+})
+
+function failWith(video: HTMLVideoElement, code?: number) {
+  Object.defineProperty(video, 'error', { configurable: true, value: code ? { code } : null })
+  emit(video, 'error')
+}
+
+const RETRY_WAITS = [0, 500, 1000, 2000, 4000]
+
+/** The `play()` promises still waiting, which a reload rejects the way a browser does. */
+const pendingPlays: Array<(error: unknown) => void> = []
+let holdPlay = false
+/** The `preload` the element had at each `load()`. */
+const loadedWith: string[] = []
+
+/** A `load()` that does what a browser's does: the clip starts over, and what was playing is cut off. */
+function reloads() {
+  Object.assign(media, { duration: 17 })
+  vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(function (
+    this: HTMLMediaElement,
+  ) {
+    media.paused = false
+    media.ended = false
+    this.dispatchEvent(new Event('play'))
+    return new Promise<void>((resolve, reject) => {
+      pendingPlays.push(reject)
+      if (!holdPlay) resolve()
+    })
+  })
+  return vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(function (
+    this: HTMLMediaElement,
+  ) {
+    Object.assign(media, {
+      currentTime: 0,
+      duration: Number.NaN,
+      ended: false,
+      networkState: 2,
+      paused: true,
+      readyState: 0,
+    })
+    loadedWith.push(this.preload)
+    this.playbackRate = this.defaultPlaybackRate
+    Reflect.deleteProperty(this, 'error')
+    for (const reject of pendingPlays.splice(0)) {
+      reject(
+        new DOMException('The play() request was interrupted by a new load request.', 'AbortError'),
+      )
+    }
+    this.dispatchEvent(new Event('emptied'))
+    this.dispatchEvent(new Event('loadstart'))
+  })
+}
+
+/** The reload reached the file: the browser knows the length again. */
+function metadataArrives(video: HTMLVideoElement) {
+  media.duration = 17
+  media.readyState = 1
+  emit(video, 'loadedmetadata')
+}
+
+/** Fails every reload the player tries after a dropped connection, so the tries run out. */
+function dropForGood(video: HTMLVideoElement) {
+  failWith(video, 2)
+  for (const wait of RETRY_WAITS) {
+    act(() => {
+      vi.advanceTimersByTime(wait)
+    })
+    failWith(video, 4)
+  }
+}
+
+describe('error message', () => {
+  it('says the video is no longer available when the network failed for good', () => {
+    reloads()
+    const { video } = setup()
+    startPlaying(video)
+    dropForGood(video)
+    expect(screen.getByRole('alert').textContent).toBe('This video is no longer available.')
+  })
+
+  it('says the video cannot be played for any other failure, and for a failed source', () => {
+    const { video } = setup({ children: <source src="bad.webm" type="video/webm" /> })
+    startPlaying(video)
+    failWith(video, 4)
+    expect(screen.getByRole('alert').textContent).toBe('This video cannot be played.')
+    emit(video, 'loadstart')
+    expect(screen.queryByRole('alert')).toBeNull()
+    act(() => {
+      video.querySelector('source')!.dispatchEvent(new Event('error'))
+    })
+    expect(screen.getByRole('alert').textContent).toBe('This video cannot be played.')
+  })
+
+  it('covers the player and takes the controls, the big button, the menu and the captions away', () => {
+    const { video } = setup({ qualities: ['720p'], captions: 'c.vtt' })
+    startPlaying(video)
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }), { detail: 1 })
+    expect(screen.getByRole('menu')).toBeTruthy()
+    failWith(video, 4)
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(screen.queryByRole('slider')).toBeNull()
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(screen.getByRole('alert').closest('[role="group"]')).toBeTruthy()
+  })
+
+  it('shows it before the first play too, in place of the big button, without a live role', () => {
+    const { container, video } = setup()
+    failWith(video, 4)
+    expect(screen.queryByRole('button', { name: 'Play' })).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(container.querySelector('[data-error]')!.textContent).toBe(
+      'This video cannot be played.',
+    )
+  })
+
+  it('is announced once the clip has started', () => {
+    const { container, video } = setup()
+    startPlaying(video)
+    failWith(video, 4)
+    expect(container.querySelector('[data-error]')!.getAttribute('role')).toBe('alert')
+  })
+
+  it('clears when the source changes or loads again', () => {
+    const { rerender, video } = setup()
+    startPlaying(video)
+    failWith(video, 4)
+    rerender(<VideoPlayer label="Waterfall" src="other.webm" />)
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.getByRole('button', { name: /Play|Pause/ })).toBeTruthy()
+    failWith(video, 4)
+    expect(screen.getByRole('alert')).toBeTruthy()
+    emit(video, 'loadstart')
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('clears when a new source starts loading after every source failed', () => {
+    const { container, video } = setup({
+      children: <source src="bad.webm" type="video/webm" />,
+      src: undefined,
+    })
+    act(() => {
+      video.querySelector('source')!.dispatchEvent(new Event('error'))
+    })
+    expect(container.querySelector('[data-error]')).toBeTruthy()
+    emit(video, 'loadedmetadata')
+    expect(container.querySelector('[data-error]')).toBeNull()
+  })
+
+  it('shows an error that was there before the listeners were, but not a bare networkState', () => {
+    const error = vi.spyOn(HTMLMediaElement.prototype, 'error', 'get')
+    error.mockReturnValue({ code: 4 } as MediaError)
+    const first = setup()
+    expect(first.container.querySelector('[data-error]')).toBeTruthy()
+    cleanup()
+    error.mockReturnValue(null)
+    media.networkState = 3
+    const second = setup()
+    expect(second.container.querySelector('[data-error]')).toBeNull()
+    error.mockRestore()
+  })
+
+  it('moves focus onto the message and back to the player without scrolling the page', () => {
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus')
+    const { container, rerender, video } = setup()
+    startPlaying(video)
+    screen.getByRole('button', { name: 'Pause' }).focus()
+    failWith(video, 4)
+    const box = container.querySelector<HTMLElement>('[data-error]')!
+    expect(focus).toHaveBeenLastCalledWith({ preventScroll: true })
+    expect(document.activeElement).toBe(box)
+    rerender(<VideoPlayer label="Waterfall" src="other.webm" />)
+    emit(video, 'loadedmetadata')
+    expect(document.activeElement).toBe(container.querySelector('[role="group"]'))
+    expect(focus).toHaveBeenLastCalledWith({ preventScroll: true })
+  })
+
+  it('lets go of a drag and a held bar that the failure interrupted', () => {
+    const { container, rerender, video } = setup()
+    startPlaying(video)
+    fireEvent.pointerDown(screen.getByRole('slider', { name: 'Seek' }))
+    failWith(video, 4)
+    rerender(<VideoPlayer label="Waterfall" src="other.webm" />)
+    media.paused = false
+    emit(video, 'playing')
+    fireEvent.keyDown(container.querySelector('[role="group"]')!, { key: 'm' })
+    act(() => {
+      vi.advanceTimersByTime(IDLE_MS)
+    })
+    expect(container.querySelector('[data-faded]')!.getAttribute('data-faded')).toBe('true')
+  })
+
+  it('never comes from a captions track or from a source with a fallback after it', () => {
+    const { video } = setup({
+      children: (
+        <>
+          <source src="first.webm" type="video/webm" />
+          <source src="second.mp4" type="video/mp4" />
+        </>
+      ),
+      captions: 'c.vtt',
+      src: undefined,
+    })
+    startPlaying(video)
+    act(() => {
+      video.querySelector('track')!.dispatchEvent(new Event('error'))
+      video.querySelector('source')!.dispatchEvent(new Event('error'))
+    })
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('never comes from a preview file that failed', () => {
+    const { container, video } = setup({ preview: 'preview.webm' })
+    startPlaying(video)
+    const preview = container.querySelector('[data-preview] video')!
+    act(() => {
+      preview.dispatchEvent(new Event('error'))
+    })
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('leaves fullscreen usable: F and a double click toggle it, and focus stays in the player', () => {
+    const requestFullscreen = vi.fn(() => Promise.resolve())
+    HTMLElement.prototype.requestFullscreen = requestFullscreen
+    const { container, video } = setup()
+    startPlaying(video)
+    screen.getByRole('button', { name: 'Pause' }).focus()
+    failWith(video, 4)
+    const alert = screen.getByRole('alert')
+    expect(document.activeElement).toBe(alert)
+    fireEvent.keyDown(alert, { key: 'f' })
+    expect(requestFullscreen).toHaveBeenCalledTimes(1)
+    fireEvent.doubleClick(alert)
+    expect(requestFullscreen).toHaveBeenCalledTimes(2)
+    fireEvent.keyDown(alert, { key: 'k' })
+    fireEvent.keyDown(alert, { key: ' ' })
+    expect(media.paused).toBe(true)
+    expect(container.querySelector('[role="group"]')).toBeTruthy()
+  })
+
+  it('does not take focus when it was elsewhere', () => {
+    const { video } = setup()
+    startPlaying(video)
+    const outside = document.createElement('button')
+    document.body.append(outside)
+    outside.focus()
+    failWith(video, 4)
+    expect(document.activeElement).toBe(outside)
+    outside.remove()
+  })
+})
+
+describe('keyboard', () => {
+  function press(target: Element, key: string, init: KeyboardEventInit = {}) {
+    // `fireEvent` returns false when a handler called preventDefault.
+    return !fireEvent.keyDown(target, { key, ...init })
+  }
+
+  function playing() {
+    const view = setup()
+    startPlaying(view.video)
+    media.paused = false
+    media.currentTime = 8
+    const group = view.container.querySelector<HTMLElement>('[role="group"]')!
+    return { ...view, group }
+  }
+
+  it('plays and pauses with Space or K, and replays a clip that ended', () => {
+    const { group } = playing()
+    expect(press(group, 'k')).toBe(true)
+    expect(media.paused).toBe(true)
+    expect(press(group, ' ')).toBe(true)
+    expect(media.paused).toBe(false)
+    expect(press(group, 'K')).toBe(true)
+    expect(media.paused).toBe(true)
+    media.ended = true
+    press(group, 'k')
+    expect(media.currentTime).toBe(0)
+    expect(media.paused).toBe(false)
+  })
+
+  it('goes fullscreen with F', () => {
+    const requestFullscreen = vi.fn(() => Promise.resolve())
+    HTMLElement.prototype.requestFullscreen = requestFullscreen
+    const { group } = playing()
+    expect(press(group, 'f')).toBe(true)
+    expect(requestFullscreen).toHaveBeenCalledTimes(1)
+  })
+
+  it('seeks 5 seconds with the arrows and 10 with J and L, and stays inside the clip', () => {
+    const { group } = playing()
+    press(group, 'ArrowRight')
+    expect(media.currentTime).toBe(13)
+    press(group, 'ArrowLeft')
+    expect(media.currentTime).toBe(8)
+    press(group, 'l')
+    expect(media.currentTime).toBe(17)
+    press(group, 'l')
+    expect(media.currentTime).toBe(17)
+    press(group, 'j')
+    expect(media.currentTime).toBe(7)
+    press(group, 'j')
+    expect(media.currentTime).toBe(0)
+    press(group, 'ArrowLeft')
+    expect(media.currentTime).toBe(0)
+  })
+
+  it('restarts with 0', () => {
+    const { group } = playing()
+    expect(press(group, '0')).toBe(true)
+    expect(media.currentTime).toBe(0)
+    expect(media.paused).toBe(false)
+  })
+
+  it('changes the volume by a tenth of the slider, and keeps it between 0 and 1', () => {
+    const { group } = playing()
+    media.volume = 0.25
+    press(group, 'ArrowUp')
+    expect(media.volume).toBeCloseTo(0.36, 5)
+    press(group, 'ArrowDown')
+    press(group, 'ArrowDown')
+    expect(media.volume).toBeCloseTo(0.16, 5)
+    for (let step = 0; step < 12; step += 1) press(group, 'ArrowUp')
+    expect(media.volume).toBe(1)
+    for (let step = 0; step < 12; step += 1) press(group, 'ArrowDown')
+    expect(media.volume).toBe(0)
+    expect(media.muted).toBe(true)
+  })
+
+  it('unmutes when the volume goes up on a muted clip', () => {
+    const { group } = playing()
+    media.muted = true
+    emit(group.querySelector('video')!, 'volumechange')
+    press(group, 'ArrowUp')
+    expect(media.muted).toBe(false)
+    expect(media.volume).toBeGreaterThan(0)
+  })
+
+  it('mutes and unmutes with M', () => {
+    const { group } = playing()
+    press(group, 'm')
+    expect(media.muted).toBe(true)
+    press(group, 'm')
+    expect(media.muted).toBe(false)
+  })
+
+  it('leaves C alone when the clip has no captions', () => {
+    const { group } = playing()
+    expect(press(group, 'c')).toBe(false)
+  })
+
+  it('does nothing for a key with Ctrl, Meta or Alt, or one already handled', () => {
+    const { group } = playing()
+    for (const init of [{ ctrlKey: true }, { metaKey: true }, { altKey: true }]) {
+      expect(press(group, 'k', init)).toBe(false)
+      expect(press(group, 'ArrowRight', init)).toBe(false)
+    }
+    expect(media.paused).toBe(false)
+    expect(media.currentTime).toBe(8)
+    const inner = screen.getByRole('button', { name: 'Pause' })
+    inner.addEventListener('keydown', (event) => event.preventDefault())
+    press(inner, 'm')
+    expect(media.muted).toBe(false)
+  })
+
+  it('does nothing while a key is being composed', () => {
+    const { group } = playing()
+    press(group, 'k', { isComposing: true })
+    expect(media.paused).toBe(false)
+  })
+
+  it('leaves Space and Enter on a button to that button', () => {
+    const { group } = playing()
+    const mute = screen.getByRole('button', { name: 'Mute' })
+    expect(press(mute, ' ')).toBe(false)
+    expect(press(mute, 'Enter')).toBe(false)
+    expect(media.paused).toBe(false)
+    expect(press(group, 'Enter')).toBe(false)
+    expect(media.paused).toBe(false)
+  })
+
+  it('leaves the arrow keys to the sliders, so they never step twice', () => {
+    const { group } = playing()
+    const seek = screen.getByRole('slider', { name: 'Seek' })
+    for (const key of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']) {
+      expect(press(seek, key)).toBe(false)
+    }
+    expect(media.currentTime).toBe(8)
+    // The volume slider takes its own key once: one step of a tenth, not two.
+    media.volume = 0.25
+    press(screen.getByRole('slider', { name: 'Volume' }), 'ArrowUp')
+    expect(media.volume).toBeCloseTo(0.36, 5)
+    expect(group).toBeTruthy()
+  })
+
+  it('leaves every key to the settings menu while it is open', () => {
+    playing()
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }), { detail: 1 })
+    const menu = screen.getByRole('menu')
+    for (const key of ['ArrowRight', 'k', ' ', 'm', 'ArrowUp']) {
+      fireEvent.keyDown(menu, { key })
+    }
+    expect(media.currentTime).toBe(8)
+    expect(media.paused).toBe(false)
+    expect(media.muted).toBe(false)
+  })
+
+  it('repeats a seek or a volume step while a key is held, but not a toggle', () => {
+    const { group } = playing()
+    press(group, 'ArrowRight', { repeat: true })
+    expect(media.currentTime).toBe(13)
+    press(group, 'ArrowUp', { repeat: true })
+    expect(media.volume).toBeGreaterThan(0.25)
+    for (const key of ['k', ' ', 'm', 'f', '0']) {
+      expect(press(group, key, { repeat: true })).toBe(true)
+    }
+    expect(press(group, 'c', { repeat: true })).toBe(false)
+    expect(media.paused).toBe(false)
+    expect(media.muted).toBe(false)
+  })
+
+  it('lets other keys through untouched', () => {
+    const { group } = playing()
+    for (const key of ['a', 'Tab', 'Escape', 'PageDown', '?']) {
+      expect(press(group, key)).toBe(false)
+    }
+  })
+
+  it('does not stop a seek key before the length is known', () => {
+    const { group } = playing()
+    media.duration = Number.NaN
+    expect(press(group, 'ArrowRight')).toBe(false)
+  })
+
+  it('brings the controls back, like any pointer activity', () => {
+    const { controls, group } = playing()
+    expect(controls.getAttribute('data-faded')).toBe('true')
+    press(group, 'm')
+    expect(controls.getAttribute('data-faded')).toBe('false')
+    act(() => {
+      vi.advanceTimersByTime(IDLE_MS)
+    })
+    expect(controls.getAttribute('data-faded')).toBe('true')
+  })
+
+  it('answers only inside the player', () => {
+    playing()
+    fireEvent.keyDown(document.body, { key: 'k' })
+    fireEvent.keyDown(document, { key: 'ArrowRight' })
+    expect(media.paused).toBe(false)
+    expect(media.currentTime).toBe(8)
+  })
+
+  it('names the shortcuts on the buttons they match', () => {
+    playing()
+    expect(screen.getByRole('button', { name: 'Pause' }).getAttribute('aria-keyshortcuts')).toBe(
+      'K Space',
+    )
+    expect(screen.getByRole('button', { name: 'Mute' }).getAttribute('aria-keyshortcuts')).toBe('M')
+    expect(
+      screen.getByRole('button', { name: 'Enter fullscreen' }).getAttribute('aria-keyshortcuts'),
+    ).toBe('F')
+  })
+
+  it('can take focus without becoming a Tab stop', () => {
+    const { group } = playing()
+    expect(group.getAttribute('tabindex')).toBe('-1')
+  })
+})
+
+describe('a dropped connection', () => {
+  let load: ReturnType<typeof reloads>
+
+  beforeEach(() => {
+    load = reloads()
+  })
+
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, 'onLine')
+    holdPlay = false
+    pendingPlays.length = 0
+    loadedWith.length = 0
+  })
+
+  function advance(ms: number) {
+    act(() => {
+      vi.advanceTimersByTime(ms)
+    })
+  }
+
+  /** A clip playing at 9 seconds, in a page that was shown to a viewer. */
+  function playingAt9() {
+    const view = setup()
+    startPlaying(view.video)
+    media.paused = false
+    media.currentTime = 9
+    const group = view.container.querySelector<HTMLElement>('[role="group"]')!
+    return { ...view, group }
+  }
+
+  /** The drop, and the first reload that follows it. */
+  function dropAndReload(video: HTMLVideoElement) {
+    failWith(video, 2)
+    advance(0)
+  }
+
+  function seekValue() {
+    return Number(screen.getByRole<HTMLInputElement>('slider', { name: 'Seek' }).value)
+  }
+
+  it('reloads at once and keeps the controls up, with no message and no pause', () => {
+    const { container, video } = playingAt9()
+    failWith(video, 2)
+    expect(container.querySelector('[data-error]')).toBeNull()
+    expect(HTMLMediaElement.prototype.pause).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy()
+    advance(0)
+    expect(load).toHaveBeenCalledTimes(1)
+    // The browser has reset the element, and the controls still show the clip as it was.
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy()
+    expect(seekValue()).toBe(9)
+  })
+
+  it('waits a little longer before each try, and shows the network message after five', () => {
+    const { container, video } = playingAt9()
+    failWith(video, 2)
+    advance(0)
+    expect(load).toHaveBeenCalledTimes(1)
+    failWith(video, 4)
+    advance(499)
+    expect(load).toHaveBeenCalledTimes(1)
+    advance(1)
+    expect(load).toHaveBeenCalledTimes(2)
+    failWith(video, 4)
+    advance(1000)
+    failWith(video, 4)
+    advance(2000)
+    failWith(video, 4)
+    advance(4000)
+    expect(load).toHaveBeenCalledTimes(5)
+    expect(container.querySelector('[data-error]')).toBeNull()
+    failWith(video, 4)
+    expect(container.querySelector('[data-error]')!.textContent).toBe(
+      'This video is no longer available.',
+    )
+    advance(60_000)
+    expect(load).toHaveBeenCalledTimes(5)
+  })
+
+  it('puts the position back and plays on when it was playing', () => {
+    const { container, video } = playingAt9()
+    dropAndReload(video)
+    expect(media.currentTime).toBe(0)
+    metadataArrives(video)
+    expect(container.querySelector('[data-error]')).toBeNull()
+    expect(media.currentTime).toBe(9)
+    expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(2)
+    emit(video, 'playing')
+    expect(media.paused).toBe(false)
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy()
+  })
+
+  it('leaves a paused clip paused, at the same spot, and lets the controls work again at once', () => {
+    const { video } = setup()
+    startPlaying(video)
+    media.paused = true
+    media.currentTime = 4
+    dropAndReload(video)
+    metadataArrives(video)
+    expect(media.currentTime).toBe(4)
+    expect(media.paused).toBe(true)
+    expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(1)
+    // Recovery is over, so Play now reaches the element.
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }))
+    expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not call a paused clip back through canplay alone', () => {
+    const { video } = setup()
+    startPlaying(video)
+    media.paused = true
+    media.currentTime = 4
+    dropAndReload(video)
+    emit(video, 'canplay')
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }))
+    expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the sound and the speed it had', () => {
+    const { video } = setup({ initialMuted: true })
+    startPlaying(video)
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }), { detail: 1 })
+    fireEvent.click(screen.getByRole('menuitem', { name: /Playback speed/ }))
+    fireEvent.click(screen.getByRole('menuitemradio', { name: '1.5x' }))
+    media.paused = false
+    dropAndReload(video)
+    expect(load).toHaveBeenCalledTimes(1)
+    metadataArrives(video)
+    emit(video, 'playing')
+    expect(media.muted).toBe(true)
+    expect(media.volume).toBe(0.25)
+    expect(video.playbackRate).toBe(1.5)
+  })
+
+  describe('the viewer pauses and plays while it reloads', () => {
+    it.each([
+      [
+        'the Pause button',
+        (video: HTMLVideoElement, group: HTMLElement) => {
+          void video
+          fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
+          void group
+        },
+      ],
+      [
+        'a click on the picture',
+        (video: HTMLVideoElement) => {
+          fireEvent.click(video, { detail: 1 })
+        },
+      ],
+      [
+        'Space',
+        (_video: HTMLVideoElement, group: HTMLElement) => {
+          fireEvent.keyDown(group, { key: ' ' })
+        },
+      ],
+      [
+        'K',
+        (_video: HTMLVideoElement, group: HTMLElement) => {
+          fireEvent.keyDown(group, { key: 'k' })
+        },
+      ],
+    ])('comes back paused at the same spot after %s', (_name, press) => {
+      const { group, video } = playingAt9()
+      dropAndReload(video)
+      press(video, group)
+      expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy()
+      expect(HTMLMediaElement.prototype.pause).not.toHaveBeenCalled()
+      metadataArrives(video)
+      expect(media.currentTime).toBe(9)
+      expect(media.paused).toBe(true)
+      expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(1)
+      expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy()
+    })
+
+    it('comes back playing when Play was pressed on a paused clip, even if the next try fails', () => {
+      const { video } = setup()
+      startPlaying(video)
+      media.paused = true
+      media.currentTime = 4
+      dropAndReload(video)
+      fireEvent.click(screen.getByRole('button', { name: 'Play' }))
+      expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy()
+      expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(1)
+      failWith(video, 4)
+      advance(500)
+      expect(load).toHaveBeenCalledTimes(2)
+      metadataArrives(video)
+      expect(media.currentTime).toBe(4)
+      expect(media.paused).toBe(false)
+    })
+
+    it('plays the clip when Play is pressed before the first play and the connection drops', () => {
+      const { video } = setup()
+      failWith(video, 2)
+      advance(0)
+      fireEvent.click(screen.getByRole('button', { name: 'Play' }))
+      expect(screen.queryByRole('button', { name: 'Play' })).toBeNull()
+      metadataArrives(video)
+      expect(media.paused).toBe(false)
+    })
+  })
+
+  describe('the drop comes between loadedmetadata and playing', () => {
+    it('ignores the interrupted play() and keeps the position, the intent and the count', async () => {
+      holdPlay = true
+      const { video } = playingAt9()
+      dropAndReload(video)
+      metadataArrives(video)
+      expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(2)
+      failWith(video, 2)
+      advance(500)
+      await act(async () => {})
+      expect(load).toHaveBeenCalledTimes(2)
+      expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy()
+      holdPlay = false
+      metadataArrives(video)
+      expect(media.currentTime).toBe(9)
+      expect(media.paused).toBe(false)
+      emit(video, 'playing')
+      await act(async () => {})
+      expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy()
+      // The count went on from two: three more tries, then the message.
+      failWith(video, 2)
+      for (const wait of [1000, 2000, 4000]) {
+        advance(wait)
+        failWith(video, 4)
+      }
+      expect(load).toHaveBeenCalledTimes(5)
+      expect(screen.getByRole('alert')).toBeTruthy()
+    })
+
+    it('leaves the clip paused at the right spot when play() is refused', async () => {
+      const { video } = playingAt9()
+      dropAndReload(video)
+      vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(() =>
+        Promise.reject(new DOMException('Not allowed', 'NotAllowedError')),
+      )
+      metadataArrives(video)
+      await act(async () => {})
+      expect(media.currentTime).toBe(9)
+      expect(media.paused).toBe(true)
+      expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy()
+    })
+  })
+
+  describe('the viewer seeks while it reloads', () => {
+    it('moves the bar with the arrows, J, L and 0, from the last known length', () => {
+      const { group, video } = playingAt9()
+      dropAndReload(video)
+      expect(Number.isNaN(media.duration)).toBe(true)
+      expect(!fireEvent.keyDown(group, { key: 'ArrowRight' })).toBe(true)
+      expect(seekValue()).toBe(14)
+      fireEvent.keyDown(group, { key: 'l' })
+      expect(seekValue()).toBe(17)
+      fireEvent.keyDown(group, { key: 'ArrowLeft' })
+      expect(seekValue()).toBe(12)
+      fireEvent.keyDown(group, { key: 'j' })
+      expect(seekValue()).toBe(2)
+      fireEvent.keyDown(group, { key: '0' })
+      expect(seekValue()).toBe(0)
+      fireEvent.keyDown(group, { key: 'l' })
+      metadataArrives(video)
+      expect(media.currentTime).toBe(10)
+    })
+
+    it('moves the bar when it is dragged, and puts the clip there', () => {
+      const { video } = playingAt9()
+      dropAndReload(video)
+      fireEvent.change(screen.getByRole('slider', { name: 'Seek' }), { target: { value: '3' } })
+      expect(seekValue()).toBe(3)
+      metadataArrives(video)
+      expect(media.currentTime).toBe(3)
+    })
+
+    it('does not let the frame loop of a short clip pull the bar back to the start', () => {
+      const { group, video } = playingAt9()
+      dropAndReload(video)
+      fireEvent.keyDown(group, { key: 'ArrowRight' })
+      advance(500)
+      expect(seekValue()).toBe(14)
+    })
+  })
+
+  it('keeps showing the real sound while it reloads, and M toggles every time', async () => {
+    const { group, video } = playingAt9()
+    dropAndReload(video)
+    fireEvent.keyDown(group, { key: 'm' })
+    await act(async () => {})
+    expect(media.muted).toBe(true)
+    expect(screen.getByRole('button', { name: 'Unmute' })).toBeTruthy()
+    fireEvent.keyDown(group, { key: 'm' })
+    await act(async () => {})
+    expect(media.muted).toBe(false)
+    expect(screen.getByRole('button', { name: 'Mute' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Mute' }))
+    await act(async () => {})
+    expect(media.muted).toBe(true)
+  })
+
+  describe('the count of tries', () => {
+    it('starts over once the clip gets past where it dropped', () => {
+      const { video } = playingAt9()
+      dropForGood(video)
+      cleanup()
+      load.mockClear()
+      const second = setup()
+      startPlaying(second.video)
+      media.paused = false
+      media.currentTime = 9
+      dropAndReload(second.video)
+      metadataArrives(second.video)
+      emit(second.video, 'playing')
+      media.currentTime = 12
+      emit(second.video, 'timeupdate')
+      dropForGood(second.video)
+      expect(screen.getByRole('alert')).toBeTruthy()
+      expect(load).toHaveBeenCalledTimes(6)
+    })
+
+    it('does not start over for a file that always drops at the same place', () => {
+      const { container, video } = playingAt9()
+      failWith(video, 2)
+      let last = 0
+      for (const wait of RETRY_WAITS) {
+        advance(wait)
+        metadataArrives(video)
+        media.paused = false
+        emit(video, 'playing')
+        emit(video, 'timeupdate')
+        failWith(video, 2)
+        last = wait
+      }
+      expect(last).toBe(4000)
+      expect(load).toHaveBeenCalledTimes(5)
+      expect(container.querySelector('[data-error]')!.textContent).toBe(
+        'This video is no longer available.',
+      )
+    })
+  })
+
+  it('waits for the browser to be online without spending a try', () => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: false })
+    const { video } = playingAt9()
+    failWith(video, 2)
+    advance(60_000)
+    expect(load).not.toHaveBeenCalled()
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: true })
+    act(() => {
+      window.dispatchEvent(new Event('online'))
+    })
+    advance(0)
+    expect(load).toHaveBeenCalledTimes(1)
+    failWith(video, 4)
+    advance(500)
+    expect(load).toHaveBeenCalledTimes(2)
+  })
+
+  it('counts a failure of another kind, such as Safari after a failed load, as a try', () => {
+    const { container, video } = playingAt9()
+    dropAndReload(video)
+    failWith(video, 4)
+    expect(container.querySelector('[data-error]')).toBeNull()
+    advance(500)
+    expect(load).toHaveBeenCalledTimes(2)
+  })
+
+  it('shows the message at once for a first failure of another kind', () => {
+    const { container, video } = playingAt9()
+    failWith(video, 3)
+    expect(container.querySelector('[data-error]')).toBeTruthy()
+    advance(60_000)
+    expect(load).not.toHaveBeenCalled()
+  })
+
+  it('stops for a new source, an owner load and unmount', () => {
+    const first = playingAt9()
+    failWith(first.video, 2)
+    first.rerender(<VideoPlayer label="Waterfall" src="other.webm" />)
+    advance(0)
+    expect(load).not.toHaveBeenCalled()
+    cleanup()
+
+    const second = playingAt9()
+    failWith(second.video, 2)
+    emit(second.video, 'loadstart')
+    advance(5000)
+    expect(load).not.toHaveBeenCalled()
+    cleanup()
+
+    const third = playingAt9()
+    failWith(third.video, 2)
+    expect(vi.getTimerCount()).toBeGreaterThan(0)
+    third.unmount()
+    expect(vi.getTimerCount()).toBe(0)
+    advance(5000)
+    expect(load).not.toHaveBeenCalled()
+  })
+
+  it('syncs the controls to the element when the owner loads another clip mid-recovery', () => {
+    const { video } = playingAt9()
+    dropAndReload(video)
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy()
+    act(() => {
+      video.load()
+    })
+    expect(media.paused).toBe(true)
+    expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy()
+    advance(5000)
+    expect(load).toHaveBeenCalledTimes(2)
+  })
+
+  describe('after the metadata is back and before playing starts', () => {
+    it('moves the element when the viewer seeks, so the restore does not lose it', () => {
+      holdPlay = true
+      const { group, video } = playingAt9()
+      dropAndReload(video)
+      metadataArrives(video)
+      expect(media.currentTime).toBe(9)
+      fireEvent.keyDown(group, { key: 'ArrowRight' })
+      expect(media.currentTime).toBe(14)
+      emit(video, 'playing')
+      expect(media.currentTime).toBe(14)
+      expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy()
+    })
+
+    it('stays paused when the owner pauses the clip, and settles', () => {
+      holdPlay = true
+      const { video } = playingAt9()
+      dropAndReload(video)
+      metadataArrives(video)
+      act(() => {
+        video.pause()
+      })
+      expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: 'Play' }))
+      // Recovery is over, so Play now reaches the element.
+      expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(3)
+    })
+  })
+
+  it('goes on playing when the browser pauses the clip as it fails', () => {
+    const { video } = playingAt9()
+    failWith(video, 2)
+    act(() => {
+      video.pause()
+    })
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy()
+    advance(0)
+    metadataArrives(video)
+    expect(media.paused).toBe(false)
+  })
+
+  it('does not fire a pause of its own when it reloads', () => {
+    const { video } = playingAt9()
+    const paused = vi.fn()
+    video.addEventListener('pause', paused)
+    dropAndReload(video)
+    expect(paused).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy()
+  })
+
+  it('keeps a seek that the browser had not confirmed when the connection dropped', async () => {
+    const { video } = setup()
+    startPlaying(video)
+    media.paused = true
+    media.currentTime = 4
+    fireEvent.change(screen.getByRole('slider', { name: 'Seek' }), { target: { value: '14' } })
+    // The drop undoes the seek, as WebKit does.
+    media.currentTime = 4
+    failWith(video, 2)
+    advance(0)
+    metadataArrives(video)
+    expect(media.currentTime).toBe(14)
+    await act(async () => {})
+  })
+
+  it('keeps the saved time of a paused clip when the connection drops again during the restoring seek', async () => {
+    const { video } = setup()
+    startPlaying(video)
+    media.paused = true
+    media.currentTime = 9
+    failWith(video, 2)
+    advance(0)
+    metadataArrives(video)
+    expect(media.currentTime).toBe(9)
+    // The restoring seek has not finished: the drop puts the clip back at the start.
+    media.currentTime = 0
+    failWith(video, 2)
+    advance(0)
+    metadataArrives(video)
+    expect(media.currentTime).toBe(9)
+    await act(async () => {})
+  })
+
+  it('does not write the same time again while the seek to it is still running', async () => {
+    const { container, video } = setup()
+    const group = container.querySelector<HTMLElement>('[role="group"]')!
+    startPlaying(video)
+    media.paused = true
+    media.currentTime = 3
+    vi.spyOn(HTMLMediaElement.prototype, 'seeking', 'get').mockReturnValue(true)
+    const write = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'currentTime')!
+      .set as ReturnType<typeof vi.fn>
+    write.mockClear()
+    fireEvent.keyDown(group, { key: '0' })
+    fireEvent.keyDown(group, { key: '0' })
+    expect(write).toHaveBeenCalledTimes(1)
+    await act(async () => {})
+    // Once the seek finished, the same key moves the clip again.
+    vi.spyOn(HTMLMediaElement.prototype, 'seeking', 'get').mockReturnValue(false)
+    media.currentTime = 3
+    fireEvent.keyDown(group, { key: '0' })
+    expect(write).toHaveBeenCalledTimes(2)
+    await act(async () => {})
+  })
+
+  it('goes on from where the clip is once the browser confirmed a seek', async () => {
+    const { video } = setup()
+    startPlaying(video)
+    media.paused = true
+    media.currentTime = 4
+    fireEvent.change(screen.getByRole('slider', { name: 'Seek' }), { target: { value: '14' } })
+    await act(async () => {})
+    media.currentTime = 6
+    failWith(video, 2)
+    advance(0)
+    metadataArrives(video)
+    expect(media.currentTime).toBe(6)
+  })
+
+  describe('a seek to the end', () => {
+    it('leaves the clip paused at the end, and Play from there starts over', () => {
+      const { group, video } = playingAt9()
+      dropAndReload(video)
+      fireEvent.keyDown(group, { key: 'l' })
+      expect(seekValue()).toBe(17)
+      expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: 'Play' }))
+      expect(seekValue()).toBe(0)
+      expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy()
+      metadataArrives(video)
+      expect(media.currentTime).toBe(0)
+      expect(media.paused).toBe(false)
+    })
+
+    it('comes back paused at the end', () => {
+      const { group, video } = playingAt9()
+      dropAndReload(video)
+      fireEvent.keyDown(group, { key: 'l' })
+      metadataArrives(video)
+      expect(media.currentTime).toBe(17)
+      expect(media.paused).toBe(true)
+      expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(1)
+    })
+
+    it('keeps a looping clip playing', () => {
+      const view = setup({ loop: true })
+      startPlaying(view.video)
+      media.paused = false
+      media.currentTime = 9
+      const group = view.container.querySelector<HTMLElement>('[role="group"]')!
+      dropAndReload(view.video)
+      fireEvent.keyDown(group, { key: 'l' })
+      expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy()
+    })
+  })
+
+  it('fetches the length again for a clip that waits for a play, and gives the setting back', () => {
+    const { video } = setup({ preload: 'none' })
+    startPlaying(video)
+    media.paused = true
+    media.currentTime = 4
+    dropAndReload(video)
+    expect(loadedWith).toEqual(['metadata'])
+    metadataArrives(video)
+    expect(video.preload).toBe('none')
+  })
+
+  describe('the page is hidden', () => {
+    function tree(mode: 'visible' | 'hidden') {
+      return (
+        <Activity mode={mode}>
+          <VideoPlayer label="Waterfall" src="clip.webm" />
+        </Activity>
+      )
+    }
+
+    function shown() {
+      const view = render(tree('visible'))
+      const video = view.container.querySelector('video')!
+      startPlaying(video)
+      media.paused = false
+      media.currentTime = 9
+      return { ...view, video }
+    }
+
+    it('pauses while it is hidden and carries on when it shows again, paused at the same spot', () => {
+      const view = shown()
+      failWith(view.video, 2)
+      view.rerender(tree('hidden'))
+      advance(5000)
+      expect(load).not.toHaveBeenCalled()
+      view.rerender(tree('visible'))
+      advance(0)
+      expect(load).toHaveBeenCalledTimes(1)
+      metadataArrives(view.video)
+      expect(media.currentTime).toBe(9)
+      expect(media.paused).toBe(true)
+      expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy()
+    })
+
+    it('finds the clip back when the hidden load finished, and is not stuck in recovery', () => {
+      const view = shown()
+      dropAndReload(view.video)
+      view.rerender(tree('hidden'))
+      media.duration = 17
+      vi.spyOn(HTMLMediaElement.prototype, 'readyState', 'get').mockReturnValue(1)
+      view.rerender(tree('visible'))
+      expect(media.currentTime).toBe(9)
+      expect(media.paused).toBe(true)
+      fireEvent.click(screen.getByRole('button', { name: 'Play' }))
+      expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(2)
+    })
+
+    it('tries again when the hidden load failed on its source, which leaves no error', () => {
+      const view = shown()
+      dropAndReload(view.video)
+      view.rerender(tree('hidden'))
+      media.networkState = 3
+      view.rerender(tree('visible'))
+      advance(500)
+      expect(load).toHaveBeenCalledTimes(2)
+    })
+
+    it('shows the message of a source that changed and failed while hidden', () => {
+      const view = shown()
+      view.rerender(tree('hidden'))
+      view.rerender(
+        <Activity mode="hidden">
+          <VideoPlayer label="Waterfall" src="other.webm" />
+        </Activity>,
+      )
+      failWith(view.video, 4)
+      view.rerender(
+        <Activity mode="visible">
+          <VideoPlayer label="Waterfall" src="other.webm" />
+        </Activity>,
+      )
+      expect(screen.getByRole('alert').textContent).toBe('This video cannot be played.')
+    })
+
+    it('tries again when the hidden load failed', () => {
+      const view = shown()
+      dropAndReload(view.video)
+      view.rerender(tree('hidden'))
+      Object.defineProperty(view.video, 'error', { configurable: true, value: { code: 2 } })
+      view.rerender(tree('visible'))
+      advance(500)
+      expect(load).toHaveBeenCalledTimes(2)
+    })
+
+    it('still listens for the connection after the message', () => {
+      const view = shown()
+      dropForGood(view.video)
+      view.rerender(tree('hidden'))
+      view.rerender(tree('visible'))
+      act(() => {
+        window.dispatchEvent(new Event('online'))
+      })
+      expect(load).toHaveBeenCalledTimes(6)
+    })
+  })
+
+  describe('after the message', () => {
+    it('tries once more when the connection comes back, and the clip returns', () => {
+      const { container, video } = playingAt9()
+      dropForGood(video)
+      const box = container.querySelector('[data-error]')!
+      expect(box).toBeTruthy()
+      expect(load).toHaveBeenCalledTimes(5)
+      act(() => {
+        window.dispatchEvent(new Event('online'))
+      })
+      expect(load).toHaveBeenCalledTimes(6)
+      expect(container.querySelector('[data-error]')).toBe(box)
+      metadataArrives(video)
+      expect(container.querySelector('[data-error]')).toBeNull()
+      expect(media.currentTime).toBe(9)
+    })
+
+    it('shows the message again when that try fails, and tries again on the next online', () => {
+      const { container, video } = playingAt9()
+      dropForGood(video)
+      act(() => {
+        window.dispatchEvent(new Event('online'))
+      })
+      expect(load).toHaveBeenCalledTimes(6)
+      failWith(video, 4)
+      expect(container.querySelector('[data-error]')!.textContent).toBe(
+        'This video is no longer available.',
+      )
+      act(() => {
+        window.dispatchEvent(new Event('online'))
+      })
+      expect(load).toHaveBeenCalledTimes(7)
+    })
+
+    it('leaves the controls at rest, so they fade once the clip plays again', () => {
+      const { container, group, video } = playingAt9()
+      failWith(video, 2)
+      for (const wait of RETRY_WAITS) {
+        advance(wait)
+        if (wait === 4000) fireEvent.pointerMove(group, { pointerType: 'mouse' })
+        failWith(video, 4)
+      }
+      expect(container.querySelector('[data-error]')).toBeTruthy()
+      act(() => {
+        window.dispatchEvent(new Event('online'))
+      })
+      metadataArrives(video)
+      emit(video, 'playing')
+      expect(container.querySelector('[data-faded]')!.getAttribute('data-faded')).toBe('true')
+    })
+
+    it('does not take focus when the message did not have it, after a source change or a hide', () => {
+      const view = render(
+        <Activity mode="visible">
+          <VideoPlayer label="Waterfall" src="clip.webm" />
+        </Activity>,
+      )
+      const video = view.container.querySelector('video')!
+      startPlaying(video)
+      const outside = document.createElement('button')
+      document.body.append(outside)
+      outside.focus()
+      failWith(video, 4)
+      view.rerender(
+        <Activity mode="hidden">
+          <VideoPlayer label="Waterfall" src="clip.webm" />
+        </Activity>,
+      )
+      view.rerender(
+        <Activity mode="visible">
+          <VideoPlayer label="Waterfall" src="other.webm" />
+        </Activity>,
+      )
+      expect(document.activeElement).toBe(outside)
+      outside.remove()
+    })
+
+    it('does not take focus when the message had it before a hide, and the source changes after', () => {
+      const tree = (mode: 'visible' | 'hidden', src: string) => (
+        <Activity mode={mode}>
+          <VideoPlayer label="Waterfall" src={src} />
+        </Activity>
+      )
+      const view = render(tree('visible', 'clip.webm'))
+      const video = view.container.querySelector('video')!
+      startPlaying(video)
+      screen.getByRole('button', { name: 'Pause' }).focus()
+      failWith(video, 4)
+      expect(document.activeElement).toBe(screen.getByRole('alert'))
+      view.rerender(tree('hidden', 'clip.webm'))
+      view.rerender(tree('visible', 'clip.webm'))
+      ;(document.activeElement as HTMLElement | null)?.blur()
+      view.rerender(tree('visible', 'other.webm'))
+      expect(document.activeElement).toBe(document.body)
+    })
+  })
+
+  it('does not report an error when Safari refuses fullscreen before the length is known', () => {
+    const { video } = setup()
+    startPlaying(video)
+    Object.assign(video, {
+      webkitEnterFullscreen: () => {
+        throw new DOMException('No metadata', 'InvalidStateError')
+      },
+    })
+    const errors: unknown[] = []
+    const record = (event: ErrorEvent) => errors.push(event.error)
+    window.addEventListener('error', record)
+    fireEvent.click(screen.getByRole('button', { name: 'Enter fullscreen' }))
+    window.removeEventListener('error', record)
+    expect(errors).toEqual([])
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+})
+
+describe('keys before the first play, and with Shift', () => {
+  function press(target: Element, key: string, init: KeyboardEventInit = {}) {
+    return !fireEvent.keyDown(target, { key, ...init })
+  }
+
+  it('takes only Space, K and F before the clip has started', () => {
+    const requestFullscreen = vi.fn(() => Promise.resolve())
+    HTMLElement.prototype.requestFullscreen = requestFullscreen
+    const { container } = setup()
+    const group = container.querySelector<HTMLElement>('[role="group"]')!
+    for (const key of ['ArrowRight', 'ArrowLeft', 'ArrowUp', 'j', 'l', '0', 'm', 'c']) {
+      expect(press(group, key)).toBe(false)
+    }
+    expect(press(group, 'f')).toBe(true)
+    expect(requestFullscreen).toHaveBeenCalledTimes(1)
+    expect(press(group, 'k')).toBe(true)
+    expect(media.paused).toBe(false)
+  })
+
+  it('leaves Space and the arrows to the page with Shift, but not other keys', () => {
+    const { container, video } = setup()
+    startPlaying(video)
+    media.paused = false
+    const group = container.querySelector<HTMLElement>('[role="group"]')!
+    expect(press(group, ' ', { shiftKey: true })).toBe(false)
+    expect(press(group, 'ArrowRight', { shiftKey: true })).toBe(false)
+    expect(media.paused).toBe(false)
+    expect(press(group, 'K', { shiftKey: true })).toBe(true)
+    expect(media.paused).toBe(true)
   })
 })

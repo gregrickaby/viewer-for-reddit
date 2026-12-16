@@ -251,6 +251,53 @@
     rotate: -90deg;
   }
 
+  /*
+   * Over the progress bar, its bottom 48px above the track (the track's top is 27px up the 50px bar),
+   * centered on the pointer and kept inside the player by the script. A portrait clip keeps its shape inside the 130px square.
+   */
+  .preview {
+    position: absolute;
+    bottom: calc(48px + 27px);
+    left: 0;
+    translate: -50% 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    pointer-events: none;
+
+    &[hidden] {
+      display: none;
+    }
+
+    /* A mouse can hover; a screen with only touch has no preview. */
+    @media (any-hover: none) and (any-pointer: coarse) {
+      display: none;
+    }
+  }
+
+  .previewVideo {
+    display: block;
+    width: 130px;
+    max-height: 130px;
+    margin-block-end: 4px;
+    border: 0;
+    border-radius: var(--radius-2);
+    background: var(--video-fill);
+    object-fit: contain;
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  .previewTime {
+    padding-inline: 4px;
+    border-radius: var(--radius-1);
+    background: color-mix(in srgb, var(--video-fill) 55%, transparent);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
   /* Narrow players drop the duration and keep the rest. */
   @container player (width <= 400px) {
     .duration {

@@ -1,10 +1,10 @@
-import { useState } from 'react'
+import { Activity, useState } from 'react'
 import { expect, fn, waitFor } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { Action } from '@/components/design/action'
 import { PostCard } from '@/components/design/post-card'
-import { boxOf, pressKey } from '@/components/design/story/play'
+import { boxOf, expectApprovedLook, pressKey } from '@/components/design/story/play'
 import {
   MISSING_CAPTIONS,
   SAMPLE_CAPTIONS,
@@ -13,8 +13,8 @@ import {
   sampleVideo,
   type RatioKey,
 } from '@/components/design/story/sample-media'
-import { VideoFrame } from '@/components/design/story/video-frame'
-import { VideoPlayer } from '@/components/design/video-player'
+import { Still, VideoFrame } from '@/components/design/story/video-frame'
+import { VideoError, VideoPlayer } from '@/components/design/video-player'
 import { VotePost } from '@/components/design/vote'
 
 /**
@@ -27,6 +27,16 @@ function Clip({ loop, ratio }: { loop?: boolean; ratio: RatioKey }) {
     <VideoPlayer initialMuted label="Sample clip" loop={loop} poster={poster}>
       <source src={src} type="video/webm" />
       <track kind="captions" label="English" src={SAMPLE_CAPTIONS} srcLang="en" />
+    </VideoPlayer>
+  )
+}
+
+/** A sample clip with a small preview file for the progress bar, which is the clip itself. */
+function PreviewClip() {
+  const { poster, src } = sampleVideo('16-9')
+  return (
+    <VideoPlayer initialMuted label="Sample clip" poster={poster} preview={src}>
+      <source src={src} type="video/webm" />
     </VideoPlayer>
   )
 }
@@ -941,5 +951,345 @@ export const CaptionsWithClip = meta.story({
     await new Promise((resolve) => setTimeout(resolve, 400))
     await expect(captionBox(canvasElement)?.textContent).toBe(shown)
     await userEvent.unhover(video)
+  },
+})
+
+const GONE = 'This video is no longer available.'
+const BROKEN = 'This video cannot be played.'
+
+/** The black message over a player: white 14px text, centered, covering the whole box. */
+async function expectErrorLook(canvasElement: HTMLElement, text: string) {
+  const { frame } = parts(canvasElement)
+  const message = canvasElement.querySelector<HTMLElement>('[data-error]')!
+  await expect(message).toHaveTextContent(text)
+  const style = getComputedStyle(message)
+  await expect(style.backgroundColor).toBe('rgb(0, 0, 0)')
+  await expect(style.color).toBe('rgb(255, 255, 255)')
+  await expect(style.fontSize).toBe('14px')
+  await expect(style.display).toBe('flex')
+  await expect(style.alignItems).toBe('center')
+  await expect(style.justifyContent).toBe('center')
+  await expect(message.getBoundingClientRect().toJSON()).toEqual(
+    frame.getBoundingClientRect().toJSON(),
+  )
+  return message
+}
+
+/** Waits for a quiet page: every still decoded and no fade running, then compares the approved look. */
+async function expectErrorScreenshot(canvasElement: HTMLElement, name: string) {
+  const images = [...canvasElement.querySelectorAll('img')]
+  await waitFor(() =>
+    expect(images.every((img) => img.complete && img.naturalWidth > 0)).toBe(true),
+  )
+  await Promise.all(images.map((img) => img.decode()))
+  await new Promise((resolve) => setTimeout(resolve, 500))
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  await expectApprovedLook(canvasElement, name, { forcedStates: false })
+}
+
+/**
+ * The message for a connection that dropped, over a still picture. It is a black box over the
+ * whole player with white 14px text in the middle.
+ *
+ * @summary the error message for a video that is no longer available
+ */
+export const ErrorNoLongerAvailable = meta.story({
+  render: () => (
+    <VideoFrame ratio="16-9" width={588}>
+      <Still ratio="16-9" />
+      <VideoError failure="network" />
+    </VideoFrame>
+  ),
+  play: async ({ canvasElement }) => {
+    await expectErrorLook(canvasElement, GONE)
+    await expectErrorScreenshot(canvasElement, 'video-error-no-longer-available')
+  },
+})
+
+/**
+ * The message for a file the browser can't play, over a still picture.
+ *
+ * @summary the error message for a video that cannot be played
+ */
+export const ErrorCannotBePlayed = meta.story({
+  render: () => (
+    <VideoFrame ratio="16-9" width={588}>
+      <Still ratio="16-9" />
+      <VideoError failure="unplayable" />
+    </VideoFrame>
+  ),
+  play: async ({ canvasElement }) => {
+    await expectErrorLook(canvasElement, BROKEN)
+    await expectErrorScreenshot(canvasElement, 'video-error-cannot-be-played')
+  },
+})
+
+/**
+ * A clip whose only source is a missing file. The error arrives on the `<source>`, not the video,
+ * and still covers the player, with no controls left. A captions file that is missing doesn't.
+ *
+ * @summary a missing video file shows the message and takes the controls away
+ */
+export const ErrorBrokenFile = meta.story({
+  render: () => (
+    <VideoFrame ratio="16-9" width={588}>
+      <VideoPlayer label="Broken clip" poster={sampleVideo('16-9').poster}>
+        <source src={`${sampleVideo('16-9').src}.missing`} type="video/webm" />
+      </VideoPlayer>
+    </VideoFrame>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const { video } = parts(canvasElement)
+    await waitFor(() => expect(canvasElement.querySelector('[data-error]')).toBeVisible(), {
+      timeout: 8000,
+    })
+    // No one started this clip, so the message takes no live role and interrupts no one.
+    await expect(canvas.queryByRole('alert')).toBeNull()
+    await expectErrorLook(canvasElement, BROKEN)
+    await expect(canvas.queryByRole('button')).toBeNull()
+    await expect(canvas.queryByRole('slider')).toBeNull()
+    await expect(video.paused).toBe(true)
+  },
+})
+
+/** A player whose file is missing, with buttons outside it that hide, show and replace it. */
+function MissingClip() {
+  const [mode, setMode] = useState<'hidden' | 'visible'>('visible')
+  const [src, setSrc] = useState(`${sampleVideo('16-9').src}.missing`)
+  return (
+    <>
+      <p>
+        <button onClick={() => setMode('hidden')} type="button">
+          Hide
+        </button>
+        <button onClick={() => setMode('visible')} type="button">
+          Show
+        </button>
+        <button onClick={() => setSrc(sampleVideo('16-9').src)} type="button">
+          Change source
+        </button>
+      </p>
+      <VideoFrame ratio="16-9" width={588}>
+        <Activity mode={mode}>
+          <VideoPlayer label="Broken clip" src={src} />
+        </Activity>
+      </VideoFrame>
+    </>
+  )
+}
+
+/**
+ * The message has focus, then the page is hidden and shown, and the source changes. The player
+ * takes the focus only if the message still had it when it left: a browser that dropped the focus
+ * on hide leaves it outside the player.
+ *
+ * @summary the message does not take focus back after a hide, a show and a new source
+ */
+export const ErrorFocusStaysOutside = meta.story({
+  render: () => <MissingClip />,
+  play: async ({ canvas, canvasElement }) => {
+    const { frame } = parts(canvasElement)
+    await waitFor(() => expect(canvasElement.querySelector('[data-error]')).toBeVisible(), {
+      timeout: 8000,
+    })
+    canvasElement.querySelector<HTMLElement>('[data-error]')!.focus()
+    await expect(document.activeElement).toBe(canvasElement.querySelector('[data-error]'))
+    // `click()` leaves the focus where it is, so the message still has it as the page hides.
+    canvas.getByRole('button', { name: 'Hide' }).click()
+    const player = canvasElement.querySelector<HTMLElement>('[role="group"]')!
+    await waitFor(() => expect(player).not.toBeVisible())
+    canvas.getByRole('button', { name: 'Show' }).click()
+    await waitFor(() => expect(player).toBeVisible())
+    // Chromium drops the focus of a hidden page; WebKit keeps it on the message.
+    const kept = document.activeElement === canvasElement.querySelector('[data-error]')
+    canvas.getByRole('button', { name: 'Change source' }).click()
+    await waitFor(() => expect(canvasElement.querySelector('[data-error]')).toBeNull(), {
+      timeout: 8000,
+    })
+    await expect(frame.contains(document.activeElement)).toBe(kept)
+  },
+})
+
+/**
+ * The connection drops while a clip plays. The player reloads it and carries on from the same
+ * place, with the controls up and no message.
+ *
+ * @summary a dropped connection recovers by reloading, with no message
+ */
+export const NetworkDropRecovers = meta.story({
+  render: () => (
+    <VideoFrame ratio="16-9" width={588}>
+      <Clip loop ratio="16-9" />
+    </VideoFrame>
+  ),
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const { video } = parts(canvasElement)
+    await loaded(video)
+    await userEvent.click(canvas.getByRole('button', { name: 'Play' }))
+    await waitFor(() => expect(video.currentTime).toBeGreaterThan(0.3), { timeout: 5000 })
+    const before = video.currentTime
+    // The recovery must reload the source, and put the position back as soon as the length is known.
+    let loads = 0
+    const reload = video.load.bind(video)
+    video.load = () => {
+      loads += 1
+      reload()
+    }
+    let restored = -1
+    video.addEventListener('loadedmetadata', () => (restored = video.currentTime), { once: true })
+    Object.defineProperty(video, 'error', { configurable: true, value: { code: 2 } })
+    video.dispatchEvent(new Event('error'))
+    Reflect.deleteProperty(video, 'error')
+    await expect(canvasElement.querySelector('[data-error]')).toBeNull()
+    await expect(canvas.getByRole('slider', { name: 'Seek' })).toBeVisible()
+    await waitFor(() => expect(loads).toBe(1), { timeout: 8000 })
+    await waitFor(() => expect(restored).toBeGreaterThanOrEqual(before - 0.1), { timeout: 8000 })
+    await waitFor(() => expect(video.paused).toBe(false), { timeout: 8000 })
+    await waitFor(() => expect(video.currentTime).toBeGreaterThanOrEqual(before - 0.1))
+    await expect(canvasElement.querySelector('[data-error]')).toBeNull()
+    video.pause()
+  },
+})
+
+/**
+ * The keys work with focus inside the player: Space and K play and pause, the arrows and J and
+ * L seek, the up and down arrows change the volume, M mutes. On a button Space does that
+ * button's work only, and the sliders keep their own arrows.
+ *
+ * @summary keyboard shortcuts with focus in the player
+ */
+export const Keyboard = meta.story({
+  render: () => (
+    <VideoFrame ratio="16-9" width={588}>
+      <Clip loop ratio="16-9" />
+    </VideoFrame>
+  ),
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const { video } = parts(canvasElement)
+    await loaded(video)
+    await userEvent.click(canvas.getByRole('button', { name: 'Play' }))
+    await waitFor(() => expect(video.paused).toBe(false), { timeout: 5000 })
+    const pause = canvas.getByRole('button', { name: 'Pause' })
+    await expect(pause).toHaveAttribute('aria-keyshortcuts', 'K Space')
+    pause.focus()
+    await userEvent.keyboard('k')
+    await waitFor(() => expect(video.paused).toBe(true))
+    await userEvent.keyboard('k')
+    await waitFor(() => expect(video.paused).toBe(false))
+    video.pause()
+
+    // Space on a focused button does that button's work, and the clip stays put.
+    const mute = canvas.getByRole('button', { name: 'Unmute' })
+    mute.focus()
+    await userEvent.keyboard(' ')
+    await waitFor(() => expect(video.muted).toBe(false))
+    await expect(video.paused).toBe(true)
+    await userEvent.keyboard('m')
+    await waitFor(() => expect(video.muted).toBe(true))
+
+    // The clip is shorter than 5 seconds, so a step reaches an end and stops there.
+    video.currentTime = 0
+    await waitFor(() => expect(video.seeking).toBe(false))
+    await userEvent.keyboard('{ArrowRight}')
+    await waitFor(() => expect(video.currentTime).toBeCloseTo(video.duration, 1))
+    await userEvent.keyboard('{ArrowLeft}')
+    await waitFor(() => expect(video.currentTime).toBe(0))
+    await userEvent.keyboard('{ArrowLeft}')
+    await expect(video.currentTime).toBe(0)
+    await userEvent.keyboard('l')
+    await waitFor(() => expect(video.currentTime).toBeCloseTo(video.duration, 1))
+    await userEvent.keyboard('0')
+    await waitFor(() => expect(video.currentTime).toBe(0))
+
+    // Up on a muted clip starts from silence and unmutes, so unmute at a known volume first.
+    await userEvent.keyboard('m')
+    await waitFor(() => expect(video.muted).toBe(false))
+    video.volume = 0.25
+    await userEvent.keyboard('{ArrowUp}')
+    await waitFor(() => expect(video.volume).toBeCloseTo(0.36, 2))
+    await userEvent.keyboard('{ArrowDown}')
+    await waitFor(() => expect(video.volume).toBeCloseTo(0.25, 2))
+
+    // Keys with a modifier, or sent to the page, change nothing.
+    await userEvent.keyboard('{Control>}k{/Control}')
+    await expect(video.paused).toBe(true)
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    await userEvent.keyboard('k')
+    await expect(video.paused).toBe(true)
+  },
+})
+
+/**
+ * A click on the picture moves focus into the player, so the keys work at once: K pauses and
+ * plays what the click paused.
+ *
+ * @summary a click on the picture, then a key
+ */
+export const KeyboardAfterPictureClick = meta.story({
+  render: () => (
+    <VideoFrame ratio="16-9" width={588}>
+      <Clip loop ratio="16-9" />
+    </VideoFrame>
+  ),
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const { video } = parts(canvasElement)
+    await loaded(video)
+    await userEvent.click(canvas.getByRole('button', { name: 'Play' }))
+    await waitFor(() => expect(video.paused).toBe(false), { timeout: 5000 })
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    await userEvent.click(video)
+    await waitFor(() => expect(video.paused).toBe(true))
+    await userEvent.keyboard('k')
+    await waitFor(() => expect(video.paused).toBe(false))
+    await userEvent.keyboard('k')
+    await waitFor(() => expect(video.paused).toBe(true))
+  },
+})
+
+/**
+ * A real mouse over the progress bar shows the preview above the pointer, and a drag keeps it
+ * until the button is let go off the bar. The bar stays up while the pointer is on it.
+ *
+ * @summary the preview follows a real mouse over and along the bar
+ */
+export const PreviewHoverAndDrag = meta.story({
+  render: () => (
+    <VideoFrame ratio="16-9" width={588}>
+      <PreviewClip />
+    </VideoFrame>
+  ),
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    if (!('__vitest_browser__' in globalThis) || !matchMedia('(hover: hover)').matches) return
+    const { userEvent: mouse } = await import('vitest/browser')
+    const { frame, root, video } = parts(canvasElement)
+    await loaded(video)
+    await userEvent.click(canvas.getByRole('button', { name: 'Play' }))
+    await waitFor(() => expect(video.paused).toBe(false), { timeout: 5000 })
+    video.pause()
+    const seek = canvas.getByRole('slider', { name: 'Seek' })
+    const box = () => canvasElement.querySelector<HTMLElement>('[data-preview]')!
+    await expect(box()).not.toBeVisible()
+    const bar = seek.getBoundingClientRect()
+    const along = (share: number) => 9 + share * (bar.width - 18)
+    await mouse.hover(seek, { position: { x: along(0.25), y: bar.height / 2 } })
+    await waitFor(() => expect(box()).toBeVisible())
+    await expect(box().querySelector('[data-preview-time]')).toHaveTextContent(/^0:0[0-9]$/)
+    await expect(root).toHaveAttribute('data-faded', 'false')
+    const first = box().getBoundingClientRect()
+    await mouse.hover(seek, { position: { x: along(0.75), y: bar.height / 2 } })
+    await waitFor(() =>
+      expect(box().getBoundingClientRect().left).toBeGreaterThan(first.left + 100),
+    )
+    const preview = box().querySelector('video')
+    if (preview)
+      await waitFor(() => expect(preview.readyState).toBeGreaterThan(1), { timeout: 8000 })
+
+    // A drag that ends over the picture, off the bar, takes the preview away.
+    await mouse.dragAndDrop(seek, video, {
+      sourcePosition: { x: along(0.5), y: bar.height / 2 },
+      targetPosition: { x: frame.getBoundingClientRect().width - 20, y: 20 },
+    })
+    await waitFor(() => expect(box()).not.toBeVisible())
+    await mouse.unhover(frame)
   },
 })

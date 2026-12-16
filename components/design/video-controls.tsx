@@ -20,6 +20,9 @@ export const RESTORED_VOLUME = 0.25
 
 const KEY_STEP = 0.1
 
+/** The thumb's width: the track starts and ends half a thumb in from the bar's edges. */
+const THUMB = 18
+
 /** A player this wide or narrower keeps captions in the settings menu, not in the bar. */
 export const NARROW_WIDTH = 400
 
@@ -87,6 +90,12 @@ const PLAY_ICON: Record<VideoStatus, IconName> = {
   ended: 'replay',
 }
 
+/** Where the pointer is over the progress bar: its x in the controls, and the time it points at. */
+interface Aim {
+  time: number
+  x: number
+}
+
 interface VideoControlsProps {
   /** Captions are showing. With `onCaptionsChange` it adds the CC button, or the menu row on a narrow player. */
   captions?: boolean
@@ -141,6 +150,12 @@ interface VideoControlsProps {
   onVolumeDrag?: (active: boolean) => void
   /** The pointer or keyboard focus asks for the volume pop-up to open or close. */
   onVolumeOpenChange?: (open: boolean) => void
+  /**
+   * A small, low-resolution copy of the clip. A mouse over the progress bar, or a drag on it, shows
+   * its frame at that time above the bar, with the time under it. It loads on the first hover, and
+   * stays out of the way on a touch screen. Without it, or when it fails to load, only the time shows.
+   */
+  preview?: string
 }
 
 /**
@@ -173,6 +188,7 @@ export function VideoControls({
   onVolumeChange,
   onVolumeDrag,
   onVolumeOpenChange,
+  preview,
   qualities,
   quality,
   settingsOpen = false,
@@ -184,6 +200,16 @@ export function VideoControls({
   const root = useRef<HTMLDivElement>(null)
   const [narrow, setNarrow] = useState(false)
   const captionFocus = useRef(false)
+  const progress = useRef<HTMLInputElement>(null)
+  const previewBox = useRef<HTMLDivElement>(null)
+  const previewVideo = useRef<HTMLVideoElement>(null)
+  const seeking = useRef(false)
+  const pending = useRef<number | null>(null)
+  const [aim, setAim] = useState<Aim | null>(null)
+  const [dragging, setDragging] = useState(false)
+  const [armed, setArmed] = useState(false)
+  const [clip, setClip] = useState({ failed: false, ready: false, src: preview })
+  if (clip.src !== preview) setClip({ failed: false, ready: false, src: preview })
   const silent = isSilent(muted, volume)
   const faded = idle && status === 'playing' && !settingsOpen
   const known = Number.isFinite(duration) && duration > 0
@@ -223,6 +249,99 @@ export function VideoControls({
     [],
   )
 
+  function aimAt(clientX: number) {
+    const input = progress.current
+    const box = root.current
+    if (!input || !box || !known) return
+    const bar = input.getBoundingClientRect()
+    const track = bar.width - THUMB
+    const share = track > 0 ? (clientX - bar.left - THUMB / 2) / track : 0
+    setArmed(true)
+    setAim({
+      time: Math.min(1, Math.max(0, share)) * duration,
+      x: clientX - box.getBoundingClientRect().left,
+    })
+  }
+
+  // A hidden page keeps its state: it comes back with no preview and no drag.
+  useLayoutEffect(
+    () => () => {
+      setAim(null)
+      setDragging(false)
+    },
+    [],
+  )
+
+  // The preview video is a new one, or none: no seek of the old one is still waiting.
+  useEffect(() => {
+    seeking.current = false
+    pending.current = null
+  }, [preview])
+
+  // The drag goes on past the ends of the bar, and past the bar itself, until the button is let go.
+  useEffect(() => {
+    if (!dragging) return
+    const move = (event: globalThis.PointerEvent) => aimAt(event.clientX)
+    const end = (event: globalThis.PointerEvent) => {
+      setDragging(false)
+      const bar = progress.current?.getBoundingClientRect()
+      const over =
+        event.type === 'pointerup' &&
+        !!bar &&
+        event.clientX >= bar.left &&
+        event.clientX <= bar.right &&
+        event.clientY >= bar.top &&
+        event.clientY <= bar.bottom
+      if (!over) setAim(null)
+    }
+    document.addEventListener('pointermove', move)
+    document.addEventListener('pointerup', end)
+    document.addEventListener('pointercancel', end)
+    return () => {
+      document.removeEventListener('pointermove', move)
+      document.removeEventListener('pointerup', end)
+      document.removeEventListener('pointercancel', end)
+    }
+    // `aimAt` reads the latest props each time the effect restarts.
+    // oxlint-disable-next-line react/exhaustive-deps
+  }, [dragging, duration, known])
+
+  // Centered on the pointer, and kept inside the player, whatever the width of the picture or the time.
+  const aimX = aim?.x
+  const aimTime = aim?.time
+  useLayoutEffect(() => {
+    const element = previewBox.current
+    const box = root.current
+    if (!element || !box || aimX === undefined) return
+    const half = element.offsetWidth / 2
+    const width = box.getBoundingClientRect().width
+    element.style.left = `${Math.min(Math.max(aimX, half), Math.max(half, width - half))}px`
+  }, [aimX, aimTime, clip.ready, clip.failed])
+
+  // One seek at a time: while the video is still seeking, only the latest time is kept.
+  useEffect(() => {
+    const element = previewVideo.current
+    if (!element || aimTime === undefined) return
+    if (seeking.current || element.readyState < 1) {
+      pending.current = aimTime
+      return
+    }
+    seeking.current = true
+    element.currentTime = aimTime
+  }, [aimTime])
+
+  function continueSeeking() {
+    const element = previewVideo.current
+    const next = pending.current
+    pending.current = null
+    if (!element || next === null) {
+      seeking.current = false
+      return
+    }
+    seeking.current = true
+    element.currentTime = next
+  }
+
   function volumeKey(event: KeyboardEvent<HTMLInputElement>) {
     const target = volumeKeyTarget(event.key, position)
     if (target === null) return
@@ -233,7 +352,13 @@ export function VideoControls({
   return (
     <div className={styles.root} data-controls data-faded={faded} data-status={status} ref={root}>
       {bigPlay ? (
-        <button aria-label="Play" className={styles.bigPlay} onClick={onPlayToggle} type="button">
+        <button
+          aria-keyshortcuts="K Space"
+          aria-label="Play"
+          className={styles.bigPlay}
+          onClick={onPlayToggle}
+          type="button"
+        >
           <Icon name="play-filled" size={32} />
         </button>
       ) : (
@@ -253,6 +378,7 @@ export function VideoControls({
           >
             <div className={`${styles.group} ${styles.fading}`}>
               <button
+                aria-keyshortcuts="K Space"
                 aria-label={playLabel(status)}
                 className={styles.button}
                 data-play
@@ -271,9 +397,24 @@ export function VideoControls({
                 onChange={(event) => onSeek(Number(event.currentTarget.value))}
                 onPointerCancel={() => onSeekDrag?.(false)}
                 onPointerDown={(event) => {
-                  if (isPrimary(event)) onSeekDrag?.(true)
+                  if (!isPrimary(event)) return
+                  onSeekDrag?.(true)
+                  if (event.pointerType !== 'touch') {
+                    aimAt(event.clientX)
+                    setDragging(true)
+                  }
+                }}
+                onPointerEnter={(event) => {
+                  if (event.pointerType !== 'touch') aimAt(event.clientX)
+                }}
+                onPointerLeave={(event) => {
+                  if (event.pointerType !== 'touch' && !dragging) setAim(null)
+                }}
+                onPointerMove={(event) => {
+                  if (event.pointerType !== 'touch') aimAt(event.clientX)
                 }}
                 onPointerUp={() => onSeekDrag?.(false)}
+                ref={progress}
                 step="any"
                 style={{ '--fill': played } as CSSProperties}
                 type="range"
@@ -285,6 +426,7 @@ export function VideoControls({
               </span>
               {onCaptionsChange && !narrow ? (
                 <button
+                  aria-keyshortcuts="C"
                   aria-label="Captions"
                   aria-pressed={captions}
                   className={styles.button}
@@ -314,6 +456,7 @@ export function VideoControls({
                 speed={speed}
               />
               <button
+                aria-keyshortcuts="F"
                 aria-label={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
                 className={styles.button}
                 onClick={onFullscreenToggle}
@@ -333,6 +476,7 @@ export function VideoControls({
               }}
             >
               <button
+                aria-keyshortcuts="M"
                 aria-label={silent ? 'Unmute' : 'Mute'}
                 className={styles.button}
                 onClick={onMuteToggle}
@@ -366,6 +510,43 @@ export function VideoControls({
                 </div>
               </div>
             </div>
+          </div>
+          <div
+            aria-hidden="true"
+            className={styles.preview}
+            data-preview
+            hidden={!aim || !known}
+            ref={previewBox}
+          >
+            {preview && !clip.failed ? (
+              <video
+                className={styles.previewVideo}
+                disablePictureInPicture
+                hidden={!clip.ready}
+                muted
+                onCanPlay={() => setClip({ ...clip, ready: true })}
+                onEmptied={() => {
+                  seeking.current = false
+                }}
+                onError={() => {
+                  seeking.current = false
+                  pending.current = null
+                  setClip({ ...clip, failed: true })
+                }}
+                onLoadedMetadata={() => {
+                  if (!seeking.current) continueSeeking()
+                }}
+                onSeeked={continueSeeking}
+                playsInline
+                preload={armed ? 'auto' : 'none'}
+                ref={previewVideo}
+                src={preview}
+                tabIndex={-1}
+              />
+            ) : null}
+            <span className={styles.previewTime} data-preview-time>
+              {formatClock(aim?.time ?? 0)}
+            </span>
           </div>
         </>
       )}
