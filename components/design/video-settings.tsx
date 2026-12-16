@@ -27,7 +27,7 @@ export const MENU_INSET = 4
 /** How far the menu may sink into the empty top of the gear's box, when the list is a little too tall. */
 const MAX_SINK = 6
 
-type View = 'main' | 'speed' | 'quality'
+type View = 'main' | 'speed' | 'quality' | 'captions'
 
 /** A speed as the menu writes it: 1 gives `1x`, 1.5 gives `1.5x`. */
 export function formatSpeed(speed: number): string {
@@ -78,10 +78,12 @@ function itemsOf(panel: HTMLElement | null): HTMLElement[] {
 }
 
 interface PanelProps {
+  captions: boolean | undefined
   enter: 'first' | 'last' | null
   gear: RefObject<HTMLButtonElement | null>
   hasSpeed: boolean
   id: string
+  onChooseCaptions: (on: boolean) => void
   onChooseQuality: (quality: string | null) => void
   onChooseSpeed: (speed: number) => void
   onClose: () => void
@@ -91,10 +93,12 @@ interface PanelProps {
 }
 
 function SettingsPanel({
+  captions,
   enter,
   gear,
   hasSpeed,
   id,
+  onChooseCaptions,
   onChooseQuality,
   onChooseSpeed,
   onClose,
@@ -104,12 +108,21 @@ function SettingsPanel({
 }: PanelProps) {
   const panel = useRef<HTMLDivElement>(null)
   const [view, setView] = useState<View>('main')
+  const hasCaptions = captions !== undefined
+  // A list that has gone, as Captions can while the menu is open, is left for the main list for good.
+  if (view === 'captions' && !hasCaptions) setView('main')
   const [from, setFrom] = useState<View | null>(null)
 
   const selected = quality !== null && qualities?.includes(quality) ? quality : null
   const hasQuality = !!qualities && qualities.length > 0
   const title =
-    view === 'speed' ? 'Playback speed' : view === 'quality' ? 'Video quality' : 'Settings'
+    view === 'speed'
+      ? 'Playback speed'
+      : view === 'quality'
+        ? 'Video quality'
+        : view === 'captions'
+          ? 'Captions'
+          : 'Settings'
 
   // Centered on the gear's box, inside the player, whatever the player's size and view.
   useLayoutEffect(() => {
@@ -134,13 +147,31 @@ function SettingsPanel({
     const observer = new ResizeObserver(place)
     observer.observe(player)
     return () => observer.disconnect()
-  }, [gear, view])
+    // The Captions row changes the list's height.
+  }, [gear, view, hasCaptions])
+
+  // A focused Captions row that went leaves focus on the page: bring it back into the list.
+  const hadCaptions = useRef(hasCaptions)
+  useLayoutEffect(() => {
+    const lost = hadCaptions.current && !hasCaptions
+    hadCaptions.current = hasCaptions
+    // Focus fell to the page only if it was in the row that went.
+    if (lost && (!document.activeElement || document.activeElement === document.body)) {
+      itemsOf(panel.current)[0]?.focus()
+    }
+    // Only the row going matters.
+    // oxlint-disable-next-line react/exhaustive-deps
+  }, [hasCaptions])
 
   // Keyboard opens enter the menu. A change of view moves focus to what the new view starts on.
+  const previous = useRef<View>(view)
   useEffect(() => {
     const items = itemsOf(panel.current)
+    const before = previous.current
+    previous.current = view
     if (view === 'main') {
-      if (from) items.find((item) => item.dataset.view === from)?.focus()
+      if (before === 'captions' && !from) items[0]?.focus()
+      else if (from) items.find((item) => item.dataset.view === from)?.focus()
       else if (enter === 'first') items[0]?.focus()
       else if (enter === 'last') items[items.length - 1]?.focus()
       return
@@ -190,8 +221,6 @@ function SettingsPanel({
     }
   }
 
-  const group = view === 'quality' ? 'quality' : 'speed'
-
   return (
     <div
       aria-label={title}
@@ -217,6 +246,23 @@ function SettingsPanel({
               <span>Video quality</span>
               <span className={styles.end}>
                 <span className={styles.value}>{selected ?? 'Auto'}</span>
+                <Icon name="chevron-right" size={12} />
+              </span>
+            </button>
+          ) : null}
+          {captions !== undefined ? (
+            <button
+              aria-haspopup="menu"
+              className={styles.row}
+              data-view="captions"
+              onClick={() => open('captions')}
+              role="menuitem"
+              tabIndex={-1}
+              type="button"
+            >
+              <span>Captions</span>
+              <span className={styles.end}>
+                <span className={styles.value}>{captions ? 'On' : 'Off'}</span>
                 <Icon name="chevron-right" size={12} />
               </span>
             </button>
@@ -252,29 +298,41 @@ function SettingsPanel({
             <span>{title}</span>
           </button>
           <hr aria-hidden="true" className={styles.divider} />
-          {group === 'speed'
-            ? SPEEDS.map((option) => (
+          {view === 'captions'
+            ? [true, false].map((option) => (
                 <Option
-                  checked={option === speed}
-                  key={option}
-                  label={formatSpeed(option)}
+                  checked={option === captions}
+                  key={String(option)}
+                  label={option ? 'On' : 'Off'}
                   onChoose={() => {
-                    onChooseSpeed(option)
+                    onChooseCaptions(option)
                     onClose()
                   }}
                 />
               ))
-            : [null, ...(qualities ?? [])].map((option) => (
-                <Option
-                  checked={option === selected}
-                  key={option ?? 'auto'}
-                  label={option ?? 'Auto'}
-                  onChoose={() => {
-                    onChooseQuality(option)
-                    onClose()
-                  }}
-                />
-              ))}
+            : view === 'speed'
+              ? SPEEDS.map((option) => (
+                  <Option
+                    checked={option === speed}
+                    key={option}
+                    label={formatSpeed(option)}
+                    onChoose={() => {
+                      onChooseSpeed(option)
+                      onClose()
+                    }}
+                  />
+                ))
+              : [null, ...(qualities ?? [])].map((option) => (
+                  <Option
+                    checked={option === selected}
+                    key={option ?? 'auto'}
+                    label={option ?? 'Auto'}
+                    onChoose={() => {
+                      onChooseQuality(option)
+                      onClose()
+                    }}
+                  />
+                ))}
         </>
       )}
     </div>
@@ -306,6 +364,10 @@ function Option({
 }
 
 interface VideoSettingsProps {
+  /** Captions are on. Together with `onCaptionsChange`, it adds the Captions row. */
+  captions?: boolean
+  /** Called with the new choice. Without it there is no Captions row. */
+  onCaptionsChange?: (on: boolean) => void
   /** The menu is open. */
   open: boolean
   /** A press outside the menu closed it. Called first, with the press. */
@@ -324,12 +386,14 @@ interface VideoSettingsProps {
 }
 
 /**
- * The settings button and its menu: video quality and playback speed. The menu sits above the
+ * The settings button and its menu: video quality, captions and playback speed. The menu sits above the
  * button, inside the player. It shows nothing when it has no rows.
  *
  * @summary the gear button and its settings menu
  */
 export function VideoSettings({
+  captions,
+  onCaptionsChange,
   onDismiss,
   onOpenChange,
   onQualityChange,
@@ -345,7 +409,9 @@ export function VideoSettings({
   const menuId = useId()
 
   const sorted = qualities && onQualityChange ? sortQualities(qualities) : undefined
-  const rows = (sorted && sorted.length > 0 ? 1 : 0) + (onSpeedChange ? 1 : 0)
+  const hasCaptions = captions !== undefined && !!onCaptionsChange
+  const rows =
+    (sorted && sorted.length > 0 ? 1 : 0) + (hasCaptions ? 1 : 0) + (onSpeedChange ? 1 : 0)
 
   function close(returnFocus: boolean) {
     setEnter(null)
@@ -392,6 +458,23 @@ export function VideoSettings({
     // oxlint-disable-next-line react/exhaustive-deps
   }, [open])
 
+  // With every row gone, the gear goes too: close the menu, and give focus to the next control
+  // instead of letting it fall to the page.
+  const next = useRef<Element | null>(null)
+  useLayoutEffect(() => {
+    if (rows > 0) {
+      next.current = wrapper.current?.nextElementSibling ?? null
+      return
+    }
+    if (!open) return
+    onOpenChange(false)
+    if (!document.activeElement || document.activeElement === document.body) {
+      ;(next.current as HTMLElement | null)?.focus()
+    }
+    // `onOpenChange` is fresh on every render; this follows the rows.
+    // oxlint-disable-next-line react/exhaustive-deps
+  }, [rows])
+
   if (rows === 0) return null
 
   function toggle(detail: number) {
@@ -435,10 +518,12 @@ export function VideoSettings({
       </button>
       {open ? (
         <SettingsPanel
+          captions={hasCaptions ? captions : undefined}
           enter={enter}
           gear={gear}
           hasSpeed={!!onSpeedChange}
           id={menuId}
+          onChooseCaptions={(next) => onCaptionsChange?.(next)}
           onChooseQuality={(next) => onQualityChange?.(next)}
           onChooseSpeed={(next) => onSpeedChange?.(next)}
           onClose={() => close(true)}

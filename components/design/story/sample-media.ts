@@ -175,3 +175,9 @@ export function sampleThumbnailBlurred(n: number) {
 
 /** The captions file every sample clip points at. */
 export const SAMPLE_CAPTIONS = file('captions.vtt')
+
+/** A captions file with one cue per word, the spoken word underlined: two lines, then a short one. */
+export const SAMPLE_WORD_CAPTIONS = file('captions-words.vtt')
+
+/** An address with no file behind it, as a video without captions has. */
+export const MISSING_CAPTIONS = `${SAMPLE_CAPTIONS}.missing`

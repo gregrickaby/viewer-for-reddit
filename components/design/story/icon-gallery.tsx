@@ -37,6 +37,8 @@ const USES: Record<IconName, string> = {
   upvote: 'Upvote, not cast',
   'upvote-filled': 'Upvote, cast',
   you: 'You tab, not selected',
+  captions: 'Turn captions on, in the video player (captions off)',
+  'captions-filled': 'Turn captions off, in the video player (captions on)',
   collapse: 'Leave fullscreen, in the video player',
   expand: 'Enter fullscreen, in the video player',
   'pause-filled': 'Pause, in the video player',

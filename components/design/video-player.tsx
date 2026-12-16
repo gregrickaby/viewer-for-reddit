@@ -14,6 +14,7 @@ import {
   type Ref,
 } from 'react'
 
+import { CaptionBox, useCaptions } from '@/components/design/video-captions'
 import {
   RESTORED_VOLUME,
   VideoControls,
@@ -84,8 +85,19 @@ interface FullscreenVideo extends HTMLVideoElement {
 }
 
 interface VideoPlayerProps {
-  /** `<source>` and `<track>` elements, when the video has no single `src`. */
+  /**
+   * The address of a WebVTT captions file. The player loads it once the clip starts, with a
+   * hidden `<track>`, and draws the cues itself. A file that is missing, unreadable or empty
+   * leaves out the CC button and the menu row. The video is fetched with `crossorigin`, so the
+   * file's host must allow it. That is decided when a source starts, so pass `captions` with the
+   * `src` it belongs to: one that arrives later still loads, but the browser may refuse a file
+   * from another origin, which leaves the captions out and never interrupts the clip.
+   */
+  captions?: string
+  /** `<source>` elements, when the video has no single `src`. Captions come from `captions`. */
   children?: ReactNode
+  /** Starts with captions on, as the owner remembered the choice. Needs `captions`. */
+  initialCaptions?: boolean
   /** Starts silent. */
   initialMuted?: boolean
   /** The starting volume, from 0 to 1. */
@@ -94,6 +106,8 @@ interface VideoPlayerProps {
   label: string
   /** Starts over at the end, as a short silent loop does. */
   loop?: boolean
+  /** Called with the new choice when someone turns captions on or off. */
+  onCaptionsChange?: (on: boolean) => void
   /** Called with a quality label such as `720p`, or `null` for Auto, when someone chooses one. */
   onQualityChange?: (quality: string | null) => void
   /** Called after the sound changes, with the volume and whether it is muted. */
@@ -118,11 +132,14 @@ interface VideoPlayerProps {
  * @summary a video that draws its own controls over the picture
  */
 export function VideoPlayer({
+  captions,
   children,
+  initialCaptions = false,
   initialMuted = false,
   initialVolume = RESTORED_VOLUME,
   label,
   loop,
+  onCaptionsChange,
   onQualityChange,
   onVolumeChange,
   poster,
@@ -147,7 +164,17 @@ export function VideoPlayer({
   const [fullscreen, setFullscreen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [speed, setSpeed] = useState(1)
+  const [captionsOn, setCaptionsOn] = useState(initialCaptions)
+  // Changing `crossorigin` under a loaded source can reload it, so it is decided once per source:
+  // a captions address that arrives later must not interrupt the clip.
+  const [access, setAccess] = useState<{ crossOrigin: 'anonymous' | undefined; src?: string }>({
+    crossOrigin: captions ? 'anonymous' : undefined,
+    src,
+  })
+  if (access.src !== src) setAccess({ crossOrigin: captions ? 'anonymous' : undefined, src })
   const touchOnly = useTouchOnly()
+  // The file loads only once the clip starts, so a feed of videos fetches no captions.
+  const track = useCaptions(started ? captions : undefined, captionsOn, chooseCaptions)
 
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const lastMove = useRef(0)
@@ -385,6 +412,11 @@ export function VideoPlayer({
     setSpeed(element.playbackRate)
   }
 
+  function chooseCaptions(on: boolean) {
+    setCaptionsOn(on)
+    onCaptionsChange?.(on)
+  }
+
   function togglePlay() {
     const element = video.current
     if (!element) return
@@ -468,9 +500,10 @@ export function VideoPlayer({
       ref={root}
       role="group"
     >
-      {/* oxlint-disable-next-line jsx-a11y/media-has-caption -- the caller passes its captions `<track>` as children, which the rule can't see */}
+      {/* oxlint-disable-next-line jsx-a11y/media-has-caption -- the captions `<track>` is added once the clip starts, which the rule can't see */}
       <video
         className={styles.video}
+        crossOrigin={access.crossOrigin}
         loop={loop}
         onClick={clickPicture}
         onDoubleClick={doubleClickPicture}
@@ -495,9 +528,21 @@ export function VideoPlayer({
         src={src}
       >
         {children}
+        {started && captions ? (
+          <track
+            key={captions}
+            kind="captions"
+            label="Captions"
+            ref={track.trackRef}
+            src={captions}
+          />
+        ) : null}
       </video>
+      {/* The menu takes the picture's lower half, so the box steps aside while it is open. */}
+      {captionsOn && track.available && !settingsOpen ? <CaptionBox lines={track.lines} /> : null}
       <VideoControls
         bigPlay={!started}
+        captions={captionsOn}
         currentTime={time}
         duration={duration}
         fullscreen={fullscreen}
@@ -512,6 +557,7 @@ export function VideoPlayer({
             poke()
           }
         }}
+        onCaptionsChange={track.available ? chooseCaptions : undefined}
         onFullscreenToggle={toggleFullscreen}
         onMuteToggle={() => applySound(toggleSound(sound))}
         onPlayToggle={togglePlay}

@@ -1,4 +1,4 @@
-import { useState, type ComponentProps } from 'react'
+import { useState, type ComponentProps, type ReactNode } from 'react'
 import { expect, fn, waitFor } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
@@ -10,6 +10,7 @@ import {
   pressKey,
 } from '@/components/design/story/play'
 import { Still, VideoFrame } from '@/components/design/story/video-frame'
+import { CaptionBox } from '@/components/design/video-captions'
 import { VideoControls } from '@/components/design/video-controls'
 
 const WHITE = 'rgb(255, 255, 255)'
@@ -866,5 +867,127 @@ export const SettingsTabScrolling = meta.story({
       )
     }
     await leave(userEvent, canvasElement)
+  },
+})
+
+const TWO_LINES = [[<u key="word">Two</u>, ' bees sat on\nthe flowers & waited']]
+const ONE_LINE = [['Look ', <u key="word">closer</u>, ' now']]
+
+/** A still picture with the caption box and the controls, as the player stacks them. */
+function Captioned({ lines, ...args }: ControlsProps & { lines: ReactNode[][] }) {
+  return (
+    <VideoFrame ratio="16-9" width={588}>
+      <Still ratio="16-9" />
+      <CaptionBox lines={lines} />
+      <VideoControls {...args} />
+    </VideoFrame>
+  )
+}
+
+/**
+ * Captions on, two lines with the spoken word underlined: 16px white on 75% black, centered,
+ * the box's bottom edge 1% of the width above the controls' line. The CC button is filled.
+ *
+ * @summary captions on, over a still picture
+ */
+export const CaptionsOn = meta.story({
+  args: { captions: true, onCaptionsChange: fn() },
+  render: (args) => <Captioned {...args} lines={TWO_LINES} />,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    // A phone-sized window makes the player narrow, and the bar has no CC button then.
+    if (frameOf(canvasElement).wide) {
+      await expect(canvas.getByRole('button', { name: 'Captions' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      )
+    }
+    await leave(userEvent, canvasElement)
+    await expectControlsLook(canvasElement, 'video-captions-on')
+  },
+})
+
+/**
+ * A cue of one short line: a box one line tall, on the same bottom edge.
+ *
+ * @summary captions on, a one-line cue
+ */
+export const CaptionsOneLine = meta.story({
+  args: { captions: true, onCaptionsChange: fn() },
+  render: (args) => <Captioned {...args} lines={ONE_LINE} />,
+  play: async ({ canvasElement, userEvent }) => {
+    await leave(userEvent, canvasElement)
+    await expectControlsLook(canvasElement, 'video-captions-one-line')
+  },
+})
+
+/**
+ * Captions off: the CC button shows its outlined glyph, between the time and the gear, and
+ * nothing is drawn over the picture.
+ *
+ * @summary captions off, the outlined CC button
+ */
+export const CaptionsOff = meta.story({
+  args: { captions: false, onCaptionsChange: fn() },
+  render: (args) => (
+    <VideoFrame ratio="16-9" width={588}>
+      <Still ratio="16-9" />
+      <VideoControls {...args} />
+    </VideoFrame>
+  ),
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    if (frameOf(canvasElement).wide) {
+      const button = canvas.getByRole('button', { name: 'Captions' })
+      await expect(button).toHaveAttribute('aria-pressed', 'false')
+      await expect(boxOf(button)).toEqual({ width: 42, height: 42 })
+    }
+    await expect(canvasElement.querySelector('[data-captions]')).toBeNull()
+    await leave(userEvent, canvasElement)
+    await expectControlsLook(canvasElement, 'video-controls-captions-off')
+  },
+})
+
+const phoneCaptions = { ...speedOnly, captions: false, onCaptionsChange: fn() }
+
+/**
+ * On a phone the bar has no CC button. The open menu has a Captions row with its value and a
+ * chevron, above Playback speed.
+ *
+ * @summary the phone menu with the Captions row
+ */
+export const CaptionsPhoneMenu = meta.story({
+  args: { ...phoneCaptions, settingsOpen: true, status: 'paused', currentTime: 0 },
+  render: (args) => <WithMenu args={args} ratio="9-16" width={390} />,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await expect(canvas.queryByRole('button', { name: 'Captions' })).toBeNull()
+    await expect(canvas.getAllByRole('menuitem').map((row) => row.textContent)).toEqual([
+      'CaptionsOff',
+      'Playback speed1x',
+    ])
+    await leave(userEvent, canvasElement)
+    await expectControlsLook(canvasElement, 'video-controls-captions-phone-menu')
+  },
+})
+
+/**
+ * The Captions list on a phone: a back row, a divider, then On and Off, with the check on the
+ * current choice.
+ *
+ * @summary the phone Captions submenu, On and Off
+ */
+export const CaptionsPhoneList = meta.story({
+  args: { ...phoneCaptions, captions: true, settingsOpen: true, status: 'paused', currentTime: 0 },
+  render: (args) => <WithMenu args={args} ratio="9-16" width={390} />,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByRole('menuitem', { name: /Captions/ }))
+    const menu = canvas.getByRole('menu', { name: 'Captions' })
+    await expect(menu).toBeVisible()
+    const options = canvas.getAllByRole('menuitemradio')
+    await expect(options.map((option) => option.textContent)).toEqual(['On', 'Off'])
+    await expect(options.map((option) => option.getAttribute('aria-checked'))).toEqual([
+      'true',
+      'false',
+    ])
+    await leave(userEvent, canvasElement)
+    await expectControlsLook(canvasElement, 'video-controls-captions-phone-list')
   },
 })

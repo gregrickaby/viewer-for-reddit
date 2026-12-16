@@ -1,4 +1,12 @@
-import type { CSSProperties, KeyboardEvent, PointerEvent } from 'react'
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type PointerEvent,
+} from 'react'
 
 import { Icon, type IconName } from '@/components/design/icon'
 import { VideoSettings } from '@/components/design/video-settings'
@@ -11,6 +19,9 @@ export type VideoStatus = 'playing' | 'paused' | 'ended'
 export const RESTORED_VOLUME = 0.25
 
 const KEY_STEP = 0.1
+
+/** A player this wide or narrower keeps captions in the settings menu, not in the bar. */
+export const NARROW_WIDTH = 400
 
 /** A time as `m:ss`, or `h:mm:ss` from an hour up: 4 gives `0:04`, 77 gives `1:17`. */
 export function formatClock(seconds: number): string {
@@ -77,6 +88,10 @@ const PLAY_ICON: Record<VideoStatus, IconName> = {
 }
 
 interface VideoControlsProps {
+  /** Captions are showing. With `onCaptionsChange` it adds the CC button, or the menu row on a narrow player. */
+  captions?: boolean
+  /** The new choice, from the CC button or the menu row. */
+  onCaptionsChange?: (on: boolean) => void
   /** Playing, paused, or ended. An ended video shows the replay button. */
   status: VideoStatus
   /** The sound is switched off. */
@@ -129,21 +144,23 @@ interface VideoControlsProps {
 }
 
 /**
- * The controls drawn over a video: the play button, progress bar, time, the settings gear and its
+ * The controls drawn over a video: the play button, progress bar, time, the captions button, the settings gear and its
  * menu, the fullscreen button and volume. It touches no video: everything comes in as props and
  * goes out through handlers, and whether the menu is open is a prop too. The only state it holds
- * is which list the open menu is showing. It fills its positioned parent.
+ * is which list the open menu is showing, and whether the player is narrow. It fills its positioned parent.
  *
  * @summary the controls bar over a video, with its big play button
  */
 export function VideoControls({
   bigPlay,
+  captions = false,
   currentTime,
   duration,
   fullscreen,
   idle,
   muted,
   onBarHoverChange,
+  onCaptionsChange,
   onFullscreenToggle,
   onMuteToggle,
   onPlayToggle,
@@ -164,11 +181,47 @@ export function VideoControls({
   volume,
   volumeOpen,
 }: VideoControlsProps) {
+  const root = useRef<HTMLDivElement>(null)
+  const [narrow, setNarrow] = useState(false)
+  const captionFocus = useRef(false)
   const silent = isSilent(muted, volume)
   const faded = idle && status === 'playing' && !settingsOpen
   const known = Number.isFinite(duration) && duration > 0
   const played = known ? Math.min(1, Math.max(0, currentTime / duration)) : 0
   const position = silent ? 0 : sliderFromVolume(volume)
+
+  // The CC button and the menu row never show together, so the width decides in script, not CSS.
+  useLayoutEffect(() => {
+    const element = root.current
+    if (!element) return
+    const measure = () => {
+      const width = element.getBoundingClientRect().width
+      setNarrow(width > 0 && width <= NARROW_WIDTH)
+    }
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
+
+  // The CC button goes when the player turns narrow or the captions go. If it had focus, the gear,
+  // which then holds the row, takes it, so focus doesn't fall to the page.
+  useLayoutEffect(() => {
+    if (!captionFocus.current) return
+    captionFocus.current = false
+    if (document.activeElement && document.activeElement !== document.body) return
+    root.current?.querySelector<HTMLElement>('[data-settings]')?.focus()
+  })
+
+  // A hidden Activity drops the button without detaching its ref, which would leave the flag set
+  // for the next show. A passive cleanup runs after the ref's own and clears it.
+  useEffect(
+    () => () => {
+      captionFocus.current = false
+    },
+    [],
+  )
 
   function volumeKey(event: KeyboardEvent<HTMLInputElement>) {
     const target = volumeKeyTarget(event.key, position)
@@ -178,7 +231,7 @@ export function VideoControls({
   }
 
   return (
-    <div className={styles.root} data-controls data-faded={faded} data-status={status}>
+    <div className={styles.root} data-controls data-faded={faded} data-status={status} ref={root}>
       {bigPlay ? (
         <button aria-label="Play" className={styles.bigPlay} onClick={onPlayToggle} type="button">
           <Icon name="play-filled" size={32} />
@@ -230,7 +283,27 @@ export function VideoControls({
                 {formatClock(currentTime)}
                 <span className={styles.duration}> / {formatClock(duration)}</span>
               </span>
+              {onCaptionsChange && !narrow ? (
+                <button
+                  aria-label="Captions"
+                  aria-pressed={captions}
+                  className={styles.button}
+                  onClick={() => onCaptionsChange(!captions)}
+                  ref={(node) => {
+                    captionFocus.current = false
+                    // Runs as the button leaves the page, while it still has focus to report.
+                    return () => {
+                      captionFocus.current = !!node && document.activeElement === node
+                    }
+                  }}
+                  type="button"
+                >
+                  <Icon name={captions ? 'captions-filled' : 'captions'} size={20} />
+                </button>
+              ) : null}
               <VideoSettings
+                captions={onCaptionsChange && narrow ? captions : undefined}
+                onCaptionsChange={onCaptionsChange}
                 onDismiss={onSettingsDismiss}
                 onOpenChange={(open) => onSettingsOpenChange?.(open)}
                 onQualityChange={onQualityChange}

@@ -1,12 +1,14 @@
 import { useState } from 'react'
-import { expect, waitFor } from 'storybook/test'
+import { expect, fn, waitFor } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { Action } from '@/components/design/action'
 import { PostCard } from '@/components/design/post-card'
-import { pressKey } from '@/components/design/story/play'
+import { boxOf, pressKey } from '@/components/design/story/play'
 import {
+  MISSING_CAPTIONS,
   SAMPLE_CAPTIONS,
+  SAMPLE_WORD_CAPTIONS,
   sampleAvatar,
   sampleVideo,
   type RatioKey,
@@ -395,6 +397,549 @@ export const SettingsSpeedReload = meta.story({
       (await canvas.findByRole('menuitem', { name: /Playback speed/ })).textContent,
     ).toContain('1.5x')
     video.pause()
+    await userEvent.unhover(video)
+  },
+})
+
+/** The clip with captions, as an island that remembers the choice would pass them. */
+function CaptionedClip({
+  captions = SAMPLE_WORD_CAPTIONS,
+  initialCaptions,
+  loop,
+  onCaptionsChange,
+  qualities,
+  ratio = '16-9',
+}: {
+  captions?: string
+  initialCaptions?: boolean
+  loop?: boolean
+  onCaptionsChange?: (on: boolean) => void
+  qualities?: readonly string[]
+  ratio?: RatioKey
+}) {
+  const { poster, src } = sampleVideo(ratio)
+  return (
+    <VideoPlayer
+      captions={captions}
+      initialCaptions={initialCaptions}
+      initialMuted
+      label="Sample clip"
+      loop={loop}
+      onCaptionsChange={onCaptionsChange}
+      onQualityChange={qualities ? () => {} : undefined}
+      poster={poster}
+      qualities={qualities}
+    >
+      <source src={src} type="video/webm" />
+    </VideoPlayer>
+  )
+}
+
+interface PlayContext {
+  canvas: {
+    findByRole: (role: string, options: { name: string | RegExp }) => Promise<HTMLElement>
+    getByRole: (role: string, options: { name: string }) => HTMLElement
+    queryByRole: (role: string, options?: { name: string }) => HTMLElement | null
+  }
+  canvasElement: HTMLElement
+  userEvent: { click: (element: Element) => Promise<void> }
+}
+
+/** Starts the clip, then parks it at a time, so the cue showing is known. */
+async function parkAt(
+  { canvas, canvasElement, userEvent }: PlayContext,
+  seconds: number,
+): Promise<HTMLVideoElement> {
+  const { video } = parts(canvasElement)
+  await loaded(video)
+  await userEvent.click(canvas.getByRole('button', { name: 'Play' }))
+  await waitFor(() => expect(video.paused).toBe(false), { timeout: 5000 })
+  video.pause()
+  video.currentTime = seconds
+  await waitFor(() => expect(Math.abs(video.currentTime - seconds)).toBeLessThan(0.05))
+  return video
+}
+
+/** A player this wide has the CC button; a narrower one has the menu row. */
+function hasCaptionButton(frame: HTMLElement) {
+  return frame.getBoundingClientRect().width > 400
+}
+
+/** Turns captions on or off the way the player's width allows: the CC button, or the menu row. */
+async function chooseCaptions({ canvas, canvasElement, userEvent }: PlayContext, on: boolean) {
+  const { frame } = parts(canvasElement)
+  if (hasCaptionButton(frame)) {
+    const button = canvas.getByRole('button', { name: 'Captions' })
+    if (button.getAttribute('aria-pressed') !== String(on)) await userEvent.click(button)
+    return
+  }
+  canvas.getByRole('button', { name: 'Settings' }).click()
+  await userEvent.click(await canvas.findByRole('menuitem', { name: /Captions/ }))
+  await userEvent.click(canvas.getByRole('menuitemradio', { name: on ? 'On' : 'Off' }))
+  await waitFor(() => expect(canvas.queryByRole('menu')).toBeNull())
+}
+
+function captionBox(canvasElement: HTMLElement) {
+  return canvasElement.querySelector<HTMLElement>('[data-captions]')
+}
+
+/** The box's text, with its author line breaks. */
+async function captionText(canvasElement: HTMLElement, text: string) {
+  await waitFor(() => expect(captionBox(canvasElement)?.innerText).toBe(text), { timeout: 4000 })
+}
+
+/** The look of one cue: 16px sans-serif on 75% black, padded 8, square, with no shadow. */
+async function expectCueLook(cue: HTMLElement) {
+  const style = getComputedStyle(cue)
+  await expect(style.fontSize).toBe('16px')
+  await expect(parseFloat(style.lineHeight)).toBeCloseTo(19.2, 2)
+  await expect(style.paddingTop).toBe('8px')
+  await expect(style.paddingLeft).toBe('8px')
+  await expect(style.color).toBe('rgb(255, 255, 255)')
+  await expect(style.backgroundColor).toBe('rgba(0, 0, 0, 0.75)')
+  await expect(style.borderRadius).toBe('0px')
+  await expect(style.boxShadow).toBe('none')
+  await expect(style.textShadow).toBe('none')
+  await expect(style.whiteSpace).toBe('pre-line')
+}
+
+/** The box sits centered on the player, its bottom 1% of the width above the 42px line. */
+async function expectCuePlace(frame: HTMLElement, cue: HTMLElement) {
+  const around = frame.getBoundingClientRect()
+  const box = cue.getBoundingClientRect()
+  await expect(Math.abs(box.left + box.width / 2 - (around.left + around.width / 2))).toBeLessThan(
+    1,
+  )
+  await expect(Math.abs(around.bottom - 42 - around.width * 0.01 - box.bottom)).toBeLessThan(1)
+}
+
+/**
+ * Captions on. A file with one cue per word underlines the spoken word, over two lines. The box
+ * is 16px white text on 75% black, padded 8, centered, and ends 1% of the width above the
+ * controls' line. It keeps its height and place when the cue is a short line, and a press on
+ * it goes to the picture. The CC button reports its state and tells its owner.
+ *
+ * @summary captions on, a two-line cue and a short one
+ */
+export const CaptionsOn = meta.story({
+  args: { onCaptionsChange: fn() },
+  render: (args) => (
+    <VideoFrame maxHeight={540} ratio="16-9" width={588}>
+      <CaptionedClip initialCaptions onCaptionsChange={args.onCaptionsChange} />
+    </VideoFrame>
+  ),
+  play: async (context) => {
+    const { canvas, canvasElement, userEvent, args } = context
+    const { frame } = parts(canvasElement)
+    const video = await parkAt(context, 0.1)
+    if (hasCaptionButton(frame)) {
+      const button = await canvas.findByRole('button', { name: 'Captions' })
+      await expect(button).toHaveAttribute('aria-pressed', 'true')
+      await expect(boxOf(button)).toEqual({ width: 42, height: 42 })
+    }
+    await captionText(canvasElement, 'Two bees sat on\nthe flowers & waited')
+    const cue = captionBox(canvasElement)!.querySelector('p')!
+    await expectCueLook(cue)
+    await expectCuePlace(frame, cue)
+    await expect(cue.getBoundingClientRect().height).toBeCloseTo(54.4, 0)
+    // Only the spoken word is underlined.
+    const underlined = cue.querySelectorAll('u')
+    await expect(underlined).toHaveLength(1)
+    await expect(underlined[0]).toHaveTextContent('Two')
+    await expect(getComputedStyle(underlined[0]!).textDecorationLine).toBe('underline')
+    await expect(getComputedStyle(underlined[0]!).textDecorationThickness).toBe('1.5px')
+    await expect(getComputedStyle(cue).textDecorationLine).toBe('none')
+    // The browser draws no box of its own, and nothing is a live region.
+    await expect(video.textTracks[0]?.mode).toBe('hidden')
+    await expect(canvasElement.querySelector('[aria-live]')).toBeNull()
+    // The word moves on with the clip.
+    video.currentTime = 1.65
+    await waitFor(() =>
+      expect(captionBox(canvasElement)!.querySelector('u')).toHaveTextContent('flowers'),
+    )
+    // A press on the box goes to the picture.
+    const box = cue.getBoundingClientRect()
+    await expect(
+      document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2),
+    ).toBe(video)
+    // The short line keeps the same bottom edge, and the author's break stays out.
+    video.currentTime = 2.5
+    await captionText(canvasElement, 'Look closer now')
+    const short = captionBox(canvasElement)!.querySelector('p')!
+    await expect(short.getBoundingClientRect().height).toBeCloseTo(35.2, 0)
+    await expectCuePlace(frame, short)
+    // The CC button turns it off and on, and tells the owner.
+    await chooseCaptions(context, false)
+    await expect(args.onCaptionsChange).toHaveBeenLastCalledWith(false)
+    await waitFor(() => expect(captionBox(canvasElement)).toBeNull())
+    await chooseCaptions(context, true)
+    await expect(args.onCaptionsChange).toHaveBeenLastCalledWith(true)
+    await captionText(canvasElement, 'Look closer now')
+    video.pause()
+    await userEvent.unhover(frame)
+  },
+})
+
+/**
+ * The file has cues, but the owner remembered captions off. The CC button shows its outline
+ * glyph, nothing is drawn over the picture, and pressing it turns captions on.
+ *
+ * @summary captions available and off
+ */
+export const CaptionsOff = meta.story({
+  render: () => (
+    <VideoFrame maxHeight={540} ratio="16-9" width={588}>
+      <CaptionedClip />
+    </VideoFrame>
+  ),
+  play: async (context) => {
+    const { canvas, canvasElement, userEvent } = context
+    const { frame } = parts(canvasElement)
+    const video = await parkAt(context, 0.1)
+    const wide = hasCaptionButton(frame)
+    const button = wide ? await canvas.findByRole('button', { name: 'Captions' }) : null
+    // Wait for the file: the button, or on a phone the menu row, appears once it has cues.
+    if (!wide) {
+      canvas.getByRole('button', { name: 'Settings' }).click()
+      await canvas.findByRole('menuitem', { name: /Captions/ })
+      await userEvent.keyboard('{Escape}')
+    }
+    const outline = button?.innerHTML
+    if (button) await expect(button).toHaveAttribute('aria-pressed', 'false')
+    await expect(captionBox(canvasElement)).toBeNull()
+    // On shows the box, and off takes it away again: the story ends with captions off.
+    await chooseCaptions(context, true)
+    await captionText(canvasElement, 'Two bees sat on\nthe flowers & waited')
+    if (button) await expect(button.innerHTML).not.toBe(outline)
+    await chooseCaptions(context, false)
+    await waitFor(() => expect(captionBox(canvasElement)).toBeNull())
+    if (button) {
+      await expect(button).toHaveAttribute('aria-pressed', 'false')
+      await expect(button.innerHTML).toBe(outline)
+    }
+    video.pause()
+    await userEvent.unhover(frame)
+  },
+})
+
+/**
+ * A cue that is one short line is a box one line tall, at the same place as the longer cues.
+ *
+ * @summary a one-line caption
+ */
+export const CaptionsOneLine = meta.story({
+  render: () => (
+    <VideoFrame maxHeight={540} ratio="16-9" width={588}>
+      <CaptionedClip initialCaptions />
+    </VideoFrame>
+  ),
+  play: async (context) => {
+    const { canvasElement } = context
+    const { frame } = parts(canvasElement)
+    await parkAt(context, 2.5)
+    await captionText(canvasElement, 'Look closer now')
+    const cue = captionBox(canvasElement)!.querySelector('p')!
+    await expect(cue.getBoundingClientRect().height).toBeCloseTo(35.2, 0)
+    await expectCuePlace(frame, cue)
+  },
+})
+
+/**
+ * On a phone the bar has no CC button. The gear's menu has a Captions row between the video
+ * quality and the playback speed, with an On and an Off choice, so a phone reader can still
+ * turn captions on. The two are never both there.
+ *
+ * @summary a phone-width player with the Captions row in the menu
+ */
+export const CaptionsPhone = meta.story({
+  args: { onCaptionsChange: fn() },
+  render: (args) => (
+    <VideoFrame ratio="4-3" width={358}>
+      <CaptionedClip onCaptionsChange={args.onCaptionsChange} qualities={['720p', '480p']} />
+    </VideoFrame>
+  ),
+  play: async (context) => {
+    const { canvas, canvasElement, userEvent, args } = context
+    const { frame } = parts(canvasElement)
+    await expect(frame.getBoundingClientRect().width).toBeLessThanOrEqual(358)
+    const video = await parkAt(context, 0.1)
+    const gear = await canvas.findByRole('button', { name: 'Settings' })
+    await expect(canvas.queryByRole('button', { name: 'Captions' })).toBeNull()
+    gear.click()
+    const menu = await canvas.findByRole('menu', { name: 'Settings' })
+    // The file loads after the first play, so the row shows up a moment later.
+    await canvas.findByRole('menuitem', { name: /Captions/ })
+    const rows = canvas.getAllByRole('menuitem').map((row) => row.textContent)
+    // The quality row is left out on a touch screen.
+    const touchOnly = matchMedia('(any-hover: none) and (any-pointer: coarse)').matches
+    await expect(rows).toEqual(
+      touchOnly
+        ? ['CaptionsOff', 'Playback speed1x']
+        : ['Video qualityAuto', 'CaptionsOff', 'Playback speed1x'],
+    )
+    const row = canvas.getByRole('menuitem', { name: /Captions/ })
+    await userEvent.click(row)
+    await expect(canvas.getByRole('menuitemradio', { name: 'Off' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    )
+    await userEvent.click(canvas.getByRole('menuitemradio', { name: 'On' }))
+    await expect(args.onCaptionsChange).toHaveBeenLastCalledWith(true)
+    await waitFor(() => expect(canvas.queryByRole('menu')).toBeNull())
+    await expect(menu).not.toBeVisible()
+    await captionText(canvasElement, 'Two bees sat on\nthe flowers & waited')
+    // The row now reads On, and the bar still has no CC button.
+    gear.click()
+    await expect((await canvas.findByRole('menuitem', { name: /Captions/ })).textContent).toContain(
+      'On',
+    )
+    await expect(canvas.queryByRole('button', { name: 'Captions' })).toBeNull()
+    // The box steps aside for the menu, and stays inside the player when it returns.
+    await expect(captionBox(canvasElement)).toBeNull()
+    await userEvent.keyboard('{Escape}')
+    await captionText(canvasElement, 'Two bees sat on\nthe flowers & waited')
+    const cue = captionBox(canvasElement)!.querySelector('p')!.getBoundingClientRect()
+    await expect(cue.left).toBeGreaterThanOrEqual(frame.getBoundingClientRect().left)
+    await expect(cue.right).toBeLessThanOrEqual(frame.getBoundingClientRect().right)
+    video.pause()
+    await userEvent.unhover(gear)
+  },
+})
+
+/**
+ * A player narrower than the cue's line wraps it inside the box instead of overflowing.
+ *
+ * @summary captions wrap in a very narrow player
+ */
+export const CaptionsNarrow = meta.story({
+  render: () => (
+    <VideoFrame ratio="9-16" width={200}>
+      <CaptionedClip initialCaptions ratio="9-16" />
+    </VideoFrame>
+  ),
+  play: async (context) => {
+    const { canvasElement } = context
+    const { frame } = parts(canvasElement)
+    await parkAt(context, 0.1)
+    await captionText(canvasElement, 'Two bees sat on\nthe flowers & waited')
+    const cue = captionBox(canvasElement)!.querySelector('p')!
+    const box = cue.getBoundingClientRect()
+    const around = frame.getBoundingClientRect()
+    await expect(box.left).toBeGreaterThanOrEqual(around.left)
+    await expect(box.right).toBeLessThanOrEqual(around.right)
+    await expect(cue.scrollWidth).toBeLessThanOrEqual(cue.clientWidth)
+  },
+})
+
+/**
+ * The captions keep their height when the controls fade, and come back to the same place when
+ * they return: they never ride up and down with the bar.
+ *
+ * @summary the captions stay put while the controls fade
+ */
+export const CaptionsControlsFaded = meta.story({
+  render: () => (
+    <VideoFrame maxHeight={540} ratio="16-9" width={588}>
+      <CaptionedClip initialCaptions loop />
+    </VideoFrame>
+  ),
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const { frame, root, video } = parts(canvasElement)
+    await loaded(video)
+    await userEvent.click(canvas.getByRole('button', { name: 'Play' }))
+    await waitFor(() => expect(video.paused).toBe(false), { timeout: 5000 })
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    video.pause()
+    video.currentTime = 0.1
+    await captionText(canvasElement, 'Two bees sat on\nthe flowers & waited')
+    await userEvent.hover(video)
+    await waitFor(() => expect(root).toHaveAttribute('data-faded', 'false'))
+    const up = captionBox(canvasElement)!.querySelector('p')!.getBoundingClientRect()
+    video.play().catch(() => {})
+    await waitFor(() => expect(video.paused).toBe(false))
+    await userEvent.unhover(video)
+    await waitFor(() => expect(root).toHaveAttribute('data-faded', 'true'), { timeout: 4000 })
+    const bar = canvas.getByRole('button', { name: 'Pause' }).parentElement!
+    await waitFor(() => expect(getComputedStyle(bar).opacity).toBe('0'))
+    video.pause()
+    video.currentTime = 0.1
+    await captionText(canvasElement, 'Two bees sat on\nthe flowers & waited')
+    const down = captionBox(canvasElement)!.querySelector('p')!.getBoundingClientRect()
+    await expect(down.bottom).toBeCloseTo(up.bottom, 0)
+    await expect(down.height).toBeCloseTo(up.height, 0)
+    await expectCuePlace(frame, captionBox(canvasElement)!.querySelector('p')!)
+  },
+})
+
+/**
+ * In fullscreen the box is still drawn, still 16px, at the same place above the controls. The
+ * story skips what it can't prove where the browser refuses fullscreen.
+ *
+ * @summary captions in fullscreen
+ */
+export const CaptionsFullscreen = meta.story({
+  render: () => (
+    <VideoFrame maxHeight={540} ratio="16-9" width={588}>
+      <CaptionedClip initialCaptions />
+    </VideoFrame>
+  ),
+  play: async (context) => {
+    const { canvas, canvasElement, userEvent } = context
+    const { root } = parts(canvasElement)
+    const video = await parkAt(context, 0.1)
+    await captionText(canvasElement, 'Two bees sat on\nthe flowers & waited')
+    // A browser with no fullscreen for a box, such as an iPhone's, has nothing to show here.
+    if (!HTMLElement.prototype.requestFullscreen) return
+    const button = canvas.getByRole('button', { name: 'Enter fullscreen' })
+    button.click()
+    const player = video.parentElement!
+    await new Promise((resolve) => setTimeout(resolve, 600))
+    if (document.fullscreenElement === player) {
+      const cue = captionBox(canvasElement)!.querySelector('p')!
+      await expect(getComputedStyle(cue).fontSize).toBe('16px')
+      const around = player.getBoundingClientRect()
+      await expect(
+        Math.abs(around.bottom - 42 - around.width * 0.01 - cue.getBoundingClientRect().bottom),
+      ).toBeLessThan(1)
+      video.currentTime = 2.5
+      await captionText(canvasElement, 'Look closer now')
+      await document.exitFullscreen()
+      await waitFor(() => expect(document.fullscreenElement).toBeNull())
+    }
+    await expect(root).toBeTruthy()
+    await userEvent.unhover(button)
+  },
+})
+
+/**
+ * While the settings menu is open the caption box is gone, at any width, and it comes back when
+ * the menu closes. Nothing moves, and the CC button and the Captions row keep showing the
+ * choice. The volume pop-up, which is small, is drawn over the box instead.
+ *
+ * @summary the captions step aside while the settings menu is open
+ */
+export const CaptionsHiddenWithMenu = meta.story({
+  render: () => (
+    <VideoFrame maxHeight={540} ratio="16-9" width={588}>
+      <CaptionedClip initialCaptions qualities={['720p', '480p']} />
+    </VideoFrame>
+  ),
+  play: async (context) => {
+    const { canvas, canvasElement, userEvent } = context
+    const { frame } = parts(canvasElement)
+    const video = await parkAt(context, 0.1)
+    await captionText(canvasElement, 'Two bees sat on\nthe flowers & waited')
+    const before = captionBox(canvasElement)!.querySelector('p')!.getBoundingClientRect()
+    const gear = canvas.getByRole('button', { name: 'Settings' })
+    gear.click()
+    await canvas.findByRole('menu', { name: 'Settings' })
+    await waitFor(() => expect(captionBox(canvasElement)).toBeNull())
+    // The choice still shows where it is made.
+    if (hasCaptionButton(frame)) {
+      await expect(canvas.getByRole('button', { name: 'Captions' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      )
+    } else {
+      await expect(canvas.getByRole('menuitem', { name: /Captions/ }).textContent).toContain('On')
+    }
+    await userEvent.keyboard('{Escape}')
+    await captionText(canvasElement, 'Two bees sat on\nthe flowers & waited')
+    const after = captionBox(canvasElement)!.querySelector('p')!.getBoundingClientRect()
+    await expect(after.bottom).toBeCloseTo(before.bottom, 0)
+    await expect(after.left).toBeCloseTo(before.left, 0)
+    // The volume pop-up, open, covers the box where they meet.
+    const speaker = canvas.getByRole('button', { name: /^(Mute|Unmute)$/ })
+    await userEvent.hover(speaker)
+    const popup = canvasElement.querySelector<HTMLElement>('[class*="popup"]')!
+    await waitFor(() => expect(getComputedStyle(popup).visibility).toBe('visible'))
+    const pop = popup.getBoundingClientRect()
+    const cue = after
+    const px = (Math.max(pop.left, cue.left) + Math.min(pop.right, cue.right)) / 2
+    const py = (Math.max(pop.top, cue.top) + Math.min(pop.bottom, cue.bottom)) / 2
+    if (Math.min(pop.right, cue.right) > Math.max(pop.left, cue.left)) {
+      await expect(popup.contains(document.elementFromPoint(px, py))).toBe(true)
+    }
+    video.pause()
+    await userEvent.unhover(speaker)
+    await userEvent.unhover(gear)
+  },
+})
+
+/**
+ * A file that is missing or can't be read leaves out the CC button and the menu row, and the
+ * clip plays as before.
+ *
+ * @summary no captions file: no CC button and no menu row
+ */
+export const CaptionsMissing = meta.story({
+  render: () => (
+    <VideoFrame maxHeight={540} ratio="16-9" width={588}>
+      <CaptionedClip captions={MISSING_CAPTIONS} initialCaptions />
+    </VideoFrame>
+  ),
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const { video } = parts(canvasElement)
+    await loaded(video)
+    // Nothing is fetched for the track before the first play.
+    await expect(canvasElement.querySelector('track')).toBeNull()
+    await userEvent.click(canvas.getByRole('button', { name: 'Play' }))
+    await waitFor(() => expect(video.paused).toBe(false), { timeout: 5000 })
+    const track = await waitFor(() => {
+      const element = canvasElement.querySelector('track')
+      expect(element?.readyState).toBe(3)
+      return element!
+    })
+    await expect(track.track.mode).toBe('hidden')
+    await expect(canvas.queryByRole('button', { name: 'Captions' })).toBeNull()
+    await expect(canvasElement.querySelector('[data-captions]')).toBeNull()
+    canvas.getByRole('button', { name: 'Settings' }).click()
+    await canvas.findByRole('menu')
+    await expect(canvas.queryByRole('menuitem', { name: /Captions/ })).toBeNull()
+    await userEvent.keyboard('{Escape}')
+    await expect(video.paused).toBe(false)
+    video.pause()
+    await userEvent.unhover(canvas.getByRole('button', { name: 'Settings' }))
+  },
+})
+
+/**
+ * The real clip with its captions file, playing: the cues follow the clip, and come back after
+ * the loop. Pausing keeps the cue that was showing.
+ *
+ * @summary a working player whose captions follow the clip
+ */
+export const CaptionsWithClip = meta.story({
+  render: () => (
+    <VideoFrame maxHeight={540} ratio="16-9" width={588}>
+      <CaptionedClip initialCaptions loop />
+    </VideoFrame>
+  ),
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const { video } = parts(canvasElement)
+    await loaded(video)
+    await userEvent.click(canvas.getByRole('button', { name: 'Play' }))
+    await waitFor(() => expect(video.paused).toBe(false), { timeout: 5000 })
+    const seen = new Set<string>()
+    await waitFor(
+      () => {
+        const text = captionBox(canvasElement)?.querySelector('u')?.textContent
+        if (text) seen.add(text)
+        expect(seen.size).toBeGreaterThan(2)
+      },
+      { timeout: 4000 },
+    )
+    // After the loop the first word is underlined again.
+    video.currentTime = Math.max(0, video.duration - 0.15)
+    await waitFor(() => expect(video.currentTime).toBeLessThan(1), { timeout: 6000 })
+    await waitFor(
+      () => expect(captionBox(canvasElement)?.querySelector('u')?.textContent).toBe('Two'),
+      { timeout: 4000 },
+    )
+    video.pause()
+    const shown = captionBox(canvasElement)?.textContent
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    await expect(captionBox(canvasElement)?.textContent).toBe(shown)
     await userEvent.unhover(video)
   },
 })
