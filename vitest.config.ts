@@ -88,6 +88,8 @@ const unitCoverage: CoverageOptions = {
     'app/**/*.{ts,tsx}',
     'components/**/*.{ts,tsx}',
     'scripts/**/*.ts',
+    'tools/lib/cli.ts',
+    'tools/lib/steps.ts',
     'stylelint/**/*.ts',
     'oxlint/**/*.ts',
     'proxy.ts',

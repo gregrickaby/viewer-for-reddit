@@ -33,8 +33,11 @@
     "media:corpus": "tsx --conditions=react-server --env-file=.env.local scripts/reddit/extract-corpus.ts",
     "storybook": "STORYBOOK_DISABLE_TELEMETRY=1 storybook dev -p 6006",
     "storybook:build": "STORYBOOK_DISABLE_TELEMETRY=1 storybook build",
-    "test:storybook": "STORYBOOK_DISABLE_TELEMETRY=1 vitest run --project='storybook-*' --update=none",
+    "test:storybook": "STORYBOOK_DISABLE_TELEMETRY=1 tsx tools/story-lock.ts vitest run --project='storybook-*' --update=none",
     "test:storybook:update": "STORYBOOK_DISABLE_TELEMETRY=1 vitest run --project='storybook-*' --update",
+    "verify:component": "tsx tools/verify-component.ts",
+    "verify:design": "tsx tools/verify-design.ts",
+    "story:shots": "tsx tools/story-shots.ts",
     "test:storybook:coverage": "STORYBOOK_DISABLE_TELEMETRY=1 STORYBOOK_COVERAGE=1 vitest run --project='storybook-*' --coverage"
   },
   "dependencies": {

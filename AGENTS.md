@@ -29,9 +29,12 @@ npm run test:watch    # Vitest in watch mode
 npm run test:e2e      # Playwright: builds and runs against e2e/mock-reddit (no credentials)
 npm run storybook     # Storybook on port 6006
 npm run storybook:build          # Static Storybook build
-npm run test:storybook           # Every story in Chromium and WebKit, desktop and phone, light and dark
+npm run test:storybook           # Every story in Chromium and WebKit, desktop and phone, light and dark; waits its turn if another story run is going on this Mac (the update and coverage scripts don't wait)
 npm run test:storybook:update    # Rewrites the approved screenshots, only after the owner approves the change
 npm run test:storybook:coverage  # Coverage of components/design from the stories (Chromium, light)
+npm run verify:component -- <name> [--repeat N]  # A design component: its unit tests, then every story file that shows it, in all browsers; --repeat N adds N WebKit runs
+npm run verify:design # format:check, check, then test:storybook; stops at the first failure
+npm run story:shots -- <story-id>... [--out dir]  # Pictures of stories from the running Storybook (port 6006, or STORYBOOK_PORT or --port); a failed story exits 1
 npm run build         # Production build
 ```
 
@@ -87,7 +90,7 @@ Unit tests live in `tests/unit/` and run in Node; component tests add `// @vites
 
 Every design component has stories with `play` functions, and `npm run test:storybook` runs them in Chromium and WebKit, at desktop and phone (390x739, touch) sizes, in light and dark. Axe violations and any `console.error` fail a story; color contrast stays under Incomplete because the colors match reddit.com. Color assertions use `byTheme()` from `components/design/story/play.ts`, and tap areas use `expectTapArea()`. The Storybook sidebar's test widget runs Chromium in light only.
 
-The approved atoms also match screenshots (`expectApprovedLook()`, baselines in `components/design/__screenshots__/`, Chromium on desktop, light and dark). They are macOS baselines because the design uses the device font, so the comparison is skipped everywhere else, CI included. A missing baseline fails `npm run test:storybook`; update baselines with `npm run test:storybook:update` only after the owner approves the change.
+The approved atoms also match screenshots (`expectApprovedLook()`, baselines in `components/design/__screenshots__/`, Chromium on desktop, light and dark). They are macOS baselines because the design uses the device font, so the comparison is skipped everywhere else, CI included. While building a design component, run `npm run verify:component -- <name>`; run `npm run verify:design` once at the end. Story runs started by these commands and by `test:storybook` take turns on the machine, so a busy Mac doesn't time them out. A missing baseline fails `npm run test:storybook`; update baselines with `npm run test:storybook:update` only after the owner approves the change.
 
 ## Definition of done
 
