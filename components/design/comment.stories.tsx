@@ -1876,7 +1876,20 @@ export const DeepRepliesUncut = meta.story({
     )
     for (const part of stuck) {
       await expect(part.closest('button')?.closest('#c-lv10')).not.toBeNull()
-      await expect(part.getBoundingClientRect().right - column.right).toBeLessThanOrEqual(6)
+      // It sticks out 5px in the macOS font and 9.91px in the wider Linux one, so 10px at most:
+      // the button starts where the row does, stays on the screen, and a tap on its outer edge
+      // reaches it.
+      const button = part.closest('button')!
+      const row = button.closest('[role="group"]')!.getBoundingClientRect()
+      const box = button.getBoundingClientRect()
+      await expect(box.left).toBeCloseTo(row.left, 0)
+      await expect(part.getBoundingClientRect().right - column.right).toBeLessThanOrEqual(10)
+      await expect(box.right).toBeLessThanOrEqual(innerWidth)
+      button.scrollIntoView({ block: 'center', behavior: 'instant' })
+      const edge = button.getBoundingClientRect()
+      await expect(
+        button.contains(document.elementFromPoint(edge.right - 2, edge.top + edge.height / 2)),
+      ).toBe(true)
     }
   },
 })
@@ -1938,7 +1951,14 @@ export const MoreTapArea = meta.story({
     const link = canvasElement.querySelector<HTMLElement>('[data-comment-more]')!
     const box = link.getBoundingClientRect()
     await expect(Math.round(box.height)).toBe(isWide() ? 32 : 24)
-    await expect(Math.round(box.width)).toBe(105)
+    // Icon, gap and text make the whole width, with nothing else around them. The text width
+    // depends on the device font, so it's measured, not fixed.
+    const icon = link.querySelector('svg')!.getBoundingClientRect()
+    const text = link.querySelector('span')!.getBoundingClientRect()
+    const gap = parseFloat(getComputedStyle(link).columnGap)
+    await expect(icon.width).toBe(16)
+    await expect(gap).toBe(8)
+    await expect(Math.round(box.width)).toBe(Math.round(icon.width + gap + text.width))
     // A tap in the middle of the row reaches the link, and the row sits clear of the reply above.
     const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
     await expect(link.contains(hit)).toBe(true)

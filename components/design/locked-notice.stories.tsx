@@ -19,7 +19,12 @@ export const Default = meta.story({
   play: async ({ canvas, canvasElement }) => {
     const notice = canvas.getByText('Locked post. New comments cannot be posted.')
     const style = getComputedStyle(notice)
-    await expect(boxOf(notice).height).toBe(56)
+    // 56px is the least the box is; text that wraps (a wider font, a narrow phone) grows it by
+    // 20px a line: 8px padding and a 1px border on each side around the lines.
+    const range = document.createRange()
+    range.selectNodeContents(notice.lastChild!)
+    const lines = new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size
+    await expect(boxOf(notice).height).toBe(Math.max(56, 18 + 20 * lines))
     await expect(style.color).toBe(byTheme('rgb(92, 108, 116)', 'rgb(139, 162, 173)'))
     await expect(style.borderTopWidth).toBe('1px')
     await expect(style.columnGap).toBe('16px')

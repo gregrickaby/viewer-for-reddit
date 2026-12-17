@@ -170,7 +170,15 @@ const narrowCases: Case[] = [
       await expect(Math.round(items.at(-1)!.right)).toBeLessThanOrEqual(
         card.getBoundingClientRect().right - 16,
       )
-      await expect(footer.scrollWidth).toBeLessThanOrEqual(footer.clientWidth)
+      // Nothing makes the row scroll. On a touch screen the last button's 44px tap area reaches
+      // up to 4px past its edge (see `action.module.css`), into the card's padding, so the
+      // scroll width may exceed the row by that much and no more.
+      const last = footer.lastElementChild!
+      const button = last.querySelector('button') ?? last
+      const reach = matchMedia('(pointer: coarse)').matches
+        ? Math.min(4, Math.max(0, (44 - button.getBoundingClientRect().width) / 2))
+        : 0
+      await expect(footer.scrollWidth).toBeLessThanOrEqual(Math.ceil(footer.clientWidth + reach))
     },
   })),
   {

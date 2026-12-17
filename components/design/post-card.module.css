@@ -771,6 +771,22 @@
       z-index: 1;
       flex: none;
     }
+
+    /*
+     * With room to spare nothing here moves. When a wider font or larger text leaves the row
+     * short, the comments pill is the only part that can shrink. Its padding stays, so its
+     * content box gets narrower and the icon and count, centered in it, spill evenly into the
+     * padding on both sides. The row still ends inside the card's padding.
+     */
+    & > a {
+      flex: 0 1 auto;
+      justify-content: center;
+      min-width: 0;
+
+      & > * {
+        flex: none;
+      }
+    }
   }
 
   .save,
