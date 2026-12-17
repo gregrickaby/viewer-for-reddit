@@ -112,4 +112,16 @@ test.describe('swiping back from a post on a touch screen', () => {
     await expect(strip(page)).toHaveCount(0)
     await expect(page.locator('#comments')).toHaveCount(1)
   })
+
+  test("a comment's Link on a post from a shared link changes the page in place", async ({
+    signedIn: page,
+  }) => {
+    await page.goto('/r/mildlyinteresting/comments/e2e0/post_0')
+    const first = page.locator('#comments article').first()
+    await expect(first).toBeVisible()
+    await first.getByRole('link', { name: 'Link', exact: true }).click()
+    await page.waitForURL(/\/e2e0c0\/?$/)
+    await expect(page.getByRole('link', { name: /View all comments/ })).toBeVisible()
+    await expect(strip(page)).toHaveCount(0)
+  })
 })

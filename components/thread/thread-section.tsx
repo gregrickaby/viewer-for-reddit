@@ -86,7 +86,7 @@ export async function ThreadSection({ params, searchParams }: ThreadSectionProps
       {focusCommentId ? (
         <p className={styles.banner} role="status">
           You&apos;re viewing a single comment thread.{' '}
-          <Link href={post.permalink as Route} transitionTypes={['nav-back']}>
+          <Link href={post.permalink as Route} prefetch={false} transitionTypes={['nav-back']}>
             View all comments →
           </Link>
         </p>
@@ -104,6 +104,7 @@ export async function ThreadSection({ params, searchParams }: ThreadSectionProps
                 className={styles.tab}
                 href={threadSortHref(threadBase, sort, defaultSort) as Route}
                 key={sort}
+                prefetch={false}
                 scroll={false}
               >
                 {SORT_LABELS[sort]}
