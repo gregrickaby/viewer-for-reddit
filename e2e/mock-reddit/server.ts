@@ -79,6 +79,9 @@ const VIEWER = String(ME!.name)
 /** A recent, busy game thread, served only at /comments/e2elive so feed counts stay put. */
 const LIVE_ID = 'e2elive'
 const LIVE_EVENT_ID = 'e2elivethread1'
+/** An old thread with many comments, for tests that scroll a long post. */
+const LONG_ID = 'e2elong'
+const LONG_COMMENTS = 40
 const SELF_POST = LINKS.find((link) => link.is_self === true && !link.removed_by_category)!
 
 const isoNow = () => Math.floor(Date.now() / 1000)
@@ -249,6 +252,27 @@ function liveComment(index: number, text: string, created: number): Json {
     saved: false,
     permalink: `/r/pics/comments/${LIVE_ID}/game_thread/live${index}/`,
   }
+}
+
+function longThread(): Json {
+  const link = liveLink({
+    id: LONG_ID,
+    name: `t3_${LONG_ID}`,
+    permalink: `/r/pics/comments/${LONG_ID}/long_thread/`,
+    title: 'A long thread',
+    suggested_sort: null,
+    created_utc: isoNow() - 30 * 86_400,
+    num_comments: LONG_COMMENTS,
+  })
+  const comments = Array.from({ length: LONG_COMMENTS }, (_, index) => ({
+    ...liveComment(index, `Comment number ${index}`, isoNow() - 30 * 86_400 + index),
+    id: `long${index}`,
+    name: `t1_long${index}`,
+    link_id: `t3_${LONG_ID}`,
+    parent_id: `t3_${LONG_ID}`,
+    permalink: `/r/pics/comments/${LONG_ID}/long_thread/long${index}/`,
+  }))
+  return [listing('t3', [link]), listing('t1', comments)] as unknown as Json
 }
 
 /** The game thread's comments, newest first. */
@@ -437,6 +461,7 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
   if ((match = /^\/r\/([^/]+)\/about$/.exec(p)))
     return send(response, 200, { kind: 't5', data: subreddit(match[1]!) })
   if (p === `/comments/${LIVE_ID}`) return send(response, 200, liveThread())
+  if (p === `/comments/${LONG_ID}`) return send(response, 200, longThread())
   if (p === `/live/${LIVE_EVENT_ID}/about`)
     return send(response, 200, {
       kind: 'LiveUpdateEvent',
