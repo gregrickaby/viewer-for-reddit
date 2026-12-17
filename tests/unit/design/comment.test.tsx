@@ -285,3 +285,177 @@ describe('comment replies and folding', () => {
     expect(container.querySelectorAll('ul')).toHaveLength(1)
   })
 })
+
+describe('comment slots', () => {
+  it('leaves out the action row, and any gap in it, when no slot is given', () => {
+    const { container } = render(
+      <Comment {...base} more={undefined} reply={undefined} share={undefined} vote={undefined} />,
+    )
+    expect(container.querySelector('[role="group"]')).toBeNull()
+  })
+
+  it('draws only the slots it is given, with no wrapper for the missing Share', () => {
+    const { container } = render(
+      <Comment {...base} more={undefined} reply={undefined} share={undefined} />,
+    )
+    const group = within(container).getByRole('group', { name: 'Comment actions' })
+    expect(group.children).toHaveLength(1)
+    expect(group.textContent).toBe('Vote')
+  })
+
+  it('treats empty slots as left out', () => {
+    const { container } = render(
+      <Comment
+        {...base}
+        more={null}
+        reply={[]}
+        share={false}
+        vote={<button type="button">Vote</button>}
+      />,
+    )
+    const group = within(container).getByRole('group', { name: 'Comment actions' })
+    expect(group.children).toHaveLength(1)
+  })
+})
+
+describe('comment edited, pinned and locked', () => {
+  const edited = { dateTime: '2026-12-14T09:30:00.000Z', title: 'Dec 14, 2026, 9:30 AM' }
+
+  it('shows edited after the time, with the exact date on hover and in a time element', () => {
+    render(<Comment {...base} edited={edited} />)
+    const mark = screen.getByText('edited')
+    expect(mark.getAttribute('title')).toBe(edited.title)
+    const time = mark.closest('time')!
+    expect(time.getAttribute('datetime')).toBe(edited.dateTime)
+    const first = screen.getByText('3 hr. ago')
+    expect(first.compareDocumentPosition(time) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('reads the edit date after "edited" once, since hover alone does not reach a touch screen', () => {
+    render(<Comment {...base} edited={edited} />)
+    const time = screen.getByText('edited').closest('time')!
+    const hidden = time.querySelector('.visually-hidden')!
+    expect(hidden.textContent).toBe(`edited ${edited.title}`)
+    expect(screen.getByText('edited').getAttribute('aria-hidden')).toBe('true')
+    expect(time.querySelectorAll('[title]')).toHaveLength(1)
+  })
+
+  it('shows nothing extra without edited, pinned or locked', () => {
+    render(<Comment {...base} />)
+    expect(screen.queryByText('edited')).toBeNull()
+    expect(screen.queryByText('Stickied comment')).toBeNull()
+    expect(screen.queryByRole('img', { name: 'Locked comment' })).toBeNull()
+    expect(screen.queryByRole('img', { name: 'Stickied comment' })).toBeNull()
+  })
+
+  it('names a pin alone by its words and hides its icon', () => {
+    render(<Comment {...base} stickied />)
+    const label = screen.getByText('Stickied comment')
+    expect(screen.queryByRole('img', { name: 'Stickied comment' })).toBeNull()
+    const icon = label.querySelector('svg')
+    expect(icon).not.toBeNull()
+    expect(icon?.getAttribute('aria-hidden')).toBe('true')
+  })
+
+  it('names a lock by an accessible label on its icon', () => {
+    render(<Comment {...base} locked />)
+    expect(screen.getByRole('img', { name: 'Locked comment' })).toBeTruthy()
+    expect(screen.queryByText('Stickied comment')).toBeNull()
+  })
+
+  it('drops the pin words and labels the icon when the comment is locked too', () => {
+    render(<Comment {...base} locked stickied />)
+    expect(screen.queryByText('Stickied comment')).toBeNull()
+    const pin = screen.getByRole('img', { name: 'Stickied comment' })
+    const lock = screen.getByRole('img', { name: 'Locked comment' })
+    expect(pin.compareDocumentPosition(lock) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('shows edited before the pin', () => {
+    render(<Comment {...base} edited={edited} stickied />)
+    const mark = screen.getByText('edited')
+    const pin = screen.getByText('Stickied comment')
+    expect(mark.compareDocumentPosition(pin) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+})
+
+describe('deleted and removed comments', () => {
+  it('replaces the text with a line saying who deleted it, and shows no actions', () => {
+    const { container } = render(
+      <Comment {...base} author={null} authorHref={undefined} removal="deleted" />,
+    )
+    expect(screen.getByText('Comment deleted by user')).toBeTruthy()
+    expect(screen.getByText('[deleted]')).toBeTruthy()
+    expect(container.querySelector('[role="group"]')).toBeNull()
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(screen.queryByText('Mine did the same thing after a repot.')).toBeNull()
+  })
+
+  it('says a removed comment was removed and keeps the name as given', () => {
+    render(<Comment {...base} removal="removed" />)
+    expect(screen.getByText('Comment removed')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'fernfan' })).toBeTruthy()
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  it('shows no edited, pin or lock on a deleted comment', () => {
+    // A comment with a removal ignores the text, the actions and the marks.
+    render(
+      <Comment
+        {...base}
+        edited={{ dateTime: base.dateTime, title: 'x' }}
+        locked
+        removal="removed"
+        stickied
+      />,
+    )
+    expect(screen.queryByText('edited')).toBeNull()
+    expect(screen.queryByText('Stickied comment')).toBeNull()
+    expect(screen.queryByRole('img', { name: 'Locked comment' })).toBeNull()
+  })
+
+  it('shows no flair, OP or marks for a deleted account', () => {
+    const { container } = render(
+      <Comment
+        {...base}
+        author={null}
+        authorHref={undefined}
+        distinguished="moderator"
+        flair={{
+          backgroundColor: null,
+          parts: [{ kind: 'text', text: 'Fern' }],
+          textColor: 'dark',
+        }}
+        op
+        removal="deleted"
+      />,
+    )
+    expect(container.querySelector('[data-flair]')).toBeNull()
+    expect(screen.queryByText('OP')).toBeNull()
+    expect(screen.queryByRole('img', { name: /distinguished/ })).toBeNull()
+  })
+
+  it('keeps its replies in a details, after the line, with the circle', () => {
+    const { container } = render(<Comment {...base} removal="deleted" replies={reply('r1', 1)} />)
+    const details = container.querySelector(':scope > article > details')!
+    expect(details.querySelector(':scope > summary')).not.toBeNull()
+    const line = screen.getByText('Comment deleted by user')
+    expect(line.parentElement).toBe(details)
+    expect(line.nextElementSibling?.tagName).toBe('UL')
+    expect(details.querySelector('#c-r1')).not.toBeNull()
+  })
+
+  it('can start folded, like any comment', () => {
+    const { container } = render(<Comment {...base} collapsed removal="removed" />)
+    expect(container.querySelector('details')?.hasAttribute('open')).toBe(false)
+  })
+})
+
+describe('comment without text', () => {
+  it('draws no empty text box when it has no body and no removal', () => {
+    const { container } = render(<Comment {...base} body={undefined} />)
+    expect(root(container).querySelector('p')).toBeTruthy()
+    expect(root(container).children).toHaveLength(2)
+    expect(container.querySelector('article > div:not([role="group"])')).toBeNull()
+  })
+})

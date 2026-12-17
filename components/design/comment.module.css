@@ -39,6 +39,9 @@
   }
 
   .who {
+    --dot: calc(363 / 64 * 1px);
+    --dot-zone: calc(var(--dot) + 2 * var(--space-1));
+
     anchor-name: --who;
     display: flex;
     align-items: center;
@@ -122,8 +125,15 @@
     margin-inline-start: var(--space-1);
   }
 
+  /*
+   * The dot's box is as wide as the bullet is in the UI font at 12px, so the gap around it is the
+   * same in every header. The wrapping row's pull and clip come from the same width.
+   */
   .dot {
+    display: flex;
     flex: none;
+    justify-content: center;
+    width: var(--dot);
     margin-inline: var(--space-1);
   }
 
@@ -132,6 +142,81 @@
     color: var(--text-2);
     text-decoration: none;
     white-space: nowrap;
+  }
+
+  /* The name, OP and MOD mark stay together on the first line, and the name is what gets cut. */
+  .identity {
+    display: contents;
+  }
+
+  /*
+   * Edited, pinned and locked make the row wrap. Each part after the name starts with a
+   * zone holding its dot, and the row is pulled left by the zone's width and clipped at 4px left of the name,
+   * so a part that lands first on a line has its dot cut off and starts at the name's edge. The
+   * 4px left of the edge stay for the focus ring and tap area of the first link.
+   */
+  .crowded {
+    display: block;
+    anchor-name: none;
+    clip-path: inset(-8px -4px -8px -4px);
+
+    & .row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-inline-start: calc(-1 * var(--dot-zone));
+    }
+
+    & .identity {
+      box-sizing: border-box;
+      display: flex;
+      flex: 0 1 auto;
+      align-items: center;
+      min-width: 0;
+      max-width: 100%;
+      padding-inline-start: var(--dot-zone);
+      anchor-name: --who;
+    }
+  }
+
+  .part {
+    display: flex;
+    flex: none;
+    align-items: center;
+  }
+
+  .edited {
+    color: var(--text-2);
+    white-space: nowrap;
+  }
+
+  /* Each status is a 16px icon, with its words when it is the pin alone, and 4px between parts. */
+  .status {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-1);
+    white-space: nowrap;
+
+    & + .status {
+      margin-inline-start: var(--space-1);
+    }
+  }
+
+  .pinned {
+    color: var(--text-body);
+  }
+
+  .gold {
+    color: var(--mark-gold);
+  }
+
+  .pinAdmin {
+    color: var(--mark-admin);
+  }
+
+  .pinModerator {
+    color: var(--mark-moderator);
   }
 
   a.name:focus-visible,
@@ -173,16 +258,21 @@
     }
   }
 
-  .body {
+  /* The text and the deleted line share their box: one picture width in, 4px of padding. */
+  .body,
+  .gone {
     padding: var(--space-1);
     margin-inline-start: var(--avatar);
-    color: var(--text-body);
     font: 400 14px/20px var(--font-ui);
     overflow-wrap: anywhere;
 
     @media (width >= 768px) {
       padding-inline: var(--space-2);
     }
+  }
+
+  .body {
+    color: var(--text-body);
 
     & > :first-child {
       margin-block-start: 0;
@@ -210,6 +300,25 @@
     min-height: 32px;
     margin-block-end: var(--space-1);
     margin-inline-start: calc(var(--avatar) + var(--space-2));
+  }
+
+  /*
+   * A deleted or removed comment's line stands where the text and the action row were: it is as
+   * high as the action row and starts where the text does, and the fold circle sits beside it.
+   */
+  .gone {
+    anchor-name: --actions;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 32px;
+    margin-block: 0 var(--space-1);
+    color: var(--text-2);
+
+    & svg {
+      flex: none;
+    }
   }
 
   /* The row wraps when it can't fit, and its buttons and icons keep their size. */
@@ -386,17 +495,24 @@
       z-index: 1;
     }
 
+    /* The deleted line starts right under the header, so the circle does too. */
+    .details[open]:has(> .gone) .fold {
+      inset-block-start: var(--avatar);
+    }
+
     .line::before {
       display: none;
     }
 
     .details > .body,
-    .details > .actions {
+    .details > .actions,
+    .details > .gone {
       position: relative;
     }
 
     .details > .body::before,
     .details > .actions::before,
+    .details > .gone::before,
     .replies > li:not(:last-child)::after {
       content: '';
       position: absolute;
@@ -406,8 +522,13 @@
       pointer-events: none;
     }
 
-    .details > .body::before {
+    .details > .body::before,
+    .details > .gone::before {
       inset-inline-start: calc(-1 * (var(--avatar) / 2 + 0.5px));
+    }
+
+    .details > .gone::before {
+      inset-block-end: calc(-1 * var(--space-1));
     }
 
     .details > .actions::before {

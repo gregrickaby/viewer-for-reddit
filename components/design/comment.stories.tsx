@@ -1,4 +1,4 @@
-import type { ComponentType, ReactNode } from 'react'
+import type { ComponentProps, ComponentType, ReactNode } from 'react'
 import { expect, userEvent } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
@@ -2149,5 +2149,559 @@ export const DeepFirstComment = meta.story({
     await expect(link).toHaveTextContent('2 more replies')
     await expectNoOverflow(canvasElement)
     await expect(canvasElement.scrollWidth).toBeLessThanOrEqual(canvasElement.clientWidth)
+  },
+})
+
+const EDITED = { dateTime: '2026-12-13T12:30:00.000Z', title: 'Dec 13, 2026, 12:30 PM' }
+
+function text1() {
+  return byTheme('rgb(24, 28, 31)', 'rgb(238, 241, 243)')
+}
+function text2() {
+  return byTheme('rgb(92, 108, 116)', 'rgb(139, 162, 173)')
+}
+function textBody() {
+  return byTheme('rgb(51, 61, 66)', 'rgb(183, 202, 212)')
+}
+function gold() {
+  return byTheme('rgb(183, 136, 0)', 'rgb(221, 189, 55)')
+}
+function moderatorGreen() {
+  return byTheme('rgb(0, 138, 16)', 'rgb(70, 209, 96)')
+}
+function adminRed() {
+  return byTheme('rgb(217, 57, 0)', 'rgb(255, 69, 0)')
+}
+
+/** A reply with its own text and actions, for a deleted comment to hold. */
+function replyTo(id: string, text: string, depth: number, replies?: ReactNode) {
+  return (
+    <Comment
+      {...base}
+      author="orchid_dad"
+      authorHref="/user/orchid_dad"
+      avatar={sampleAvatar(2)}
+      body={<p>{text}</p>}
+      depth={depth}
+      id={id}
+      key={id}
+      permalink={PERMALINK.replace(/k3x9a$/, id)}
+      replies={replies}
+      score={14}
+      vote={<VoteComment count="14" score={14} vote="none" />}
+    />
+  )
+}
+
+const GONE_REPLIES = replyTo(
+  'gr1',
+  'Same here. Mine came back after I moved it to a brighter window.',
+  1,
+  replyTo('gr2', 'How bright? Mine sits by an east window.', 2),
+)
+
+function headerOf(article: Element) {
+  return article.querySelector<HTMLElement>(':scope > header')!
+}
+
+/** The deleted or removed line, which stands where the text and the actions were. */
+function goneLineOf(article: Element) {
+  return article.querySelector<HTMLElement>(':scope > p, :scope > details > p')!
+}
+
+/** The line says what happened, in gray 14px type on the text's left edge, with a 16px bin first. */
+async function expectGoneLine(article: HTMLElement, text: string) {
+  const wide = isWide()
+  const line = goneLineOf(article)
+  await expect(line).toHaveTextContent(text)
+  const style = getComputedStyle(line)
+  await expect(style.color).toBe(text2())
+  await expect(style.fontSize).toBe('14px')
+  await expect(style.lineHeight).toBe('20px')
+  await expect(style.fontStyle).toBe('normal')
+  const icon = line.querySelector('svg')!
+  await expect(boxOf(icon)).toEqual({ width: 16, height: 16 })
+  const avatar = headerOf(article).querySelector('span')!.getBoundingClientRect()
+  await expect(Math.round(icon.getBoundingClientRect().left - avatar.right - (wide ? 8 : 4))).toBe(
+    0,
+  )
+  const range = document.createRange()
+  range.selectNodeContents(line.lastChild!)
+  await expect(
+    Math.round(range.getBoundingClientRect().left - icon.getBoundingClientRect().right),
+  ).toBe(8)
+  await expect(
+    article.querySelector(':scope > [role="group"], :scope > details > [role="group"]'),
+  ).toBeNull()
+}
+
+/** The fold circle sits on the deleted line, centered on it and on the thread line, clear of the picture. */
+async function expectCircleOnGoneLine(article: HTMLElement) {
+  const { glyph, line } = partsOf(article)
+  const row = center(goneLineOf(article).getBoundingClientRect())
+  const circle = center(glyph.getBoundingClientRect())
+  await expect(Math.abs(circle.y - row.y)).toBeLessThanOrEqual(1)
+  await expect(Math.abs(circle.x - center(line.getBoundingClientRect()).x)).toBeLessThanOrEqual(1)
+  const picture = headerOf(article).querySelector('span')!.getBoundingClientRect()
+  await expect(glyph.getBoundingClientRect().top).toBeGreaterThanOrEqual(picture.bottom)
+}
+
+/**
+ * The comment was edited: a gray "edited" after the time, with the exact date on hover.
+ *
+ * @summary an edited comment
+ */
+export const Edited = meta.story({
+  args: { edited: EDITED },
+  play: async ({ canvas, canvasElement }) => {
+    const mark = canvas.getByText('edited')
+    await expect(mark.closest('time')).toHaveAttribute('datetime', EDITED.dateTime)
+    await expect(mark).toHaveAttribute('title', EDITED.title)
+    await expect(canvas.getByText(`edited ${EDITED.title}`)).toHaveClass('visually-hidden')
+    const style = getComputedStyle(mark)
+    await expect(style.color).toBe(text2())
+    await expect(style.fontSize).toBe('12px')
+    await expect(style.lineHeight).toBe('16px')
+    const time = canvas.getByText('3d ago')
+    await expect(mark.getBoundingClientRect().left).toBeGreaterThan(
+      time.getBoundingClientRect().right,
+    )
+    await expect(
+      Math.abs(center(mark.getBoundingClientRect()).y - center(time.getBoundingClientRect()).y),
+    ).toBeLessThanOrEqual(1)
+    await expect(canvas.queryByText('Stickied comment')).toBeNull()
+    await expect(canvas.queryByRole('img', { name: 'Locked comment' })).toBeNull()
+    await expectNoOverflow(canvasElement)
+  },
+})
+
+/**
+ * A moderator pinned the comment: a 16px pin and "Stickied comment" after the time, in the body
+ * color. The words name it, so the icon is hidden from screen readers.
+ *
+ * @summary a pinned comment
+ */
+export const Pinned = meta.story({
+  args: { stickied: true },
+  play: async ({ canvas, canvasElement }) => {
+    const label = canvas.getByText('Stickied comment')
+    await expect(getComputedStyle(label).color).toBe(textBody())
+    await expect(getComputedStyle(label).fontSize).toBe('12px')
+    await expect(getComputedStyle(label).lineHeight).toBe('16px')
+    const icon = label.querySelector('svg')!
+    await expect(icon).toHaveAttribute('aria-hidden', 'true')
+    await expect(boxOf(icon)).toEqual({ width: 16, height: 16 })
+    const range = document.createRange()
+    range.selectNodeContents(label.lastChild!)
+    await expect(
+      Math.round(range.getBoundingClientRect().left - icon.getBoundingClientRect().right),
+    ).toBe(4)
+    await expect(canvas.queryByRole('img', { name: 'Stickied comment' })).toBeNull()
+    await expectNoOverflow(canvasElement)
+  },
+})
+
+/**
+ * Pinned and locked together: the pin loses its words and takes the color of who wrote the
+ * comment (an admin, a moderator, the post's author, or anyone else), then the gold lock.
+ *
+ * @summary pinned and locked comments by an admin, a moderator, the post's author and a reader
+ */
+export const PinnedAndLocked = meta.story({
+  name: 'Pinned and locked',
+  render: () => (
+    <>
+      {(
+        [
+          { id: 'pl1', author: 'reddit_staff', distinguished: 'admin' },
+          { id: 'pl2', author: 'plant_mod', distinguished: 'moderator' },
+          { id: 'pl3', author: 'CntrlAltDad', op: true },
+          { id: 'pl4', author: 'fernfan' },
+        ] as const
+      ).map((who) => (
+        <Comment
+          {...base}
+          authorHref={`/user/${who.author}`}
+          edited={EDITED}
+          key={who.id}
+          locked
+          reply={undefined}
+          stickied
+          vote={<VoteComment count="128" disabled score={128} vote="none" />}
+          {...who}
+        />
+      ))}
+    </>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const pins = canvas.getAllByRole('img', { name: 'Stickied comment' })
+    const locks = canvas.getAllByRole('img', { name: 'Locked comment' })
+    await expect(pins).toHaveLength(4)
+    await expect(locks).toHaveLength(4)
+    await expect(canvas.queryByText('Stickied comment')).toBeNull()
+    await expect(pins.map((pin) => getComputedStyle(pin).color)).toEqual([
+      adminRed(),
+      moderatorGreen(),
+      text2(),
+      text2(),
+    ])
+    for (const [index, pin] of pins.entries()) {
+      await expect(boxOf(pin.querySelector('svg')!)).toEqual({ width: 16, height: 16 })
+      const lock = locks[index]!
+      await expect(getComputedStyle(lock).color).toBe(gold())
+      await expect(boxOf(lock.querySelector('svg')!)).toEqual({ width: 16, height: 16 })
+      await expect(
+        Math.round(lock.getBoundingClientRect().left - pin.getBoundingClientRect().right),
+      ).toBe(4)
+    }
+    await expectNoOverflow(canvasElement)
+    await expectApprovedLook(canvasElement, 'comment-pinned-locked', { forcedStates: false })
+  },
+})
+
+/**
+ * Locked: a gold lock after the time, voting is off and Reply is gone. Share and "..." stay.
+ *
+ * @summary a locked comment
+ */
+export const Locked = meta.story({
+  args: {
+    locked: true,
+    reply: undefined,
+    vote: <VoteComment count="128" disabled score={128} vote="none" />,
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const lock = canvas.getByRole('img', { name: 'Locked comment' })
+    await expect(getComputedStyle(lock).color).toBe(gold())
+    await expect(boxOf(lock.querySelector('svg')!)).toEqual({ width: 16, height: 16 })
+    await expect(canvas.queryByText('Locked comment')).toBeNull()
+    await expect(canvas.queryByRole('button', { name: 'Reply' })).toBeNull()
+    for (const arrow of canvas.getAllByRole('button', { name: /^(Upvote|Downvote)/ })) {
+      await expect(arrow).toBeDisabled()
+    }
+    await expect(canvas.getByRole('button', { hidden: true, name: 'Share' })).toBeInTheDocument()
+    await expect(canvas.getByRole('button', { name: 'More' })).toBeEnabled()
+    await expectNoOverflow(canvasElement)
+  },
+})
+
+/**
+ * Archived: the comment shows nothing of it, because Reddit marks the post. Voting is off and
+ * Reply is gone.
+ *
+ * @summary an archived comment
+ */
+export const Archived = meta.story({
+  args: {
+    reply: undefined,
+    vote: <VoteComment count="128" disabled score={128} vote="none" />,
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.queryByRole('img', { name: 'Locked comment' })).toBeNull()
+    await expect(canvas.queryByText('Stickied comment')).toBeNull()
+    await expect(canvas.queryByText('edited')).toBeNull()
+    await expect(canvas.queryByRole('button', { name: 'Reply' })).toBeNull()
+    for (const arrow of canvas.getAllByRole('button', { name: /^(Upvote|Downvote)/ })) {
+      await expect(arrow).toBeDisabled()
+    }
+    await expect(canvas.getByRole('button', { name: 'More' })).toBeEnabled()
+    await expectNoOverflow(canvasElement)
+  },
+})
+
+/**
+ * The author deleted the comment: "[deleted]" with no link, a bin and "Comment deleted by user"
+ * where the text was, and no vote, Reply, Share or "...".
+ *
+ * @summary a comment its author deleted
+ */
+export const Deleted = meta.story({
+  render: () => (
+    <Comment {...base} author={null} authorHref={undefined} avatar={null} removal="deleted" />
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const article = canvasElement.querySelector<HTMLElement>('article')!
+    await expect(canvas.getByText('[deleted]')).toBeVisible()
+    await expect(canvas.queryByRole('link', { name: '[deleted]' })).toBeNull()
+    await expect(getComputedStyle(canvas.getByText('[deleted]')).color).toBe(text1())
+    await expectGoneLine(article, 'Comment deleted by user')
+    await expect(canvas.queryByRole('button')).toBeNull()
+    await expect(canvas.queryByText('edited')).toBeNull()
+    await expect(article.querySelector('details')).toBeNull()
+    await expectNoOverflow(canvasElement)
+  },
+})
+
+/**
+ * A deleted comment with replies: the replies keep the thread line, the fold circle and the
+ * reply curves. The circle is centered on the deleted line, in place of the action row.
+ *
+ * @summary a deleted comment with replies
+ */
+export const DeletedWithReplies = meta.story({
+  name: 'Deleted with replies',
+  render: () => (
+    <Comment
+      {...base}
+      author={null}
+      authorHref={undefined}
+      avatar={null}
+      removal="deleted"
+      replies={GONE_REPLIES}
+    />
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const article = canvasElement.querySelector<HTMLElement>('#c-k3x9a')!
+    await expectGoneLine(article, 'Comment deleted by user')
+    await expectCircleOnGoneLine(article)
+    await expect(articleOf(canvasElement, 'gr1')).toBeVisible()
+    await expect(articleOf(canvasElement, 'gr2')).toBeVisible()
+    await expect(canvas.getAllByRole('button', { name: 'Reply' })).toHaveLength(2)
+    await expect(canvasElement.querySelectorAll('summary')).toHaveLength(2)
+    await expectNoOverflow(canvasElement)
+    await expectApprovedLook(canvasElement, 'comment-deleted', { forcedStates: false })
+  },
+})
+
+/**
+ * A moderator removed the comment: the name stays as given, with "Comment removed" where the
+ * text was, and no vote, Reply, Share or "...".
+ *
+ * @summary a comment a moderator removed
+ */
+export const Removed = meta.story({
+  render: () => <Comment {...base} removal="removed" />,
+  play: async ({ canvas, canvasElement }) => {
+    const article = canvasElement.querySelector<HTMLElement>('article')!
+    await expect(canvas.getByRole('link', { name: 'fernfan' })).toHaveAttribute(
+      'href',
+      '/user/fernfan',
+    )
+    await expectGoneLine(article, 'Comment removed')
+    await expect(canvas.queryByRole('button')).toBeNull()
+    await expectNoOverflow(canvasElement)
+  },
+})
+
+/**
+ * A removed comment with replies, as the deleted one: the circle is centered on the line.
+ *
+ * @summary a removed comment with replies
+ */
+export const RemovedWithReplies = meta.story({
+  name: 'Removed with replies',
+  render: () => <Comment {...base} removal="removed" replies={GONE_REPLIES} />,
+  play: async ({ canvas, canvasElement }) => {
+    const article = canvasElement.querySelector<HTMLElement>('#c-k3x9a')!
+    await expectGoneLine(article, 'Comment removed')
+    await expectCircleOnGoneLine(article)
+    await expect(articleOf(canvasElement, 'gr2')).toBeVisible()
+    await expect(canvas.getAllByRole('button', { name: 'Reply' })).toHaveLength(2)
+    await expectNoOverflow(canvasElement)
+  },
+})
+
+const EVERY_MARK: Partial<ComponentProps<typeof Comment>> = {
+  author: 'the_most_patient_fern_gardener_in_all_of_northern_california',
+  authorHref: '/user/the_most_patient_fern_gardener_in_all_of_northern_california',
+  distinguished: 'moderator',
+  edited: EDITED,
+  flair: {
+    backgroundColor: '#ff4500',
+    parts: [{ kind: 'text', text: 'Community mod and plant doctor' }],
+    textColor: 'light',
+  },
+  op: true,
+  stickied: true,
+}
+
+/**
+ * Every wrapped line of the name row starts at the name's left edge, and no line starts or ends
+ * with a dot: a dot that would start a line is cut off, left of the edge.
+ */
+async function expectLinesStartAtName(canvasElement: HTMLElement) {
+  const row = canvasElement.querySelector<HTMLElement>('article > header p')!
+  const rowTop = row.getBoundingClientRect().top
+  const nameLeft = row.querySelector('a')!.getBoundingClientRect().left
+  const firstOnLine = new Map<number, number>()
+  const items = row.querySelectorAll(
+    'a, abbr, [data-mark], time:not(a time), svg:not([data-mark] svg)',
+  )
+  for (const item of items) {
+    const box = item.getBoundingClientRect()
+    const line = Math.round((box.top - rowTop) / 16)
+    firstOnLine.set(line, Math.min(firstOnLine.get(line) ?? Infinity, box.left))
+  }
+  await expect(firstOnLine.size).toBeGreaterThanOrEqual(2)
+  for (const left of firstOnLine.values()) {
+    await expect(Math.abs(left - nameLeft)).toBeLessThanOrEqual(0.5)
+  }
+  const dots = [...row.querySelectorAll<HTMLElement>('[aria-hidden="true"]')].filter(
+    (element) => element.textContent === '\u2022',
+  )
+  await expect(dots.length).toBeGreaterThan(0)
+  for (const dot of dots) {
+    const box = dot.getBoundingClientRect()
+    const next = dot.nextElementSibling!.getBoundingClientRect()
+    // A dot is never the last thing on its line, and one that starts a line sits left of the edge.
+    await expect(Math.abs(center(box).y - center(next).y)).toBeLessThanOrEqual(1)
+    const startsLine = box.left < nameLeft - 0.5
+    if (startsLine) await expect(box.right).toBeLessThanOrEqual(nameLeft + 0.5)
+    else await expect(box.left).toBeGreaterThan(nameLeft)
+  }
+}
+
+/**
+ * The narrowest screen with everything on: a long name, OP, MOD, flair, edited and pinned. The
+ * line wraps and nothing sticks out.
+ *
+ * @summary a comment with every mark on in a 320px column
+ */
+export const EveryMark = meta.story({
+  name: 'Every mark, narrow',
+  tags: HIDDEN,
+  args: EVERY_MARK,
+  decorators: [inNarrowest],
+  play: async ({ canvas, canvasElement }) => {
+    await expect(boxOf(canvasElement.querySelector('article')!).width).toBe(320)
+    for (const part of [
+      canvas.getByText('OP'),
+      canvas.getByRole('img', { name: /distinguished/ }),
+      canvas.getByText('3d ago'),
+      canvas.getByText('edited'),
+      canvas.getByText('Stickied comment'),
+    ]) {
+      await expect(part).toBeVisible()
+      await expect(part.getBoundingClientRect().right).toBeLessThanOrEqual(
+        canvasElement.getBoundingClientRect().right,
+      )
+    }
+    const name = canvas.getByRole('link', { name: /^the_most_patient/ }).firstElementChild!
+    await expect(name.clientWidth).toBeGreaterThan(100)
+    await expectLinesStartAtName(canvasElement)
+    await expectNoOverflow(canvasElement)
+  },
+})
+
+/**
+ * The same crowded header folded: the plus circle sits beside the first line of the name, not
+ * between two lines.
+ */
+export const EveryMarkFolded = meta.story({
+  name: 'Every mark, folded',
+  tags: HIDDEN,
+  args: { ...EVERY_MARK, collapsed: true },
+  decorators: [inNarrowest],
+  play: async ({ canvasElement }) => {
+    const article = canvasElement.querySelector<HTMLElement>('article')!
+    const { details, glyph, header } = partsOf(article)
+    await expect(details.open).toBe(false)
+    const circle = center(glyph.getBoundingClientRect())
+    const first = center(header.querySelector('a')!.getBoundingClientRect())
+    const picture = center(header.querySelector('span')!.getBoundingClientRect())
+    await expect(Math.abs(circle.y - first.y)).toBeLessThanOrEqual(1)
+    await expect(Math.abs(circle.x - picture.x)).toBeLessThanOrEqual(1)
+    await expectLinesStartAtName(canvasElement)
+    await expectNoOverflow(canvasElement)
+  },
+})
+
+/**
+ * A deleted comment folded by default: the plus circle where the picture was, as any folded
+ * comment, with the line and the replies hidden.
+ *
+ * @summary a deleted comment with replies, folded
+ */
+export const DeletedFolded = meta.story({
+  name: 'Deleted, folded',
+  tags: HIDDEN,
+  render: () => (
+    <Comment
+      {...base}
+      author={null}
+      authorHref={undefined}
+      avatar={null}
+      collapsed
+      removal="deleted"
+      replies={GONE_REPLIES}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const article = canvasElement.querySelector<HTMLElement>('#c-k3x9a')!
+    const { details, glyph, header, line } = partsOf(article)
+    await expect(details.open).toBe(false)
+    await expect(header).toBeVisible()
+    await expect(goneLineOf(article)).not.toBeVisible()
+    await expect(articleOf(canvasElement, 'gr1')).not.toBeVisible()
+    await expect(line).not.toBeVisible()
+    const picture = center(header.querySelector('span')!.getBoundingClientRect())
+    const circle = center(glyph.getBoundingClientRect())
+    const nameLine = center(header.querySelector('p')!.getBoundingClientRect())
+    await expect(Math.abs(circle.x - picture.x)).toBeLessThanOrEqual(1)
+    await expect(Math.abs(circle.y - nameLine.y)).toBeLessThanOrEqual(1)
+  },
+})
+
+/** The replies of a deleted comment fold and open by mouse and keyboard, and the circle stays on the line. */
+export const DeletedFolding = meta.story({
+  name: 'Deleted, folding',
+  tags: HIDDEN,
+  render: () => <Comment {...base} removal="deleted" replies={GONE_REPLIES} />,
+  play: withMoves(async ({ canvasElement }) => {
+    const article = articleOf(canvasElement, 'k3x9a')
+    const { details, summary } = partsOf(article)
+    await expectCircleOnGoneLine(article)
+    await interact(async () => {
+      await realClick(partsOf(article).glyph)
+      await expect(details.open).toBe(false)
+      await expect(goneLineOf(article)).not.toBeVisible()
+      await expect(articleOf(canvasElement, 'gr1')).not.toBeVisible()
+      await realClick(partsOf(article).glyph)
+      await expect(details.open).toBe(true)
+      await expectCircleOnGoneLine(article)
+      await press('Enter', summary)
+      await expect(details.open).toBe(false)
+      await press('Enter', summary)
+      await expect(details.open).toBe(true)
+      await press('Space', summary)
+      await expect(details.open).toBe(false)
+      await press('Space', summary)
+      await expect(details.open).toBe(true)
+      await expect(articleOf(canvasElement, 'gr2')).toBeVisible()
+    })
+  }),
+})
+
+/** The space between the name and the time, and between each part after it, with and without marks. */
+export const DotSpacing = meta.story({
+  name: 'Dot spacing',
+  tags: HIDDEN,
+  render: () => (
+    <>
+      <Comment {...base} id="dp1" />
+      <Comment {...base} edited={EDITED} id="dp2" stickied />
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const [plain, marked] = [...canvasElement.querySelectorAll('article')].map((article) => {
+      const links = [...article.querySelectorAll<HTMLElement>(':scope > header a')]
+      const name = links[0]!.getBoundingClientRect()
+      const time = links[1]!.getBoundingClientRect()
+      const edited = article
+        .querySelector<HTMLElement>(':scope > header time:not(a time)')
+        ?.getBoundingClientRect()
+      const pin = article
+        .querySelector<HTMLElement>(':scope > header svg:not([data-mark] svg)')
+        ?.getBoundingClientRect()
+      return { name, time, edited, pin }
+    })
+    const before = plain!.time.left - plain!.name.right
+    await expect(Math.abs(marked!.time.left - marked!.name.right - before)).toBeLessThanOrEqual(0.5)
+    await expect(Math.abs(marked!.edited!.left - marked!.time.right - before)).toBeLessThanOrEqual(
+      0.5,
+    )
+    await expect(Math.abs(marked!.pin!.left - marked!.edited!.right - before)).toBeLessThanOrEqual(
+      0.5,
+    )
   },
 })

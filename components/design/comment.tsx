@@ -5,6 +5,7 @@ import { Children, isValidElement, type ReactNode } from 'react'
 import { DistinguishedMark, Flair, type FlairProps } from '@/components/design/author-marks'
 import { Avatar } from '@/components/design/avatar'
 import { Icon } from '@/components/design/icon'
+import type { Removal } from '@/lib/view-models'
 
 import styles from './comment.module.css'
 
@@ -36,16 +37,6 @@ interface CommentProps {
    * Reddit's own depth, which differs when a thread opens from a comment link.
    */
   depth: number
-  /** The comment's text, as a slot: `RedditHtml` in the app. */
-  body: ReactNode
-  /** The vote control, such as a `VoteComment`. */
-  vote: ReactNode
-  /** The Reply action: an `Action` with the `comment` icon and the text "Reply". */
-  reply: ReactNode
-  /** The Share action. It is not shown under 768px. */
-  share: ReactNode
-  /** The "..." button with the `Menu` it opens. */
-  more: ReactNode
   /**
    * The replies, as `Comment`s one level deeper: each goes in its own list item under this
    * comment. With none and `collapsed` off, the comment has no fold circle or thread line.
@@ -60,19 +51,34 @@ interface CommentProps {
   deeper?: ReactNode
   /** Starts the comment folded: only the header shows, and the circle opens it. It works with no replies too. */
   collapsed?: boolean
+  /**
+   * Set when the comment was deleted by its author or removed by a moderator: the text is
+   * replaced by a line saying so, and the body, actions and the edited, pinned and locked marks
+   * are not shown. Replies stay.
+   */
+  removal?: Removal | null
+  /** The comment's text, as a slot: `RedditHtml` in the app. */
+  body?: ReactNode
+  /** The vote control, such as a `VoteComment`. Locked and archived comments pass it disabled. */
+  vote?: ReactNode
+  /** The Reply action: an `Action` with the `comment` icon and the text "Reply". Locked and archived comments leave it out. */
+  reply?: ReactNode
+  /** The Share action. It is not shown under 768px. */
+  share?: ReactNode
+  /** The "..." button with the `Menu` it opens. Each slot may be left out and leaves no gap. */
+  more?: ReactNode
+  /** A moderator pinned the comment: shows `Stickied comment` in the header. */
+  stickied?: boolean
+  /** Moderators locked the comment: shows a lock icon in the header. */
+  locked?: boolean
+  /**
+   * The comment was edited: shows `edited` after the time. `dateTime` is the exact time as an ISO
+   * date and `title` the same time as it reads on screen, shown on hover and read after "edited".
+   */
+  edited?: { dateTime: string; title: string } | null
 }
 
-function CommentHeader({
-  author,
-  authorHref,
-  avatar,
-  dateTime,
-  distinguished,
-  flair,
-  op,
-  permalink,
-  time,
-}: Pick<
+interface HeaderProps extends Pick<
   CommentProps,
   | 'author'
   | 'authorHref'
@@ -83,37 +89,122 @@ function CommentHeader({
   | 'op'
   | 'permalink'
   | 'time'
->) {
+> {
+  edited?: CommentProps['edited']
+  locked?: boolean
+  stickied?: boolean
+}
+
+/**
+ * The color of a pin shown without its words: the writer's mark for an admin or a moderator,
+ * else the header's own. A pin with its words keeps the body color whoever wrote it, as on
+ * reddit.com.
+ */
+function pinTone(distinguished: HeaderProps['distinguished']) {
+  if (distinguished === 'admin') return styles.pinAdmin
+  if (distinguished === 'moderator') return styles.pinModerator
+  return ''
+}
+
+function CommentHeader({
+  author,
+  authorHref,
+  avatar,
+  dateTime,
+  distinguished,
+  edited,
+  flair,
+  locked,
+  op,
+  permalink,
+  stickied,
+  time,
+}: HeaderProps) {
   const name = author ?? '[deleted]'
+  const crowded = Boolean(edited || stickied || locked)
+  const line = (
+    <>
+      <span className={styles.identity}>
+        {authorHref && author ? (
+          <Link className={styles.name} href={authorHref as Route}>
+            <span className={styles.nameText}>{name}</span>
+          </Link>
+        ) : (
+          <span className={styles.name}>{name}</span>
+        )}
+        {op ? (
+          <abbr className={styles.op} title="Original poster">
+            OP
+          </abbr>
+        ) : null}
+        {distinguished ? <DistinguishedMark distinguished={distinguished} noun="Comment" /> : null}
+      </span>
+      <span className={styles.part}>
+        <span aria-hidden="true" className={styles.dot}>
+          •
+        </span>
+        <Link className={styles.time} href={permalink as Route}>
+          <time dateTime={dateTime}>{time}</time>
+        </Link>
+      </span>
+      {edited ? (
+        <span className={styles.part}>
+          <span aria-hidden="true" className={styles.dot}>
+            •
+          </span>
+          <time className={styles.edited} dateTime={edited.dateTime}>
+            <span aria-hidden="true" title={edited.title}>
+              edited
+            </span>
+            <span className="visually-hidden">edited {edited.title}</span>
+          </time>
+        </span>
+      ) : null}
+      {stickied || locked ? (
+        <span className={styles.part}>
+          <span aria-hidden="true" className={styles.dot}>
+            •
+          </span>
+          {stickied && locked ? (
+            <span
+              aria-label="Stickied comment"
+              className={`${styles.status} ${pinTone(distinguished)}`}
+              role="img"
+            >
+              <Icon name="pin-filled" size={16} />
+            </span>
+          ) : stickied ? (
+            <span className={`${styles.status} ${styles.pinned}`}>
+              <Icon name="pin-filled" size={16} />
+              Stickied comment
+            </span>
+          ) : null}
+          {locked ? (
+            <span
+              aria-label="Locked comment"
+              className={`${styles.status} ${styles.gold}`}
+              role="img"
+            >
+              <Icon name="lock-filled" size={16} />
+            </span>
+          ) : null}
+        </span>
+      ) : null}
+    </>
+  )
   return (
     <header className={styles.header}>
       <span className={styles.avatar}>
         <Avatar size={32} src={avatar} />
       </span>
       <div className={flair ? `${styles.about} ${styles.withFlair}` : styles.about}>
-        <p className={styles.who}>
-          {authorHref && author ? (
-            <Link className={styles.name} href={authorHref as Route}>
-              <span className={styles.nameText}>{name}</span>
-            </Link>
-          ) : (
-            <span className={styles.name}>{name}</span>
-          )}
-          {op ? (
-            <abbr className={styles.op} title="Original poster">
-              OP
-            </abbr>
-          ) : null}
-          {distinguished ? (
-            <DistinguishedMark distinguished={distinguished} noun="Comment" />
-          ) : null}
-          <span aria-hidden="true" className={styles.dot}>
-            •
-          </span>
-          <Link className={styles.time} href={permalink as Route}>
-            <time dateTime={dateTime}>{time}</time>
-          </Link>
-        </p>
+        {crowded ? (
+          <p className={`${styles.who} ${styles.crowded}`}>
+            <span className={styles.row}>{line}</span>
+          </p>
+        ) : (
+          <p className={styles.who}>{line}</p>
+        )}
         {flair ? <Flair flair={flair} /> : null}
       </div>
     </header>
@@ -124,17 +215,32 @@ function CommentBody({ children }: { children: ReactNode }) {
   return <div className={styles.body}>{children}</div>
 }
 
+/** The line that takes the text's place in a deleted or removed comment. */
+function CommentGone({ removal }: { removal: Removal }) {
+  return (
+    <p className={styles.gone}>
+      <Icon name="trash" size={16} />
+      {removal === 'deleted' ? 'Comment deleted by user' : 'Comment removed'}
+    </p>
+  )
+}
+
+function hasContent(node: ReactNode) {
+  return Children.toArray(node).length > 0
+}
+
 function CommentActions({
   more,
   reply,
   share,
   vote,
 }: Pick<CommentProps, 'more' | 'reply' | 'share' | 'vote'>) {
+  if (![more, reply, share, vote].some(hasContent)) return null
   return (
     <div aria-label="Comment actions" className={styles.actions} role="group">
       {vote}
       {reply}
-      <div className={styles.share}>{share}</div>
+      {hasContent(share) ? <div className={styles.share}>{share}</div> : null}
       {more}
     </div>
   )
@@ -161,15 +267,20 @@ function CommentFold({ author }: { author: string | null }) {
 /**
  * One comment: the author's picture and name, with OP, MOD or ADMIN marks and the time, flair
  * on its own line, the text, and the action row. It has no state and no handlers, so it renders
- * on the server: the text, vote, Reply, Share and "..." come in as slots. The picture is 24px
- * under 768px and 32px from there, and Share is shown only from 768px. A deleted account shows
- * `[deleted]` as plain text.
+ * on the server: the text, vote, Reply, Share and "..." come in as slots, and each may be left
+ * out. The picture is 24px under 768px and 32px from there, and Share is shown only from 768px.
+ * A deleted account shows `[deleted]` as plain text, with no flair or marks.
+ *
+ * The header can also say the comment was edited (with the full date on hover), pinned, or
+ * locked. A pin with a lock shrinks to its icon. A deleted or removed comment (`removal`) shows a
+ * line saying so where the text was, with no actions and none of those marks; its replies stay.
+ * Archived and locked comments come from the slots: pass the vote disabled and leave Reply out.
  *
  * With replies, or folded by default, the part under the header is a `<details>`: a thread line
- * runs down the replies, with a fold circle beside the action row, and the header stays when it
- * folds. It works without JavaScript. Replies nest as lists, each reply a `Comment` one level
- * deeper. In a `CommentThread`, the list's width decides how many levels show: the comment on the
- * last one swaps its replies for `deeper`.
+ * runs down the replies, with a fold circle beside the action row (or the deleted line), and the
+ * header stays when it folds. It works without JavaScript. Replies nest as lists, each reply a
+ * `Comment` one level deeper. In a `CommentThread`, the list's width decides how many levels
+ * show: the comment on the last one swaps its replies for `deeper`.
  *
  * @summary a comment with its author line, flair, text and action row
  */
@@ -181,27 +292,39 @@ export function Comment({
   dateTime,
   depth,
   distinguished = null,
+  edited = null,
   flair = null,
   id,
+  locked = false,
   more,
   op = false,
   permalink,
   collapsed = false,
   deeper,
+  removal = null,
   replies,
   reply,
   score,
   share,
+  stickied = false,
   time,
   vote,
 }: CommentProps) {
   const items = Children.toArray(replies)
   const deeperItems = Children.toArray(deeper)
   const foldable = collapsed || items.length > 0 || deeperItems.length > 0
+  // A deleted account has no name to mark, so it carries no flair or marks.
+  const anonymous = author === null
   const content = (
     <>
-      <CommentBody>{body}</CommentBody>
-      <CommentActions more={more} reply={reply} share={share} vote={vote} />
+      {removal ? (
+        <CommentGone removal={removal} />
+      ) : (
+        <>
+          {hasContent(body) ? <CommentBody>{body}</CommentBody> : null}
+          <CommentActions more={more} reply={reply} share={share} vote={vote} />
+        </>
+      )}
       {items.length ? (
         <ul className={styles.replies} role="list">
           {items.map((item, index) => (
@@ -232,10 +355,13 @@ export function Comment({
         authorHref={authorHref}
         avatar={avatar}
         dateTime={dateTime}
-        distinguished={distinguished}
-        flair={flair}
-        op={op}
+        distinguished={anonymous ? null : distinguished}
+        edited={removal ? null : edited}
+        flair={anonymous ? null : flair}
+        locked={removal ? false : locked}
+        op={anonymous ? false : op}
         permalink={permalink}
+        stickied={removal ? false : stickied}
         time={time}
       />
       {foldable ? (
