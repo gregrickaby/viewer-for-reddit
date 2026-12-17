@@ -2,10 +2,10 @@ import { Suspense } from 'react'
 
 import { Notice } from '@/components/design/notice'
 import { PostCard } from '@/components/design/post-card'
-import { SearchBox } from '@/components/design/search-box'
 import { ForbiddenPanel } from '@/components/feed/forbidden-panel'
 import { mapPostCard, type PostCardSlots } from '@/components/feed/map-post-card'
 import { DesignSave } from '@/components/islands/design-save'
+import { DesignSearch } from '@/components/islands/design-search'
 import { DesignVote } from '@/components/islands/design-vote'
 import { SectionError } from '@/components/islands/section-error'
 import { handleReadError } from '@/lib/reddit/read-errors'
@@ -29,7 +29,7 @@ export default function DesignPage({ searchParams }: PageProps<'/design'>) {
   return (
     <div className={styles.page}>
       <div className={styles.search}>
-        <SearchBox action="/search" />
+        <DesignSearch />
       </div>
       <SectionError title="Couldn't load your home feed">
         <Suspense fallback={<DesignFeedSkeleton />}>

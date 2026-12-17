@@ -1,0 +1,271 @@
+// @vitest-environment happy-dom
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import type { SearchSuggestion } from '@/components/design/search-box'
+import type { ActionResult } from '@/lib/actions/result'
+
+type Result = ActionResult<SearchSuggestion[]>
+const suggestCommunities = vi.fn<(input: unknown) => Promise<Result>>()
+vi.mock('@/app/actions/search', () => ({ suggestCommunities }))
+
+const { DesignSearch } = await import('@/components/islands/design-search')
+
+const row = (name: string): SearchSuggestion => ({ href: `/r/${name}`, name, detail: null })
+const answer = (...names: string[]): Result => ({ ok: true, data: names.map(row) })
+const failure: Result = { ok: false, error: { code: 'UNKNOWN', message: 'Something went wrong.' } }
+
+const field = () => screen.getByRole('combobox')
+const listed = () =>
+  screen
+    .queryAllByRole('option')
+    .map((option) => option.textContent ?? '')
+    .join('|')
+
+async function type(value: string) {
+  await act(async () => {
+    fireEvent.input(field(), { target: { value } })
+  })
+}
+async function wait(ms: number) {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(ms)
+  })
+}
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  suggestCommunities.mockReset()
+  suggestCommunities.mockResolvedValue(answer('pics'))
+})
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+})
+
+describe('DesignSearch', () => {
+  it('is the search box, posting to /search', () => {
+    const { container } = render(<DesignSearch />)
+    expect(container.querySelector('form')?.getAttribute('action')).toBe('/search')
+    expect(field()).toBeTruthy()
+  })
+
+  it('asks once, 300ms after the last keystroke', async () => {
+    render(<DesignSearch />)
+    await type('p')
+    await wait(200)
+    await type('pi')
+    await wait(200)
+    expect(suggestCommunities).not.toHaveBeenCalled()
+    await wait(100)
+    expect(suggestCommunities).toHaveBeenCalledTimes(1)
+    expect(suggestCommunities).toHaveBeenCalledWith('pi')
+    expect(listed()).toContain('r/pics')
+  })
+
+  it('shows no answer before the first one arrives', async () => {
+    suggestCommunities.mockReturnValue(new Promise(() => {}))
+    render(<DesignSearch />)
+    await type('pi')
+    await wait(300)
+    expect(screen.queryAllByRole('option')).toHaveLength(1)
+    expect(screen.getByRole('status').textContent).toBe('')
+  })
+
+  it('keeps the last list while a newer answer is on its way', async () => {
+    render(<DesignSearch />)
+    await type('pi')
+    await wait(300)
+    suggestCommunities.mockReturnValue(new Promise(() => {}))
+    await type('pic')
+    await wait(300)
+    expect(listed()).toContain('r/pics')
+  })
+
+  it('drops an answer that is not for the newest text', async () => {
+    let first!: (result: Result) => void
+    suggestCommunities.mockImplementationOnce(() => new Promise<Result>((r) => (first = r)))
+    render(<DesignSearch />)
+    await type('pi')
+    await wait(300)
+    suggestCommunities.mockResolvedValueOnce(answer('newer'))
+    await type('pic')
+    await wait(300)
+    await act(async () => first(answer('older')))
+    expect(listed()).toContain('r/newer')
+    expect(listed()).not.toContain('r/older')
+  })
+
+  it('drops an answer that arrives after the text was cleared', async () => {
+    let late!: (result: Result) => void
+    suggestCommunities.mockImplementationOnce(() => new Promise<Result>((r) => (late = r)))
+    render(<DesignSearch />)
+    await type('pi')
+    await wait(300)
+    await type('')
+    await act(async () => late(answer('stale')))
+    await type('x')
+    expect(listed()).not.toContain('r/stale')
+  })
+
+  it('asks nothing for empty or blank text, and cancels a waiting ask', async () => {
+    render(<DesignSearch />)
+    await type('pi')
+    await wait(200)
+    await type('')
+    await wait(500)
+    await type('   ')
+    await wait(500)
+    expect(suggestCommunities).not.toHaveBeenCalled()
+  })
+
+  it('goes back to no answer when cleared', async () => {
+    render(<DesignSearch />)
+    await type('pi')
+    await wait(300)
+    await type('')
+    await type('p')
+    expect(screen.getByRole('status').textContent).toBe('')
+    expect(listed()).not.toContain('r/pics')
+  })
+
+  it('does not ask again for the same trimmed text', async () => {
+    render(<DesignSearch />)
+    await type('pi')
+    await wait(300)
+    await type('pi ')
+    await wait(300)
+    await type(' pi')
+    await wait(300)
+    expect(suggestCommunities).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks again once the text differs', async () => {
+    render(<DesignSearch />)
+    await type('pi')
+    await wait(300)
+    await type('pic')
+    await wait(300)
+    expect(suggestCommunities).toHaveBeenCalledTimes(2)
+  })
+
+  it('goes back to no answer when an ask for the newest text fails, and asks again for it', async () => {
+    render(<DesignSearch />)
+    await type('pi')
+    await wait(300)
+    suggestCommunities.mockResolvedValue(failure)
+    await type('pic')
+    await wait(300)
+    expect(screen.getByRole('status').textContent).toBe('')
+    expect(listed()).not.toContain('r/pics')
+    await type('pi')
+    await type('pic')
+    await wait(300)
+    expect(suggestCommunities).toHaveBeenCalledTimes(3)
+  })
+
+  it('treats a rejected promise as no answer', async () => {
+    suggestCommunities.mockRejectedValue(new Error('network'))
+    render(<DesignSearch />)
+    await type('zzz')
+    await wait(300)
+    expect(screen.getByRole('status').textContent).toBe('')
+    expect(listed()).not.toContain('r/pics')
+    await type('zzz ')
+    await type('zzzz')
+    await wait(300)
+    expect(suggestCommunities).toHaveBeenCalledTimes(2)
+  })
+
+  it('changes nothing when an ask for older text fails', async () => {
+    let first!: (result: Result) => void
+    suggestCommunities.mockImplementationOnce(() => new Promise<Result>((r) => (first = r)))
+    render(<DesignSearch />)
+    await type('pi')
+    await wait(300)
+    suggestCommunities.mockResolvedValueOnce(answer('newer'))
+    await type('pic')
+    await wait(300)
+    await act(async () => first(failure))
+    expect(listed()).toContain('r/newer')
+  })
+
+  describe('with an ask in flight', () => {
+    let first!: (result: Result) => void
+    let reject!: (error: Error) => void
+    async function startSlow() {
+      suggestCommunities.mockImplementationOnce(
+        () =>
+          new Promise<Result>((resolve, no) => {
+            first = resolve
+            reject = no
+          }),
+      )
+      const view = render(<DesignSearch />)
+      await type('a')
+      await wait(300)
+      expect(suggestCommunities).toHaveBeenCalledTimes(1)
+      return view
+    }
+
+    it('sends only the newest text typed meanwhile, once it settles', async () => {
+      await startSlow()
+      await type('ab')
+      await wait(300)
+      await type('abc')
+      await wait(300)
+      expect(suggestCommunities).toHaveBeenCalledTimes(1)
+      await act(async () => first(answer('x')))
+      expect(suggestCommunities).toHaveBeenCalledTimes(2)
+      expect(suggestCommunities).toHaveBeenLastCalledWith('abc')
+    })
+
+    it('sends nothing more when the box is cleared', async () => {
+      await startSlow()
+      await type('ab')
+      await wait(300)
+      await type('')
+      await act(async () => first(answer('x')))
+      await wait(500)
+      expect(suggestCommunities).toHaveBeenCalledTimes(1)
+    })
+
+    it('sends nothing more after unmount', async () => {
+      const view = await startSlow()
+      await type('ab')
+      await wait(300)
+      view.unmount()
+      await act(async () => first(answer('x')))
+      await wait(500)
+      expect(suggestCommunities).toHaveBeenCalledTimes(1)
+    })
+
+    it('sends the remembered text after a rejection', async () => {
+      await startSlow()
+      await type('ab')
+      await wait(300)
+      await act(async () => reject(new Error('timeout')))
+      expect(suggestCommunities).toHaveBeenCalledTimes(2)
+      expect(suggestCommunities).toHaveBeenLastCalledWith('ab')
+    })
+
+    it('does not ask again for text that was just answered', async () => {
+      await startSlow()
+      await type('ab')
+      await wait(300)
+      await type('a')
+      await wait(300)
+      await act(async () => first(answer('x')))
+      expect(suggestCommunities).toHaveBeenCalledTimes(1)
+    })
+  })
+
+  it('asks nothing after unmount', async () => {
+    const { unmount } = render(<DesignSearch />)
+    await type('pi')
+    await wait(100)
+    unmount()
+    await wait(500)
+    expect(suggestCommunities).not.toHaveBeenCalled()
+  })
+})
