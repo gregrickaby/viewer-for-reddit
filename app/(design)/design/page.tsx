@@ -4,7 +4,9 @@ import { Notice } from '@/components/design/notice'
 import { PostCard } from '@/components/design/post-card'
 import { SearchBox } from '@/components/design/search-box'
 import { ForbiddenPanel } from '@/components/feed/forbidden-panel'
-import { mapPostCard } from '@/components/feed/map-post-card'
+import { mapPostCard, type PostCardSlots } from '@/components/feed/map-post-card'
+import { DesignSave } from '@/components/islands/design-save'
+import { DesignVote } from '@/components/islands/design-vote'
 import { SectionError } from '@/components/islands/section-error'
 import { handleReadError } from '@/lib/reddit/read-errors'
 import { getFeed } from '@/lib/reddit/reads'
@@ -19,8 +21,8 @@ import { requireDevelopment } from './dev-only'
 const BASE = '/design'
 
 /**
- * Today's Home feed in the redesign's components, for trying them outside Storybook. Voting,
- * saving, sharing and the post menu aren't wired yet: `slots` in `DesignFeed` is where they go.
+ * Today's Home feed in the redesign's components, for trying them outside Storybook. Voting and
+ * saving work; sharing and the post menu aren't wired yet: `slotsOf` is where they go.
  */
 export default function DesignPage({ searchParams }: PageProps<'/design'>) {
   requireDevelopment()
@@ -36,6 +38,26 @@ export default function DesignPage({ searchParams }: PageProps<'/design'>) {
       </SectionError>
     </div>
   )
+}
+
+/**
+ * The islands are keyed on what the server sent, so a post whose vote or save changed elsewhere
+ * (Reddit's truth after a reload, Next or Previous) starts from it instead of an old optimistic state.
+ */
+function slotsOf(post: PostView): PostCardSlots {
+  return {
+    save: <DesignSave fullname={post.fullname} key={String(post.saved)} saved={post.saved} />,
+    vote: (
+      <DesignVote
+        disabled={post.flags.archived}
+        fullname={post.fullname}
+        hideScore={post.hideScore}
+        key={`${post.likes}:${post.score}`}
+        likes={post.likes}
+        score={post.score}
+      />
+    ),
+  }
 }
 
 async function DesignFeed({ searchParams }: Pick<PageProps<'/design'>, 'searchParams'>) {
@@ -76,7 +98,7 @@ async function DesignFeed({ searchParams }: Pick<PageProps<'/design'>, 'searchPa
     <>
       <section aria-label="Posts" className={styles.feed}>
         {page.items.map((post) => (
-          <PostCard key={post.id} {...mapPostCard(post, { blurNsfw, now, slots: {} })} />
+          <PostCard key={post.id} {...mapPostCard(post, { blurNsfw, now, slots: slotsOf(post) })} />
         ))}
       </section>
       {hasPrevious || page.after ? (

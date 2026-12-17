@@ -3,6 +3,7 @@ import '@/app/styles/redesign-tokens.css'
 import type { Metadata } from 'next'
 
 import { FullPageLinks } from '@/components/islands/full-page-links'
+import { Toaster } from '@/components/islands/toaster'
 
 import { requireDevelopment } from './dev-only'
 
@@ -22,6 +23,7 @@ export default function DesignLayout({ children }: LayoutProps<'/design'>) {
     <>
       <FullPageLinks stay="/design" />
       {children}
+      <Toaster />
     </>
   )
 }

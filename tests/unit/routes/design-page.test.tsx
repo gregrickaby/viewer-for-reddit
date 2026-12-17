@@ -17,6 +17,7 @@ const getSettings = vi.fn(async () => ({ theme: 'system', blurNsfw: false }))
 const requestTime = vi.fn(async () => 1_700_000_000_000 + 3 * 3600_000)
 
 vi.mock('@/lib/reddit/reads', () => ({ getFeed }))
+vi.mock('@/app/actions/things', () => ({ vote: vi.fn(), setSaved: vi.fn() }))
 vi.mock('@/lib/settings', () => ({ getSettings }))
 vi.mock('@/lib/request-time', () => ({ requestTime }))
 vi.mock('next/navigation', async (importOriginal) => ({
@@ -59,6 +60,25 @@ describe('/design in development', () => {
       expect.objectContaining({ sort: 'best', after: null }),
       { communityDetail: true },
     )
+  })
+
+  it('gives each card working vote and save controls, as forms that post without script', async () => {
+    state.page = {
+      items: [
+        postView({ id: 'abc', fullname: 't3_abc', likes: 1, score: 41, saved: true }),
+        postView({ id: 'def', fullname: 't3_def', flags: { ...postView().flags, archived: true } }),
+      ],
+      after: null,
+      before: null,
+    }
+    const out = await page()
+    expect(out.match(/<button[^>]*type="submit" value="1" name="target"/g)).toHaveLength(2)
+    expect(out.match(/<button[^>]*type="submit" value="-1" name="target"/g)).toHaveLength(2)
+    expect(out.match(/<input type="hidden" name="id" value="t3_(abc|def)"/g)).toHaveLength(4)
+    expect(out.match(/<button[^>]*aria-pressed="true"[^>]*>/g)?.length).toBeGreaterThanOrEqual(2)
+    expect(out).toContain('Saved')
+    expect(out).toContain('name="saved"')
+    expect(out.match(/<button[^>]*disabled=""[^>]*name="target"/g)).toHaveLength(2)
   })
 
   it('pages with plain links that stay inside /design', async () => {

@@ -841,7 +841,7 @@
   /* Tighter pills, only where five or six characters of count meet the narrowest cards. */
   @container card (width < 293px) {
     .actions:is([data-long], :has([data-long])) > a,
-    .actions:is([data-long], :has([data-long])) .save > button,
+    .actions:is([data-long], :has([data-long])) .save button,
     .actions:is([data-long], :has([data-long])) .share > button {
       padding-inline: 10px;
     }

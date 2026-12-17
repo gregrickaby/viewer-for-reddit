@@ -1,0 +1,10 @@
+@layer components {
+  /*
+   * A real box: the card lifts its direct children above the link that covers it, and a form
+   * without a box would leave the control under that link.
+   */
+  .form {
+    display: flex;
+    align-items: center;
+  }
+}

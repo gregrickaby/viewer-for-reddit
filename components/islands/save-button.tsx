@@ -1,11 +1,7 @@
 'use client'
 
-import { useOptimistic, useState } from 'react'
-
-import { setSaved } from '@/app/actions/things'
-
 import styles from './save-button.module.css'
-import { useEnhancedForm } from './use-enhanced-form'
+import { useSave } from './use-save'
 
 /** Save and unsave: the same optimistic pattern as voting, with a boolean. */
 export function SaveButton({
@@ -18,16 +14,7 @@ export function SaveButton({
   iconOnly?: boolean
   saved: boolean
 }) {
-  const [confirmed, setConfirmed] = useState(saved)
-  const [view, setView] = useOptimistic(confirmed)
-
-  const { formProps } = useEnhancedForm(setSaved, {
-    optimistic: (formData) => setView(formData.get('saved') === 'true'),
-    success: (result) => (result.data.saved ? 'Saved' : 'Removed from saved'),
-    settled: (result) => {
-      if (result.ok) setConfirmed(result.data.saved)
-    },
-  })
+  const { view, formProps } = useSave(saved)
 
   const label = view ? 'Saved' : 'Save'
 

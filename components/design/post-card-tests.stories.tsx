@@ -1,6 +1,7 @@
 import { expect, waitFor } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
+import { Action } from '@/components/design/action'
 import { PostCard } from '@/components/design/post-card'
 import { REDGIFS } from '@/components/design/story/embed-players'
 import { isAnchored } from '@/components/design/story/menu-play'
@@ -36,6 +37,7 @@ import {
   sampleVideo,
   ratioOf,
 } from '@/components/design/story/sample-media'
+import { VotePost } from '@/components/design/vote'
 
 /** A player made here, not taken from the samples: a lazy picture and a lazy frame, each under its own probe name. */
 function ProbePlayer() {
@@ -98,6 +100,22 @@ const checkColors: Check = async ({ canvas, canvasElement }) => {
     await expect(getComputedStyle(card).backgroundColor).toBe(
       byTheme('rgb(246, 248, 249)', 'rgb(24, 28, 31)'),
     )
+  }
+}
+
+/** Where a click at the middle of the control lands: inside the control, not on the card's link. */
+const expectReachable: Check = async ({ canvas, canvasElement }) => {
+  for (const control of [
+    canvas.getByRole('button', { name: /^Upvote/ }),
+    canvas.getByRole('button', { name: /^Downvote/ }),
+    canvas.getByRole('button', { name: /^Save/ }),
+  ]) {
+    const box = control.getBoundingClientRect()
+    const hit = canvasElement.ownerDocument.elementFromPoint(
+      box.left + box.width / 2,
+      box.top + box.height / 2,
+    )
+    await expect(control.contains(hit)).toBe(true)
   }
 }
 
@@ -273,6 +291,33 @@ export const Clickable = meta.story({
   args: { ...base, ...text, join },
   decorators: [inColumn],
   play: playCheck(checkClickable),
+})
+
+/**
+ * A page puts the vote pill and Save button in forms, so they post without JavaScript. The
+ * forms add no box of their own: a click on either arrow or on Save reaches that button and not
+ * the card's link underneath.
+ *
+ * @summary the vote arrows and Save stay clickable inside forms
+ */
+export const InForms = meta.story({
+  name: 'Vote and Save in forms',
+  args: {
+    ...base,
+    ...text,
+    save: (
+      <form>
+        <Action aria-label="Save" icon="saved" label="Save" place="post" type="submit" />
+      </form>
+    ),
+    vote: (
+      <form>
+        <VotePost count="1.2K" score={1204} vote="none" />
+      </form>
+    ),
+  },
+  decorators: [inColumn],
+  play: playCheck(expectReachable),
 })
 
 /**

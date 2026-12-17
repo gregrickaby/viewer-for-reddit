@@ -1,18 +1,12 @@
 'use client'
 
-import { useOptimistic, useState } from 'react'
-
-import { vote } from '@/app/actions/things'
 import { compactNumber } from '@/lib/format'
 import type { Vote } from '@/lib/view-models'
 
-import { useEnhancedForm } from './use-enhanced-form'
+import { applyVote, useVote } from './use-vote'
 import styles from './vote-buttons.module.css'
 
-interface VoteState {
-  likes: Vote
-  score: number
-}
+export { applyVote }
 
 export interface VoteButtonsProps {
   fullname: string
@@ -23,16 +17,6 @@ export interface VoteButtonsProps {
   disabled?: boolean
   /** What is being voted on, for labels: "post" or "comment". */
   noun: string
-}
-
-/** Pressing the active arrow clears the vote; the score moves by the difference. */
-export function applyVote(state: VoteState, target: 1 | -1): VoteState {
-  const likes: Vote = state.likes === target ? 0 : target
-  return { likes, score: state.score - state.likes + likes }
-}
-
-function targetOf(formData: FormData): 1 | -1 {
-  return formData.get('target') === '-1' ? -1 : 1
 }
 
 /**
@@ -48,15 +32,7 @@ export function VoteButtons({
   disabled,
   noun,
 }: VoteButtonsProps) {
-  const [confirmed, setConfirmed] = useState<VoteState>({ likes, score })
-  const [view, setView] = useOptimistic(confirmed)
-
-  const { formProps } = useEnhancedForm(vote, {
-    optimistic: (formData) => setView(applyVote(view, targetOf(formData))),
-    settled: (result, formData) => {
-      if (result.ok) setConfirmed((state) => applyVote(state, targetOf(formData)))
-    },
-  })
+  const { view, formProps } = useVote({ likes, score })
 
   const scoreText = hideScore ? '•' : compactNumber(view.score)
   const scoreLabel = hideScore ? 'score hidden' : `score ${view.score.toLocaleString('en')}`
