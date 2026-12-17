@@ -18,6 +18,7 @@ const USES: Record<IconName, string> = {
   compact: 'Compact view',
   lock: 'The locked post notice',
   'lock-filled': 'A locked post',
+  logout: 'Sign out, in the account menu',
   'mod-filled': 'Post distinguished by a moderator',
   'pin-filled': 'A pinned (stickied) post',
   spoiler: 'The spoiler mark on a post',

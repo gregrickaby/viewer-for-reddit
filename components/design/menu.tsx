@@ -100,6 +100,13 @@ export function MenuList({
 interface MenuItemBaseProps {
   /** The row's icon. Leave it out for a text-only row, whose label starts at the row's padding. */
   icon?: IconName
+  /**
+   * A picture in place of the icon, such as an `Avatar`, for a row like View profile. It keeps
+   * its own size, and takes the icon's place when both are given.
+   */
+  media?: ReactNode
+  /** A second line under the label, small and gray, such as `u/name` under View profile. */
+  description?: string
   /** The row's label. */
   children: ReactNode
   /** Marks the row as the current choice: a gray row, with `aria-pressed` on a button or `aria-current` on a link. */
@@ -154,6 +161,20 @@ interface MenuItemClickProps extends MenuItemBaseProps {
   pending?: boolean
 }
 
+/**
+ * A line between groups of rows in a `MenuList`: a list item holding a horizontal rule, which
+ * screen readers announce as a separator. A list item with its own role would break the list.
+ *
+ * @summary a line between groups of menu rows
+ */
+export function MenuDivider() {
+  return (
+    <li className={styles.row}>
+      <hr className={styles.divider} />
+    </li>
+  )
+}
+
 type MenuItemProps = MenuItemLinkProps | MenuItemActionProps | MenuItemClickProps
 
 /**
@@ -163,15 +184,23 @@ type MenuItemProps = MenuItemLinkProps | MenuItemActionProps | MenuItemClickProp
  * @summary a row of icon and label for a menu
  */
 export function MenuItem(props: MenuItemProps) {
-  const { children, icon, on = false, phoneOnly = false } = props
+  const { children, description, icon, media, on = false, phoneOnly = false } = props
+  const lead = media ? (
+    <span className={styles.media}>{media}</span>
+  ) : (
+    icon && (
+      <span className={styles.icon}>
+        <Icon name={icon} size={20} />
+      </span>
+    )
+  )
   const content = (
     <>
-      {icon && (
-        <span className={styles.icon}>
-          <Icon name={icon} size={20} />
-        </span>
-      )}
-      <span className={styles.label}>{children}</span>
+      {lead}
+      <span className={styles.label}>
+        {children}
+        {description && <span className={styles.description}>{description}</span>}
+      </span>
     </>
   )
   const className = `${styles.item}${on ? ` ${styles.on}` : ''}`

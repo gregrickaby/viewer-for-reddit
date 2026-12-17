@@ -38,6 +38,10 @@ describe('icon', () => {
     expect(ICON_NAMES).toContain('settings-filled')
   })
 
+  it('has the sign out icon for the account menu', () => {
+    expect(ICON_NAMES).toContain('logout')
+  })
+
   it('has a size, and a name only when asked', () => {
     render(<Icon name="home" size={48} title="Home" />)
     const svg = screen.getByRole('img', { name: 'Home' })

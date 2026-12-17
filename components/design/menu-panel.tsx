@@ -20,7 +20,25 @@ export type MenuPanelName =
       label: string
     }
 
-type MenuPanelProps = MenuPanelName & {
+/**
+ * `handle` draws a grab handle in place of the title row on the phone sheet, so it needs a
+ * `label` for the name and can't go with a visible `title`.
+ */
+type MenuPanelHandle =
+  | { title: string; label?: undefined; handle?: never }
+  | {
+      title?: undefined
+      label: string
+      /**
+       * Draws a grab handle in place of the title row on the phone sheet. A visually hidden
+       * Close button stays for keyboard and screen reader users, and a tap on the dimmed page and
+       * Escape still close it. From 768px, where the panel is a small menu, the handle and that
+       * button are hidden.
+       */
+      handle?: true
+    }
+
+type MenuPanelProps = MenuPanelHandle & {
   /** The panel's id, which its trigger points at. It must be unique on the whole page. */
   id: string
   /**
@@ -50,7 +68,7 @@ type MenuPanelProps = MenuPanelName & {
  *
  * @summary the popover sheet behind the menu and the report panel
  */
-export function MenuPanel({ children, id, label, placement, title }: MenuPanelProps) {
+export function MenuPanel({ children, handle, id, label, placement, title }: MenuPanelProps) {
   const titleId = `${id}-title`
   const shown = title ?? label
   return (
@@ -63,20 +81,35 @@ export function MenuPanel({ children, id, label, placement, title }: MenuPanelPr
       popover="auto"
     >
       <div className={styles.sheet} tabIndex={-1}>
-        <div className={title === undefined ? `${styles.head} ${styles.untitled}` : styles.head}>
-          <span className={styles.title} id={titleId}>
-            {shown}
-          </span>
-          <button
-            aria-label="Close"
-            className={styles.close}
-            popoverTarget={id}
-            popoverTargetAction="hide"
-            type="button"
-          >
-            <Icon name="close" size={20} />
-          </button>
-        </div>
+        {handle ? (
+          <>
+            <div aria-hidden="true" className={styles.grab}>
+              <span className={styles.bar} />
+            </div>
+            <button
+              aria-label="Close"
+              className={`visually-hidden ${styles.handleClose}`}
+              popoverTarget={id}
+              popoverTargetAction="hide"
+              type="button"
+            />
+          </>
+        ) : (
+          <div className={title === undefined ? `${styles.head} ${styles.untitled}` : styles.head}>
+            <span className={styles.title} id={titleId}>
+              {shown}
+            </span>
+            <button
+              aria-label="Close"
+              className={styles.close}
+              popoverTarget={id}
+              popoverTargetAction="hide"
+              type="button"
+            >
+              <Icon name="close" size={20} />
+            </button>
+          </div>
+        )}
         {children}
       </div>
       <button

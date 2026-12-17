@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { Menu, MenuItem } from '@/components/design/menu'
+import { Menu, MenuDivider, MenuItem, MenuList } from '@/components/design/menu'
 import { MenuPanel } from '@/components/design/menu-panel'
 import { renderServer } from '@/tests/helpers/render-server'
 
@@ -240,5 +240,78 @@ describe('menu panel placements', () => {
     )
     expect(container.querySelector('button[aria-label="Close"]')).toBeTruthy()
     expect(container.querySelector('#p-title')?.textContent).toBe('Sort by')
+  })
+})
+
+describe('menu divider', () => {
+  it('is a list item holding a horizontal rule', () => {
+    const { container } = render(
+      <MenuList>
+        <MenuItem href="/a">A</MenuItem>
+        <MenuDivider />
+        <MenuItem href="/b">B</MenuItem>
+      </MenuList>,
+    )
+    const items = container.querySelectorAll('ul > li')
+    expect(items).toHaveLength(3)
+    expect(items[1]?.querySelector('hr')).not.toBeNull()
+    expect(items[1]?.getAttribute('role')).toBeNull()
+  })
+})
+
+describe('menu item media and description', () => {
+  it('shows media in place of the icon and a description under the label', () => {
+    const { container } = render(
+      <MenuList>
+        <MenuItem description="u/fern" href="/u/fern" icon="hide" media={<b data-testid="pic" />}>
+          View profile
+        </MenuItem>
+      </MenuList>,
+    )
+    const link = container.querySelector('a')!
+    expect(screen.getByTestId('pic')).toBeTruthy()
+    expect(link.querySelector('svg')).toBeNull()
+    expect(link.textContent).toBe('View profileu/fern')
+  })
+
+  it('renders a plain row with neither', () => {
+    const { container } = render(
+      <MenuList>
+        <MenuItem href="/a" icon="hide">
+          A
+        </MenuItem>
+      </MenuList>,
+    )
+    expect(container.querySelector('a')?.textContent).toBe('A')
+    expect(container.querySelector('a svg')).not.toBeNull()
+  })
+})
+
+describe('menu panel handle', () => {
+  it('has no title, an aria-hidden grab handle and a hidden Close button that hides the panel', () => {
+    const { container } = render(
+      <MenuPanel handle id="h-a" label="Account" placement="anchored">
+        <p>Body</p>
+      </MenuPanel>,
+    )
+    const panel = panelOf(container)
+    expect(panel.getAttribute('aria-label')).toBe('Account')
+    expect(panel.getAttribute('aria-labelledby')).toBeNull()
+    expect(panel.querySelector('[id$="-title"]')).toBeNull()
+    const grab = panel.querySelector('[aria-hidden="true"]:not(button)')!
+    expect(grab.querySelector('span')).not.toBeNull()
+    const close = within(panel).getByRole('button', { name: 'Close', hidden: true })
+    expect(close.className).toContain('visually-hidden')
+    expect(close.getAttribute('popovertarget')).toBe('h-a')
+    expect(close.getAttribute('popovertargetaction')).toBe('hide')
+  })
+
+  it('type check only: a handle with a title does not compile', () => {
+    render(
+      // @ts-expect-error a handle replaces the title, so the two can't be combined
+      <MenuPanel handle id="h-b" placement="anchored" title="Options">
+        <p>Body</p>
+      </MenuPanel>,
+    )
   })
 })

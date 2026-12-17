@@ -151,6 +151,21 @@
     }
   }
 
+  /* The grab handle of a sheet with no title: a small centered bar. */
+  .grab {
+    display: flex;
+    flex: none;
+    justify-content: center;
+    padding-block: var(--space-3) var(--space-2);
+  }
+
+  .bar {
+    inline-size: 32px;
+    block-size: 4px;
+    border-radius: var(--radius-pill);
+    background: var(--divider);
+  }
+
   /* Text under the title's line, in line with the title: 16px of the head's margin and 16px of its own. */
   .text {
     margin: 0;
@@ -226,7 +241,9 @@
           font: var(--type-button);
         }
 
-        & .close {
+        & .close,
+        & .grab,
+        & .handleClose {
           display: none;
         }
       }
@@ -278,7 +295,9 @@
           font: var(--type-button);
         }
 
-        & .close {
+        & .close,
+        & .grab,
+        & .handleClose {
           display: none;
         }
       }
