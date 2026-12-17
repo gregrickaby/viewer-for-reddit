@@ -13,6 +13,8 @@ interface SignInAgainBodyProps {
   action: SignInAgainAction
   /** The sign-in address, kept as given, query string included. */
   signInHref: string
+  /** What the reader is acting on, for the wording. Defaults to a post. */
+  subject?: 'post' | 'comment'
 }
 
 /**
@@ -21,11 +23,17 @@ interface SignInAgainBodyProps {
  *
  * @summary the explanation and the Sign in again link
  */
-export function SignInAgainBody({ action, id, signInHref }: SignInAgainBodyProps) {
+export function SignInAgainBody({
+  action,
+  id,
+  signInHref,
+  subject = 'post',
+}: SignInAgainBodyProps) {
+  const noun = subject === 'comment' ? 'comments' : 'posts'
   return (
     <>
       <MenuPanelText>
-        {`To ${action} posts, sign in again. Reddit asks for one more permission, and your current sign-in doesn't include it.`}
+        {`To ${action} ${noun}, sign in again. Reddit asks for one more permission, and your current sign-in doesn't include it.`}
       </MenuPanelText>
       <MenuPanelFooter>
         <Button autoFocus popoverTarget={id} popoverTargetAction="hide" variant="secondary">

@@ -260,6 +260,31 @@ describe('report panel', () => {
   })
 })
 
+describe('report panel for a comment', () => {
+  it('is titled Report comment and asks about a comment', () => {
+    const { container } = render(panel({ subject: 'comment' }))
+    expect(container.querySelector('#report-a-title')?.textContent).toBe('Report comment')
+    expect(screen.getByText('Why are you reporting this comment?')).toBeTruthy()
+    expect(screen.queryByText('Why are you reporting this post?')).toBeNull()
+  })
+
+  it('after sending, says the report was sent and leaves out the post being hidden', () => {
+    render(panel({ state: 'sent', subject: 'comment' }))
+    expect(screen.getByRole('status', { hidden: true }).textContent).toBe(
+      'Thanks. We sent your report.',
+    )
+  })
+
+  it('is titled Report comment when it asks the reader to sign in again', () => {
+    const { container } = render(
+      <ReportPanel id="report-a" signInHref="/login" state="sign-in" subject="comment" />,
+    )
+    expect(container.querySelector('#report-a-title')?.textContent).toBe('Report comment')
+    expect(container.textContent).toContain('To report comments, sign in again.')
+    expect(container.textContent).not.toContain('posts')
+  })
+})
+
 describe('report panel focus', () => {
   it('moves focus to Done when the report is sent, since Report is gone', () => {
     const { rerender } = render(panel({ chosen: 'rule:Be kind', state: 'sending' }))

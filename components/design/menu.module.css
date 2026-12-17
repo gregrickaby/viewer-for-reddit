@@ -16,6 +16,13 @@
     padding: 0;
   }
 
+  /* A row only a phone shows, such as Share on a comment's menu. */
+  .phoneOnly {
+    @media (width >= 768px) {
+      display: none;
+    }
+  }
+
   .form {
     margin: 0;
   }

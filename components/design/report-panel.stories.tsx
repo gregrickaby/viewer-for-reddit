@@ -2,8 +2,10 @@ import type { ReactNode } from 'react'
 import { expect } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
+import { Action } from '@/components/design/action'
 import { ReportPanel, type ReportPanelFormProps } from '@/components/design/report-panel'
 import { openMenu } from '@/components/design/story/menu-play'
+import { MenuStage } from '@/components/design/story/menu-stage'
 import { expectApprovedLook } from '@/components/design/story/play'
 import { expectReportPanel, partsOf } from '@/components/design/story/report-play'
 import { COMMUNITY_RULES, MANY_RULES, SITE_RULES } from '@/components/design/story/report-samples'
@@ -176,5 +178,60 @@ export const ManyRules = meta.story({
     await expect(footer!.getBoundingClientRect().bottom).toBeGreaterThanOrEqual(
       sheet.getBoundingClientRect().bottom - 1,
     )
+  },
+})
+
+/** Opens the panel from a Report action on a comment, as a comment's row will. */
+const commentStage = {
+  render: (args: ReportPanelFormProps) => (
+    <MenuStage>
+      <Action
+        aria-label="Report this comment"
+        icon="report"
+        place="comment"
+        popoverTarget={args.id}
+      />
+      <ReportPanel {...args} />
+    </MenuStage>
+  ),
+}
+
+/**
+ * The panel opened on a comment: titled Report comment, it asks why the reader is reporting
+ * this comment, with the community's rules first and Reddit's after, then Cancel and Report.
+ * Nothing is picked, so sending now would stop at the browser's own "select one of these
+ * options" message.
+ *
+ * @summary reporting a comment: the comment wording and the same rules
+ */
+export const Comment = meta.story({
+  ...commentStage,
+  name: 'Comment',
+  args: { subject: 'comment' },
+  play: async ({ canvas, canvasElement }) => {
+    const { panel } = await openMenu(canvasElement)
+    await expect(panel.querySelector('[id$="-title"]')).toHaveTextContent('Report comment')
+    await expect(canvas.getByText('Why are you reporting this comment?')).toBeVisible()
+    await expect(canvas.queryByText('Why are you reporting this post?')).toBeNull()
+    await expect(canvas.getByRole('button', { name: 'Report' })).toHaveAttribute('type', 'submit')
+  },
+})
+
+/**
+ * Reddit took the report on a comment. The status line says the report was sent, with no note
+ * that a post is hidden, and Done replaces the form.
+ *
+ * @summary a comment report sent: thanks, without the post note
+ */
+export const CommentSent = meta.story({
+  ...commentStage,
+  name: 'Comment sent',
+  args: { state: 'sent', subject: 'comment' },
+  play: async ({ canvas, canvasElement }) => {
+    const { panel } = await openMenu(canvasElement)
+    await expect(panel.querySelector('[id$="-title"]')).toHaveTextContent('Report comment')
+    await expect(canvas.getByRole('status')).toHaveTextContent(/^Thanks\. We sent your report\.$/)
+    await expect(canvas.getByRole('button', { name: 'Done' })).toBeVisible()
+    await expect(canvas.queryByRole('radio')).toBeNull()
   },
 })

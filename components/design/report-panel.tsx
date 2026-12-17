@@ -9,7 +9,7 @@ import { SignInAgainBody } from '@/components/design/sign-in-again-panel'
 
 import styles from './report-panel.module.css'
 
-/** One reason a post can be reported for. */
+/** One reason a post or comment can be reported for. */
 export interface ReportReason {
   /**
    * What the form sends as `reason`. The caller picks the format, such as `rule:No spam` for a
@@ -21,8 +21,10 @@ export interface ReportReason {
 }
 
 interface ReportPanelBaseProps {
-  /** The panel's id, which the trigger points at. Build it from the post, such as `report-abc123`. */
+  /** The panel's id, which the trigger points at. Build it from the post or comment, such as `report-abc123`. */
   id: string
+  /** What is being reported, which picks the wording. It defaults to `post`. */
+  subject?: 'post' | 'comment'
 }
 
 /** The props of every state but sign-in. */
@@ -46,7 +48,7 @@ export interface ReportPanelFormProps extends ReportPanelBaseProps {
    * page leaves, so the server must accept a repeat of the same report.
    */
   action?: string | ((formData: FormData) => void | Promise<void>)
-  /** Hidden inputs for the form, such as the post's name. */
+  /** Hidden inputs for the form, such as the post's or comment's name. */
   fields?: ReactNode
   /** Says why sending failed, in a line over the buttons. */
   error?: string
@@ -62,7 +64,18 @@ interface ReportPanelSignInProps extends ReportPanelBaseProps {
 
 type ReportPanelProps = ReportPanelFormProps | ReportPanelSignInProps
 
-const SENT = 'Thanks. We sent your report and hid this post for you.'
+const TITLE = {
+  post: 'Report post',
+  comment: 'Report comment',
+} as const
+const QUESTION = {
+  post: 'Why are you reporting this post?',
+  comment: 'Why are you reporting this comment?',
+} as const
+const SENT = {
+  post: 'Thanks. We sent your report and hid this post for you.',
+  comment: 'Thanks. We sent your report.',
+} as const
 const FAILED = "Couldn't send your report. Try again."
 
 function Choices({
@@ -104,11 +117,12 @@ function Choices({
 }
 
 /**
- * The report panel a post's "Report" row opens: titled "Report post", with one required group of
- * radios, the community's rules and then Reddit's, and Cancel and Report under it. It is a
- * `MenuPanel`, so it is a sheet at the bottom of the screen under 768px, over a dimmed page, and
- * from 768px a panel in the middle of the screen over the dimmed page. It renders the panel only:
- * the trigger is a button with `popoverTarget` set to `id`.
+ * The report panel the "Report" row of a post or a comment opens. It is titled "Report post" or
+ * "Report comment" for what it reports, and has one required group of radios, the community's
+ * rules and then Reddit's, and Cancel and Report under it. It is a `MenuPanel`, so it is a sheet
+ * at the bottom of the screen under 768px, over a dimmed page, and from 768px a panel in the
+ * middle of the screen over the dimmed page. It renders the panel only: the trigger is a button
+ * with `popoverTarget` set to `id`.
  *
  * It is a form, so it works without script, and the browser's own required check stops a send
  * with nothing picked. The reasons scroll inside the panel and the buttons stay in reach, in
@@ -125,6 +139,7 @@ function Choices({
  */
 export function ReportPanel(props: ReportPanelProps) {
   const { id } = props
+  const subject = props.subject ?? 'post'
   const form = props.state === 'sign-in' ? null : props
   const { action, chosen, communityName, error, fields } = form ?? {}
   const communityRules = form?.communityRules ?? []
@@ -134,8 +149,8 @@ export function ReportPanel(props: ReportPanelProps) {
   const noReasons = communityRules.length + siteRules.length === 0
   const showForm = state === 'choosing' || state === 'failed' || state === 'sending'
   return (
-    <MenuPanel id={id} placement="centered" title="Report post">
-      <MenuPanelText role="status">{state === 'sent' ? SENT : null}</MenuPanelText>
+    <MenuPanel id={id} placement="centered" title={TITLE[subject]}>
+      <MenuPanelText role="status">{state === 'sent' ? SENT[subject] : null}</MenuPanelText>
       {state === 'sent' ? (
         <MenuPanelFooter>
           <Button autoFocus popoverTarget={id} popoverTargetAction="hide">
@@ -144,7 +159,7 @@ export function ReportPanel(props: ReportPanelProps) {
         </MenuPanelFooter>
       ) : null}
       {props.state === 'sign-in' ? (
-        <SignInAgainBody action="report" id={id} signInHref={props.signInHref} />
+        <SignInAgainBody action="report" id={id} signInHref={props.signInHref} subject={subject} />
       ) : null}
       {showForm ? (
         <ReportForm
@@ -156,7 +171,7 @@ export function ReportPanel(props: ReportPanelProps) {
           {pending ? <button aria-label="Report" disabled hidden type="submit" /> : null}
           <div className={styles.scroll}>
             <fieldset className={styles.fieldset}>
-              <legend className={styles.legend}>Why are you reporting this post?</legend>
+              <legend className={styles.legend}>{QUESTION[subject]}</legend>
               <Choices
                 chosen={chosen}
                 label={`${communityName || 'Community'} rules`}

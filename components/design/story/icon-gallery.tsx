@@ -27,6 +27,7 @@ const USES: Record<IconName, string> = {
   'communities-filled': 'Communities tab, selected',
   downvote: 'Downvote, not cast',
   'downvote-filled': 'Downvote, cast',
+  edit: 'The pencil, for Edit comment in the comment menu',
   external: 'A link that leaves the app, such as the badge on a link post thumbnail',
   home: 'Home tab, not selected',
   'home-filled': 'Home tab, selected',

@@ -21,6 +21,7 @@ export const ICON_NAMES = [
   'community-fill',
   'downvote-filled',
   'downvote',
+  'edit',
   'expand',
   'external',
   'hide',
@@ -54,6 +55,7 @@ export const ICON_NAMES = [
   'you',
 ] as const
 
+/** The shared Reddit icon names. */
 export type IconName = (typeof ICON_NAMES)[number]
 
 const SHAPES: Record<IconName, ReactNode> = {
@@ -433,6 +435,14 @@ const SHAPES: Record<IconName, ReactNode> = {
     <g transform="scale(1.2)">
       <path
         d="M9.8 3.908V8.9a.9.9 0 01-.9.9H3.908a.9.9 0 010-1.8h2.82L2.406 3.678a.898.898 0 010-1.272.898.898 0 011.272 0L8 6.728v-2.82a.9.9 0 011.8 0Zm7.794 12.414L13.272 12h2.82a.9.9 0 000-1.8H11.1a.9.9 0 00-.9.9v4.992a.9.9 0 001.8 0v-2.82l4.322 4.322a.898.898 0 001.272 0 .898.898 0 000-1.272Z"
+        fill="currentColor"
+      />
+    </g>
+  ),
+  edit: (
+    <g transform="scale(1.2)">
+      <path
+        d="M14.016 3.8c.583 0 1.132.227 1.545.64.413.413.64.961.64 1.545a2.17 2.17 0 01-.64 1.545l-8.67 8.67-3.079-.01-.01-3.079 8.669-8.671c.413-.413.962-.64 1.545-.64Zm0-1.8a3.97 3.97 0 00-2.817 1.167l-8.948 8.947a.858.858 0 00-.251.609l.014 4.408a.858.858 0 00.855.855L7.277 18h.003c.227 0 .446-.09.606-.251l8.947-8.947A3.985 3.985 0 0014.016 2Z"
         fill="currentColor"
       />
     </g>

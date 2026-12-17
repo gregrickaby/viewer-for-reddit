@@ -86,6 +86,8 @@ interface MenuItemBaseProps {
   children: ReactNode
   /** Marks the row as the current choice: a gray row, with `aria-pressed` on a button or `aria-current` on a link. */
   on?: boolean
+  /** Shows the row only under 768px, such as Share on a comment's menu. */
+  phoneOnly?: boolean
 }
 
 interface MenuItemLinkProps extends MenuItemBaseProps {
@@ -139,7 +141,7 @@ type MenuItemProps = MenuItemLinkProps | MenuItemActionProps | MenuItemClickProp
  * @summary a row of icon and label for a menu
  */
 export function MenuItem(props: MenuItemProps) {
-  const { children, icon, on = false } = props
+  const { children, icon, on = false, phoneOnly = false } = props
   const content = (
     <>
       <span className={styles.icon}>
@@ -149,11 +151,12 @@ export function MenuItem(props: MenuItemProps) {
     </>
   )
   const className = `${styles.item}${on ? ` ${styles.on}` : ''}`
+  const rowClass = phoneOnly ? `${styles.row} ${styles.phoneOnly}` : styles.row
 
   if (props.href !== undefined) {
     const { href } = props
     return (
-      <li className={styles.row}>
+      <li className={rowClass}>
         {/^https?:\/\//.test(href) ? (
           <a
             aria-current={on ? 'true' : undefined}
@@ -188,7 +191,7 @@ export function MenuItem(props: MenuItemProps) {
     </button>
   )
   return (
-    <li className={styles.row}>
+    <li className={rowClass}>
       {action === undefined ? (
         button
       ) : (

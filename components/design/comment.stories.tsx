@@ -4,9 +4,9 @@ import { expect, userEvent } from 'storybook/test'
 import preview from '@/.storybook/preview'
 import { Action } from '@/components/design/action'
 import { Comment } from '@/components/design/comment'
+import { CommentMenu } from '@/components/design/comment-menu'
 import { CommentMore } from '@/components/design/comment-more'
 import { CommentThread, SingleThreadNotice } from '@/components/design/comment-thread'
-import { Menu, MenuItem } from '@/components/design/menu'
 import { openMenu } from '@/components/design/story/menu-play'
 import { noop } from '@/components/design/story/menu-play'
 import {
@@ -49,17 +49,11 @@ const base = {
   depth: 0,
   id: 'k3x9a',
   more: (
-    <Menu id="comment-menu-k3x9a" title="Options" triggerLabel="More">
-      <MenuItem icon="share" onClick={noop}>
-        Copy as Markdown
-      </MenuItem>
-      <MenuItem
-        href="https://www.reddit.com/r/PlantClinic/comments/abc123/x/k3x9a/"
-        icon="external"
-      >
-        Open on Reddit
-      </MenuItem>
-    </Menu>
+    <CommentMenu
+      commentId="k3x9a"
+      copyMarkdown={{ onClick: noop }}
+      openOnReddit="https://www.reddit.com/r/PlantClinic/comments/abc123/x/k3x9a/"
+    />
   ),
   permalink: PERMALINK,
   reply: <Action icon="comment" label="Reply" place="comment" />,
@@ -649,11 +643,11 @@ export const OptionsMenuOpen = meta.story({
 /** The "..." menu of a comment with its own id, for stories that show several comments. */
 function moreFor(id: string) {
   return (
-    <Menu id={`comment-menu-${id}`} title="Options" triggerLabel="More">
-      <MenuItem icon="share" onClick={noop}>
-        Copy as Markdown
-      </MenuItem>
-    </Menu>
+    <CommentMenu
+      commentId={id}
+      copyMarkdown={{ onClick: noop }}
+      openOnReddit="https://www.reddit.com/r/PlantClinic/comments/abc123/x/k3x9a/"
+    />
   )
 }
 

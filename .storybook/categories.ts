@@ -29,6 +29,7 @@ export const LEVEL_ORDER: Record<string, Order> = {
     'Hidden post',
     'Menu',
     'Post menu',
+    'Comment menu',
     'Report panel',
     'Sign in again panel',
     'Locked notice',
