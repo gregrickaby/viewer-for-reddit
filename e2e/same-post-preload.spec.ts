@@ -108,7 +108,7 @@ const PAGES: PageCase[] = [
   { name: 'saved', path: '/saved', ready: 'main article', link: 'main article h2 a', seed: true },
   {
     name: 'search results',
-    path: '/search?q=pics',
+    path: '/search?q=pics&tab=posts',
     ready: 'main article',
     link: 'main article h2 a',
   },
@@ -167,16 +167,26 @@ test.describe('the redirect check', () => {
     const record = recordPreloads(page)
     await page.goto(THREAD)
     await expect(page.locator('#comments article').first()).toBeVisible()
-    await page.evaluate(
-      (url) =>
-        fetch(`${url}?_rsc=wrong`, {
-          headers: { rsc: '1', 'next-router-prefetch': '1' },
-          redirect: 'manual',
-        }),
-      THREAD,
-    )
+    // The request a link preload makes on this page, with a hash that can't match.
+    // Like Next's own, it follows the redirect.
+    const answer = await page.evaluate(async (url) => {
+      const response = await fetch(`${url}?_rsc=wrong`, {
+        headers: {
+          rsc: '1',
+          'next-router-prefetch': '1',
+          'next-router-state-tree': encodeURIComponent(
+            JSON.stringify(['', { children: ['__PAGE__', {}] }, null, null, 1]),
+          ),
+          'next-url': url,
+        },
+      })
+      return { redirected: response.redirected, status: response.status }
+    }, THREAD)
+    expect(answer.redirected, `the server did not redirect (status ${answer.status})`).toBe(true)
     await expect
-      .poll(() => record.redirected.filter((entry) => entry.startsWith('307 ')))
+      .poll(() => record.redirected.filter((entry) => entry.startsWith('307 ')), {
+        message: 'the server redirected, but the recorder did not list the 307',
+      })
       .toHaveLength(1)
   })
 })
