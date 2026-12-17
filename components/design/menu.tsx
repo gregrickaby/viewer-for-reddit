@@ -73,9 +73,27 @@ export function Menu({
         popoverTarget={id}
       />
       <MenuPanel id={id} placement="anchored" title={title}>
-        <ul className={styles.list}>{children}</ul>
+        <MenuList>{children}</MenuList>
       </MenuPanel>
     </>
+  )
+}
+
+/**
+ * The list of rows inside a panel. A `dropdown` list keeps the anchored menu's tight rows, 40px
+ * and 44px on touch, at every width.
+ *
+ * @summary the list of rows in a menu panel
+ */
+export function MenuList({
+  children,
+  dropdown = false,
+}: {
+  children: ReactNode
+  dropdown?: boolean
+}) {
+  return (
+    <ul className={dropdown ? `${styles.list} ${styles.dropdownList}` : styles.list}>{children}</ul>
   )
 }
 
@@ -96,6 +114,8 @@ interface MenuItemLinkProps extends MenuItemBaseProps {
    * opens in a new tab.
    */
   href: string
+  /** `false` stops Next preloading the link, for a row that points at the page it is on. */
+  prefetch?: false
   action?: undefined
   fields?: undefined
   onClick?: undefined
@@ -105,6 +125,7 @@ interface MenuItemLinkProps extends MenuItemBaseProps {
 
 interface MenuItemActionProps extends MenuItemBaseProps {
   href?: undefined
+  prefetch?: undefined
   /**
    * Makes the row a submit button in a form with this action, a Server Action or an address, so
    * it works without script.
@@ -124,6 +145,7 @@ interface MenuItemActionProps extends MenuItemBaseProps {
 
 interface MenuItemClickProps extends MenuItemBaseProps {
   href?: undefined
+  prefetch?: undefined
   action?: undefined
   fields?: undefined
   /** A plain button's press handler, for a client island that wraps the menu. */
@@ -154,7 +176,7 @@ export function MenuItem(props: MenuItemProps) {
   const rowClass = phoneOnly ? `${styles.row} ${styles.phoneOnly}` : styles.row
 
   if (props.href !== undefined) {
-    const { href } = props
+    const { href, prefetch } = props
     return (
       <li className={rowClass}>
         {/^https?:\/\//.test(href) ? (
@@ -168,7 +190,12 @@ export function MenuItem(props: MenuItemProps) {
             {content}
           </a>
         ) : (
-          <Link aria-current={on ? 'true' : undefined} className={className} href={href as Route}>
+          <Link
+            aria-current={on ? 'true' : undefined}
+            className={className}
+            href={href as Route}
+            prefetch={prefetch}
+          >
             {content}
           </Link>
         )}

@@ -180,16 +180,24 @@
    * does. While a sheet is open the page stops scrolling and keeps its position: under 768px, and
    * at every width in a browser without anchor positioning, which keeps the sheet. A centered
    * panel (the report panel) is a sheet at every width, so it locks the page at every width too;
-   * the small menu from 768px doesn't. The panels (components/design/menu-panel.tsx) carry
-   * `data-sheet`, set to `anchored` or `centered`. Where scrollbars take space, the gutter stays
+   * the small menu from 768px doesn't, and a dropdown panel is that small menu at every width, so
+   * it locks only where it falls back to the sheet. The panels (components/design/menu-panel.tsx)
+   * carry `data-sheet`, set to `anchored`, `dropdown` or `centered`. Where scrollbars take space, the gutter stays
    * reserved so a page that scrolls doesn't jump sideways. A page too short to scroll has no
    * scrollbar, so it still narrows by the scrollbar's width while the panel is open. A post opened
    * over the page scrolls on its own and isn't locked.
    */
   @media (width < 768px) {
-    html:has([data-sheet]:popover-open) {
+    html:has([data-sheet]:not([data-sheet='dropdown']):popover-open) {
       overflow: hidden;
       scrollbar-gutter: stable;
+    }
+
+    @supports not (position-area: block-end) {
+      html:has([data-sheet='dropdown']:popover-open) {
+        overflow: hidden;
+        scrollbar-gutter: stable;
+      }
     }
   }
 

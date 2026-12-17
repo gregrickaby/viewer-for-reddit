@@ -3,6 +3,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { Menu, MenuItem } from '@/components/design/menu'
+import { MenuPanel } from '@/components/design/menu-panel'
 import { renderServer } from '@/tests/helpers/render-server'
 
 afterEach(cleanup)
@@ -187,5 +188,57 @@ describe('menu item', () => {
     expect(
       screen.getByRole('link', { name: 'Community', hidden: true }).getAttribute('aria-current'),
     ).toBe('true')
+  })
+})
+
+describe('menu panel placements', () => {
+  it('needs a title or a label to be named', () => {
+    const unnamed = (
+      // @ts-expect-error a panel with neither title nor label has no name
+      <MenuPanel id="p" placement="dropdown">
+        <ul />
+      </MenuPanel>
+    )
+    expect(unnamed).toBeTruthy()
+  })
+
+  it('carries the dropdown placement on the panel and its sheet marker', () => {
+    const { container } = render(
+      <MenuPanel id="p" label="Sort by" placement="dropdown">
+        <ul />
+      </MenuPanel>,
+    )
+    const panel = container.querySelector<HTMLElement>('[popover]')!
+    expect(panel.getAttribute('data-sheet')).toBe('dropdown')
+  })
+
+  it('is named by its title when it has one, and by its label when it has none', () => {
+    const titled = render(
+      <MenuPanel id="p1" placement="dropdown" title="View">
+        <ul />
+      </MenuPanel>,
+    )
+    const panel = titled.container.querySelector<HTMLElement>('[popover]')!
+    expect(panel.getAttribute('aria-labelledby')).toBe('p1-title')
+    expect(panel.hasAttribute('aria-label')).toBe(false)
+    titled.unmount()
+    const untitled = render(
+      <MenuPanel id="p2" label="Sort by" placement="dropdown">
+        <ul />
+      </MenuPanel>,
+    )
+    const bare = untitled.container.querySelector<HTMLElement>('[popover]')!
+    expect(bare.getAttribute('aria-label')).toBe('Sort by')
+    expect(bare.hasAttribute('aria-labelledby')).toBe(false)
+  })
+
+  it('still has a close button for the sheet a browser without anchoring shows', () => {
+    const { container } = render(
+      <MenuPanel id="p" label="Sort by" placement="dropdown">
+        <ul />
+      </MenuPanel>,
+    )
+    expect(container.querySelector('button[aria-label="Close"]')).toBeTruthy()
+    expect(container.querySelector('#p-title')?.textContent).toBe('Sort by')
   })
 })

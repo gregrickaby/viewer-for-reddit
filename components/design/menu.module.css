@@ -126,4 +126,29 @@
       }
     }
   }
+
+  /*
+   * A dropdown's list (`MenuList`) is the small menu at every width, so its rows are as tight as the anchored
+   * menu's: 40px, and 44px on a touch screen. The same values as the rules above, without the
+   * 768px condition.
+   */
+  @supports (position-area: block-end) {
+    .dropdownList {
+      padding: var(--space-1) var(--space-2) var(--space-2);
+
+      & .item {
+        min-height: 40px;
+        padding-inline: var(--space-3);
+        gap: var(--space-3);
+      }
+    }
+  }
+
+  @media (pointer: coarse) {
+    @supports (position-area: block-end) {
+      .dropdownList .item {
+        min-height: 44px;
+      }
+    }
+  }
 }

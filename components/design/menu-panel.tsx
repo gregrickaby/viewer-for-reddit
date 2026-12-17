@@ -4,16 +4,32 @@ import { Icon } from '@/components/design/icon'
 
 import styles from './menu-panel.module.css'
 
-interface MenuPanelProps {
+/** A panel has a name: a visible `title`, or a `label` for one with no visible title. */
+export type MenuPanelName =
+  | {
+      /** The panel's title. It names the panel for screen readers. */
+      title: string
+      label?: undefined
+    }
+  | {
+      title?: undefined
+      /**
+       * The panel's name when it has no visible title, such as `Sort by`. A browser that can't
+       * anchor the panel shows the sheet, where this is the sheet's title.
+       */
+      label: string
+    }
+
+type MenuPanelProps = MenuPanelName & {
   /** The panel's id, which its trigger points at. It must be unique on the whole page. */
   id: string
-  /** The panel's title. It names the panel for screen readers. */
-  title: string
   /**
-   * `anchored` is a small menu under its button from 768px; `centered` is a panel in the middle
-   * of the screen from 768px. Under 768px both are the sheet at the bottom.
+   * `anchored` is a small menu under its button from 768px; `dropdown` is the same small menu
+   * at every width, phones included, opening from the button's start edge; `centered` is a
+   * panel in the middle of the screen from 768px. Under 768px `anchored` and `centered` are the
+   * sheet at the bottom. A browser that can't anchor shows the sheet for `dropdown` too.
    */
-  placement: 'anchored' | 'centered'
+  placement: 'anchored' | 'dropdown' | 'centered'
   /** What sits under the title: a list of rows, or a form. */
   children: ReactNode
 }
@@ -34,20 +50,22 @@ interface MenuPanelProps {
  *
  * @summary the popover sheet behind the menu and the report panel
  */
-export function MenuPanel({ children, id, placement, title }: MenuPanelProps) {
+export function MenuPanel({ children, id, label, placement, title }: MenuPanelProps) {
   const titleId = `${id}-title`
+  const shown = title ?? label
   return (
     <dialog
-      aria-labelledby={titleId}
+      aria-label={title === undefined ? label : undefined}
+      aria-labelledby={title === undefined ? undefined : titleId}
       className={`${styles.panel} ${styles[placement]}`}
       data-sheet={placement}
       id={id}
       popover="auto"
     >
       <div className={styles.sheet} tabIndex={-1}>
-        <div className={styles.head}>
+        <div className={title === undefined ? `${styles.head} ${styles.untitled}` : styles.head}>
           <span className={styles.title} id={titleId}>
-            {title}
+            {shown}
           </span>
           <button
             aria-label="Close"

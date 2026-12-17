@@ -1,6 +1,12 @@
 import { expect, waitFor } from 'storybook/test'
 
-import { boxOf, byTheme, clickAt, expectTapArea } from '@/components/design/story/play'
+import {
+  boxOf,
+  byTheme,
+  clickAt,
+  expectTapArea,
+  isCoarsePointer,
+} from '@/components/design/story/play'
 
 /** A handler that does nothing, for rows in stories. */
 export function noop() {}
@@ -120,4 +126,54 @@ export async function expectOpenPanel(canvasElement: HTMLElement) {
     await expect(boxOf(icon)).toEqual({ width: 20, height: 20 })
     await expect(boxOf(icon.parentElement!)).toEqual({ width: 24, height: 24 })
   }
+}
+
+/**
+ * Checks an open `dropdown` panel at any width: a small menu under its button, not a sheet at
+ * the bottom of the screen. It starts at the button's start edge (unless `atStart` is false, for
+ * a button at the screen's end edge, where it flips), sits on screen, is no taller
+ * than half the screen, has no close button or scrim, and rows are 40px tall, or 44px on touch.
+ * It does nothing where the browser can't anchor, which shows the sheet.
+ */
+export async function expectDropdownPanel(
+  canvasElement: HTMLElement,
+  { atStart = true }: { atStart?: boolean } = {},
+) {
+  const { panel, trigger } = await openMenu(canvasElement)
+  if (!canAnchor()) return { panel, trigger }
+  const sheet = sheetOf(panel)
+  const rect = sheet.getBoundingClientRect()
+  const button = trigger.getBoundingClientRect()
+  const style = getComputedStyle(sheet)
+  await expect(panel).toBeVisible()
+  // A small menu doesn't lock the page behind it, as a sheet does.
+  await expect(getComputedStyle(document.documentElement).overflow).not.toBe('hidden')
+  await expect(rect.left).toBeGreaterThanOrEqual(0)
+  await expect(rect.top).toBeGreaterThanOrEqual(0)
+  await expect(rect.right).toBeLessThanOrEqual(window.innerWidth)
+  await expect(rect.bottom).toBeLessThanOrEqual(window.innerHeight)
+  await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
+    document.documentElement.clientWidth,
+  )
+  // Under the button, or above it when there is no room, never a sheet on the bottom edge.
+  await expect(rect.top >= button.bottom || rect.bottom <= button.top).toBe(true)
+  if (atStart) await expect(Math.abs(rect.left - button.left)).toBeLessThanOrEqual(1)
+  await expect(rect.width).toBeGreaterThanOrEqual(192)
+  await expect(rect.width).toBeLessThan(window.innerWidth)
+  await expect(rect.height).toBeLessThanOrEqual(window.innerHeight * 0.5 + 1)
+  await expect(style.backgroundColor).toBe(byTheme(RGB.panel[0], RGB.panel[1]))
+  await expect(style.borderTopLeftRadius).toBe('8px')
+  await expect(style.borderTopWidth).toBe('1px')
+  await expect(getComputedStyle(panel).position).toBe('fixed')
+  await expect(getComputedStyle(sheet.querySelector('button[aria-label="Close"]')!).display).toBe(
+    'none',
+  )
+  await expect(getComputedStyle(panel.querySelector('button[aria-hidden="true"]')!).display).toBe(
+    'none',
+  )
+  const rows = [...panel.querySelectorAll<HTMLElement>('li > a, li > button, li form button')]
+  const height = isCoarsePointer() ? 44 : 40
+  for (const row of rows) await expect(boxOf(row).height).toBeGreaterThanOrEqual(height)
+  await expect(boxOf(rows[0]!).height).toBeLessThan(height + 2)
+  return { panel, trigger }
 }

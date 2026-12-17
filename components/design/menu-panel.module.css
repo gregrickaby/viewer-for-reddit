@@ -175,20 +175,23 @@
   }
 
   /*
-   * Anchored (a menu): from 768px a browser that can anchor the panel draws a small menu under
-   * the button. Its end edge meets the button's end edge, and it flips or shifts to stay on
-   * screen. Without anchoring the sheet above stays, at every width.
+   * The small menu: the look of `anchored` from 768px, and of `dropdown` at every width. A browser
+   * that can anchor the panel draws it under the button; without anchoring the sheet above stays.
+   * `anchored` ends at the button's end edge and flips or shifts to stay on screen. `dropdown`
+   * starts at the button's start edge, flips the same way, and stops at half the screen's height.
+   * Both rule groups below are one set of declarations: the media query is the only difference,
+   * so a change to the small menu's look goes in both.
    */
-  @media (width >= 768px) {
-    @supports (position-area: block-end) {
-      .anchored {
+  @supports (position-area: block-end) {
+    @media (width >= 768px) {
+      .anchored,
+      .dropdown {
         inset: auto;
         width: max-content;
         height: auto;
         margin: var(--space-1) 0;
         overflow: visible;
         justify-content: flex-start;
-        position-area: block-end span-inline-start;
         position-try-fallbacks:
           flip-block,
           flip-inline,
@@ -226,6 +229,72 @@
         & .close {
           display: none;
         }
+      }
+
+      .anchored {
+        position-area: block-end span-inline-start;
+      }
+    }
+
+    @media (width < 768px) {
+      .dropdown {
+        inset: auto;
+        width: max-content;
+        height: auto;
+        margin: var(--space-1) 0;
+        overflow: visible;
+        justify-content: flex-start;
+        position-try-fallbacks:
+          flip-block,
+          flip-inline,
+          flip-block flip-inline;
+        touch-action: auto;
+
+        & .scrim {
+          display: none;
+        }
+
+        & .sheet {
+          min-width: 192px;
+          max-width: min(320px, calc(100vw - 16px));
+          max-height: min(480px, calc(100dvh - 16px));
+          border: 1px solid var(--border);
+          border-radius: var(--radius-2);
+          box-shadow: var(--shadow-2);
+        }
+
+        &:popover-open .sheet {
+          transition: none;
+        }
+
+        & .head {
+          margin: 0;
+          padding: var(--space-3) var(--space-4) var(--space-1);
+          border: 0;
+        }
+
+        & .title {
+          padding: 0;
+          font: var(--type-button);
+        }
+
+        & .close {
+          display: none;
+        }
+      }
+    }
+
+    /* Under the button's start edge, and no taller than half the screen, so the rows scroll inside. */
+    .dropdown {
+      position-area: block-end span-inline-end;
+
+      & .sheet {
+        max-height: min(480px, 50dvh);
+      }
+
+      /* With no visible title the panel is named by `aria-label`, and the head is the sheet's only. */
+      & .untitled {
+        display: none;
       }
     }
   }

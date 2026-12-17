@@ -17,6 +17,22 @@ describe('icon', () => {
     }
   })
 
+  it('has the comment sort and view icons', () => {
+    for (const name of [
+      'best',
+      'top',
+      'new',
+      'controversial',
+      'archive',
+      'author',
+      'card',
+      'card-filled',
+      'compact',
+    ] as const) {
+      expect(ICON_NAMES).toContain(name)
+    }
+  })
+
   it('has a size, and a name only when asked', () => {
     render(<Icon name="home" size={48} title="Home" />)
     const svg = screen.getByRole('img', { name: 'Home' })
