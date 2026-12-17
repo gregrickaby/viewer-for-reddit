@@ -12,3 +12,23 @@ import styles from './formatted-text.module.css'
 export function FormattedText({ children }: { children: ReactNode }) {
   return <div className={styles.text}>{children}</div>
 }
+
+/**
+ * The scrolling box around a table, so a wide table scrolls on its own instead of widening the
+ * page. It takes focus so the keyboard can scroll it, and the label names it for screen readers.
+ *
+ * @summary a keyboard-scrollable box for a table
+ */
+export function TableScroll({
+  label = 'Table',
+  children,
+}: {
+  label?: string
+  children: ReactNode
+}) {
+  return (
+    <div aria-label={label} data-table-scroll="" role="region" tabIndex={0}>
+      {children}
+    </div>
+  )
+}

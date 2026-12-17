@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
 import { cleanup, render, screen } from '@testing-library/react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { FormattedText } from '@/components/design/formatted-text'
+import { FormattedText, TableScroll } from '@/components/design/formatted-text'
 
 afterEach(cleanup)
 
@@ -40,5 +41,35 @@ describe('formatted text', () => {
     expect(screen.getByRole('link', { name: 'Example' }).getAttribute('href')).toBe(
       'https://example.com',
     )
+  })
+
+  it('wraps a table in a focusable, named scroll region', () => {
+    render(
+      <TableScroll>
+        <table>
+          <tbody>
+            <tr>
+              <td>Cell</td>
+            </tr>
+          </tbody>
+        </table>
+      </TableScroll>,
+    )
+    const region = screen.getByRole('region', { name: 'Table' })
+    expect(region.hasAttribute('data-table-scroll')).toBe(true)
+    expect(region.getAttribute('tabindex')).toBe('0')
+    expect(region.querySelector('table')).toBeTruthy()
+  })
+
+  it('renders the scroll region in static markup, with a custom label', () => {
+    const html = renderToStaticMarkup(
+      <TableScroll label="Prices">
+        <table />
+      </TableScroll>,
+    )
+    expect(html).toContain('data-table-scroll=""')
+    expect(html).toContain('tabindex="0"')
+    expect(html).toContain('role="region"')
+    expect(html).toContain('aria-label="Prices"')
   })
 })

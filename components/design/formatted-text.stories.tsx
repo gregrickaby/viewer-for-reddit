@@ -1,8 +1,14 @@
-import { expect } from 'storybook/test'
+import { expect, waitFor } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
-import { FormattedText } from '@/components/design/formatted-text'
-import { byTheme, expectApprovedLook } from '@/components/design/story/play'
+import { FormattedText, TableScroll } from '@/components/design/formatted-text'
+import {
+  byTheme,
+  expectApprovedLook,
+  interact,
+  pressKey,
+  withMoves,
+} from '@/components/design/story/play'
 
 const meta = preview.meta({
   title: 'Molecules/Formatted text',
@@ -494,6 +500,466 @@ export const InsideAnotherElement = meta.story({
     await expect(linkStyle.color).toBe(byTheme('rgb(17, 91, 202)', 'rgb(100, 142, 252)'))
     await expect(linkStyle.textDecorationLine).toBe('underline')
     await expectApprovedLook(canvasElement, 'formatted-text-inside-another-element', {
+      forcedStates: false,
+    })
+  },
+})
+
+function mono(family: string) {
+  return family.includes('Noto Mono') && family.includes('monospace')
+}
+
+/**
+ * Short inline code in a sentence, inside bold text, a link and a list item, and one long piece
+ * of code that wraps onto several lines.
+ *
+ * @summary inline code
+ */
+export const InlineCode = meta.story({
+  args: {
+    children: (
+      <>
+        <p>
+          Run <code>npm install</code> before the first build, then start the server.
+        </p>
+        <p>
+          <strong>
+            Set <code>NODE_ENV</code> first
+          </strong>{' '}
+          or read the{' '}
+          <a href="https://example.com">
+            notes on <code>config.json</code>
+          </a>
+          .
+        </p>
+        <ul>
+          <li>
+            Save the file as <code>settings.local.json</code> in the project folder.
+          </li>
+        </ul>
+        <p>
+          The long form is{' '}
+          <code>
+            curl --silent --show-error --location --header {'"Accept: application/json"'} --output
+            response.json https://example.com/api/v1/resources/collections/morning-bakery/items
+          </code>{' '}
+          and it wraps.
+        </p>
+      </>
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    const root = canvasElement.firstElementChild as HTMLElement
+    const codes = [...canvasElement.querySelectorAll<HTMLElement>('code')]
+    await expect(codes).toHaveLength(5)
+    for (const code of codes) {
+      const style = getComputedStyle(code)
+      await expect(mono(style.fontFamily)).toBe(true)
+      await expect(style.fontSize).toBe('12.6px')
+      await expect(style.backgroundColor).toBe(byTheme('rgb(248, 248, 248)', 'rgb(19, 19, 19)'))
+      await expect(style.borderTopWidth).toBe('1px')
+      await expect(style.borderTopStyle).toBe('solid')
+      await expect(style.borderTopColor).toBe(byTheme('rgb(242, 242, 242)', 'rgb(30, 30, 30)'))
+      await expect(style.borderTopLeftRadius).toBe('4px')
+      await expect(style.paddingTop).toBe('2px')
+      await expect(style.paddingLeft).toBe('4px')
+      await expect(style.whiteSpace).toBe('pre-wrap')
+    }
+    const bold = canvasElement.querySelector<HTMLElement>('strong code')!
+    await expect(getComputedStyle(bold).fontWeight).toBe('700')
+    const long = codes[4]!
+    await expect(long.getClientRects().length).toBeGreaterThan(1)
+    await expect(root.scrollWidth).toBeLessThanOrEqual(root.clientWidth)
+    await expectApprovedLook(canvasElement, 'formatted-text-inline-code', { forcedStates: false })
+  },
+})
+
+/**
+ * A short code block with indentation and a blank line, between a paragraph above and below.
+ *
+ * @summary a code block
+ */
+export const CodeBlock = meta.story({
+  args: {
+    children: (
+      <>
+        <p>The handler reads the name and answers with a greeting:</p>
+        <pre tabIndex={0}>
+          <code>{`function greet(name) {
+  if (!name) {
+    return 'Hello, stranger.'
+  }
+
+  return 'Hello, ' + name + '.'
+}`}</code>
+        </pre>
+        <p>An empty name falls back to the first line.</p>
+      </>
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    const block = canvasElement.querySelector<HTMLElement>('pre')!
+    const style = getComputedStyle(block)
+    await expect(mono(style.fontFamily)).toBe(true)
+    await expect(style.fontSize).toBe('12.6px')
+    await expect(style.lineHeight).toBe('20px')
+    await expect(style.backgroundColor).toBe(byTheme('rgb(242, 242, 242)', 'rgb(30, 30, 30)'))
+    await expect(style.borderTopWidth).toBe('1px')
+    await expect(style.borderTopColor).toBe(byTheme('rgb(228, 228, 228)', 'rgb(48, 48, 48)'))
+    await expect(style.borderTopLeftRadius).toBe('4px')
+    await expect(style.paddingTop).toBe('16px')
+    await expect(style.paddingLeft).toBe('22.4px')
+    await expect(parseFloat(style.marginTop)).toBeCloseTo(12.6, 1)
+    await expect(style.marginBottom).toBe('16px')
+    await expect(style.overflowX).toBe('auto')
+    await expect(style.maxWidth).toBe('100%')
+
+    const code = block.querySelector<HTMLElement>('code')!
+    const codeStyle = getComputedStyle(code)
+    await expect(codeStyle.backgroundColor).toBe('rgba(0, 0, 0, 0)')
+    await expect(codeStyle.borderTopWidth).toBe('0px')
+    await expect(codeStyle.paddingTop).toBe('0px')
+    await expect(codeStyle.fontSize).toBe('12.6px')
+    await expect(codeStyle.whiteSpace).toBe('pre')
+    await expect(codeStyle.overflowWrap).toBe('normal')
+    // 7 lines of 20px plus the 16px padding above and below and the borders
+    await expect(Math.round(block.getBoundingClientRect().height)).toBe(7 * 20 + 32 + 2)
+    await expectApprovedLook(canvasElement, 'formatted-text-code-block', { forcedStates: false })
+  },
+})
+
+/**
+ * A table with three columns aligned left, center and right, a header row and four rows, with a
+ * link and code in cells.
+ *
+ * @summary a table
+ */
+export const Table = meta.story({
+  args: {
+    children: (
+      <>
+        <p>The weekend menu:</p>
+        <TableScroll label="Weekend menu">
+          <table>
+            <thead>
+              <tr>
+                <th align="left">Item</th>
+                <th align="center">Size</th>
+                <th align="right">Price</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td align="left">Sourdough loaf</td>
+                <td align="center">Large</td>
+                <td align="right">$8.00</td>
+              </tr>
+              <tr>
+                <td align="left">
+                  <a href="https://example.com">Almond croissant</a>
+                </td>
+                <td align="center">Single</td>
+                <td align="right">$4.50</td>
+              </tr>
+              <tr>
+                <td align="left">Rye roll</td>
+                <td align="center">
+                  <code>6 pack</code>
+                </td>
+                <td align="right">$9.25</td>
+              </tr>
+              <tr>
+                <td align="left">Morning bun</td>
+                <td align="center">Single</td>
+                <td align="right">$3.75</td>
+              </tr>
+            </tbody>
+          </table>
+        </TableScroll>
+        <p>Prices include tax.</p>
+      </>
+    ),
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const region = canvas.getByRole('region', { name: 'Weekend menu' })
+    const regionStyle = getComputedStyle(region)
+    await expect(regionStyle.overflowX).toBe('auto')
+    await expect(regionStyle.marginBottom).toBe('16px')
+    await expect(regionStyle.marginTop).toBe('0px')
+
+    const table = region.querySelector('table')!
+    const tableStyle = getComputedStyle(table)
+    await expect(tableStyle.borderCollapse).toBe('collapse')
+    await expect(tableStyle.wordBreak).toBe('normal')
+    await expect(tableStyle.overflowWrap).toBe('normal')
+    await expect(Math.round(table.getBoundingClientRect().width)).toBeLessThanOrEqual(
+      region.clientWidth,
+    )
+
+    const headers = [...table.querySelectorAll<HTMLElement>('th')]
+    await expect(
+      headers.map((header) => getComputedStyle(header).textAlign.replace('-webkit-', '')),
+    ).toEqual(['left', 'center', 'right'])
+    for (const header of headers) {
+      const style = getComputedStyle(header)
+      await expect(style.fontWeight).toBe('700')
+      await expect(style.backgroundColor).toBe(byTheme('rgb(248, 248, 248)', 'rgb(19, 19, 19)'))
+      await expect(style.padding).toBe('8px')
+      await expect(style.borderTopWidth).toBe('0px')
+      await expect(style.verticalAlign).toBe('middle')
+    }
+    const row = table.querySelector('tbody tr')!
+    await expect(
+      [...row.querySelectorAll<HTMLElement>('td')].map((cell) =>
+        getComputedStyle(cell).textAlign.replace('-webkit-', ''),
+      ),
+    ).toEqual(['left', 'center', 'right'])
+    await expect(getComputedStyle(row.querySelector('td')!).backgroundColor).toBe(
+      'rgba(0, 0, 0, 0)',
+    )
+    await expectApprovedLook(canvasElement, 'formatted-text-table', { forcedStates: false })
+  },
+})
+
+const wideContent = (
+  <div style={{ width: 320 }}>
+    <FormattedText>
+      <TableScroll label="Opening hours">
+        <table>
+          <thead>
+            <tr>
+              <th>Day</th>
+              <th>Opens</th>
+              <th>Closes</th>
+              <th>Kitchen</th>
+              <th>Bakery</th>
+              <th>Patio</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Monday</td>
+              <td>7:00</td>
+              <td>15:00</td>
+              <td>8:00</td>
+              <td>7:00</td>
+              <td>Closed</td>
+              <td>Short menu</td>
+            </tr>
+          </tbody>
+        </table>
+      </TableScroll>
+      <TableScroll label="Today's special">
+        <table>
+          <tbody>
+            <tr>
+              <th>Special</th>
+              <td>
+                The almond croissant is baked fresh at dawn. It sells out quickly on weekends, so
+                come early.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </TableScroll>
+      <pre tabIndex={0}>
+        <code>{`const message = 'The bakery opens at seven every morning and the line reaches the sidewalk by eight o clock sharp.'`}</code>
+      </pre>
+    </FormattedText>
+  </div>
+)
+
+async function checkWideContent(canvasElement: HTMLElement, keyboard: boolean) {
+  const wrapper = canvasElement.firstElementChild as HTMLElement
+  const region = canvasElement.querySelector<HTMLElement>('[data-table-scroll]')!
+  const block = canvasElement.querySelector<HTMLElement>('pre')!
+  await expect(wrapper.scrollWidth).toBeLessThanOrEqual(wrapper.clientWidth)
+  await expect(region.scrollWidth).toBeGreaterThan(region.clientWidth)
+  await expect(block.scrollWidth).toBeGreaterThan(block.clientWidth)
+
+  const narrow = canvasElement.querySelectorAll<HTMLElement>('[data-table-scroll]')[1]!
+  await expect(narrow.scrollWidth).toBeLessThanOrEqual(narrow.clientWidth)
+  const text = narrow.querySelector<HTMLElement>('td')!
+  await expect(text.getBoundingClientRect().height).toBeGreaterThanOrEqual(60)
+
+  for (const box of [region, block]) {
+    box.scrollLeft = 20
+    await expect(box.scrollLeft).toBeGreaterThan(0)
+    box.scrollLeft = 0
+  }
+
+  if (keyboard) {
+    region.focus()
+    await expect(document.activeElement).toBe(region)
+    if (await pressKey('Tab')) await expect(document.activeElement).toBe(narrow)
+    if (await pressKey('Tab')) await expect(document.activeElement).toBe(block)
+    block.focus()
+    await expect(getComputedStyle(block).outlineStyle).toBe('solid')
+    await expect(getComputedStyle(block).outlineColor).toBe(
+      byTheme('rgb(1, 102, 141)', 'rgb(2, 185, 251)'),
+    )
+    // WebKit's test browser doesn't scroll a focused box from the arrow keys.
+    const arrowsScroll = navigator.userAgent.includes('Chrome/')
+    if (arrowsScroll && (await pressKey('ArrowRight')))
+      await waitFor(() => expect(block.scrollLeft).toBeGreaterThan(0))
+    region.focus()
+    if (arrowsScroll && (await pressKey('ArrowRight')))
+      await waitFor(() => expect(region.scrollLeft).toBeGreaterThan(0))
+  }
+}
+
+/**
+ * A table with seven columns and a code block with a 120-character line, inside a 320px wrapper.
+ * Each scrolls in its own box and the wrapper stays within its width.
+ *
+ * @summary wide tables and code blocks scroll in their own box
+ */
+export const WideContent = meta.story({
+  render: () => wideContent,
+  play: async ({ canvasElement }) => {
+    await checkWideContent(canvasElement, false)
+    await expectApprovedLook(canvasElement, 'formatted-text-wide-content', { forcedStates: false })
+  },
+})
+
+/**
+ * Tab reaches the table box and then the code block, and the arrow keys scroll each one.
+ *
+ * @summary keyboard scrolling of wide content
+ */
+export const WideContentKeyboard = meta.story({
+  tags: ['!dev'],
+  render: () => wideContent,
+  play: withMoves(async ({ canvasElement }) => {
+    await checkWideContent(canvasElement, true)
+    await interact(async () => {
+      const block = canvasElement.querySelector<HTMLElement>('pre')!
+      block.focus()
+      await expect(block).toHaveFocus()
+    })
+  }),
+})
+
+/**
+ * A code block after a heading, then a code block that comes first in its parent. The first one
+ * keeps 1em of its own font above it, and the one at the top of the text has none.
+ *
+ * @summary the space above a code block
+ */
+export const CodeBlockSpacing = meta.story({
+  render: () => (
+    <div>
+      <FormattedText>
+        <pre tabIndex={0}>
+          <code>first()</code>
+        </pre>
+        <h3>Second snippet</h3>
+        <pre tabIndex={0}>
+          <code>second()</code>
+        </pre>
+      </FormattedText>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const [first, second] = [...canvasElement.querySelectorAll<HTMLElement>('pre')]
+    await expect(getComputedStyle(first!).marginTop).toBe('0px')
+    await expect(parseFloat(getComputedStyle(second!).marginTop)).toBeCloseTo(12.6, 1)
+    await expect(getComputedStyle(second!).marginBottom).toBe('0px')
+    const heading = canvasElement.querySelector('h3')!
+    await expect(
+      second!.getBoundingClientRect().top - heading.getBoundingClientRect().bottom,
+    ).toBeCloseTo(12.6, 0)
+    await expectApprovedLook(canvasElement, 'formatted-text-code-block-spacing', {
+      forcedStates: false,
+    })
+  },
+})
+
+/**
+ * A code block and a table box inside a list item, and both inside a quote's plain div, in a
+ * 320px wrapper. Outer margins are trimmed at the edges, each long one scrolls in its own box,
+ * and nothing is wider than the wrapper.
+ *
+ * @summary code and tables nested in a list and a quote
+ */
+export const CodeAndTablesNested = meta.story({
+  render: () => (
+    <div style={{ width: 320 }}>
+      <FormattedText>
+        <ul>
+          <li>
+            <TableScroll label="Nested hours">
+              <table>
+                <tbody>
+                  <tr>
+                    <th>Day</th>
+                    <td>Monday</td>
+                    <td>Tuesday</td>
+                    <td>Wednesday</td>
+                    <td>Thursday</td>
+                    <td>Friday</td>
+                    <td>Saturday</td>
+                  </tr>
+                </tbody>
+              </table>
+            </TableScroll>
+            <pre tabIndex={0}>
+              <code>{`const hours = 'The bakery opens at seven every morning and closes at three.'`}</code>
+            </pre>
+          </li>
+        </ul>
+        <blockquote>
+          <div>
+            <TableScroll label="Quoted hours">
+              <table>
+                <tbody>
+                  <tr>
+                    <th>Day</th>
+                    <td>Monday</td>
+                    <td>Tuesday</td>
+                    <td>Wednesday</td>
+                    <td>Thursday</td>
+                    <td>Friday</td>
+                    <td>Saturday</td>
+                  </tr>
+                </tbody>
+              </table>
+            </TableScroll>
+            <pre tabIndex={0}>
+              <code>{`const quoted = 'The bakery opens at seven every morning and closes at three.'`}</code>
+            </pre>
+          </div>
+        </blockquote>
+      </FormattedText>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const wrapper = canvasElement.firstElementChild as HTMLElement
+    await expect(wrapper.scrollWidth).toBeLessThanOrEqual(wrapper.clientWidth)
+    const regions = [...canvasElement.querySelectorAll<HTMLElement>('[data-table-scroll]')]
+    const blocks = [...canvasElement.querySelectorAll<HTMLElement>('pre')]
+    await expect(regions).toHaveLength(2)
+    await expect(blocks).toHaveLength(2)
+    for (const box of [...regions, ...blocks]) {
+      await expect(box.scrollWidth).toBeGreaterThan(box.clientWidth)
+      await expect(box.getBoundingClientRect().right).toBeLessThanOrEqual(
+        wrapper.getBoundingClientRect().right,
+      )
+    }
+    // First child of its item and of the quote's div: no space above.
+    for (const region of regions) {
+      await expect(getComputedStyle(region).marginTop).toBe('0px')
+    }
+    // Last child of its item and of the quote's div: no space below.
+    for (const block of blocks) {
+      await expect(getComputedStyle(block).marginBottom).toBe('0px')
+    }
+    // Not first: the code block keeps its 1em above.
+    for (const block of blocks) {
+      await expect(parseFloat(getComputedStyle(block).marginTop)).toBeCloseTo(12.6, 1)
+    }
+    await expectApprovedLook(canvasElement, 'formatted-text-code-and-tables-nested', {
       forcedStates: false,
     })
   },

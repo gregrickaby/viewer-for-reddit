@@ -5,6 +5,8 @@
     font: var(--type-label);
     overflow-wrap: anywhere;
 
+    --code-font: 'Noto Mono', menlo, monaco, consolas, monospace;
+
     & :is(p, ul, ol) {
       margin-block: 1em var(--space-4);
       margin-inline: 0;
@@ -98,11 +100,102 @@
       border-block-end: 1px solid var(--divider);
     }
 
-    & :is(p, h1, h2, h3, h4, h5, h6, ul, ol, blockquote, hr):first-child {
+    & code {
+      padding: 2px 4px;
+      border: 1px solid var(--quote-line);
+      border-radius: 4px;
+      background: var(--code-fill);
+      font: inherit;
+      font-family: var(--code-font);
+      font-size: 0.9em;
+      white-space: pre-wrap;
+    }
+
+    & pre {
+      box-sizing: border-box;
+      max-width: 100%;
+      margin-block: 1em var(--space-4);
+      margin-inline: 0;
+      padding: 16px 22.4px;
+      border: 1px solid var(--code-block-line);
+      border-radius: 4px;
+      background: var(--code-block-fill);
+      font: 12.6px/20px var(--code-font);
+      overflow-x: auto;
+    }
+
+    & pre code {
+      padding: 0;
+      border: 0;
+      background: none;
+      font: inherit;
+      white-space: pre;
+      overflow-wrap: normal;
+    }
+
+    & [data-table-scroll] {
+      max-width: 100%;
+      margin-block: 0 var(--space-4);
+      margin-inline: 0;
+      overflow-x: auto;
+    }
+
+    & table {
+      border-collapse: collapse;
+      overflow-wrap: normal;
+      word-break: normal;
+    }
+
+    & :is(th, td) {
+      padding: var(--space-2);
+      border: 0;
+      vertical-align: middle;
+    }
+
+    & :is(th, td):not([align]) {
+      text-align: start;
+    }
+
+    & th {
+      background: var(--code-fill);
+      font-weight: 700;
+    }
+
+    &
+      :is(
+        p,
+        h1,
+        h2,
+        h3,
+        h4,
+        h5,
+        h6,
+        ul,
+        ol,
+        blockquote,
+        hr,
+        pre,
+        :where([data-table-scroll])
+      ):first-child {
       margin-block-start: 0;
     }
 
-    & :is(p, h1, h2, h3, h4, h5, h6, ul, ol, blockquote, hr):last-child {
+    &
+      :is(
+        p,
+        h1,
+        h2,
+        h3,
+        h4,
+        h5,
+        h6,
+        ul,
+        ol,
+        blockquote,
+        hr,
+        pre,
+        :where([data-table-scroll])
+      ):last-child {
       margin-block-end: 0;
     }
   }

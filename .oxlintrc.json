@@ -103,6 +103,14 @@
       "rules": { "jsx-a11y/no-noninteractive-tabindex": "off" }
     },
     {
+      // A wide table or code block scrolls in its own box, which takes focus for the keyboard.
+      "files": [
+        "components/design/formatted-text.tsx",
+        "components/design/formatted-text.stories.tsx"
+      ],
+      "rules": { "jsx-a11y/no-noninteractive-tabindex": "off" }
+    },
+    {
       // Reddit media ships without caption tracks.
       "files": ["components/islands/reddit-video.tsx"],
       "rules": { "jsx-a11y/media-has-caption": "off" }
