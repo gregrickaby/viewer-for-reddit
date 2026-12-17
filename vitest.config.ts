@@ -89,6 +89,7 @@ const unitCoverage: CoverageOptions = {
     'components/**/*.{ts,tsx}',
     'scripts/**/*.ts',
     'tools/lib/cli.ts',
+    'tools/lib/snapshot.ts',
     'tools/lib/steps.ts',
     'stylelint/**/*.ts',
     'oxlint/**/*.ts',

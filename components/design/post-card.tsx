@@ -238,10 +238,14 @@ function Status({
 }: {
   icon: 'archive-filled' | 'lock-filled' | 'pin-filled'
   label: string
-  tone: string
+  tone: string | undefined
 }) {
   return (
-    <span aria-label={label} className={`${styles.status} ${tone}`} role="img">
+    <span
+      aria-label={label}
+      className={tone ? `${styles.status} ${tone}` : styles.status}
+      role="img"
+    >
       <Icon name={icon} size={12} />
     </span>
   )

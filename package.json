@@ -22,6 +22,7 @@
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "typecheck": "next typegen && tsc --noEmit",
+    "typecheck:clean": "tsx tools/typecheck-clean.ts",
     "css:types": "hcm \"{app,components}/**/*.module.css\"",
     "css:types:watch": "hcm --watch \"{app,components}/**/*.module.css\"",
     "test": "vitest run --project=unit --coverage",

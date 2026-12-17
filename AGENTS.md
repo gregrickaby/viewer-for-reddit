@@ -24,6 +24,7 @@ Next.js 16 (App Router, Cache Components, PPR, typed routes, React Compiler) · 
 
 ```bash
 npm run check         # CSS types, typecheck, lint, unit tests, coverage. REQUIRED before done
+npm run typecheck:clean # Typecheck HEAD plus your changes with no generated CSS types, as a clean clone and next build see it
 npm run format        # Oxfmt (CI runs format:check)
 npm run test:watch    # Vitest in watch mode
 npm run test:e2e      # Playwright: builds and runs against e2e/mock-reddit (no credentials)
@@ -98,7 +99,7 @@ The approved atoms also match screenshots (`expectApprovedLook()`, baselines in 
 
 ## Definition of done
 
-Work on a branch up to date with `main`; `npm run format:check` and `npm run check` pass, and `npm run test:storybook` too when a design component or story changed. CI runs `npm run test:e2e` on each push to `main`, except pushes changing only Markdown, `docs/`, or `.claude/`.
+Work on a branch up to date with `main`; `npm run format:check`, `npm run check` and `npm run typecheck:clean` pass, and `npm run test:storybook` too when a design component or story changed. CI runs `npm run test:e2e` on each push to `main`, except pushes changing only Markdown, `docs/`, or `.claude/`.
 
 ## Deploy
 
