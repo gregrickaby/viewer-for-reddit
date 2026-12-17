@@ -21,32 +21,6 @@
       color: var(--text-on-dark);
       background: var(--downvote-fill);
     }
-
-    &:has(button:active:not(:disabled)) {
-      background: var(--action-fill-hover);
-
-      &.up {
-        background: var(--upvote-fill-hover);
-      }
-
-      &.down {
-        background: var(--downvote-fill-hover);
-      }
-    }
-
-    @media (hover: hover) {
-      &:has(button:hover:not(:disabled)) {
-        background: var(--action-fill-hover);
-
-        &.up {
-          background: var(--upvote-fill-hover);
-        }
-
-        &.down {
-          background: var(--downvote-fill-hover);
-        }
-      }
-    }
   }
 
   .comment {
@@ -59,96 +33,8 @@
     color: var(--text-disabled);
   }
 
-  .comment.disabled {
-    background: none;
-    color: var(--text-2);
-  }
-
-  .arrow {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 32px;
-    height: 32px;
-    padding: 0;
-    border: 0;
-    border-radius: var(--radius-pill);
-    background: none;
-    color: inherit;
-    cursor: pointer;
-
-    &:focus-visible {
-      outline: 2px solid var(--focus-ring);
-      outline-offset: -2px;
-    }
-
-    &:disabled {
-      cursor: not-allowed;
-    }
-  }
-
-  .comment.disabled .arrow {
-    color: var(--text-disabled);
-  }
-
-  .comment .arrow:active:not(:disabled) {
-    background: var(--action-fill-hover);
-  }
-
-  @media (hover: hover) {
-    .comment .arrow:hover:not(:disabled) {
-      background: var(--action-fill-hover);
-    }
-  }
-
-  .post.up .arrow:focus-visible,
-  .post.down .arrow:focus-visible {
-    outline-color: var(--text-on-dark);
-  }
-
-  .comment .upArrow[aria-pressed='true'] {
-    color: var(--upvote);
-  }
-
-  .comment .downArrow[aria-pressed='true'] {
-    color: var(--downvote);
-  }
-
-  .disabled .upArrow[aria-pressed='true'] {
-    color: var(--upvote-disabled);
-  }
-
-  .disabled .downArrow[aria-pressed='true'] {
-    color: var(--downvote-disabled);
-  }
-
   .count {
     min-width: 0;
-  }
-
-  /*
-   * A 44px tap area on touch screens, with no change to the 32px arrows. It grows 6px up, down
-   * and outward. Toward the count each arrow grows 3px, so the two arrows never overlap, even
-   * above a one-digit count.
-   */
-  @media (pointer: coarse) {
-    .arrow {
-      position: relative;
-
-      &::after {
-        content: '';
-        position: absolute;
-        inset: -6px;
-      }
-    }
-
-    .upArrow::after {
-      inset-inline-end: -3px;
-    }
-
-    .downArrow::after {
-      inset-inline-start: -3px;
-    }
   }
 
   /* Forced colors drops fills, so the pill edge comes back as a border. */

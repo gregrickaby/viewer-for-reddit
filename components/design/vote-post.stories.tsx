@@ -2,7 +2,13 @@ import { useState } from 'react'
 import { expect, fn } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
-import { boxOf, byTheme, expectApprovedLook, expectTapArea } from '@/components/design/story/play'
+import {
+  boxOf,
+  byTheme,
+  expectApprovedLook,
+  expectTapArea,
+  hoverWithMouse,
+} from '@/components/design/story/play'
 import { FORCED_STATES } from '@/components/design/story/pseudo-states'
 import { StateTable } from '@/components/design/story/state-table'
 import { VotePost, type VoteState } from '@/components/design/vote'
@@ -52,6 +58,34 @@ export const NotVoted = meta.story({
 })
 
 /**
+ * Hover or press lights only the arrow's own 32px circle, not the pill, the count or the other
+ * arrow, as on reddit.com. The icon takes the arrow's color: orange for up, purple for down.
+ *
+ * @summary hover lights one arrow's circle on a post nobody has voted on
+ */
+export const ArrowHover = meta.story({
+  name: 'Arrow hover',
+  play: async ({ canvas }) => {
+    const group = canvas.getByRole('group', { name: 'Vote' })
+    const up = canvas.getByRole('button', { name: /^Upvote/ })
+    const down = canvas.getByRole('button', { name: /^Downvote/ })
+    const clear = 'rgba(0, 0, 0, 0)'
+    const pill = byTheme('rgb(229, 235, 238)', 'rgb(42, 50, 54)')
+    const lit = byTheme('rgb(219, 228, 233)', 'rgb(51, 61, 66)')
+    if (!(await hoverWithMouse(up))) return
+    await expect(getComputedStyle(up).backgroundColor).toBe(lit)
+    await expect(getComputedStyle(up).color).toBe('rgb(255, 69, 0)')
+    await expect(getComputedStyle(down).backgroundColor).toBe(clear)
+    await expect(getComputedStyle(group).backgroundColor).toBe(pill)
+    await hoverWithMouse(down)
+    await expect(getComputedStyle(down).backgroundColor).toBe(lit)
+    await expect(getComputedStyle(down).color).toBe('rgb(106, 92, 255)')
+    await expect(getComputedStyle(up).backgroundColor).toBe(clear)
+    await expect(getComputedStyle(group).backgroundColor).toBe(pill)
+  },
+})
+
+/**
  * Your upvote fills the whole pill orange, as on reddit.com. The up arrow is filled and
  * pressed.
  *
@@ -67,8 +101,18 @@ export const Upvoted = meta.story({
     await expect(getComputedStyle(canvas.getByRole('group')).backgroundColor).toBe(
       'rgb(217, 57, 0)',
     )
+    // Hover lights only the hovered circle, darker than the pill, in the color of the vote.
+    const up = canvas.getByRole('button', { name: /^Upvote/ })
+    const down = canvas.getByRole('button', { name: /^Downvote/ })
+    const group = canvas.getByRole('group', { name: 'Vote' })
+    if (await hoverWithMouse(down)) {
+      await expect(getComputedStyle(down).backgroundColor).toBe('rgb(174, 44, 0)')
+      await expect(getComputedStyle(down).color).toBe('rgb(255, 255, 255)')
+      await expect(getComputedStyle(up).backgroundColor).toBe('rgba(0, 0, 0, 0)')
+      await expect(getComputedStyle(group).backgroundColor).toBe('rgb(217, 57, 0)')
+    }
     // Pressing the active arrow again asks for no vote.
-    await userEvent.click(canvas.getByRole('button', { name: /^Upvote/ }))
+    await userEvent.click(up)
     await expect(args.onVote).toHaveBeenLastCalledWith('none')
   },
 })
@@ -81,6 +125,7 @@ export const Upvoted = meta.story({
 export const Downvoted = meta.story({
   args: { vote: 'down' },
   play: async ({ canvas }) => {
+    const up = canvas.getByRole('button', { name: /^Upvote/ })
     await expect(canvas.getByRole('button', { name: /^Downvote/ })).toHaveAttribute(
       'aria-pressed',
       'true',
@@ -88,6 +133,14 @@ export const Downvoted = meta.story({
     await expect(getComputedStyle(canvas.getByRole('group')).backgroundColor).toBe(
       'rgb(106, 92, 255)',
     )
+    // Either arrow lights in the color of the vote, and the icon stays white.
+    if (await hoverWithMouse(up)) {
+      await expect(getComputedStyle(up).backgroundColor).toBe('rgb(82, 61, 255)')
+      await expect(getComputedStyle(up).color).toBe('rgb(255, 255, 255)')
+      await expect(getComputedStyle(canvas.getByRole('group')).backgroundColor).toBe(
+        'rgb(106, 92, 255)',
+      )
+    }
   },
 })
 
@@ -214,7 +267,17 @@ export const Controlled = meta.story({
 export const AllStates = meta.story({
   name: 'All states',
   tags: ['!manifest'],
-  parameters: { ...FORCED_STATES },
+  // Only one arrow is pressed at a time: the up arrow, or the down arrow on a downvoted post.
+  parameters: {
+    pseudo: {
+      ...FORCED_STATES.pseudo,
+      active: [
+        '[data-state="pressed"] [data-vote="none"] button:first-of-type',
+        '[data-state="pressed"] [data-vote="up"] button:first-of-type',
+        '[data-state="pressed"] [data-vote="down"] button:last-of-type',
+      ].join(', '),
+    },
+  },
   play: async ({ canvasElement }) => {
     await expectApprovedLook(canvasElement, 'vote-post-all-states')
   },
@@ -228,11 +291,13 @@ export const AllStates = meta.story({
     return (
       <StateTable
         columns={states}
-        note="As on reddit.com: your vote fills the whole pill."
+        note="As on reddit.com: your vote fills the whole pill; hover and press light only one arrow's circle."
         rows={rows.map(({ label, vote }) => ({
           label,
           cells: states.map((state) => (
-            <VotePost count="1.2K" disabled={state === 'Disabled'} key={state} vote={vote} />
+            <span data-vote={vote} key={state} style={{ display: 'contents' }}>
+              <VotePost count="1.2K" disabled={state === 'Disabled'} vote={vote} />
+            </span>
           )),
         }))}
         title="Vote on a post"

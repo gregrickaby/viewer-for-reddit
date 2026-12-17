@@ -77,6 +77,9 @@ export const ArrowHover = meta.story({
     await expect(getComputedStyle(up).backgroundColor).toBe(
       byTheme('rgb(219, 228, 233)', 'rgb(51, 61, 66)'),
     )
+    await expect(getComputedStyle(up).color).toBe(
+      byTheme('rgb(92, 108, 116)', 'rgb(139, 162, 173)'),
+    )
     await expect(getComputedStyle(down).backgroundColor).toBe(clear)
     await expect(getComputedStyle(group).backgroundColor).toBe(clear)
   },

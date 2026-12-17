@@ -1,8 +1,8 @@
-import { Icon } from '@/components/design/icon'
+import { VoteArrow, type VoteState } from '@/components/design/vote-arrow'
 
 import styles from './vote.module.css'
 
-export type VoteState = 'none' | 'up' | 'down'
+export type { VoteState }
 
 interface VoteProps {
   /** The reader's current vote. */
@@ -47,40 +47,33 @@ function Vote({
       data-long={count.length > 4 || undefined}
       role="group"
     >
-      <button
-        aria-label={`Upvote ${about}`}
-        aria-pressed={vote === 'up'}
-        className={`${styles.arrow} ${styles.upArrow}`}
+      <VoteArrow
+        direction="up"
         disabled={disabled}
-        name="target"
+        label={`Upvote ${about}`}
         onClick={onVote && (() => onVote(vote === 'up' ? 'none' : 'up'))}
-        type="submit"
-        value="1"
-      >
-        <Icon name={vote === 'up' ? 'upvote-filled' : 'upvote'} size={16} />
-      </button>
+        place={place}
+        vote={vote}
+      />
       <span aria-live="polite" className={styles.count}>
         {count}
       </span>
-      <button
-        aria-label={`Downvote ${about}`}
-        aria-pressed={vote === 'down'}
-        className={`${styles.arrow} ${styles.downArrow}`}
+      <VoteArrow
+        direction="down"
         disabled={disabled}
-        name="target"
+        label={`Downvote ${about}`}
         onClick={onVote && (() => onVote(vote === 'down' ? 'none' : 'down'))}
-        type="submit"
-        value="-1"
-      >
-        <Icon name={vote === 'down' ? 'downvote-filled' : 'downvote'} size={16} />
-      </button>
+        place={place}
+        vote={vote}
+      />
     </div>
   )
 }
 
 /**
- * The vote pill on a post. A cast vote fills the whole pill, as on reddit.com. It holds no
- * state: pass the vote in and update it from `onVote`. The arrows are submit buttons named
+ * The vote pill on a post. A cast vote fills the whole pill, as on reddit.com.
+ * Hover lights only the arrow's circle.
+ * It holds no state: pass the vote in and update it from `onVote`. The arrows are submit buttons named
  * `target` with the values `1` and `-1`, so inside a `<form>` they vote without JavaScript.
  *
  * @summary a gray vote pill on a post that fills orange or purple when voted

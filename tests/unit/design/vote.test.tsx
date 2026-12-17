@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { VoteComment, VotePost, type VoteState } from '@/components/design/vote'
+import { VoteArrow } from '@/components/design/vote-arrow'
 
 afterEach(cleanup)
 
@@ -100,9 +101,22 @@ describe.each([
       inner.props,
     )
     const buttons = group.props.children.filter(
-      (child) => (child as ReactElement).type === 'button',
+      (child) => (child as ReactElement).type === VoteArrow,
     ) as ReactElement<{ onClick?: unknown }>[]
     expect(buttons).toHaveLength(2)
     for (const button of buttons) expect(button.props.onClick).toBeUndefined()
+  })
+})
+
+describe('VoteArrow without onClick', () => {
+  it('puts no click handler on the button', () => {
+    const button = VoteArrow({
+      direction: 'up',
+      label: 'Upvote post',
+      place: 'post',
+      vote: 'none',
+    }) as ReactElement<{ onClick?: unknown }>
+    expect(button.type).toBe('button')
+    expect(button.props.onClick).toBeUndefined()
   })
 })

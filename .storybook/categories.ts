@@ -20,7 +20,7 @@ export const STORY_CATEGORIES = [
 type Order = (string | Order)[]
 
 export const LEVEL_ORDER: Record<string, Order> = {
-  Atoms: ['Action', 'Avatar', 'Button', '*'],
+  Atoms: ['Action', 'Avatar', 'Button', 'Vote arrow', '*'],
   Molecules: [
     'Vote on a comment',
     'Vote on a post',
