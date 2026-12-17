@@ -148,3 +148,120 @@ describe('comment markup', () => {
     expect(container.querySelector('img')?.getAttribute('alt')).toBe('')
   })
 })
+
+type Replies = Parameters<typeof Comment>[0]['replies']
+
+function reply(id: string, depth: number, replies?: Replies, author = `user${id}`) {
+  return <Comment {...base} author={author} depth={depth} id={id} replies={replies} />
+}
+
+describe('comment replies and folding', () => {
+  it('has no details, circle or list when it has no replies and is not folded', () => {
+    const { container } = render(<Comment {...base} />)
+    expect(container.querySelector('details')).toBeNull()
+    expect(container.querySelector('summary')).toBeNull()
+    expect(container.querySelector('ul')).toBeNull()
+  })
+
+  it('holds its replies in a details that starts open, under the header', () => {
+    const { container } = render(<Comment {...base} replies={reply('r1', 1)} />)
+    const article = root(container)
+    const details = article.querySelector(':scope > details')
+    expect(details).not.toBeNull()
+    expect(details?.hasAttribute('open')).toBe(true)
+    expect(details?.querySelector(':scope > summary')).not.toBeNull()
+    expect(details?.querySelector(':scope > ul > li > article#c-r1')).not.toBeNull()
+  })
+
+  it('keeps the header outside the summary, so the name and time are never inside a button', () => {
+    const { container } = render(<Comment {...base} replies={reply('r1', 1)} />)
+    const article = root(container)
+    const header = article.querySelector(':scope > header')
+    expect(header).not.toBeNull()
+    expect(header?.closest('summary')).toBeNull()
+    const summary = article.querySelector(':scope > details > summary')!
+    expect(summary.querySelector('a, button, header')).toBeNull()
+    expect(article.querySelector(':scope > details')?.previousElementSibling).toBe(header)
+  })
+
+  it('keeps the body and the action row inside the details, so folding hides them', () => {
+    const { container } = render(<Comment {...base} replies={reply('r1', 1)} />)
+    const details = root(container).querySelector(':scope > details')!
+    expect(details.querySelector(':scope > div > p')?.textContent).toBe(
+      'Mine did the same thing after a repot.',
+    )
+    expect(details.querySelector('[role="group"][aria-label="Comment actions"]')).not.toBeNull()
+  })
+
+  it('names the summary after the author, and says [deleted] without one', () => {
+    const { container, rerender } = render(<Comment {...base} replies={reply('r1', 1)} />)
+    expect(
+      root(container).querySelector(':scope > details > summary')?.getAttribute('aria-label'),
+    ).toBe('Comment thread by fernfan')
+    rerender(<Comment {...base} author={null} authorHref={undefined} replies={reply('r1', 1)} />)
+    expect(
+      root(container).querySelector(':scope > details > summary')?.getAttribute('aria-label'),
+    ).toBe('Comment thread by [deleted]')
+  })
+
+  it('adds no ARIA for the open or folded state, which the browser announces', () => {
+    const { container } = render(<Comment {...base} replies={reply('r1', 1)} />)
+    const summary = root(container).querySelector('summary')!
+    expect(summary.hasAttribute('aria-expanded')).toBe(false)
+    expect(summary.hasAttribute('role')).toBe(false)
+    expect(container.querySelector('details')?.hasAttribute('aria-hidden')).toBe(false)
+  })
+
+  it('nests replies three levels deep with their own ids and data attributes', () => {
+    const tree = reply('r1', 1, reply('r2', 2, reply('r3', 3)))
+    const { container } = render(<Comment {...base} replies={tree} />)
+    for (const [id, depth] of [
+      ['k3x9a', '0'],
+      ['r1', '1'],
+      ['r2', '2'],
+      ['r3', '3'],
+    ] as const) {
+      const el = container.querySelector(`#c-${id}`)
+      expect(el?.getAttribute('data-comment-depth')).toBe(depth)
+      expect(el?.getAttribute('data-comment-score')).toBe('128')
+    }
+    expect(container.querySelector('#c-r1 > details > ul > li > #c-r2')).not.toBeNull()
+    expect(container.querySelector('#c-r2 > details > ul > li > #c-r3')).not.toBeNull()
+    expect(container.querySelector('#c-r3 details')).toBeNull()
+    expect(container.querySelectorAll('details')).toHaveLength(3)
+  })
+
+  it('gives each of several replies its own list item, in order', () => {
+    const { container } = render(<Comment {...base} replies={[reply('a', 1), reply('b', 1)]} />)
+    const items = container.querySelectorAll(':scope > article > details > ul > li')
+    expect([...items].map((li) => li.firstElementChild?.id)).toEqual(['c-a', 'c-b'])
+  })
+
+  it('keeps list semantics where list-style none would drop them', () => {
+    const { container } = render(<Comment {...base} replies={reply('r1', 1)} />)
+    expect(container.querySelector('details > ul')?.getAttribute('role')).toBe('list')
+  })
+
+  it('starts folded when told to, with the replies still in the page', () => {
+    const { container } = render(<Comment {...base} collapsed replies={reply('r1', 1)} />)
+    const details = container.querySelector('details')!
+    expect(details.hasAttribute('open')).toBe(false)
+    expect(container.querySelector('#c-r1')).not.toBeNull()
+    expect(container.querySelector('header')).not.toBeNull()
+  })
+
+  it('gives a folded comment with no replies a details too, so it can be opened', () => {
+    const { container } = render(<Comment {...base} collapsed />)
+    const details = container.querySelector('details')!
+    expect(details.hasAttribute('open')).toBe(false)
+    expect(details.querySelector(':scope > summary')).not.toBeNull()
+    expect(details.querySelector('ul')).toBeNull()
+  })
+
+  it('treats an empty replies slot as no replies', () => {
+    const { container } = render(<Comment {...base} replies={[]} />)
+    expect(container.querySelector('details')).toBeNull()
+    render(<Comment {...base} id="z" replies={null} />)
+    expect(document.querySelector('#c-z details')).toBeNull()
+  })
+})

@@ -37,6 +37,8 @@
     --upvote-disabled: light-dark(#ae2c004d, #ff45004d);
     --downvote-disabled: light-dark(#523dff4d, #9580ff4d);
     --flair-fill: light-dark(#e4e4e4, #303030);
+    --thread-line: light-dark(#e4e4e4, #303030);
+    --thread-line-hover: light-dark(#434343, #acacac);
     --flair-text-dark: #000;
     --player-track: #434343;
     --player-shade: #0006;

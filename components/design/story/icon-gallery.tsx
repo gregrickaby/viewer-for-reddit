@@ -3,6 +3,8 @@ import { Icon, ICON_NAMES, type IconName } from '@/components/design/icon'
 import styles from './icon-gallery.module.css'
 
 const USES: Record<IconName, string> = {
+  'add-circle': 'Unfold a comment, on the plus circle of a folded comment',
+  'subtract-circle': 'Fold a comment, on the minus circle beside its vote row',
   'admin-filled': 'Post distinguished by an admin',
   'archive-filled': 'An archived post',
   lock: 'The locked post notice',

@@ -1,9 +1,10 @@
 import type { Route } from 'next'
 import Link from 'next/link'
-import type { ReactNode } from 'react'
+import { Children, isValidElement, type ReactNode } from 'react'
 
 import { DistinguishedMark, Flair, type FlairProps } from '@/components/design/author-marks'
 import { Avatar } from '@/components/design/avatar'
+import { Icon } from '@/components/design/icon'
 
 import styles from './comment.module.css'
 
@@ -42,6 +43,13 @@ interface CommentProps {
   share: ReactNode
   /** The "..." button with the `Menu` it opens. */
   more: ReactNode
+  /**
+   * The replies, as `Comment`s one level deeper: each goes in its own list item under this
+   * comment. With none and `collapsed` off, the comment has no fold circle or thread line.
+   */
+  replies?: ReactNode
+  /** Starts the comment folded: only the header shows, and the circle opens it. It works with no replies too. */
+  collapsed?: boolean
 }
 
 function CommentHeader({
@@ -122,12 +130,35 @@ function CommentActions({
   )
 }
 
+function CommentFold({ author }: { author: string | null }) {
+  return (
+    <summary aria-label={`Comment thread by ${author ?? '[deleted]'}`} className={styles.summary}>
+      <span aria-hidden="true" className={styles.line} />
+      <span aria-hidden="true" className={styles.fold}>
+        <span className={styles.disc}>
+          <span className={`${styles.glyph} ${styles.minus}`}>
+            <Icon name="subtract-circle" size={16} />
+          </span>
+          <span className={`${styles.glyph} ${styles.plus}`}>
+            <Icon name="add-circle" size={16} />
+          </span>
+        </span>
+      </span>
+    </summary>
+  )
+}
+
 /**
  * One comment: the author's picture and name, with OP, MOD or ADMIN marks and the time, flair
  * on its own line, the text, and the action row. It has no state and no handlers, so it renders
  * on the server: the text, vote, Reply, Share and "..." come in as slots. The picture is 24px
  * under 768px and 32px from there, and Share is shown only from 768px. A deleted account shows
  * `[deleted]` as plain text.
+ *
+ * With replies, or folded by default, the part under the header is a `<details>`: a thread line
+ * runs down the replies, with a fold circle beside the action row, and the header stays when it
+ * folds. It works without JavaScript. Replies nest as lists, each reply a `Comment` one level
+ * deeper.
  *
  * @summary a comment with its author line, flair, text and action row
  */
@@ -144,12 +175,29 @@ export function Comment({
   more,
   op = false,
   permalink,
+  collapsed = false,
+  replies,
   reply,
   score,
   share,
   time,
   vote,
 }: CommentProps) {
+  const items = Children.toArray(replies)
+  const foldable = collapsed || items.length > 0
+  const content = (
+    <>
+      <CommentBody>{body}</CommentBody>
+      <CommentActions more={more} reply={reply} share={share} vote={vote} />
+      {items.length ? (
+        <ul className={styles.replies} role="list">
+          {items.map((item, index) => (
+            <li key={isValidElement(item) ? item.key : index}>{item}</li>
+          ))}
+        </ul>
+      ) : null}
+    </>
+  )
   return (
     <article
       aria-label={`Comment by ${author ?? '[deleted]'}`}
@@ -170,8 +218,14 @@ export function Comment({
         permalink={permalink}
         time={time}
       />
-      <CommentBody>{body}</CommentBody>
-      <CommentActions more={more} reply={reply} share={share} vote={vote} />
+      {foldable ? (
+        <details className={styles.details} open={!collapsed}>
+          <CommentFold author={author} />
+          {content}
+        </details>
+      ) : (
+        content
+      )}
     </article>
   )
 }

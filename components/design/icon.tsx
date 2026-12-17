@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 
 export const ICON_NAMES = [
+  'add-circle',
   'admin-filled',
   'archive-filled',
   'back',
@@ -43,6 +44,7 @@ export const ICON_NAMES = [
   'settings-filled',
   'share',
   'spoiler',
+  'subtract-circle',
   'trash',
   'upvote-filled',
   'upvote',
@@ -124,6 +126,22 @@ const SHAPES: Record<IconName, ReactNode> = {
       />
       <path
         d="M8.1 8.9a.9.9 0 0 1 .9.9v3.6a.9.9 0 0 1-1.8 0V9.8a.9.9 0 0 1 .9-.9Zm3.8 0a.9.9 0 0 1 .9.9v3.6a.9.9 0 0 1-1.8 0V9.8a.9.9 0 0 1 .9-.9Z"
+        fill="currentColor"
+      />
+    </g>
+  ),
+  'add-circle': (
+    <g transform="scale(1.2)">
+      <path
+        d="M10 1a9 9 0 100 18 9 9 0 000-18Zm0 16.2a7.2 7.2 0 117.2-7.2 7.208 7.208 0 01-7.2 7.2Zm.9-8.1H14v1.8h-3.1V14H9.1v-3.1H6V9.1h3.1V6h1.8v3.1Z"
+        fill="currentColor"
+      />
+    </g>
+  ),
+  'subtract-circle': (
+    <g transform="scale(1.2)">
+      <path
+        d="M10 2.8A7.2 7.2 0 112.8 10 7.208 7.208 0 0110 2.8ZM10 1a9 9 0 100 18 9 9 0 000-18Zm4 8.1H6v1.8h8V9.1Z"
         fill="currentColor"
       />
     </g>

@@ -1,8 +1,11 @@
 @layer components {
   .comment {
     --avatar: 24px;
+    --line: var(--thread-line);
 
+    position: relative;
     min-width: 0;
+    anchor-scope: --header, --actions, --last, --who;
     font-family: var(--font-ui);
 
     @media (width >= 768px) {
@@ -11,6 +14,7 @@
   }
 
   .header {
+    anchor-name: --header;
     display: flex;
     align-items: flex-start;
     gap: var(--space-2);
@@ -35,6 +39,7 @@
   }
 
   .who {
+    anchor-name: --who;
     display: flex;
     align-items: center;
     min-width: 0;
@@ -198,6 +203,7 @@
   }
 
   .actions {
+    anchor-name: --actions;
     display: flex;
     align-items: center;
     min-height: 32px;
@@ -216,6 +222,232 @@
 
     @media (width >= 768px) {
       display: contents;
+    }
+  }
+}
+
+@layer components {
+  .details {
+    display: block;
+  }
+
+  /*
+   * The summary has no size: the line and the circle in it are placed against the comment, so
+   * the summary stays unpositioned. The default triangle is removed in both engines.
+   */
+  .summary {
+    display: block;
+    list-style: none;
+    cursor: pointer;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &:focus-visible {
+      outline: none;
+    }
+  }
+
+  /*
+   * The thread line is 12px wide to be easy to hit and draws a 1px line through the middle of
+   * the picture. Without anchor positioning it starts under the picture and runs to the foot
+   * of the comment.
+   */
+  .line {
+    position: absolute;
+    inset-block: var(--avatar) 0;
+    inset-inline-start: calc(var(--avatar) / 2 - 6px);
+    width: 12px;
+    color: var(--line);
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: 5.5px;
+      width: 0;
+      border-inline-start: 1px solid currentcolor;
+    }
+  }
+
+  /*
+   * The circle's tap area is the height of the action row and the width of the picture column,
+   * and the 16px icon sits in the middle on a patch of the page color that leaves about 3px of
+   * line free above and below it. Without anchor positioning it sits under the picture.
+   */
+  .fold {
+    position: absolute;
+    inset-block-start: calc(var(--avatar) + 2px);
+    inset-inline-start: 0;
+    display: grid;
+    place-items: center;
+    width: var(--avatar);
+    height: 32px;
+  }
+
+  .disc {
+    display: block;
+    padding-block: 3px;
+    background: var(--surface-page);
+    line-height: 0;
+  }
+
+  .glyph {
+    display: block;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    color: var(--text-1);
+  }
+
+  .plus {
+    display: none;
+  }
+
+  .summary:focus-visible .glyph {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  /* Folded: only the header shows, with the plus circle where the picture was. */
+  .details:not([open]) {
+    & .line {
+      display: none;
+    }
+
+    & .fold {
+      inset-block-start: 0;
+      height: var(--avatar);
+    }
+
+    & .minus {
+      display: none;
+    }
+
+    & .plus {
+      display: block;
+    }
+  }
+
+  .comment:has(> .details:not([open])) .avatar {
+    visibility: hidden;
+  }
+
+  @supports (anchor-name: --a) and (anchor-scope: --a) {
+    .line {
+      inset-block: anchor(--header bottom) anchor(--last top, 0);
+    }
+
+    .fold {
+      position-anchor: --actions;
+      inset-block: anchor(top) anchor(bottom);
+      height: auto;
+    }
+
+    /*
+     * Folded, the circle is centered on the name line, which with flair is not the middle of the
+     * picture. Its tap area starts the width of the action row's margin above the header, so it
+     * never covers the buttons of a comment right above, and ends as far below the name line as
+     * half the picture, with the circle held at the line's center from the bottom edge.
+     */
+    .details:not([open]) .fold {
+      position-anchor: --who;
+      inset-block: calc(anchor(--header top) - var(--space-1))
+        calc(anchor(center) - var(--avatar) / 2);
+      height: auto;
+      align-items: end;
+
+      & .disc {
+        translate: 0 calc(11px - var(--avatar) / 2);
+      }
+    }
+  }
+
+  /*
+   * Without anchor positioning the line can't end at the last curve, so it stays as the area to
+   * hit and the stroke is drawn in pieces: down the text and the action row, and down each
+   * reply but the last, which ends in its curve.
+   */
+  @supports not ((anchor-name: --a) and (anchor-scope: --a)) {
+    /* The stroke pieces come after the circle in the page, so the circle needs to be above them; the comment keeps that inside itself, clear of a sticky header outside. */
+    .comment {
+      isolation: isolate;
+    }
+
+    .fold {
+      z-index: 1;
+    }
+
+    .line::before {
+      display: none;
+    }
+
+    .details > .body,
+    .details > .actions {
+      position: relative;
+    }
+
+    .details > .body::before,
+    .details > .actions::before,
+    .replies > li:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      inset-block: 0;
+      width: 0;
+      border-inline-start: 1px solid var(--line);
+      pointer-events: none;
+    }
+
+    .details > .body::before {
+      inset-inline-start: calc(-1 * (var(--avatar) / 2 + 0.5px));
+    }
+
+    .details > .actions::before {
+      inset-block-end: calc(-1 * var(--space-1));
+      inset-inline-start: calc(-1 * (var(--avatar) / 2 + var(--space-2) + 0.5px));
+    }
+
+    .replies > li:not(:last-child)::after {
+      inset-block-end: calc(-1 * var(--space-1));
+      inset-inline-start: calc(-1 * (var(--avatar) / 2 + 0.5px));
+    }
+  }
+
+  /* The replies sit one picture width in, so each reply's picture starts where this comment's text column does. */
+  .replies {
+    margin: 0;
+    padding: 0;
+    margin-inline-start: var(--avatar);
+    list-style: none;
+
+    & > li {
+      position: relative;
+      min-width: 0;
+    }
+
+    & > li:last-child {
+      anchor-name: --last;
+    }
+
+    /* The curve from the line to the reply's picture: 1rem high, with a 12px corner. */
+    & > li::before {
+      content: '';
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline-start: calc(-1 * (var(--avatar) / 2 + 0.5px));
+      width: calc(var(--avatar) / 2 + 0.5px);
+      height: 1rem;
+      border-block-end: 1px solid var(--line);
+      border-inline-start: 1px solid var(--line);
+      border-end-start-radius: 12px;
+      pointer-events: none;
+    }
+  }
+
+  @media (hover: hover) {
+    .comment:has(> .details > .summary:hover) {
+      --line: var(--thread-line-hover);
     }
   }
 }

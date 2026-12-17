@@ -1,0 +1,28 @@
+import { Children, isValidElement, type ReactNode } from 'react'
+
+import styles from './comment-thread.module.css'
+
+interface CommentThreadProps {
+  /** Names the list for screen readers, such as `Comments`. */
+  label: string
+  /** The top-level comments, each a `Comment` with its replies in its `replies` slot. */
+  children: ReactNode
+}
+
+/**
+ * The top-level comments of a post, in a list of their own with 16px between them. Each
+ * comment brings its replies, so this only lists the first level. It has no state.
+ *
+ * @summary the list of top-level comments
+ */
+export function CommentThread({ children, label }: CommentThreadProps) {
+  const items = Children.toArray(children)
+  if (!items.length) return null
+  return (
+    <ul aria-label={label} className={styles.thread} role="list">
+      {items.map((item, index) => (
+        <li key={isValidElement(item) ? item.key : index}>{item}</li>
+      ))}
+    </ul>
+  )
+}

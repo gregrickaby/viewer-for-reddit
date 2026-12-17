@@ -1,0 +1,13 @@
+@layer components {
+  .thread {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    /* The row's 4px margin collapses into this one, so the gap is 20px: 16px on top of the row's 4px. */
+    & > li + li {
+      margin-block-start: calc(var(--space-4) + var(--space-1));
+    }
+  }
+}
