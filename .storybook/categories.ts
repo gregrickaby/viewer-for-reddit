@@ -46,6 +46,7 @@ export const LEVEL_ORDER: Record<string, Order> = {
     'Comment menu',
     'Sort menu',
     'View menu',
+    'Quick settings menu',
     'Report panel',
     'Sign in again panel',
     'Locked notice',

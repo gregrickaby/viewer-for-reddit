@@ -49,6 +49,7 @@ const USES: Record<IconName, string> = {
   'saved-filled': 'A saved post, or the Saved tab when selected',
   search: 'Search, not selected',
   'search-filled': 'Search tab, selected',
+  settings: 'Open quick settings, on the gear button',
   'settings-filled': 'Open the settings menu, in the video player',
   share: 'Share a post',
   up: 'Scroll to the top of the page, on the scroll to top button',

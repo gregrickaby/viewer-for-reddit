@@ -33,6 +33,11 @@ describe('icon', () => {
     }
   })
 
+  it('has the outline settings icon beside the filled one', () => {
+    expect(ICON_NAMES).toContain('settings')
+    expect(ICON_NAMES).toContain('settings-filled')
+  })
+
   it('has a size, and a name only when asked', () => {
     render(<Icon name="home" size={48} title="Home" />)
     const svg = screen.getByRole('img', { name: 'Home' })
