@@ -5,12 +5,24 @@ import styles from './formatted-text.module.css'
 /**
  * The formatted text of a post or comment: plain HTML tags styled as reddit.com styles them,
  * with a first paragraph, heading, quote or rule flush to the top and a last block flush to the
- * bottom. A list that comes first keeps the 4px above its first item.
+ * bottom. A list that comes first keeps the 4px above its first item. Pictures and GIFs inside
+ * the text are 240px at most in a comment and as wide as the text in a post; `width` and `height`
+ * on each hold its space before the file loads.
  *
  * @summary the formatted post and comment text
  */
-export function FormattedText({ children }: { children: ReactNode }) {
-  return <div className={styles.text}>{children}</div>
+export function FormattedText({
+  place = 'comment',
+  children,
+}: {
+  place?: 'comment' | 'post'
+  children: ReactNode
+}) {
+  return (
+    <div className={styles.text} data-place={place}>
+      {children}
+    </div>
+  )
 }
 
 /**

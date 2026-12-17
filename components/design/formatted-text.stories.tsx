@@ -1,3 +1,4 @@
+/* oxlint-disable nextjs/no-img-element -- the stories write the plain markup Reddit's text carries */
 import type { ReactNode } from 'react'
 import { expect, waitFor } from 'storybook/test'
 
@@ -5,12 +6,14 @@ import preview from '@/.storybook/preview'
 import { FormattedText, Spoiler, TableScroll } from '@/components/design/formatted-text'
 import {
   byTheme,
+  boxOf,
   clickAt,
   expectApprovedLook,
   interact,
   pressKey,
   withMoves,
 } from '@/components/design/story/play'
+import { sampleImage, sampleVideo } from '@/components/design/story/sample-media'
 
 const meta = preview.meta({
   title: 'Molecules/Formatted text',
@@ -1224,4 +1227,331 @@ export const SpoilerPlainMarkup = meta.story({
       await expect(canvas.getByRole('link', { name: spoilerLinkText })).toBeTruthy()
     })
   }),
+})
+
+const wideShot = sampleImage('3-2')
+const tallShot = sampleImage('9-16')
+const wideClip = sampleVideo('16-9')
+const tallClip = sampleVideo('9-16')
+
+function InlinePicture({
+  shot,
+  width,
+  height,
+  src = shot.src,
+}: {
+  shot: ReturnType<typeof sampleImage>
+  width?: number
+  height?: number
+  src?: string
+}) {
+  return (
+    <span data-inline-media="">
+      <a href="https://example.com/photo" rel="noopener noreferrer" target="_blank">
+        <img
+          alt={shot.alt}
+          decoding="async"
+          height={height}
+          loading="lazy"
+          src={src}
+          width={width}
+        />
+      </a>
+    </span>
+  )
+}
+
+function InlineGif({ clip, alt }: { clip: ReturnType<typeof sampleVideo>; alt: string }) {
+  const scale = 240 / Math.max(clip.width, clip.height)
+  return (
+    <span data-inline-media="">
+      <video
+        aria-label={alt}
+        autoPlay
+        height={Math.round(clip.height * scale)}
+        loop
+        muted
+        playsInline
+        poster={clip.poster}
+        preload="metadata"
+        src={clip.src}
+        width={Math.round(clip.width * scale)}
+      />
+    </span>
+  )
+}
+
+function pictureChildren() {
+  return (
+    <>
+      <p>The harbor looked like this when the fog lifted on Sunday morning.</p>
+      <p>
+        <InlinePicture height={800} shot={wideShot} width={1200} />
+      </p>
+      <p>The same trip, from the other side of the bay.</p>
+      <p>
+        <InlinePicture height={1600} shot={tallShot} width={900} />
+      </p>
+    </>
+  )
+}
+
+async function loaded(canvasElement: HTMLElement) {
+  const images = [...canvasElement.querySelectorAll('img')]
+  await Promise.all(
+    images.map(async (image) => {
+      image.loading = 'eager'
+      await image.decode()
+    }),
+  )
+}
+
+/**
+ * Pictures inside a comment: 240px wide at most, the height from the picture's own shape, 4px
+ * corners, and the paragraph's usual 16px below.
+ *
+ * @summary pictures in a comment at 240px
+ */
+export const Picture = meta.story({
+  render: () => (
+    <div style={{ width: '100%', maxWidth: 400 }}>
+      <FormattedText>{pictureChildren()}</FormattedText>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await loaded(canvasElement)
+    const images = [...canvasElement.querySelectorAll('img')]
+    await expect(images).toHaveLength(2)
+    await expect(boxOf(images[0]!)).toEqual({ width: 240, height: 160 })
+    await expect(boxOf(images[1]!)).toEqual({ width: 240, height: 427 })
+    for (const image of images) {
+      await expect(getComputedStyle(image).borderRadius).toBe('4px')
+      await expect(getComputedStyle(image.parentElement!).borderRadius).toBe('4px')
+    }
+    const paragraph = images[0]!.closest('p')!
+    const gap =
+      paragraph.nextElementSibling!.getBoundingClientRect().top -
+      images[0]!.getBoundingClientRect().bottom
+    await expect(Math.round(gap)).toBe(16)
+    await expectApprovedLook(canvasElement, 'formatted-text-picture', {
+      forcedStates: false,
+    })
+  },
+})
+
+/**
+ * The same pictures in a post, in a wrapper 640px wide at most: the wide one fills the text, the
+ * corners are square, and the tall one never goes wider than the text.
+ *
+ * @summary pictures in a post at full width
+ */
+export const PictureInPost = meta.story({
+  render: () => (
+    <div style={{ width: '100%', maxWidth: 640 }}>
+      <FormattedText place="post">{pictureChildren()}</FormattedText>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await loaded(canvasElement)
+    const text = canvasElement.querySelector<HTMLElement>('[data-place]')!
+    const textBox = text.getBoundingClientRect()
+    const [wide, tall] = [...canvasElement.querySelectorAll('img')]
+    await expect(boxOf(wide!).width).toBe(Math.round(textBox.width))
+    for (const image of [wide!, tall!]) {
+      await expect(getComputedStyle(image).borderRadius).toBe('0px')
+      await expect(getComputedStyle(image.parentElement!).borderRadius).toBe('0px')
+      await expect(image.getBoundingClientRect().width).toBeLessThanOrEqual(textBox.width)
+    }
+    await expectApprovedLook(canvasElement, 'formatted-text-picture-in-post', {
+      forcedStates: false,
+    })
+  },
+})
+
+/** In a post, a picture and a GIF smaller than the text keep their own width and sit centered. */
+export const SmallPictureInPost = meta.story({
+  tags: ['!dev', '!autodocs', '!manifest'],
+  render: () => (
+    <div style={{ width: '100%', maxWidth: 400 }}>
+      <FormattedText place="post">
+        <p>
+          <InlinePicture height={533} shot={tallShot} width={300} />
+        </p>
+        <p>
+          <span data-inline-media="">
+            <video
+              aria-label="A bumblebee on flowers"
+              autoPlay
+              height={135}
+              loop
+              muted
+              playsInline
+              poster={wideClip.poster}
+              preload="metadata"
+              src={wideClip.src}
+              width={240}
+            />
+          </span>
+        </p>
+      </FormattedText>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await loaded(canvasElement)
+    const textBox = canvasElement
+      .querySelector<HTMLElement>('[data-place]')!
+      .getBoundingClientRect()
+    const picture = canvasElement.querySelector('img')!
+    const gif = canvasElement.querySelector('video')!
+    for (const [media, width] of [
+      [picture, 300],
+      [gif, 240],
+    ] as const) {
+      const box = media.getBoundingClientRect()
+      await expect(box.width).toBeLessThan(textBox.width)
+      await expect(Math.round(box.width)).toBe(width)
+      await expect(
+        Math.abs(box.left - textBox.left - (textBox.right - box.right)),
+      ).toBeLessThanOrEqual(1)
+    }
+  },
+})
+
+/**
+ * Two GIFs in a comment, a wide and a tall one: 240x135 and 135x240, muted and looping with no
+ * controls.
+ *
+ * @summary looping GIFs in a comment
+ */
+export const Gif = meta.story({
+  render: () => (
+    <div style={{ width: '100%', maxWidth: 400 }}>
+      <FormattedText>
+        <p>
+          <InlineGif alt="A bumblebee on flowers" clip={wideClip} />
+        </p>
+        <p>
+          <InlineGif alt="A frozen waterfall" clip={tallClip} />
+        </p>
+      </FormattedText>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const [wide, tall] = [...canvasElement.querySelectorAll('video')]
+    await expect(boxOf(wide!)).toEqual({ width: 240, height: 135 })
+    await expect(boxOf(tall!)).toEqual({ width: 135, height: 240 })
+    for (const video of [wide!, tall!]) {
+      await expect(video.muted).toBe(true)
+      await expect(video.loop).toBe(true)
+      await expect(video.controls).toBe(false)
+    }
+  },
+})
+
+/** At 200px wide, in a comment and in a post, no picture or GIF is wider than the text. */
+export const MediaInNarrowColumn = meta.story({
+  tags: ['!dev', '!autodocs', '!manifest'],
+  render: () => (
+    <div style={{ width: 200 }}>
+      {(['comment', 'post'] as const).map((place) => (
+        <FormattedText key={place} place={place}>
+          <p>
+            <InlinePicture height={800} shot={wideShot} width={1200} />
+          </p>
+          <p>
+            <InlinePicture height={1600} shot={tallShot} width={900} />
+          </p>
+          <p>
+            <InlineGif alt="A bumblebee on flowers" clip={wideClip} />
+          </p>
+        </FormattedText>
+      ))}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await loaded(canvasElement)
+    for (const text of canvasElement.querySelectorAll<HTMLElement>('[data-place]')) {
+      const limit = text.getBoundingClientRect().right
+      await expect(text.getBoundingClientRect().width).toBe(200)
+      for (const media of text.querySelectorAll('a, img, video')) {
+        await expect(media.getBoundingClientRect().right).toBeLessThanOrEqual(limit)
+        await expect(media.getBoundingClientRect().width).toBeLessThanOrEqual(200)
+      }
+      await expect(text.scrollWidth).toBeLessThanOrEqual(text.clientWidth)
+    }
+  },
+})
+
+/**
+ * A picture whose file never arrives still holds its 240px box and the height from its shape.
+ * Safari doesn't hold the height of a picture that failed to load, so the height is checked in
+ * Chromium only.
+ */
+export const PictureNeverArrives = meta.story({
+  tags: ['!dev', '!autodocs', '!manifest'],
+  render: () => (
+    <div style={{ width: '100%', maxWidth: 400 }}>
+      <FormattedText>
+        <p>
+          <InlinePicture
+            height={800}
+            shot={wideShot}
+            src="data:image/jpeg;base64,AAAA"
+            width={1200}
+          />
+        </p>
+      </FormattedText>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const image = canvasElement.querySelector('img')!
+    await waitFor(() => expect(image.complete).toBe(true))
+    await expect(image.naturalWidth).toBe(0)
+    await expect(boxOf(image).width).toBe(240)
+    // WebKit drops the shape of a picture that failed to load and sizes it to its alt text.
+    if (navigator.userAgent.includes('Chrome/')) await expect(boxOf(image).height).toBe(160)
+  },
+})
+
+/** A picture with no width and height shows at its own size, 240px wide at most. */
+export const PictureWithoutSize = meta.story({
+  tags: ['!dev', '!autodocs', '!manifest'],
+  render: () => (
+    <div style={{ width: '100%', maxWidth: 400 }}>
+      <FormattedText>
+        <p>
+          <InlinePicture shot={wideShot} />
+        </p>
+      </FormattedText>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await loaded(canvasElement)
+    const image = canvasElement.querySelector('img')!
+    await expect(boxOf(image).width).toBe(Math.min(image.naturalWidth, 240))
+    await expect(boxOf(image).width).toBeLessThanOrEqual(240)
+  },
+})
+
+/** The link around a picture has the picture's box, so its focus ring fits the corners. */
+export const PictureFocusRing = meta.story({
+  tags: ['!dev', '!autodocs', '!manifest'],
+  render: () => (
+    <div style={{ width: '100%', maxWidth: 400 }}>
+      <FormattedText>
+        <p>
+          <InlinePicture height={800} shot={wideShot} width={1200} />
+        </p>
+      </FormattedText>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await loaded(canvasElement)
+    const link = canvasElement.querySelector('a')!
+    const image = canvasElement.querySelector('img')!
+    await expect(link.getBoundingClientRect().toJSON()).toEqual(
+      image.getBoundingClientRect().toJSON(),
+    )
+    await expect(getComputedStyle(link).borderRadius).toBe(getComputedStyle(image).borderRadius)
+  },
 })

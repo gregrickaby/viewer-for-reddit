@@ -223,6 +223,54 @@
       }
     }
 
+    & [data-inline-media] {
+      display: block;
+      margin: 0;
+
+      & > a {
+        display: block;
+        inline-size: fit-content;
+        max-inline-size: min(100%, 240px);
+        border-radius: 4px;
+      }
+
+      & img {
+        display: block;
+        max-inline-size: 100%;
+        min-inline-size: 20px;
+        block-size: auto;
+        border-radius: 4px;
+        object-fit: cover;
+      }
+
+      & video {
+        display: block;
+        max-inline-size: min(100%, 240px);
+        min-inline-size: 20px;
+        max-block-size: 240px;
+        block-size: auto;
+        border-radius: 4px;
+        object-fit: contain;
+      }
+    }
+
+    &[data-place='post'] [data-inline-media] {
+      & > a,
+      & video {
+        max-inline-size: 100%;
+        margin-inline: auto;
+        border-radius: 0;
+      }
+
+      & img {
+        border-radius: 0;
+      }
+
+      & video {
+        max-block-size: none;
+      }
+    }
+
     &
       :is(
         p,

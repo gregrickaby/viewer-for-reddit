@@ -8,6 +8,13 @@ import { FormattedText, Spoiler, TableScroll } from '@/components/design/formatt
 afterEach(cleanup)
 
 describe('formatted text', () => {
+  it('is a comment by default and passes a post through as data-place', () => {
+    const { container, rerender } = render(<FormattedText>Words</FormattedText>)
+    expect(container.firstElementChild?.getAttribute('data-place')).toBe('comment')
+    rerender(<FormattedText place="post">Words</FormattedText>)
+    expect(container.firstElementChild?.getAttribute('data-place')).toBe('post')
+  })
+
   it('renders its children inside one div and adds no other elements', () => {
     const { container } = render(
       <FormattedText>
