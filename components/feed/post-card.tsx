@@ -153,6 +153,7 @@ export function PostCard({ post, showSubreddit, blurNsfw, now, variant = 'feed' 
           <Link
             className={styles.action}
             href={(detail ? '#comments' : post.permalink) as Route}
+            prefetch={detail ? false : undefined}
             transitionTypes={detail ? undefined : ['nav-forward']}
           >
             <svg aria-hidden="true" focusable="false" height="16" viewBox="0 0 20 20" width="16">

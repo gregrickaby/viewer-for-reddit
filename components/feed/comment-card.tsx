@@ -86,6 +86,7 @@ export function CommentCard({
         <Link
           className={styles.action}
           href={comment.permalink as Route}
+          prefetch={context ? undefined : false}
           transitionTypes={['nav-forward']}
         >
           View context

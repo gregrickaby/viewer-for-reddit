@@ -148,6 +148,7 @@ function Comment({
             <Link
               className={styles.action}
               href={comment.permalink as Route}
+              prefetch={false}
               transitionTypes={['nav-forward']}
             >
               Link
@@ -224,7 +225,7 @@ function MoreLink({ node, ctx }: { node: MoreNode; ctx: TreeContext }) {
 
   if (expand) {
     return (
-      <Link className={styles.more} href={expand as Route} scroll={false}>
+      <Link className={styles.more} href={expand as Route} prefetch={false} scroll={false}>
         Load {compactNumber(node.count)} more {node.count === 1 ? 'reply' : 'replies'}
         <LinkPendingHint />
       </Link>
@@ -235,6 +236,7 @@ function MoreLink({ node, ctx }: { node: MoreNode; ctx: TreeContext }) {
     <Link
       className={styles.more}
       href={`${ctx.postPath}/${parentComment}` as Route}
+      prefetch={false}
       transitionTypes={['nav-forward']}
     >
       Continue this thread →
