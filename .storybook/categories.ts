@@ -23,9 +23,11 @@ export const LEVEL_ORDER: Record<string, Order> = {
   Atoms: [
     'Action',
     'Avatar',
+    'Back link',
     'Button',
     'Checkbox',
     'Choice',
+    'Scroll to top',
     'Switch',
     'Text field',
     'Tooltip',

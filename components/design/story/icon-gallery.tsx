@@ -42,6 +42,7 @@ const USES: Record<IconName, string> = {
   'search-filled': 'Search tab, selected',
   'settings-filled': 'Open the settings menu, in the video player',
   share: 'Share a post',
+  up: 'Scroll to the top of the page, on the scroll to top button',
   upvote: 'Upvote, not cast',
   'upvote-filled': 'Upvote, cast',
   you: 'You tab, not selected',

@@ -1,0 +1,47 @@
+@layer components {
+  .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    box-sizing: border-box;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    background: var(--surface-page);
+    box-shadow: var(--shadow-2);
+    color: var(--text-1);
+    cursor: pointer;
+  }
+
+  .button:active {
+    background: var(--surface-hover);
+  }
+
+  @media (hover: hover) {
+    .button:hover {
+      background: var(--surface-hover);
+    }
+  }
+
+  .button:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  .button[data-shown='false'] {
+    opacity: 0;
+    visibility: hidden;
+    translate: 0 8px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .button {
+      transition:
+        opacity 200ms,
+        translate 200ms,
+        visibility 200ms;
+    }
+  }
+}

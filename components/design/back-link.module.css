@@ -1,0 +1,52 @@
+@layer components {
+  .link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-pill);
+    background: var(--action-fill);
+    color: var(--action-contrast);
+  }
+
+  .link:active {
+    background: var(--action-fill-hover);
+  }
+
+  @media (hover: hover) {
+    .link:hover {
+      background: var(--action-fill-hover);
+    }
+  }
+
+  .link:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  .link:visited {
+    color: var(--action-contrast);
+  }
+
+  /* A 44px tap area on touch screens, with no change to the 32px circle. */
+  @media (pointer: coarse) {
+    .link {
+      position: relative;
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset: -6px;
+      }
+    }
+  }
+
+  /* Forced colors drops fills, so the circle edge comes back as a border. */
+  @media (forced-colors: active) {
+    .link {
+      border: 1px solid ButtonText;
+      box-sizing: border-box;
+    }
+  }
+}

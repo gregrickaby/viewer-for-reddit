@@ -16,6 +16,32 @@ const dropViewTransitionTypes: Plugin = {
   },
 }
 
+/*
+ * Points `next/link` at the wrapper in next-link.tsx. The Next.js plugin sets its own alias in a
+ * config hook, and the first matching alias wins, so this one is put at the front once every
+ * other config is merged.
+ */
+const linkWithoutTransitionTypes: Plugin = {
+  name: 'link-without-transition-types',
+  enforce: 'post',
+  config(config) {
+    const aliases = config.resolve?.alias
+    const entries = Array.isArray(aliases)
+      ? aliases
+      : Object.entries(aliases ?? {}).map(([find, replacement]) => ({ find, replacement }))
+    config.resolve = {
+      ...config.resolve,
+      alias: [
+        {
+          find: /^next\/link$/,
+          replacement: fileURLToPath(new URL('./next-link.tsx', import.meta.url)),
+        },
+        ...entries,
+      ],
+    }
+  },
+}
+
 export default defineMain({
   framework: '@storybook/nextjs-vite',
   stories: ['../components/design/**/*.mdx', '../components/design/**/*.stories.@(ts|tsx)'],
@@ -37,7 +63,7 @@ export default defineMain({
   typescript: { reactDocgen: 'react-docgen' },
   viteFinal: (config) =>
     mergeConfig(config, {
-      plugins: [dropViewTransitionTypes],
+      plugins: [dropViewTransitionTypes, linkWithoutTransitionTypes],
       resolve: { alias: { '@': fileURLToPath(new URL('../', import.meta.url)) } },
     }),
   storySorts: [
