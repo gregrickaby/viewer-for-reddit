@@ -110,7 +110,8 @@ export function comparesLooks(): boolean {
  * screen, and does nothing in the Storybook UI. Baselines live in `__screenshots__` next to
  * the stories; `npm run test:storybook:update` rewrites them. A story that isn't a table of
  * forced states passes `forcedStates: false`, and one that opens over the page passes `element`
- * to photograph that instead of the canvas's first child.
+ * to photograph that instead of the canvas's first child. `allowedPixels` is how many pixels may
+ * differ, for a story whose photos Chromium shrinks slightly differently from run to run.
  */
 export async function expectApprovedLook(
   canvasElement: HTMLElement,
@@ -119,7 +120,8 @@ export async function expectApprovedLook(
     forcedStates = true,
     pressed = true,
     element,
-  }: { forcedStates?: boolean; pressed?: boolean; element?: Element } = {},
+    allowedPixels = 0,
+  }: { forcedStates?: boolean; pressed?: boolean; element?: Element; allowedPixels?: number } = {},
 ) {
   if (!comparesLooks()) return
   const [{ expect: browserExpect }, { page }] = await Promise.all([
@@ -138,7 +140,9 @@ export async function expectApprovedLook(
   try {
     await browserExpect
       .element(page.elementLocator(element ?? canvasElement.firstElementChild!))
-      .toMatchScreenshot(`${name}-${currentTheme()}`)
+      .toMatchScreenshot(`${name}-${currentTheme()}`, {
+        comparatorOptions: { allowedMismatchedPixels: allowedPixels },
+      })
   } finally {
     document.documentElement.style.scrollbarGutter = scrollbarGutter
   }

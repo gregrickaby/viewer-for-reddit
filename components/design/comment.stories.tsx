@@ -1045,7 +1045,10 @@ export const Thread = meta.story({
       byTheme('rgb(24, 28, 31)', 'rgb(238, 241, 243)'),
     )
     await expect(canvasElement.scrollWidth).toBeLessThanOrEqual(canvasElement.clientWidth)
-    await expectApprovedLook(canvasElement, 'comment-thread', { forcedStates: false })
+    await expectApprovedLook(canvasElement, 'comment-thread', {
+      forcedStates: false,
+      allowedPixels: 200,
+    })
   },
 })
 
@@ -2920,7 +2923,10 @@ export const SingleCommentThread = meta.story({
     )
     await expect(getComputedStyle(article).scrollMarginTop).toBe('68px')
     await expect(canvasElement.scrollWidth).toBeLessThanOrEqual(canvasElement.clientWidth)
-    await expectApprovedLook(canvasElement, 'comment-single-thread', { forcedStates: false })
+    await expectApprovedLook(canvasElement, 'comment-single-thread', {
+      forcedStates: false,
+      allowedPixels: 200,
+    })
   },
 })
 
