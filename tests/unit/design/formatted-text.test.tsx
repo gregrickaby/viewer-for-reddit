@@ -1,0 +1,44 @@
+// @vitest-environment happy-dom
+import { cleanup, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
+
+import { FormattedText } from '@/components/design/formatted-text'
+
+afterEach(cleanup)
+
+describe('formatted text', () => {
+  it('renders its children inside one div and adds no other elements', () => {
+    const { container } = render(
+      <FormattedText>
+        <p>Plain words.</p>
+        <p>More words.</p>
+      </FormattedText>,
+    )
+    expect(container.children).toHaveLength(1)
+    const root = container.firstElementChild
+    expect(root?.tagName).toBe('DIV')
+    expect([...(root?.children ?? [])].map((child) => child.tagName)).toEqual(['P', 'P'])
+  })
+
+  it('keeps the meaning of headings, nested lists and links', () => {
+    render(
+      <FormattedText>
+        <h2>Heading</h2>
+        <ul>
+          <li>
+            <ul>
+              <li>Nested item</li>
+            </ul>
+          </li>
+        </ul>
+        <a href="https://example.com">Example</a>
+      </FormattedText>,
+    )
+    expect(screen.getByRole('heading', { level: 2, name: 'Heading' })).toBeTruthy()
+    expect(screen.getAllByRole('list')).toHaveLength(2)
+    expect(screen.getAllByRole('listitem')).toHaveLength(2)
+    expect(screen.getByRole('link', { name: 'Example' }).getAttribute('href')).toBe(
+      'https://example.com',
+    )
+  })
+})

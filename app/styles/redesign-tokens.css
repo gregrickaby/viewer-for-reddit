@@ -43,6 +43,10 @@
     /* The linked comment's box, measured from reddit.com: the fill, and the 1px edge at its start */
     --surface-linked: light-dark(#fff9e0, #2a3236);
     --border-linked: light-dark(#fff9e0, #181c1f);
+
+    /* Formatted text: the bar beside a quote, and a horizontal rule */
+    --quote-line: light-dark(#f2f2f2, #1e1e1e);
+    --divider: light-dark(#0003, #fff3);
     --flair-text-dark: #000;
     --player-track: #434343;
     --player-shade: #0006;

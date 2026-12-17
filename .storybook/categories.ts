@@ -33,6 +33,7 @@ export const LEVEL_ORDER: Record<string, Order> = {
     'Report panel',
     'Sign in again panel',
     'Locked notice',
+    'Formatted text',
     'Embed',
     'GIF',
     'Video preview',
