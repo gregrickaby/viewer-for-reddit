@@ -131,9 +131,17 @@ export async function expectApprovedLook(
     await settleForcedStates(canvasElement)
     expectForcedStatesShow(canvasElement, pressed)
   }
-  await browserExpect
-    .element(page.elementLocator(element ?? canvasElement.firstElementChild!))
-    .toMatchScreenshot(`${name}-${currentTheme()}`)
+  // The width of the scrollbar gutter follows the Mac's scrollbar setting, which would move a
+  // centered panel by half a pixel.
+  const { scrollbarGutter } = document.documentElement.style
+  document.documentElement.style.scrollbarGutter = 'auto'
+  try {
+    await browserExpect
+      .element(page.elementLocator(element ?? canvasElement.firstElementChild!))
+      .toMatchScreenshot(`${name}-${currentTheme()}`)
+  } finally {
+    document.documentElement.style.scrollbarGutter = scrollbarGutter
+  }
 }
 
 /**
