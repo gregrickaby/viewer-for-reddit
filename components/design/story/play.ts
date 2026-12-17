@@ -137,14 +137,32 @@ export async function expectApprovedLook(
   // centered panel by half a pixel.
   const { scrollbarGutter } = document.documentElement.style
   document.documentElement.style.scrollbarGutter = 'auto'
+  const target = element ?? canvasElement.firstElementChild!
+  const windowSize = { width: innerWidth, height: innerHeight }
   try {
+    // A picture of an element taller than the window is blank below the window, so the window
+    // grows to hold the element first.
+    if (target.getBoundingClientRect().bottom > innerHeight) {
+      const needed = Math.ceil(target.getBoundingClientRect().bottom + scrollY)
+      await page.viewport(windowSize.width, needed)
+      await document.fonts.ready
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      if (target.getBoundingClientRect().bottom > innerHeight) {
+        throw new Error(
+          `${name}: the element ends at ${Math.ceil(target.getBoundingClientRect().bottom)}px, below the ${innerHeight}px window, so its picture would be cut.`,
+        )
+      }
+    }
     await browserExpect
-      .element(page.elementLocator(element ?? canvasElement.firstElementChild!))
+      .element(page.elementLocator(target))
       .toMatchScreenshot(`${name}-${currentTheme()}`, {
         comparatorOptions: { allowedMismatchedPixels: allowedPixels },
       })
   } finally {
     document.documentElement.style.scrollbarGutter = scrollbarGutter
+    if (innerHeight !== windowSize.height) {
+      await page.viewport(windowSize.width, windowSize.height)
+    }
   }
 }
 
