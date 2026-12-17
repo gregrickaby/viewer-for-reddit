@@ -264,4 +264,24 @@ describe('comment replies and folding', () => {
     render(<Comment {...base} id="z" replies={null} />)
     expect(document.querySelector('#c-z details')).toBeNull()
   })
+
+  it('puts the deeper slot in a list of its own after the replies', () => {
+    const { container } = render(
+      <Comment
+        {...base}
+        deeper={<span>3 more replies</span>}
+        replies={<Comment {...base} depth={1} id="child" />}
+      />,
+    )
+    const lists = container.querySelectorAll(':scope > article > details > ul')
+    expect(lists).toHaveLength(2)
+    expect(lists[0]!.querySelector('#c-child')).not.toBeNull()
+    expect(lists[1]!.querySelectorAll('li')).toHaveLength(1)
+    expect(lists[1]!.textContent).toBe('3 more replies')
+  })
+
+  it('adds no second list without a deeper slot', () => {
+    const { container } = render(<Comment {...base} replies={<Comment {...base} id="c2" />} />)
+    expect(container.querySelectorAll('ul')).toHaveLength(1)
+  })
 })

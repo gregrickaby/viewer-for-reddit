@@ -12,6 +12,8 @@ interface CommentThreadProps {
 /**
  * The top-level comments of a post, in a list of their own with 16px between them. Each
  * comment brings its replies, so this only lists the first level. It has no state.
+ * Its width decides how many levels of replies show, up to 4 under 768px and up to 10 from 768px,
+ * so its parent must give it a width: it doesn't size to its content.
  *
  * @summary the list of top-level comments
  */

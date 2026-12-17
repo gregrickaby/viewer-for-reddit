@@ -205,10 +205,17 @@
   .actions {
     anchor-name: --actions;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     min-height: 32px;
     margin-block-end: var(--space-1);
     margin-inline-start: calc(var(--avatar) + var(--space-2));
+  }
+
+  /* The row wraps when it can't fit, and its buttons and icons keep their size. */
+  .actions > *,
+  .actions svg {
+    flex: none;
   }
 
   @media (hover: hover) {
@@ -442,6 +449,229 @@
       border-inline-start: 1px solid var(--line);
       border-end-start-radius: 12px;
       pointer-events: none;
+    }
+  }
+
+  /*
+   * How deep a thread shows follows the width of the list, as on reddit.com: under 768px up to
+   * four levels, at least 232px of text and 18px per level, and from 768px up to ten levels,
+   * at least 320px of text and 32px per level. The comment on the last level that fits keeps
+   * its own text and actions, hides its replies and shows `deeper` in their place. A comment
+   * with no `deeper` always shows its replies. The depth to count from is the comment's own.
+   */
+  .deeper {
+    display: none;
+  }
+
+  @media (width < 768px) {
+    @container comment-thread (width < 268px) {
+      .comment[data-comment-depth='0'] > .details:has(> .deeper) {
+        & > .replies {
+          display: none;
+        }
+
+        & > .deeper {
+          display: block;
+        }
+      }
+    }
+
+    @container comment-thread (width < 286px) {
+      .comment[data-comment-depth='1'] > .details:has(> .deeper) {
+        & > .replies {
+          display: none;
+        }
+
+        & > .deeper {
+          display: block;
+        }
+      }
+    }
+
+    @container comment-thread (width < 304px) {
+      .comment[data-comment-depth='2'] > .details:has(> .deeper) {
+        & > .replies {
+          display: none;
+        }
+
+        & > .deeper {
+          display: block;
+        }
+      }
+    }
+
+    /* The last level always swaps, and so does any level past it. */
+    .comment:not([data-comment-depth='0'], [data-comment-depth='1'], [data-comment-depth='2'])
+      > .details:has(> .deeper) {
+      & > .replies {
+        display: none;
+      }
+
+      & > .deeper {
+        display: block;
+      }
+    }
+  }
+
+  @media (width >= 768px) {
+    @container comment-thread (width < 384px) {
+      .comment[data-comment-depth='0'] > .details:has(> .deeper) {
+        & > .replies {
+          display: none;
+        }
+
+        & > .deeper {
+          display: block;
+        }
+      }
+    }
+
+    @container comment-thread (width < 416px) {
+      .comment[data-comment-depth='1'] > .details:has(> .deeper) {
+        & > .replies {
+          display: none;
+        }
+
+        & > .deeper {
+          display: block;
+        }
+      }
+    }
+
+    @container comment-thread (width < 448px) {
+      .comment[data-comment-depth='2'] > .details:has(> .deeper) {
+        & > .replies {
+          display: none;
+        }
+
+        & > .deeper {
+          display: block;
+        }
+      }
+    }
+
+    @container comment-thread (width < 480px) {
+      .comment[data-comment-depth='3'] > .details:has(> .deeper) {
+        & > .replies {
+          display: none;
+        }
+
+        & > .deeper {
+          display: block;
+        }
+      }
+    }
+
+    @container comment-thread (width < 512px) {
+      .comment[data-comment-depth='4'] > .details:has(> .deeper) {
+        & > .replies {
+          display: none;
+        }
+
+        & > .deeper {
+          display: block;
+        }
+      }
+    }
+
+    @container comment-thread (width < 544px) {
+      .comment[data-comment-depth='5'] > .details:has(> .deeper) {
+        & > .replies {
+          display: none;
+        }
+
+        & > .deeper {
+          display: block;
+        }
+      }
+    }
+
+    @container comment-thread (width < 576px) {
+      .comment[data-comment-depth='6'] > .details:has(> .deeper) {
+        & > .replies {
+          display: none;
+        }
+
+        & > .deeper {
+          display: block;
+        }
+      }
+    }
+
+    @container comment-thread (width < 608px) {
+      .comment[data-comment-depth='7'] > .details:has(> .deeper) {
+        & > .replies {
+          display: none;
+        }
+
+        & > .deeper {
+          display: block;
+        }
+      }
+    }
+
+    @container comment-thread (width < 640px) {
+      .comment[data-comment-depth='8'] > .details:has(> .deeper) {
+        & > .replies {
+          display: none;
+        }
+
+        & > .deeper {
+          display: block;
+        }
+      }
+    }
+
+    /* The last level always swaps, and so does any level past it. */
+    .comment:not(
+        [data-comment-depth='0'],
+        [data-comment-depth='1'],
+        [data-comment-depth='2'],
+        [data-comment-depth='3'],
+        [data-comment-depth='4'],
+        [data-comment-depth='5'],
+        [data-comment-depth='6'],
+        [data-comment-depth='7'],
+        [data-comment-depth='8']
+      )
+      > .details:has(> .deeper) {
+      & > .replies {
+        display: none;
+      }
+
+      & > .deeper {
+        display: block;
+      }
+    }
+  }
+
+  /*
+   * Every thread ends in 4px of bottom margin, which the list gives back: an open comment's
+   * action row already has it, and a folded comment or a link has it from here (the link's own margin). Where a sibling
+   * follows, in the comment or any list it is in, the 4px is already in the gap, so there it
+   * goes.
+   */
+  .comment {
+    margin-block-end: var(--space-1);
+  }
+
+  li:not(:last-child) :is(.comment, [data-comment-more]) {
+    margin-block-end: 0;
+  }
+
+  /*
+   * A "more replies" row starts 8px in, at its plus circle, so its curve is 8px wider and ends
+   * at the circle's left edge. It is as high as half the row, so the line meets the circle's
+   * center.
+   */
+  .replies > li:has(> [data-comment-more]) {
+    &::before {
+      width: calc(var(--avatar) / 2 + 8.5px);
+      height: calc(var(--avatar) / 2 + 0.5px);
+    }
+
+    & > [data-comment-more] {
+      margin-inline-start: var(--space-3);
     }
   }
 

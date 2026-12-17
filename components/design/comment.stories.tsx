@@ -4,6 +4,7 @@ import { expect, userEvent } from 'storybook/test'
 import preview from '@/.storybook/preview'
 import { Action } from '@/components/design/action'
 import { Comment } from '@/components/design/comment'
+import { CommentMore } from '@/components/design/comment-more'
 import { CommentThread } from '@/components/design/comment-thread'
 import { Menu, MenuItem } from '@/components/design/menu'
 import { openMenu } from '@/components/design/story/menu-play'
@@ -163,7 +164,9 @@ async function expectReach(element: HTMLElement, half: number) {
 async function expectNoOverflow(canvasElement: HTMLElement) {
   await expect(canvasElement.scrollWidth).toBeLessThanOrEqual(canvasElement.clientWidth)
   const column = canvasElement.querySelector('article')!.getBoundingClientRect()
-  for (const part of canvasElement.querySelectorAll('article *')) {
+  for (const part of canvasElement.querySelectorAll(
+    'article *, [data-comment-more], [data-comment-more] *',
+  )) {
     if (part.closest('[popover]')) continue
     await expect(Math.floor(part.getBoundingClientRect().right)).toBeLessThanOrEqual(
       Math.ceil(column.right),
@@ -707,6 +710,10 @@ interface Sample {
   flair?: string
   collapsed?: boolean
   replies?: Sample[]
+  /** A "more replies" link after the replies. */
+  more?: { count?: number; pending?: boolean }
+  /** The link that takes the place of the replies on the last level a narrow list shows. */
+  deeper?: { count?: number }
 }
 
 /** One sample comment with its replies, a level deeper each. */
@@ -719,6 +726,15 @@ function sampleComment(sample: Sample, depth = 0): ReactNode {
       avatar={sampleAvatar(sample.avatar ?? 1)}
       body={<p>{sample.text}</p>}
       collapsed={sample.collapsed}
+      deeper={
+        sample.deeper ? (
+          <CommentMore
+            count={sample.deeper.count}
+            href={`${PERMALINK.replace(/k3x9a$/, '')}${sample.id}`}
+            key={`${sample.id}-deeper`}
+          />
+        ) : undefined
+      }
       depth={depth}
       flair={
         sample.flair
@@ -734,7 +750,17 @@ function sampleComment(sample: Sample, depth = 0): ReactNode {
       more={moreFor(sample.id)}
       op={sample.op}
       permalink={`${PERMALINK.replace(/k3x9a$/, '')}${sample.id}`}
-      replies={sample.replies?.map((reply) => sampleComment(reply, depth + 1))}
+      replies={[
+        ...(sample.replies ?? []).map((reply) => sampleComment(reply, depth + 1)),
+        sample.more ? (
+          <CommentMore
+            count={sample.more.count}
+            href={`${PERMALINK.replace(/k3x9a$/, '')}${sample.id}`}
+            key={`${sample.id}-more`}
+            pending={sample.more.pending}
+          />
+        ) : null,
+      ]}
       score={sample.score}
       vote={<VoteComment count={String(sample.score)} score={sample.score} vote="none" />}
     />
@@ -880,6 +906,9 @@ const LONG_THREAD: Sample[] = [
 ]
 
 const HIDDEN = ['!dev', '!autodocs', '!manifest']
+
+/** The space from a folded reply's header to the reply after it, which the list ends must not move. */
+const GAP_AFTER_FOLDED = 0
 
 /** The circle part and the line part of a comment's summary, and its action row. */
 function partsOf(article: Element) {
@@ -1467,4 +1496,658 @@ export const HitAreas = meta.story({
       await expect(articleOf(canvasElement, 'lt5')).toBeVisible()
     })
   }),
+})
+
+/** Where a "more replies" row sits against its parent's thread line and a reply's picture. */
+async function expectMoreRow(
+  canvasElement: HTMLElement,
+  parentId: string,
+  siblingId?: string,
+  { pending = false, wrapped = false } = {},
+) {
+  const wide = isWide()
+  const avatar = wide ? 32 : 24
+  const parent = articleOf(canvasElement, parentId)
+  const list = [...parent.querySelectorAll<HTMLElement>(':scope > details > ul')].find((ul) =>
+    ul.checkVisibility(),
+  )!
+  const row = list.querySelector<HTMLElement>(':scope > li:last-child')!
+  const link = row.querySelector<HTMLElement>(':scope > [data-comment-more]')!
+  await expect(link).not.toBeNull()
+  const icon = [...link.querySelectorAll('svg')].find((svg) => svg.getBoundingClientRect().width)!
+  await expect(boxOf(icon)).toEqual({ width: 16, height: 16 })
+  const circle = icon.getBoundingClientRect()
+  const curve = getComputedStyle(row, '::before')
+  await expect(curve.borderBottomLeftRadius).toBe('12px')
+  await expect(curve.width).toBe(wide ? '24.5px' : '20.5px')
+  // The curve's end is its right edge, and its line is the bottom 1px of its box.
+  const rowBox = row.getBoundingClientRect()
+  const end = {
+    x: rowBox.left + parseFloat(curve.insetInlineStart) + parseFloat(curve.width),
+    y: rowBox.top + parseFloat(curve.height) - 0.5,
+  }
+  await expect(Math.abs(circle.left - end.x - 4)).toBeLessThanOrEqual(1)
+  await expect(Math.abs(end.y - (circle.top + circle.height / 2))).toBeLessThanOrEqual(1)
+  // The circle starts 12px past where a reply's picture starts, one picture width in from the parent.
+  const pictureLeft = parent.getBoundingClientRect().left + avatar
+  await expect(Math.abs(circle.left - (pictureLeft + 12))).toBeLessThanOrEqual(1)
+  if (siblingId) {
+    const sibling = articleOf(canvasElement, siblingId).querySelector(':scope > header > span')!
+    await expect(
+      Math.abs(circle.left - (sibling.getBoundingClientRect().left + 12)),
+    ).toBeLessThanOrEqual(1)
+  }
+  // The parent's line ends in this curve.
+  const line = partsOf(parent).line.getBoundingClientRect()
+  await expect(Math.abs(line.bottom - rowBox.top)).toBeLessThanOrEqual(1)
+  await expect(curve.borderBottomColor).toBe(byTheme('rgb(228, 228, 228)', 'rgb(48, 48, 48)'))
+  const text = link.querySelector('span')!
+  const style = getComputedStyle(text)
+  await expect(style.fontSize).toBe('12px')
+  await expect(style.lineHeight).toBe('16px')
+  const gray = byTheme('rgb(92, 108, 116)', 'rgb(139, 162, 173)')
+  await expect(style.color).toBe(gray)
+  await expect(getComputedStyle(icon).color).toBe(
+    pending ? gray : byTheme('rgb(24, 28, 31)', 'rgb(238, 241, 243)'),
+  )
+  await expect(Math.round(text.getBoundingClientRect().left - circle.right)).toBe(8)
+  // The circle is level with the first line of the text, which is the middle of the row when the text is one line.
+  const range = document.createRange()
+  range.selectNodeContents(text)
+  const first = range.getClientRects()[0]!
+  await expect(
+    Math.abs(first.top + first.height / 2 - (circle.top + circle.height / 2)),
+  ).toBeLessThanOrEqual(1)
+  if (wrapped) await expect(boxOf(link).height).toBeGreaterThan(wide ? 32 : 24)
+  else await expect(boxOf(link).height).toBe(wide ? 32 : 24)
+  await expectNoOverflow(canvasElement)
+  return { link, row }
+}
+
+const MORE_PARENT: Sample = {
+  id: 'mr1',
+  author: 'fernfan',
+  text: 'What do you all do about fungus gnats in a fern pot?',
+  score: 56,
+  replies: [
+    {
+      id: 'mr2',
+      author: 'mossandmortar',
+      avatar: 2,
+      text: 'Yellow sticky traps and a layer of sand on top.',
+      score: 31,
+    },
+  ],
+}
+
+/**
+ * A comment with a reply and, at the end of its replies, the link to four more. The comment's
+ * thread line ends in a curve to the link's plus circle, which starts 8px past where a reply's
+ * picture starts.
+ *
+ * @summary a thread that ends in a link to more replies
+ */
+export const MoreReplies = meta.story({
+  name: 'More replies',
+  render: () => sampleThread([{ ...MORE_PARENT, more: { count: 4 } }]),
+  play: async ({ canvas, canvasElement }) => {
+    const { link } = await expectMoreRow(canvasElement, 'mr1', 'mr2')
+    await expect(link).toHaveTextContent('4 more replies')
+    await expect(canvas.getByRole('link', { name: '4 more replies' })).toHaveAttribute(
+      'href',
+      '/r/PlantClinic/comments/abc123/repotting_a_rootbound_fern/mr1',
+    )
+    await expectApprovedLook(canvasElement, 'comment-more-replies', { forcedStates: false })
+  },
+})
+
+/**
+ * The same link with one hidden reply, alone in the list: the line runs from the picture to the
+ * curve and nothing else.
+ *
+ * @summary a link to one more reply, alone under its comment
+ */
+export const MoreReply = meta.story({
+  name: 'More reply, only item',
+  render: () =>
+    sampleThread([
+      {
+        id: 'mo1',
+        author: 'fernfan',
+        text: 'What do you all do about fungus gnats in a fern pot?',
+        score: 56,
+        more: { count: 1 },
+      },
+    ]),
+  play: async ({ canvas, canvasElement }) => {
+    const { link, row } = await expectMoreRow(canvasElement, 'mo1')
+    await expect(link).toHaveTextContent('1 more reply')
+    await expect(canvas.getByRole('link', { name: '1 more reply' })).toBeVisible()
+    await expect(row.parentElement!.children).toHaveLength(1)
+  },
+})
+
+/**
+ * A reply with no count: the thread goes on too deep to show here.
+ *
+ * @summary a link that continues the thread
+ */
+export const ContinueThread = meta.story({
+  name: 'Continue this thread',
+  render: () => sampleThread([{ ...MORE_PARENT, id: 'ct1', more: {} }]),
+  play: async ({ canvas, canvasElement }) => {
+    const { link } = await expectMoreRow(canvasElement, 'ct1', 'mr2')
+    await expect(link).toHaveTextContent('Continue this thread')
+    await expect(canvas.getByRole('link', { name: 'Continue this thread' })).toBeVisible()
+  },
+})
+
+/**
+ * The link while the replies load: gray text, and the link stays where it is.
+ *
+ * @summary the link while the replies load
+ */
+export const LoadingReplies = meta.story({
+  name: 'Loading replies',
+  render: () => sampleThread([{ ...MORE_PARENT, id: 'lr1', more: { count: 4, pending: true } }]),
+  play: async ({ canvas, canvasElement }) => {
+    const { link } = await expectMoreRow(canvasElement, 'lr1', 'mr2', { pending: true })
+    await expect(link).toHaveTextContent('Loading replies...')
+    await expect(link).toHaveAttribute('aria-busy', 'true')
+    await expect(canvas.getByRole('link', { name: 'Loading replies...' })).toBeVisible()
+  },
+})
+
+/**
+ * At the end of the top-level comments the link has no line and no curve and starts at the
+ * edge of the column, with its plus circle.
+ *
+ * @summary the link at the end of the top-level comments
+ */
+export const MoreAtTopLevel = meta.story({
+  name: 'More replies, top level',
+  render: () => (
+    <CommentThread label="Comments">
+      {[
+        sampleComment({
+          id: 'tl1',
+          author: 'fernfan',
+          text: 'What do you all do about fungus gnats in a fern pot?',
+          score: 56,
+        }),
+        <CommentMore count={12} href={PERMALINK} key="more" />,
+      ]}
+    </CommentThread>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const link = canvas.getByRole('link', { name: '12 more replies' })
+    const row = link.closest('li')!
+    await expect(getComputedStyle(row, '::before').content).toBe('none')
+    await expect(getComputedStyle(link).marginInlineStart).toBe('0px')
+    const circle = [...link.querySelectorAll('svg')].find(
+      (svg) => svg.getBoundingClientRect().width,
+    )!
+    await expect(
+      Math.round(circle.getBoundingClientRect().left - row.getBoundingClientRect().left),
+    ).toBe(0)
+    await expect(canvasElement.querySelectorAll('li > a[data-comment-more]')).toHaveLength(1)
+    await expect(row.closest('article')).toBeNull()
+    await expectNoOverflow(canvasElement)
+  },
+})
+
+/** A chain of replies ten levels deep, each with a link to the rest, ending in "Continue this thread". */
+function chain(levels: number, links = true): Sample {
+  let sample: Sample = {
+    id: `lv${levels}`,
+    author: 'fernfan',
+    text: 'The roots were a soggy mat, so I am repotting today.',
+    score: 3,
+    more: links ? {} : undefined,
+  }
+  for (let level = levels - 1; level >= 1; level--) {
+    sample = {
+      id: `lv${level}`,
+      author: level % 2 ? 'fernfan' : 'orchid_dad',
+      avatar: (level % 4) + 1,
+      text: 'Cut back the yellow fronds and let the soil dry out.',
+      score: level,
+      replies: [sample],
+      deeper: links ? { count: levels - level } : undefined,
+    }
+  }
+  return sample
+}
+
+/** A thread column of an exact width, so the list's width is the number a rule is tested at. */
+function inDeepColumn(wide: number, phone: number) {
+  return (Story: ComponentType) => (
+    <div data-deep-column style={{ width: isWide() ? wide : phone }}>
+      <Story />
+    </div>
+  )
+}
+
+/** How many comments of a deep thread show, and where the link that replaces the rest is. */
+async function expectLevels(canvasElement: HTMLElement, levels: number) {
+  const shown = [...canvasElement.querySelectorAll('article')].filter((a) => a.checkVisibility())
+  await expect(shown.map((a) => a.id)).toEqual(
+    Array.from({ length: levels }, (_, i) => `c-lv${i + 1}`),
+  )
+  const links = [...canvasElement.querySelectorAll('[data-comment-more]')]
+  const visible = links.filter((link) => link.checkVisibility())
+  await expect(visible).toHaveLength(1)
+  const last = `lv${levels}`
+  await expect(visible[0]!.closest('article')!.id).toBe(`c-${last}`)
+  await expect(visible[0]).toHaveTextContent(
+    levels === 10
+      ? 'Continue this thread'
+      : levels === 9
+        ? '1 more reply'
+        : `${10 - levels} more replies`,
+  )
+  // What is hidden is out of the page: no box, so nothing in the tab order or the accessibility tree.
+  for (const link of links.filter((l) => l !== visible[0])) {
+    await expect(link.checkVisibility()).toBe(false)
+  }
+  if (levels < 10) {
+    const own = articleOf(canvasElement, last).querySelectorAll(':scope > details > ul')
+    await expect(own).toHaveLength(2)
+    await expect(getComputedStyle(own[0]!).display).toBe('none')
+    await expect(getComputedStyle(own[1]!).display).toBe('block')
+  }
+  await expectMoreRow(canvasElement, last)
+  await expectNoOverflow(canvasElement)
+  await expect(canvasElement.scrollWidth).toBeLessThanOrEqual(canvasElement.clientWidth)
+}
+
+/**
+ * The same ten levels of replies in a column as wide as a phone page with 16px of padding
+ * (358px on a 390px phone), where four levels show, or 640px from 768px, where all ten do. The
+ * comment on the last level shows a link to the replies below it, and ends the thread.
+ *
+ * @summary a thread ten levels deep, cut to the levels that fit
+ */
+export const DeepThread = meta.story({
+  name: 'Deep thread',
+  render: () => sampleThread([chain(10)]),
+  decorators: [inDeepColumn(640, 358)],
+  play: async ({ canvasElement }) => {
+    await expectLevels(canvasElement, isWide() ? 10 : 4)
+  },
+})
+
+/**
+ * The same thread in a 288px column, a 320px phone page with 16px of padding, where three
+ * levels show (a 448px column from 768px, where four do).
+ *
+ * @summary a thread ten levels deep on a 320px phone
+ */
+export const DeepThreadNarrow = meta.story({
+  name: 'Deep thread, 320px',
+  render: () => sampleThread([chain(10)]),
+  decorators: [inDeepColumn(448, 288)],
+  play: async ({ canvasElement }) => {
+    await expectLevels(canvasElement, isWide() ? 4 : 3)
+  },
+})
+
+/** Each width where the number of levels changes, and the one before it. */
+export const DeepThreadBoundaries = meta.story({
+  name: 'Deep thread, boundaries',
+  tags: HIDDEN,
+  render: () => sampleThread([chain(10)]),
+  decorators: [inDeepColumn(640, 358)],
+  play: async ({ canvasElement }) => {
+    const column = canvasElement.querySelector<HTMLElement>('[data-deep-column]')!
+    const steps: [number, number][] = isWide()
+      ? [
+          [640, 10],
+          [639, 9],
+          [608, 9],
+          [607, 8],
+          [384, 2],
+          [383, 1],
+        ]
+      : [
+          [304, 4],
+          [303, 3],
+          [286, 3],
+          [285, 2],
+          [268, 2],
+          [267, 1],
+        ]
+    for (const [width, levels] of steps) {
+      column.style.width = `${width}px`
+      await expect(Math.round(column.querySelector('ul')!.getBoundingClientRect().width)).toBe(
+        width,
+      )
+      await expectLevels(canvasElement, levels)
+    }
+  },
+})
+
+/**
+ * Replies ten levels deep with no thread around them, so nothing is cut: in a 320px column the
+ * Reply icon and the "..." button keep their size and the row wraps. At the tenth level the
+ * 72px text column is narrower than the 77px Reply button, which alone sticks out, by 5px; a
+ * thread never shows that level on a phone.
+ */
+export const DeepRepliesUncut = meta.story({
+  name: 'Deep replies, uncut',
+  tags: HIDDEN,
+  render: () => <>{sampleComment(chain(10, false))}</>,
+  decorators: [
+    (Story) => (
+      <div className={isWide() ? columns.column : columns.narrowest}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelectorAll('article')).toHaveLength(10)
+    const column = canvasElement.querySelector('article')!.getBoundingClientRect()
+    for (const article of canvasElement.querySelectorAll('article')) {
+      const actions = article.querySelector(
+        ':scope > details > [role="group"], :scope > [role="group"]',
+      )!
+      for (const icon of actions.querySelectorAll('svg')) {
+        if (!icon.getBoundingClientRect().width) continue
+        await expect(boxOf(icon)).toEqual({ width: 16, height: 16 })
+      }
+      const more = actions.querySelector('button[aria-label="More"]')!
+      await expect(more.getBoundingClientRect().width).toBeGreaterThan(0)
+      await expect(more.getBoundingClientRect().right).toBeLessThanOrEqual(Math.ceil(column.right))
+    }
+    if (isWide()) {
+      await expectNoOverflow(canvasElement)
+      return
+    }
+    const row = articleOf(canvasElement, 'lv9').querySelector('[role="group"]')!
+    const [vote, reply] = [...row.children]
+    await expect(reply!.getBoundingClientRect().top).toBeGreaterThan(
+      vote!.getBoundingClientRect().bottom - 1,
+    )
+    const stuck = [...canvasElement.querySelectorAll('article *')].filter(
+      (part) => Math.floor(part.getBoundingClientRect().right) > Math.ceil(column.right),
+    )
+    for (const part of stuck) {
+      await expect(part.closest('button')?.closest('#c-lv10')).not.toBeNull()
+      await expect(part.getBoundingClientRect().right - column.right).toBeLessThanOrEqual(6)
+    }
+  },
+})
+
+/**
+ * The link as a person uses it: Tab reaches it with a focus ring around the link, hovering
+ * underlines the text and nothing else, and the plus circle never gets an underline.
+ */
+export const MoreKeyboard = meta.story({
+  name: 'More replies, keyboard and hover',
+  tags: HIDDEN,
+  render: () => sampleThread([{ ...MORE_PARENT, id: 'mk1', more: { count: 4 } }]),
+  play: withMoves(async ({ canvasElement }) => {
+    const link = canvasElement.querySelector<HTMLElement>('[data-comment-more]')!
+    await expect(link.tagName).toBe('A')
+    await expect(getComputedStyle(link).textDecorationLine).toBe('none')
+    await interact(async () => {
+      if (await hoverWithMouse(link)) {
+        const text = link.querySelector('span')!
+        await expect(getComputedStyle(text).textDecorationLine).toBe('underline')
+        await expect(getComputedStyle(link).textDecorationLine).toBe('none')
+      }
+      if (!('__vitest_browser__' in globalThis)) return
+      const { userEvent: real } = await import('vitest/browser')
+      const before = articleOf(canvasElement, 'mk1').querySelector<HTMLElement>(
+        ':scope > details > ul > li:first-child [role="group"] button[aria-label="More"]',
+      )!
+      before.focus()
+      // Safari leaves links out of the Tab order unless the user turns that on.
+      if (navigator.userAgent.includes('Chrome/')) {
+        await real.keyboard('{Tab}')
+        await expect(document.activeElement).toBe(link)
+        await expect(getComputedStyle(link).outlineStyle).toBe('solid')
+        await expect(getComputedStyle(link).outlineWidth).toBe('2px')
+      }
+      let clicked = false
+      const stop = (event: Event) => {
+        clicked = true
+        event.preventDefault()
+      }
+      link.addEventListener('click', stop)
+      link.focus()
+      await real.keyboard('{Enter}')
+      link.removeEventListener('click', stop)
+      await expect(clicked).toBe(true)
+    })
+  }),
+})
+
+/**
+ * The link is as tall as the row, 24px on a phone and 32px from 768px, and has no larger tap
+ * area: it keeps the look of the row.
+ */
+export const MoreTapArea = meta.story({
+  name: 'More replies, tap area',
+  tags: HIDDEN,
+  render: () => sampleThread([{ ...MORE_PARENT, id: 'mt1', more: { count: 4 } }]),
+  play: async ({ canvasElement }) => {
+    const link = canvasElement.querySelector<HTMLElement>('[data-comment-more]')!
+    const box = link.getBoundingClientRect()
+    await expect(Math.round(box.height)).toBe(isWide() ? 32 : 24)
+    await expect(Math.round(box.width)).toBe(105)
+    // A tap in the middle of the row reaches the link, and the row sits clear of the reply above.
+    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+    await expect(link.contains(hit)).toBe(true)
+  },
+})
+
+/**
+ * In a column too narrow for the text on one line the link wraps between words, never inside
+ * one, and the plus circle stays level with the first line.
+ */
+export const MoreWraps = meta.story({
+  name: 'More replies, wrapped',
+  tags: HIDDEN,
+  render: () => (
+    <div style={{ width: 90 }}>
+      <CommentMore href={PERMALINK} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const link = canvasElement.querySelector<HTMLElement>('[data-comment-more]')!
+    const text = link.querySelector('span')!
+    await expect(getComputedStyle(text).overflowWrap).toBe('break-word')
+    await expect(boxOf(link).height).toBeGreaterThan(isWide() ? 32 : 24)
+    const range = document.createRange()
+    range.selectNodeContents(text)
+    const lines = [...range.getClientRects()]
+    await expect(lines).toHaveLength(2)
+    // "Continue" alone on the first line is whole: as wide as it is on its own.
+    const whole = document.createElement('span')
+    whole.style.cssText =
+      'position:absolute;visibility:hidden;white-space:nowrap;font:400 12px/16px var(--font-ui)'
+    whole.textContent = 'Continue'
+    document.body.append(whole)
+    const width = whole.getBoundingClientRect().width
+    whole.remove()
+    await expect(Math.abs(lines[0]!.width - width)).toBeLessThanOrEqual(1)
+    const icon = [...link.querySelectorAll('svg')].find((svg) => svg.getBoundingClientRect().width)!
+    const circle = icon.getBoundingClientRect()
+    await expect(
+      Math.abs(lines[0]!.top + lines[0]!.height / 2 - (circle.top + circle.height / 2)),
+    ).toBeLessThanOrEqual(1)
+  },
+})
+
+/** A chain of replies `levels` deep, ending in the sample given. */
+function endingIn(prefix: string, levels: number, last: Partial<Sample>): Sample {
+  let sample: Sample = {
+    id: `${prefix}${levels}`,
+    author: 'fernfan',
+    text: 'Cut back the yellow fronds.',
+    score: 3,
+    ...last,
+  }
+  for (let level = levels - 1; level >= 1; level--) {
+    sample = {
+      id: `${prefix}${level}`,
+      author: 'orchid_dad',
+      avatar: 2,
+      text: 'Let the soil dry out.',
+      score: level,
+      replies: [sample],
+    }
+  }
+  return sample
+}
+
+/** The space between the bottom of a list and the bottom of what it shows last. */
+async function expectListEndsAt(list: Element, content: Element) {
+  const gap = list.getBoundingClientRect().bottom - content.getBoundingClientRect().bottom
+  await expect(Math.abs(gap)).toBeLessThanOrEqual(0.5)
+}
+
+/**
+ * Where a thread ends: in an ordinary comment, in a comment with a link to deeper replies that
+ * its shown replies hide, in a link to more replies six levels down, and in a folded comment six
+ * levels down, the list ends at the last thing it shows, with no space left over. A folded
+ * reply followed by a sibling keeps its gap.
+ */
+export const ListEnds = meta.story({
+  name: 'List ends',
+  tags: HIDDEN,
+  render: () => (
+    <>
+      {sampleThread([{ id: 'ed1', author: 'fernfan', text: 'An ordinary comment.', score: 3 }])}
+      {sampleThread([
+        {
+          id: 'ea1',
+          author: 'fernfan',
+          text: 'Has deeper replies.',
+          score: 3,
+          deeper: { count: 4 },
+          replies: [{ id: 'ea2', author: 'orchid_dad', avatar: 2, text: 'A reply.', score: 1 }],
+        },
+      ])}
+      {sampleThread([endingIn('eb', 7, { more: { count: 2 } })])}
+      {sampleThread([endingIn('ec', 7, { collapsed: true })])}
+      {sampleThread([
+        {
+          id: 'ef1',
+          author: 'fernfan',
+          text: 'Siblings after endings.',
+          score: 3,
+          replies: [
+            {
+              id: 'ef2',
+              author: 'orchid_dad',
+              avatar: 2,
+              text: 'Ends folded.',
+              score: 1,
+              replies: [
+                {
+                  id: 'ef3',
+                  author: 'mossandmortar',
+                  avatar: 3,
+                  text: 'Folded.',
+                  score: 1,
+                  collapsed: true,
+                },
+              ],
+            },
+            {
+              id: 'ef4',
+              author: 'orchid_dad',
+              avatar: 2,
+              text: 'Ends in a link.',
+              score: 1,
+              more: { count: 2 },
+            },
+            { id: 'ef5', author: 'mossandmortar', avatar: 3, text: 'Last.', score: 1 },
+          ],
+        },
+      ])}
+      {sampleThread([
+        {
+          id: 'ee1',
+          author: 'fernfan',
+          text: 'Two replies.',
+          score: 3,
+          replies: [
+            {
+              id: 'ee2',
+              author: 'orchid_dad',
+              avatar: 2,
+              text: 'Folded.',
+              score: 1,
+              collapsed: true,
+            },
+            { id: 'ee3', author: 'mossandmortar', avatar: 3, text: 'After it.', score: 1 },
+          ],
+        },
+      ])}
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const lists = [...canvasElement.querySelectorAll('ul[aria-label]')]
+    const group = (id: string) => articleOf(canvasElement, id).querySelector('[role="group"]')!
+    await expectListEndsAt(lists[0]!, group('ed1'))
+    await expectListEndsAt(lists[1]!, group('ea2'))
+    await expectListEndsAt(lists[2]!, lists[2]!.querySelector('[data-comment-more]')!)
+    await expectListEndsAt(lists[3]!, articleOf(canvasElement, 'ec7').querySelector('header')!)
+    await expectListEndsAt(lists[4]!, group('ef5'))
+    await expectListEndsAt(lists[5]!, group('ee3'))
+    const folded = articleOf(canvasElement, 'ee2').querySelector('header')!.getBoundingClientRect()
+    const after = articleOf(canvasElement, 'ee3').getBoundingClientRect()
+    await expect(Math.round(after.top - folded.bottom)).toBe(GAP_AFTER_FOLDED)
+    // A sibling after a subtree that ends folded or in a link starts right under that ending.
+    const header = (id: string) => articleOf(canvasElement, id).querySelector('header')!
+    await expect(
+      Math.round(
+        articleOf(canvasElement, 'ef4').getBoundingClientRect().top -
+          header('ef3').getBoundingClientRect().bottom,
+      ),
+    ).toBe(0)
+    const link = articleOf(canvasElement, 'ef4').querySelector('[data-comment-more]')!
+    await expect(
+      Math.round(
+        articleOf(canvasElement, 'ef5').getBoundingClientRect().top -
+          link.getBoundingClientRect().bottom,
+      ),
+    ).toBe(0)
+  },
+})
+
+/**
+ * A thread passed a depth past the last level its width shows: the first comment is on the
+ * last level already, so it swaps its replies for the link and nothing sticks out.
+ */
+export const DeepFirstComment = meta.story({
+  name: 'Deep thread, first comment too deep',
+  tags: HIDDEN,
+  render: () => (
+    <CommentThread label="Comments">
+      {sampleComment(
+        {
+          id: 'df1',
+          author: 'fernfan',
+          text: 'Already deep.',
+          score: 3,
+          deeper: { count: 2 },
+          replies: [{ id: 'df2', author: 'orchid_dad', avatar: 2, text: 'Hidden.', score: 1 }],
+        },
+        isWide() ? 12 : 5,
+      )}
+    </CommentThread>
+  ),
+  play: async ({ canvasElement }) => {
+    await expect(articleOf(canvasElement, 'df1')).toBeVisible()
+    await expect(articleOf(canvasElement, 'df2').checkVisibility()).toBe(false)
+    const link = canvasElement.querySelector<HTMLElement>('[data-comment-more]')!
+    await expect(link.checkVisibility()).toBe(true)
+    await expect(link).toHaveTextContent('2 more replies')
+    await expectNoOverflow(canvasElement)
+    await expect(canvasElement.scrollWidth).toBeLessThanOrEqual(canvasElement.clientWidth)
+  },
 })

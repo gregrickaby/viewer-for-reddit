@@ -31,7 +31,10 @@ interface CommentProps {
   permalink: string
   /** The score, or `'hidden'` when the community hides it. It goes to `data-comment-score` only; the `vote` slot shows it. */
   score: number | 'hidden'
-  /** How deep the comment is in its thread: 0 for a top-level comment. */
+  /**
+   * How deep the comment is from the top of its list: 0 for the first level shown. It is not
+   * Reddit's own depth, which differs when a thread opens from a comment link.
+   */
   depth: number
   /** The comment's text, as a slot: `RedditHtml` in the app. */
   body: ReactNode
@@ -48,6 +51,13 @@ interface CommentProps {
    * comment. With none and `collapsed` off, the comment has no fold circle or thread line.
    */
   replies?: ReactNode
+  /**
+   * A `CommentMore` that takes the place of the replies when this comment is on the last level
+   * the list is wide enough to show: the replies are then hidden and this shows instead. Give it
+   * to every comment that has replies, or the limit doesn't apply to that comment. Without it
+   * the replies always show.
+   */
+  deeper?: ReactNode
   /** Starts the comment folded: only the header shows, and the circle opens it. It works with no replies too. */
   collapsed?: boolean
 }
@@ -158,7 +168,8 @@ function CommentFold({ author }: { author: string | null }) {
  * With replies, or folded by default, the part under the header is a `<details>`: a thread line
  * runs down the replies, with a fold circle beside the action row, and the header stays when it
  * folds. It works without JavaScript. Replies nest as lists, each reply a `Comment` one level
- * deeper.
+ * deeper. In a `CommentThread`, the list's width decides how many levels show: the comment on the
+ * last one swaps its replies for `deeper`.
  *
  * @summary a comment with its author line, flair, text and action row
  */
@@ -176,6 +187,7 @@ export function Comment({
   op = false,
   permalink,
   collapsed = false,
+  deeper,
   replies,
   reply,
   score,
@@ -184,7 +196,8 @@ export function Comment({
   vote,
 }: CommentProps) {
   const items = Children.toArray(replies)
-  const foldable = collapsed || items.length > 0
+  const deeperItems = Children.toArray(deeper)
+  const foldable = collapsed || items.length > 0 || deeperItems.length > 0
   const content = (
     <>
       <CommentBody>{body}</CommentBody>
@@ -192,6 +205,13 @@ export function Comment({
       {items.length ? (
         <ul className={styles.replies} role="list">
           {items.map((item, index) => (
+            <li key={isValidElement(item) ? item.key : index}>{item}</li>
+          ))}
+        </ul>
+      ) : null}
+      {deeperItems.length ? (
+        <ul className={`${styles.replies} ${styles.deeper}`} role="list">
+          {deeperItems.map((item, index) => (
             <li key={isValidElement(item) ? item.key : index}>{item}</li>
           ))}
         </ul>

@@ -4,10 +4,19 @@
     margin: 0;
     padding: 0;
     list-style: none;
+    container: comment-thread / inline-size;
 
     /* The row's 4px margin collapses into this one, so the gap is 20px: 16px on top of the row's 4px. */
     & > li + li {
       margin-block-start: calc(var(--space-4) + var(--space-1));
+    }
+
+    /*
+     * The container keeps the bottom margin of the last comment inside the list instead of
+     * letting it collapse out. Every ending has that 4px, so the last item gives it back.
+     */
+    & > li:last-child {
+      margin-block-end: calc(-1 * var(--space-1));
     }
   }
 }
