@@ -274,23 +274,6 @@
   .body {
     anchor-name: --body;
     color: var(--text-body);
-
-    & > :first-child {
-      margin-block-start: 0;
-    }
-
-    & > :last-child {
-      margin-block-end: 0;
-    }
-
-    & a {
-      color: var(--link);
-      text-decoration: none;
-    }
-
-    & :is(p, ul, ol, blockquote, pre) {
-      margin-block: var(--space-2) 0;
-    }
   }
 
   .actions {
@@ -326,12 +309,6 @@
   .actions > *,
   .actions svg {
     flex: none;
-  }
-
-  @media (hover: hover) {
-    .body a:hover {
-      text-decoration: underline;
-    }
   }
 
   .share {

@@ -7,6 +7,8 @@ import { Comment } from '@/components/design/comment'
 import { CommentMenu } from '@/components/design/comment-menu'
 import { CommentMore } from '@/components/design/comment-more'
 import { CommentThread, SingleThreadNotice } from '@/components/design/comment-thread'
+import { FormattedText } from '@/components/design/formatted-text'
+import { inDeepColumn, PERMALINK_BASE } from '@/components/design/story/comment-sample'
 import { openMenu } from '@/components/design/story/menu-play'
 import { noop } from '@/components/design/story/menu-play'
 import {
@@ -25,13 +27,15 @@ import { sampleAvatar } from '@/components/design/story/sample-media'
 import { VoteComment } from '@/components/design/vote'
 
 const BODY = (
-  <p>
-    I had the same thing happen with mine last spring. Cut back the yellow fronds and let the soil
-    dry out between waterings.
-  </p>
+  <FormattedText>
+    <p>
+      I had the same thing happen with mine last spring. Cut back the yellow fronds and let the soil
+      dry out between waterings.
+    </p>
+  </FormattedText>
 )
 
-const PERMALINK = '/r/PlantClinic/comments/abc123/repotting_a_rootbound_fern/k3x9a'
+const PERMALINK = `${PERMALINK_BASE}k3x9a`
 
 /** A flat 16px picture, as a stand-in for a community emoji. */
 const FERN_EMOJI =
@@ -476,7 +480,7 @@ export const LongText = meta.story({
   name: 'Long text',
   args: {
     body: (
-      <>
+      <FormattedText>
         <p>
           Root rot is the most likely cause. A fern that has outgrown its pot dries out in a day and
           then sits in a soggy mat of roots, so the yellow fronds are a symptom, not the problem.
@@ -491,7 +495,7 @@ export const LongText = meta.story({
           Soak it for ten minutes, tease the roots apart, and go up one pot size only. Keep it out
           of direct sun for a week afterwards.
         </p>
-      </>
+      </FormattedText>
     ),
   },
   play: async ({ canvas, canvasElement }) => {
@@ -505,7 +509,9 @@ export const LongText = meta.story({
     const text = [...paragraphs].filter((p) => body.contains(p))
     await expect(text).toHaveLength(3)
     await expect(getComputedStyle(text[0]!).marginTop).toBe('0px')
-    await expect(getComputedStyle(text[1]!).marginTop).toBe('8px')
+    await expect(
+      Math.round(text[1]!.getBoundingClientRect().top - text[0]!.getBoundingClientRect().bottom),
+    ).toBe(16)
     await expect(getComputedStyle(text[2]!).marginBottom).toBe('0px')
     await expectNoOverflow(canvasElement)
   },
@@ -588,12 +594,14 @@ export const Narrow = meta.story({
     },
     op: true,
     body: (
-      <p>
-        Here is the guide:{' '}
-        <a href="https://example.com/ferns/repotting/a-very-long-address-that-has-no-spaces-in-it-at-all-and-keeps-going">
-          https://example.com/ferns/repotting/a-very-long-address-that-has-no-spaces-in-it-at-all-and-keeps-going
-        </a>
-      </p>
+      <FormattedText>
+        <p>
+          Here is the guide:{' '}
+          <a href="https://example.com/ferns/repotting/a-very-long-address-that-has-no-spaces-in-it-at-all-and-keeps-going">
+            https://example.com/ferns/repotting/a-very-long-address-that-has-no-spaces-in-it-at-all-and-keeps-going
+          </a>
+        </p>
+      </FormattedText>
     ),
   },
   decorators: [inNarrowest],
@@ -720,7 +728,11 @@ function sampleComment(sample: Sample, depth = 0): ReactNode {
       author={sample.author}
       authorHref={`/user/${sample.author}`}
       avatar={sampleAvatar(sample.avatar ?? 1)}
-      body={<p>{sample.text}</p>}
+      body={
+        <FormattedText>
+          <p>{sample.text}</p>
+        </FormattedText>
+      }
       collapsed={sample.collapsed}
       deeper={
         sample.deeper ? (
@@ -1719,15 +1731,6 @@ function chain(levels: number, links = true): Sample {
   return sample
 }
 
-/** A thread column of an exact width, so the list's width is the number a rule is tested at. */
-function inDeepColumn(wide: number, phone: number) {
-  return (Story: ComponentType) => (
-    <div data-deep-column style={{ width: isWide() ? wide : phone }}>
-      <Story />
-    </div>
-  )
-}
-
 /** How many comments of a deep thread show, and where the link that replaces the rest is. */
 async function expectLevels(canvasElement: HTMLElement, levels: number) {
   const shown = [...canvasElement.querySelectorAll('article')].filter((a) => a.checkVisibility())
@@ -2181,7 +2184,11 @@ function replyTo(id: string, text: string, depth: number, replies?: ReactNode) {
       author="orchid_dad"
       authorHref="/user/orchid_dad"
       avatar={sampleAvatar(2)}
-      body={<p>{text}</p>}
+      body={
+        <FormattedText>
+          <p>{text}</p>
+        </FormattedText>
+      }
       depth={depth}
       id={id}
       key={id}

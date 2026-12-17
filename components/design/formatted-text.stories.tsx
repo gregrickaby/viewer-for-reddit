@@ -1,9 +1,18 @@
 /* oxlint-disable nextjs/no-img-element -- the stories write the plain markup Reddit's text carries */
 import type { ReactNode } from 'react'
+import { flushSync } from 'react-dom'
+import { createRoot } from 'react-dom/client'
 import { expect, waitFor } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
+import { CommentThread } from '@/components/design/comment-thread'
 import { FormattedText, Spoiler, TableScroll } from '@/components/design/formatted-text'
+import { commentWith, deepChain, inDeepColumn } from '@/components/design/story/comment-sample'
+import {
+  everythingText,
+  InlinePicture,
+  wideShot,
+} from '@/components/design/story/formatted-text-sample'
 import {
   byTheme,
   boxOf,
@@ -13,6 +22,7 @@ import {
   pressKey,
   withMoves,
 } from '@/components/design/story/play'
+import { isWide } from '@/components/design/story/post-card-kit'
 import { sampleImage, sampleVideo } from '@/components/design/story/sample-media'
 
 const meta = preview.meta({
@@ -1229,37 +1239,9 @@ export const SpoilerPlainMarkup = meta.story({
   }),
 })
 
-const wideShot = sampleImage('3-2')
 const tallShot = sampleImage('9-16')
 const wideClip = sampleVideo('16-9')
 const tallClip = sampleVideo('9-16')
-
-function InlinePicture({
-  shot,
-  width,
-  height,
-  src = shot.src,
-}: {
-  shot: ReturnType<typeof sampleImage>
-  width?: number
-  height?: number
-  src?: string
-}) {
-  return (
-    <span data-inline-media="">
-      <a href="https://example.com/photo" rel="noopener noreferrer" target="_blank">
-        <img
-          alt={shot.alt}
-          decoding="async"
-          height={height}
-          loading="lazy"
-          src={src}
-          width={width}
-        />
-      </a>
-    </span>
-  )
-}
 
 function InlineGif({ clip, alt }: { clip: ReturnType<typeof sampleVideo>; alt: string }) {
   const scale = 240 / Math.max(clip.width, clip.height)
@@ -1553,5 +1535,228 @@ export const PictureFocusRing = meta.story({
       image.getBoundingClientRect().toJSON(),
     )
     await expect(getComputedStyle(link).borderRadius).toBe(getComputedStyle(image).borderRadius)
+  },
+})
+
+/** The top-level blocks of a text, so the gap from each to the next can be measured. */
+function blocksOf(root: HTMLElement) {
+  return [...root.children] as HTMLElement[]
+}
+
+/** Nothing is wider than the text, except what sits inside a code block or a table's scroller. */
+async function expectInsideText(root: HTMLElement) {
+  const limit = Math.ceil(root.getBoundingClientRect().right)
+  for (const part of root.querySelectorAll('*')) {
+    if (part.closest('pre, [data-table-scroll]')) continue
+    await expect(Math.floor(part.getBoundingClientRect().right)).toBeLessThanOrEqual(limit)
+  }
+  for (const scroller of root.querySelectorAll<HTMLElement>('pre, [data-table-scroll]')) {
+    await expect(Math.floor(scroller.getBoundingClientRect().right)).toBeLessThanOrEqual(limit)
+  }
+}
+
+/** Reads the first paragraph's color and font from a text of its own, outside any comment. */
+function standaloneLook() {
+  const host = document.createElement('div')
+  document.body.append(host)
+  const root = createRoot(host)
+  try {
+    flushSync(() => root.render(<FormattedText>{everythingText()}</FormattedText>))
+    const paragraph = host.querySelector('p')!
+    const style = getComputedStyle(paragraph)
+    return {
+      color: style.color,
+      fontFamily: style.fontFamily,
+      fontSize: style.fontSize,
+      lineHeight: style.lineHeight,
+      fontWeight: style.fontWeight,
+    }
+  } finally {
+    flushSync(() => root.unmount())
+    host.remove()
+  }
+}
+
+/**
+ * One long comment with every block: a heading, paragraphs with each inline style, nested lists,
+ * a quote, a rule, a code block, a table, a closed spoiler and a picture. Blocks sit 16px apart
+ * and nothing is wider than the text, except inside the code block and the table.
+ *
+ * @summary every block in one text
+ */
+export const Everything = meta.story({
+  render: () => (
+    <div style={{ width: '100%', maxWidth: 400 }}>
+      <FormattedText>{everythingText()}</FormattedText>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await loaded(canvasElement)
+    const root = canvasElement.querySelector<HTMLElement>('[data-place]')!
+    const blocks = blocksOf(root)
+    await expect(blocks.map((block) => block.tagName.toLowerCase())).toEqual([
+      'h2',
+      'p',
+      'p',
+      'ul',
+      'blockquote',
+      'hr',
+      'p',
+      'pre',
+      'p',
+      'div',
+      'p',
+      'p',
+    ])
+    // The gap between neighbours is what the margins say, so no rule hides one of them.
+    for (const [index, block] of blocks.slice(0, -1).entries()) {
+      const next = blocks[index + 1]!
+      const gap = next.getBoundingClientRect().top - block.getBoundingClientRect().bottom
+      const margins = Math.max(
+        parseFloat(getComputedStyle(block).marginBottom),
+        parseFloat(getComputedStyle(next).marginTop),
+      )
+      await expect(Math.round(gap * 10) / 10).toBeCloseTo(margins, 0)
+    }
+    // Paragraph to paragraph, code block and table to the paragraph after: the 16px of each story.
+    const gapBetween = (above: Element, below: Element) =>
+      Math.round(below.getBoundingClientRect().top - above.getBoundingClientRect().bottom)
+    await expect(gapBetween(blocks[1]!, blocks[2]!)).toBe(16)
+    await expect(gapBetween(blocks[7]!, blocks[8]!)).toBe(16)
+    await expect(gapBetween(blocks[9]!, blocks[10]!)).toBe(16)
+    await expect(gapBetween(blocks[10]!, blocks[11]!)).toBe(16)
+
+    await expect(
+      canvasElement.querySelectorAll('label[data-spoiler] > input:checked'),
+    ).toHaveLength(0)
+    await expect(canvasElement.querySelectorAll('img')).toHaveLength(1)
+    await expectInsideText(root)
+    await expect(canvasElement.scrollWidth).toBeLessThanOrEqual(canvasElement.clientWidth)
+    await expectApprovedLook(canvasElement, 'formatted-text-everything', { forcedStates: false })
+  },
+})
+
+/**
+ * The same text as the body of a real comment: links underlined, a 16px gap between paragraphs,
+ * and the color and font of the text on its own.
+ *
+ * @summary the long text inside a comment
+ */
+export const InComment = meta.story({
+  render: () => (
+    <div style={{ width: '100%', maxWidth: 400 }}>
+      {commentWith('incomment', 0, everythingText())}
+    </div>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    await loaded(canvasElement)
+    const link = canvas.getByRole('link', { name: 'the fern society page' })
+    await expect(getComputedStyle(link).textDecorationLine).toBe('underline')
+    await expect(getComputedStyle(link).color).toBe(
+      byTheme('rgb(17, 91, 202)', 'rgb(100, 142, 252)'),
+    )
+    const text = canvasElement.querySelector<HTMLElement>('[data-place]')!
+    const [first, second] = [...text.querySelectorAll<HTMLElement>(':scope > p')]
+    await expect(
+      Math.round(second!.getBoundingClientRect().top - first!.getBoundingClientRect().bottom),
+    ).toBe(16)
+    const look = standaloneLook()
+    const style = getComputedStyle(first!)
+    await expect({
+      color: style.color,
+      fontFamily: style.fontFamily,
+      fontSize: style.fontSize,
+      lineHeight: style.lineHeight,
+      fontWeight: style.fontWeight,
+    }).toEqual(look)
+    await expect(style.color).toBe(byTheme('rgb(51, 61, 66)', 'rgb(183, 202, 212)'))
+    await expectInsideText(text)
+    await expectApprovedLook(canvasElement, 'formatted-text-in-comment', { forcedStates: false })
+  },
+})
+
+/**
+ * Pressing a spoiler, the code block or the table in a comment, which has a reply, opens the
+ * spoiler and never folds the comment.
+ */
+export const InCommentSpoilerPress = meta.story({
+  tags: ['!dev', '!autodocs', '!manifest'],
+  render: () => (
+    <div style={{ width: '100%', maxWidth: 400 }}>
+      {commentWith(
+        'incomment',
+        0,
+        everythingText(),
+        commentWith('inreply', 1, <p>I would go up one pot size only.</p>),
+      )}
+    </div>
+  ),
+  play: withMoves(async ({ canvasElement }) => {
+    await loaded(canvasElement)
+    const article = canvasElement.querySelector<HTMLElement>('article')!
+    const folds = article.querySelector<HTMLDetailsElement>(':scope > details')!
+    await expect(folds).not.toBeNull()
+    await expect(folds.open).toBe(true)
+    const check = article.querySelector<HTMLInputElement>('label[data-spoiler] > input')!
+    await expect(check.checked).toBe(false)
+    const targets = [
+      check.closest('label')!,
+      article.querySelector<HTMLElement>('pre')!,
+      article.querySelector<HTMLElement>('[data-table-scroll]')!,
+    ]
+    await interact(async () => {
+      for (const target of targets) {
+        target.scrollIntoView({ block: 'center', behavior: 'instant' })
+        const box = target.getClientRects()[0]!
+        // The click point is measured from the top of the page, which has scrolled.
+        const x = box.left + scrollX + box.width / 2
+        const y = box.top + scrollY + box.height / 2
+        if (!(await clickAt(x, y))) return
+        await expect(folds.open).toBe(true)
+        await expect(article.querySelector('[data-place]')!.checkVisibility()).toBe(true)
+        if (target === targets[0]) await waitFor(() => expect(check.checked).toBe(true))
+      }
+      await expect(check.checked).toBe(true)
+    })
+  }),
+})
+
+/**
+ * The same text in a comment ten levels deep, on a 320px phone (a 288px column, 448px from 768px).
+ * The page never scrolls sideways, the code block and table scroll inside themselves and the
+ * picture fits the column.
+ *
+ * @summary the long text in a comment ten levels deep at 320px
+ */
+export const InDeepComment = meta.story({
+  render: () => (
+    <CommentThread label="Comments">{deepChain(isWide() ? 4 : 3, everythingText())}</CommentThread>
+  ),
+  decorators: [inDeepColumn(448, 288)],
+  play: async ({ canvasElement }) => {
+    await loaded(canvasElement)
+    await expect(canvasElement.scrollWidth).toBeLessThanOrEqual(canvasElement.clientWidth)
+    const article = canvasElement.querySelector<HTMLElement>(`#c-deep${isWide() ? 4 : 3}`)!
+    const text = article.querySelector<HTMLElement>('[data-place]')!
+    const column = article.getBoundingClientRect()
+    const pre = text.querySelector<HTMLElement>('pre')!
+    const scroller = text.querySelector<HTMLElement>('[data-table-scroll]')!
+    for (const box of [pre, scroller]) {
+      await expect(box.getBoundingClientRect().right).toBeLessThanOrEqual(
+        text.getBoundingClientRect().right + 1,
+      )
+      await expect(box.scrollWidth, box.tagName).toBeGreaterThan(box.clientWidth)
+      await expect(getComputedStyle(box).overflowX).toBe('auto')
+    }
+    const image = text.querySelector('img')!
+    await expect(image.getBoundingClientRect().right).toBeLessThanOrEqual(
+      text.getBoundingClientRect().right + 1,
+    )
+    await expect(image.getBoundingClientRect().right).toBeLessThanOrEqual(column.right + 1)
+    await expect(image.getBoundingClientRect().width).toBeLessThanOrEqual(240)
+    await expectInsideText(text)
+    await expectApprovedLook(canvasElement, 'formatted-text-in-deep-comment', {
+      forcedStates: false,
+    })
   },
 })
