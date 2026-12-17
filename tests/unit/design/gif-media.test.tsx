@@ -357,6 +357,25 @@ describe('GifMedia', () => {
     expect(image).toMatch(/<noscript><img[^>]*src="\/anim.gif"/)
   })
 
+  it('holds its noscript copy back behind a cover: no autoplay, poster or eager picture', () => {
+    const covered = renderToStaticMarkup(
+      <GifMedia alt="Clip" clip="/clip.mp4" covered height={9} poster="/still.jpg" width={16} />,
+    )
+    const video = /<noscript>(<video[^>]*>)/.exec(covered)![1]!
+    expect(video).not.toMatch(/autoplay/i)
+    expect(video).not.toContain('poster')
+    expect(video).toContain('preload="none"')
+    expect(video).toContain('controls')
+    const image = renderToStaticMarkup(
+      <GifMedia alt="Image" covered height={9} image="/anim.gif" width={16} />,
+    )
+    expect(/<noscript>(<img[^>]*>)/.exec(image)![1]).toContain('loading="lazy"')
+    const open = renderToStaticMarkup(
+      <GifMedia alt="Clip" clip="/clip.mp4" height={9} poster="/still.jpg" width={16} />,
+    )
+    expect(/<noscript>(<video[^>]*>)/.exec(open)![1]).not.toContain('preload')
+  })
+
   it('labels the box GIF and stops watching on unmount', () => {
     const { container, unmount } = clip()
     expect(container.textContent).toContain('GIF')

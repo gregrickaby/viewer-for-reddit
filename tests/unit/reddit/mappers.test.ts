@@ -249,6 +249,95 @@ describe('mapPost', () => {
     expect(view.media).toEqual({ type: 'none' })
   })
 
+  it("adds the original's title, age and counts to a crosspost only when the feed asked for community detail", () => {
+    const original = sample(
+      'Link',
+      (v) => v.is_self === true && !v.removed_by_category && Boolean(v.selftext_html),
+    )
+    const view = post(
+      (v) => v.is_self === false && v.id !== original.id,
+      (v) => {
+        v.crosspost_parent_list = [original]
+        v.sr_detail = {}
+      },
+    )
+    expect(view.crosspostFrom).toMatchObject({
+      title: original.title,
+      createdUtc: original.created_utc,
+      score: original.score,
+      hideScore: original.hide_score,
+      numComments: original.num_comments,
+    })
+  })
+
+  it('leaves the community picture and color out unless the feed asked for them', () => {
+    const view = post((v) => v.sr_detail === undefined)
+    expect(view.communityIcon).toBeUndefined()
+    expect(view.communityColor).toBeUndefined()
+  })
+
+  it.each([
+    [
+      'the community icon with its ampersands unescaped',
+      {
+        community_icon: 'https://styles.redditmedia.com/t5_1/icon.png?width=256&amp;s=abc',
+        icon_img: 'https://b.thumbs.redditmedia.com/other.png',
+        primary_color: '#ff4500',
+        key_color: '#112233',
+      },
+      'https://styles.redditmedia.com/t5_1/icon.png?width=256&s=abc',
+      '#ff4500',
+    ],
+    [
+      'the older icon when the community icon is empty',
+      {
+        community_icon: '',
+        icon_img: 'https://b.thumbs.redditmedia.com/other.png',
+        primary_color: '',
+        key_color: '#112233',
+      },
+      'https://b.thumbs.redditmedia.com/other.png',
+      '#112233',
+    ],
+    [
+      'nothing from an address on another host or a color that is not hex',
+      {
+        community_icon: 'https://evil.example.com/icon.png',
+        icon_img: 'javascript:alert(1)',
+        primary_color: 'red; background: url(x)',
+        key_color: null,
+      },
+      null,
+      null,
+    ],
+    ['nothing when every field is missing', {}, null, null],
+    [
+      'nothing for fields of the wrong type',
+      { community_icon: 5, primary_color: ['#fff'] },
+      null,
+      null,
+    ],
+  ])('reads %s', (_name, detail, icon, color) => {
+    const view = post(
+      () => true,
+      (v) => {
+        v.sr_detail = detail
+      },
+    )
+    expect(view.communityIcon).toBe(icon)
+    expect(view.communityColor).toBe(color)
+  })
+
+  it('keeps the post when the community detail has an unexpected shape', () => {
+    const view = post(
+      () => true,
+      (v) => {
+        v.sr_detail = 'unexpected'
+      },
+    )
+    expect(view.communityIcon).toBeUndefined()
+  })
+
   it('falls back to a canonical path for odd permalinks', () => {
     const view = post(
       () => true,

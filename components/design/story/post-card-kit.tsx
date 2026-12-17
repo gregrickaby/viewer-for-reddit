@@ -664,9 +664,9 @@ export function cardEmbed(provider: 'redgifs' | 'youtube') {
 
 /**
  * A GIF clip at a shape, as a card passes it. With `token` the clip and its still take probe
- * names, so a story can prove a cover requests neither.
+ * names, so a story can prove a cover requests neither. `covered` is for a card with a cover.
  */
-export function cardGif(key: '16-9' | '9-16', token?: string) {
+export function cardGif(key: '16-9' | '9-16', token?: string, covered = false) {
   const video = sampleVideo(key)
   const alt = key === '16-9' ? 'A bumblebee on flowers' : 'A frozen waterfall'
   return {
@@ -676,6 +676,7 @@ export function cardGif(key: '16-9' | '9-16', token?: string) {
       <GifMedia
         alt={alt}
         clip={token ? bust(video.src, `${token}-clip`) : video.src}
+        covered={covered}
         height={video.height}
         poster={token ? bust(video.poster, `${token}-poster`) : video.poster}
         width={video.width}

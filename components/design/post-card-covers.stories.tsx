@@ -323,7 +323,7 @@ const spoilerMediaCases: Case[] = [
     props: {
       ...mediaProps('gif'),
       gate: true,
-      gif: cardGif('16-9', 'gif-spoiler'),
+      gif: cardGif('16-9', 'gif-spoiler', true),
       href: NSFW_IMAGE_HREF,
       kind: 'gif',
       spoiler: true,
@@ -379,7 +379,7 @@ const spoilerMediaCases: Case[] = [
     props: {
       ...mediaProps('waterfall'),
       gate: true,
-      gif: { ...cardGif('9-16'), height: 0, width: 0 },
+      gif: { ...cardGif('9-16', undefined, true), height: 0, width: 0 },
       kind: 'gif',
       spoiler: true,
     },

@@ -1,6 +1,7 @@
 import 'server-only'
 
 import { resolveMedia } from '@/lib/media/detect'
+import { safeMediaUrl } from '@/lib/media/url'
 import { sanitizeRedditHtml } from '@/lib/reddit/sanitize'
 import { crosspostParent, type RedditLink } from '@/lib/reddit/schemas/link'
 import { COMMENT_SORTS, type CommentSort } from '@/lib/url-state'
@@ -12,6 +13,7 @@ import {
   distinguishedFrom,
   editedAt,
   flairFrom,
+  hexColor,
   removalFrom,
   toVote,
 } from './shared'
@@ -62,9 +64,29 @@ export function mapPost(link: RedditLink): PostView {
           subreddit: parent.subreddit,
           author: authorName(parent.author),
           permalink: postPath(parent),
+          // Only a feed that asked for community detail uses these.
+          ...(link.sr_detail
+            ? {
+                title: parent.title,
+                createdUtc: parent.created_utc,
+                score: parent.score,
+                hideScore: parent.hide_score,
+                numComments: parent.num_comments,
+              }
+            : {}),
         }
       : null,
+    communityIcon: link.sr_detail ? communityIcon(link.sr_detail) : undefined,
+    communityColor: link.sr_detail
+      ? (hexColor(link.sr_detail.primary_color) ?? hexColor(link.sr_detail.key_color))
+      : undefined,
   }
+}
+
+/** Reddit escapes the ampersands of these addresses as HTML. */
+function communityIcon(detail: NonNullable<RedditLink['sr_detail']>): string | null {
+  const decode = (value: string | null | undefined) => value?.replaceAll('&amp;', '&')
+  return safeMediaUrl(decode(detail.community_icon)) ?? safeMediaUrl(decode(detail.icon_img))
 }
 
 function postPath(link: RedditLink): string {

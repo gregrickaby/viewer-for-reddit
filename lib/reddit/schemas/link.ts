@@ -7,6 +7,17 @@ import { MediaMetadata, MediaObject, Preview } from './media'
 import { thing } from './things'
 
 /**
+ * The community's look, which Reddit adds to each post when asked with `sr_detail`. Any field may
+ * be empty or missing, and one odd field drops only itself.
+ */
+const SrDetail = z.object({
+  community_icon: z.string().nullish().catch(null),
+  icon_img: z.string().nullish().catch(null),
+  primary_color: z.string().nullish().catch(null),
+  key_color: z.string().nullish().catch(null),
+})
+
+/**
  * A post (`t3`). Picks only what the mappers read. If a picked key is missing
  * from the generated schema, typecheck fails: capture a sample that has it.
  * `extend` loosens fields that vary in production beyond our samples.
@@ -86,6 +97,8 @@ export const Link = LinkSchema.pick({
   media_metadata: MediaMetadata.nullish().catch(null),
   // Parsed on demand by `crosspostParent`, one level deep.
   crosspost_parent_list: z.array(z.unknown()).nullish().catch(null),
+  // Only present when the feed was asked for `sr_detail`; decoration, so a bad shape drops it.
+  sr_detail: SrDetail.nullish().catch(null),
 })
 
 export const LinkThing = thing('t3', Link)

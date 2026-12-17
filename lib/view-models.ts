@@ -151,7 +151,20 @@ export interface PostView {
   /** Self text. */
   body: SafeHtml | null
   media: PostMedia
-  crosspostFrom: { subreddit: string; author: string | null; permalink: string } | null
+  crosspostFrom: {
+    subreddit: string
+    author: string | null
+    permalink: string
+    /** The original's title, time and counts, as its listing entry carries them. */
+    title?: string
+    createdUtc?: number
+    score?: number
+    hideScore?: boolean
+    numComments?: number
+  } | null
+  /** The community's picture and color. Set only on a feed that asked Reddit for them. */
+  communityIcon?: string | null
+  communityColor?: string | null
   /** The comment sort the moderators chose for this thread, if any (game threads: new). */
   suggestedSort: CommentSort | null
 }

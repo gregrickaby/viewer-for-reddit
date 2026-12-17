@@ -1,0 +1,141 @@
+import type * as Navigation from 'next/navigation'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import type { Page, PostView } from '@/lib/view-models'
+import { renderServer } from '@/tests/helpers/render-server'
+import { postView } from '@/tests/helpers/views'
+
+const state = {
+  page: { items: [] as PostView[], after: null as string | null, before: null as string | null },
+  error: null as unknown,
+}
+const getFeed = vi.fn(async (..._args: unknown[]): Promise<Page<PostView>> => {
+  if (state.error) throw state.error
+  return state.page
+})
+const getSettings = vi.fn(async () => ({ theme: 'system', blurNsfw: false }))
+const requestTime = vi.fn(async () => 1_700_000_000_000 + 3 * 3600_000)
+
+vi.mock('@/lib/reddit/reads', () => ({ getFeed }))
+vi.mock('@/lib/settings', () => ({ getSettings }))
+vi.mock('@/lib/request-time', () => ({ requestTime }))
+vi.mock('next/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof Navigation>()),
+  useRouter: () => ({ push: vi.fn() }),
+}))
+
+const { default: DesignPage } = await import('@/app/(design)/design/page')
+const { default: DesignLayout, metadata } = await import('@/app/(design)/design/layout')
+const errors = await import('@/lib/reddit/errors')
+
+const page = (params: Record<string, string> = {}) =>
+  renderServer(<DesignPage params={Promise.resolve({})} searchParams={Promise.resolve(params)} />)
+
+beforeEach(() => {
+  vi.stubEnv('NODE_ENV', 'development')
+  state.page = { items: [], after: null, before: null }
+  state.error = null
+})
+
+afterEach(() => {
+  vi.unstubAllEnvs()
+  vi.clearAllMocks()
+})
+
+describe('/design in development', () => {
+  it('shows the home feed in the redesign cards, under a search form that works without script', async () => {
+    state.page = {
+      items: [postView({ title: 'First post' }), postView({ id: 'def', title: 'Second post' })],
+      after: 't3_def',
+      before: null,
+    }
+    const out = await page()
+    expect(out.match(/<article/g)).toHaveLength(2)
+    expect(out).toContain('First post')
+    expect(out).toMatch(/<form [^>]*action="\/search"/)
+    expect(out).toMatch(/<input [^>]*name="q"/)
+    expect(getFeed).toHaveBeenCalledWith(
+      { type: 'home' },
+      expect.objectContaining({ sort: 'best', after: null }),
+      { communityDetail: true },
+    )
+  })
+
+  it('pages with plain links that stay inside /design', async () => {
+    state.page = { items: [postView()], after: 't3_next', before: 't3_abc' }
+    const out = await page({ after: 't3_x', count: '50' })
+    expect(out).toMatch(/<a [^>]*href="\/design\?after=t3_next&amp;count=75"[^>]*rel="next"/)
+    expect(out).toMatch(/<a [^>]*href="\/design\?before=t3_abc&amp;count=51"[^>]*rel="prev"/)
+    expect(out).not.toContain('href="/home')
+  })
+
+  it('has no Previous link on the first page, and no Next link on the last', async () => {
+    state.page = { items: [postView()], after: 't3_next', before: null }
+    const first = await page()
+    expect(first).toContain('rel="next"')
+    expect(first).not.toContain('rel="prev"')
+
+    state.page = { items: [postView()], after: null, before: 't3_abc' }
+    const last = await page({ after: 't3_x', count: '25' })
+    expect(last).toContain('rel="prev"')
+    expect(last).not.toContain('rel="next"')
+  })
+
+  it('says it reached the end when there is nowhere to page to', async () => {
+    state.page = { items: [postView()], after: null, before: null }
+    expect(await page()).toContain('reached the end')
+  })
+
+  it('says so when the feed is empty', async () => {
+    expect(await page()).toContain('There are no posts to show for this sort.')
+  })
+
+  it('offers Previous under the notice when a later page is empty, back to the first page in the same sort', async () => {
+    const out = await page({ sort: 'new', after: 't3_x', count: '50' })
+    expect(out).toContain('There are no posts to show for this sort.')
+    expect(out).toMatch(/<a [^>]*href="\/design\?sort=new"[^>]*rel="prev"/)
+    expect(out).not.toContain('rel="next"')
+  })
+
+  it('answers a forbidden read with its reason', async () => {
+    state.error = new errors.RedditForbiddenError('private')
+    expect(await page()).toContain('This community is private')
+  })
+
+  it('leaves any other failure to the section error boundary, with the search still there', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    state.error = new Error('rate limited')
+    const out = await page()
+    expect(out).toContain('Switched to client rendering because the server rendering errored')
+    expect(out).toContain('rate limited')
+    expect(out).toContain('action="/search"')
+    expect(out).not.toContain('<article')
+  })
+
+  it('wraps its pages in the layout, closed to search engines', async () => {
+    expect(metadata.robots).toEqual({ index: false, follow: false })
+    const out = await renderServer(
+      <DesignLayout params={Promise.resolve({})}>
+        <p>inside</p>
+      </DesignLayout>,
+    )
+    expect(out).toContain('<p>inside</p>')
+  })
+})
+
+describe('/design anywhere else', () => {
+  it.each(['production', 'test'])('is not found in %s, before it reads anything', async (env) => {
+    vi.stubEnv('NODE_ENV', env)
+    await expect(page()).rejects.toMatchObject({ digest: expect.stringContaining('404') })
+    await expect(
+      renderServer(
+        <DesignLayout params={Promise.resolve({})}>
+          <p>inside</p>
+        </DesignLayout>,
+      ),
+    ).rejects.toMatchObject({ digest: expect.stringContaining('404') })
+    expect(getFeed).not.toHaveBeenCalled()
+    expect(getSettings).not.toHaveBeenCalled()
+    expect(requestTime).not.toHaveBeenCalled()
+  })
+})

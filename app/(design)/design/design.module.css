@@ -1,0 +1,51 @@
+@layer components {
+  .page {
+    display: grid;
+    gap: var(--space-4);
+    max-inline-size: 620px;
+    margin-inline: auto;
+    padding-block: var(--space-4) var(--space-7);
+  }
+
+  .search {
+    padding-inline: var(--space-4);
+  }
+
+  /* The cards are direct siblings, so the card's own hairline and spacing between them hold. */
+  .feed {
+    display: block;
+  }
+
+  .pages {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding-inline: var(--space-4);
+  }
+
+  .pageLink {
+    color: var(--link);
+    font: var(--type-button);
+  }
+
+  .end {
+    padding-inline: var(--space-4);
+    color: var(--text-2);
+    font: var(--type-label);
+  }
+
+  .notice {
+    padding-inline: var(--space-4);
+  }
+
+  .loading {
+    display: grid;
+    gap: var(--space-4);
+    padding-inline: var(--space-4);
+  }
+
+  .loadingCard {
+    block-size: 12rem;
+    border-radius: var(--radius-3);
+  }
+}

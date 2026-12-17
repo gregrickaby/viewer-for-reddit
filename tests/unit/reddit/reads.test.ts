@@ -46,6 +46,29 @@ describe('getFeed', () => {
     expect(page.after).toBe('t3_next')
   })
 
+  it('sends no sr_detail unless the caller asks for it', async () => {
+    redditFetch.mockResolvedValue(listing('t3', []))
+    await getFeed({ type: 'home' }, parseFeedQuery({}))
+    await getFeed({ type: 'home' }, parseFeedQuery({}), { communityDetail: false })
+    for (const call of redditFetch.mock.calls) {
+      expect(Object.keys(call[1].query).toSorted()).toEqual([
+        'after',
+        'before',
+        'count',
+        'include_over_18',
+        'limit',
+        't',
+      ])
+    }
+  })
+
+  it('requests the community detail of each post when the caller wants it', async () => {
+    redditFetch.mockResolvedValue(listing('t3', []))
+    await getFeed({ type: 'home' }, parseFeedQuery({}), { communityDetail: true })
+    expect(redditFetch).toHaveBeenCalledTimes(1)
+    expect(redditFetch.mock.calls[0]![1].query).toMatchObject({ sr_detail: 'true' })
+  })
+
   it('builds subreddit and multi paths with sort, range, and cursors', async () => {
     redditFetch.mockResolvedValue(listing('t3', []))
     const query = parseFeedQuery(

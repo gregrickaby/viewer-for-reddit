@@ -42,7 +42,16 @@ function feedPath(source: FeedSource, sort: FeedQuery['sort']): string {
   }
 }
 
-export async function getFeed(source: FeedSource, query: FeedQuery): Promise<Page<PostView>> {
+export interface FeedOptions {
+  /** Asks Reddit for each post's community picture and color (`sr_detail`). Off by default. */
+  communityDetail?: boolean
+}
+
+export async function getFeed(
+  source: FeedSource,
+  query: FeedQuery,
+  options: FeedOptions = {},
+): Promise<Page<PostView>> {
   const path = feedPath(source, query.sort)
   const { accessToken } = await requireAuth()
   const json = await redditFetch(path, {
@@ -54,6 +63,7 @@ export async function getFeed(source: FeedSource, query: FeedQuery): Promise<Pag
       before: query.before,
       count: query.count || undefined,
       include_over_18: 'on',
+      ...(options.communityDetail ? { sr_detail: 'true' } : {}),
     },
   })
   const listing = parseListing(json, LinkThing, path)

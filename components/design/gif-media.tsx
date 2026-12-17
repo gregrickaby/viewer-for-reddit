@@ -21,6 +21,12 @@ interface GifMediaBase {
   poster?: string | null
   /** Width of the clip or image, for the box's shape. */
   width: number
+  /**
+   * The GIF sits behind a cover. Without JavaScript the `<noscript>` copy then waits: its clip
+   * has no autoplay and no poster, loads nothing (`preload="none"`) and shows controls, and its
+   * picture is lazy.
+   */
+  covered?: boolean
 }
 
 /** A GIF is either a clip or an animated image file, never neither. */
@@ -62,7 +68,15 @@ export function getToggleLabel(playing: boolean) {
  * The control takes clicks (`pointer-events: auto`); everything else in the box leaves them to
  * whatever is beneath it, such as a card's link.
  */
-export function GifMedia({ alt, clip, height, image, poster = null, width }: GifMediaProps) {
+export function GifMedia({
+  alt,
+  clip,
+  covered = false,
+  height,
+  image,
+  poster = null,
+  width,
+}: GifMediaProps) {
   const boxRef = useRef<HTMLDivElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
   const reduced = useReducedMotion()
@@ -245,16 +259,23 @@ export function GifMedia({ alt, clip, height, image, poster = null, width }: Gif
         {clip ? (
           <video
             aria-label={alt}
-            autoPlay
+            autoPlay={!covered}
             className={styles.media}
+            controls={covered}
             loop
             muted
             playsInline
-            poster={poster ?? undefined}
+            poster={covered ? undefined : (poster ?? undefined)}
+            preload={covered ? 'none' : undefined}
             src={clip}
           />
         ) : (
-          <img alt={alt} className={styles.media} src={image} />
+          <img
+            alt={alt}
+            className={styles.media}
+            loading={covered ? 'lazy' : undefined}
+            src={image}
+          />
         )}
         <span aria-hidden="true" className={styles.staticLabel}>
           GIF
