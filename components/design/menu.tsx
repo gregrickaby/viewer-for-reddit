@@ -98,8 +98,8 @@ export function MenuList({
 }
 
 interface MenuItemBaseProps {
-  /** The row's icon. */
-  icon: IconName
+  /** The row's icon. Leave it out for a text-only row, whose label starts at the row's padding. */
+  icon?: IconName
   /** The row's label. */
   children: ReactNode
   /** Marks the row as the current choice: a gray row, with `aria-pressed` on a button or `aria-current` on a link. */
@@ -166,9 +166,11 @@ export function MenuItem(props: MenuItemProps) {
   const { children, icon, on = false, phoneOnly = false } = props
   const content = (
     <>
-      <span className={styles.icon}>
-        <Icon name={icon} size={20} />
-      </span>
+      {icon && (
+        <span className={styles.icon}>
+          <Icon name={icon} size={20} />
+        </span>
+      )}
       <span className={styles.label}>{children}</span>
     </>
   )

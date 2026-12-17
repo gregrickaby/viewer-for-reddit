@@ -13,6 +13,7 @@ vi.mock('next/link', () => ({
 
 import { SortMenu, ViewMenu } from '@/components/design/dropdown-menu'
 import { Menu, MenuItem } from '@/components/design/menu'
+import { FEED_SORTS as TEXT_ONLY } from '@/components/design/story/feed-sorts'
 
 afterEach(() => {
   cleanup()
@@ -73,6 +74,52 @@ describe('sort menu', () => {
     render(sort())
     expect(linkProps).toHaveLength(3)
     expect(linkProps.every((props) => props.prefetch === false)).toBe(true)
+  })
+})
+
+describe('sort menu without icons', () => {
+  it('renders text-only comment-variant rows in a panel named Sort by', () => {
+    const { container } = render(<SortMenu current="best" id="sort-feed" options={TEXT_ONLY} />)
+    const panel = container.querySelector<HTMLElement>('[popover]')!
+    expect(panel.getAttribute('aria-label')).toBe('Sort by')
+    const links = panel.querySelectorAll('li a')
+    expect([...links].map((link) => link.textContent)).toEqual([
+      'Best',
+      'Hot',
+      'New',
+      'Top',
+      'Rising',
+    ])
+    expect([...links].map((link) => link.getAttribute('href'))).toEqual([
+      '/?sort=best',
+      '/?sort=hot',
+      '/?sort=new',
+      '/?sort=top',
+      '/?sort=rising',
+    ])
+    expect(panel.querySelector('li svg')).toBeNull()
+    expect(panel.querySelectorAll('a[aria-current="true"]')).toHaveLength(1)
+  })
+
+  it('feed variant: no label, a filled trigger named Sort by: Best, a visible title', () => {
+    const { container } = render(
+      <SortMenu current="best" id="sort-feed-v" options={TEXT_ONLY} variant="feed" />,
+    )
+    expect(container.textContent).not.toContain('Sort by:')
+    const trigger = screen.getByRole('button', { name: 'Sort by: Best', hidden: true })
+    expect(trigger.textContent).toBe('Best')
+    const panel = container.querySelector<HTMLElement>('[popover]')!
+    expect(panel.hasAttribute('aria-label')).toBe(false)
+    expect(container.querySelector('[id$="-title"]')!.textContent).toBe('Sort by')
+    expect(panel.getAttribute('aria-labelledby')).toBe('sort-feed-v-title')
+    expect([...panel.querySelectorAll('li a')].map((link) => link.getAttribute('href'))).toEqual(
+      TEXT_ONLY.map((sort) => sort.href),
+    )
+  })
+
+  it('keeps the icons of the comment sort', () => {
+    const { container } = render(sort())
+    expect(container.querySelectorAll('[popover] li svg')).toHaveLength(3)
   })
 })
 

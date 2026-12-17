@@ -2,6 +2,7 @@ import { expect } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { SortMenu, type SortOption } from '@/components/design/dropdown-menu'
+import { FEED_SORTS } from '@/components/design/story/feed-sorts'
 import {
   canAnchor,
   expectDropdownPanel,
@@ -122,6 +123,93 @@ export const Open = meta.story({
       await expect(boxOf(icon)).toEqual({ width: 20, height: 20 })
     }
     await expectApprovedLook(canvasElement, 'sort-menu-open', { forcedStates: false })
+  },
+})
+
+/**
+ * The home feed's sort button at rest: a filled gray pill with the current sort (Best) and a caret, and no `Sort by:` label.
+ *
+ * @summary the feed's Sort by button, closed
+ */
+export const FeedClosed = meta.story({
+  name: 'Feed, closed',
+  render: () => (
+    <MenuStage edge="start">
+      <SortMenu current="best" id="sort-story-feed-closed" options={FEED_SORTS} variant="feed" />
+    </MenuStage>
+  ),
+  play: async ({ canvasElement }) => {
+    const { trigger } = menuIn(canvasElement)
+    await expect(trigger).toHaveAccessibleName('Sort by: Best')
+    await expect(trigger.parentElement).toBe(
+      canvasElement.querySelector('[data-sheet]')!.parentElement,
+    )
+    await expect(canvasElement).not.toHaveTextContent('Sort by:')
+    await expect(boxOf(trigger).height).toBe(32)
+    await expect(getComputedStyle(trigger).backgroundColor).toBe(
+      byTheme('rgb(229, 235, 238)', 'rgb(42, 50, 54)'),
+    )
+    await expect(getComputedStyle(trigger).color).toBe(
+      byTheme('rgb(0, 0, 0)', 'rgb(255, 255, 255)'),
+    )
+    await expect(parseFloat(getComputedStyle(trigger).borderTopLeftRadius)).toBeGreaterThanOrEqual(
+      boxOf(trigger).height / 2,
+    )
+    await expect(getComputedStyle(trigger).paddingLeft).toBe('12px')
+    await expect(getComputedStyle(trigger).paddingRight).toBe('12px')
+    await expectTapArea(trigger)
+    await expect(menuIn(canvasElement).panel.matches(':popover-open')).toBe(false)
+    await expectApprovedLook(canvasElement, 'sort-menu-feed-closed', { forcedStates: false })
+  },
+})
+
+/**
+ * The home feed's sort menu open, titled Sort by: Best, Hot, New, Top and Rising as text only, with no icons.
+ * The current row (Best) is gray with `aria-current`, and the labels start where an icon's left
+ * edge would.
+ *
+ * @summary the feed's sort menu open, text only
+ */
+export const FeedOpen = meta.story({
+  name: 'Feed, open',
+  render: () => (
+    <MenuStage edge="start">
+      <SortMenu current="best" id="sort-story-feed-open" options={FEED_SORTS} variant="feed" />
+    </MenuStage>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const { panel } = await expectDropdownPanel(canvasElement)
+    await expect(panel).toHaveAccessibleName('Sort by')
+    await expect(canvasElement.querySelector('button[popovertarget]')).toHaveAccessibleName(
+      'Sort by: Best',
+    )
+    if (canAnchor()) await expect(panel.querySelector('[id$="-title"]')).toBeVisible()
+    await expect(panel.querySelector('[id$="-title"]')).toHaveTextContent('Sort by')
+    const links = [...panel.querySelectorAll('li a')]
+    await expect(links.map((link) => link.textContent)).toEqual([
+      'Best',
+      'Hot',
+      'New',
+      'Top',
+      'Rising',
+    ])
+    await expect(links.map((link) => link.getAttribute('href'))).toEqual(
+      FEED_SORTS.map((sort) => sort.href),
+    )
+    await expect(panel.querySelectorAll('li svg')).toHaveLength(0)
+    const best = canvas.getByRole('link', { hidden: true, name: 'Best' })
+    await expect(best).toHaveAttribute('aria-current', 'true')
+    await expect(getComputedStyle(best).backgroundColor).toBe(
+      byTheme('rgb(229, 235, 238)', 'rgb(42, 50, 54)'),
+    )
+    await expect(panel.querySelectorAll('a[aria-current]')).toHaveLength(1)
+    for (const link of links) {
+      await expect(boxOf(link).height).toBeGreaterThanOrEqual(
+        matchMedia('(pointer: coarse)').matches ? 44 : 40,
+      )
+      await expect(getComputedStyle(link).paddingLeft).toBe('12px')
+    }
+    await expectApprovedLook(canvasElement, 'sort-menu-feed-open', { forcedStates: false })
   },
 })
 

@@ -15,6 +15,8 @@ type DropdownProps = MenuPanelName & {
   trigger: ReactNode
   /** The rows, as `MenuItem`s. */
   children: ReactNode
+  /** Draws the trigger as a filled gray pill, like a post's action buttons. */
+  filled?: boolean
 }
 
 /**
@@ -23,10 +25,15 @@ type DropdownProps = MenuPanelName & {
  * `dropdown` placement: a small menu under the button at every width. It holds links, so it is
  * navigation, not an ARIA menu: no `role="menu"`, no `aria-haspopup`.
  */
-function Dropdown({ children, id, trigger, triggerLabel, ...name }: DropdownProps) {
+function Dropdown({ children, filled = false, id, trigger, triggerLabel, ...name }: DropdownProps) {
   return (
     <>
-      <button aria-label={triggerLabel} className={styles.trigger} popoverTarget={id} type="button">
+      <button
+        aria-label={triggerLabel}
+        className={filled ? `${styles.trigger} ${styles.filled}` : styles.trigger}
+        popoverTarget={id}
+        type="button"
+      >
         {trigger}
         <span className={styles.caret}>
           <Icon name="chevron-down" size={16} />
@@ -47,8 +54,8 @@ export interface SortOption<Value extends string = string> {
   label: string
   /** Where the row goes. It is never preloaded: it often points at the page it is on. */
   href: string
-  /** The row's icon. */
-  icon: IconName
+  /** The row's icon. Give every row of a menu one, or none: mixed rows misalign their labels. */
+  icon?: IconName
 }
 
 /**
@@ -57,13 +64,20 @@ export interface SortOption<Value extends string = string> {
  * no visible title and is named `Sort by`. The current row is gray with `aria-current`. Rows
  * aren't preloaded.
  *
+ * The `feed` variant is reddit.com's home feed sort: no `Sort by:` label, a filled gray pill
+ * showing the current name and a caret, named `Sort by: Best`, and a panel with a visible
+ * `Sort by` title above the rows.
+ *
  * @summary a Sort by label and a button that opens a small list of sort links
  */
 export function SortMenu<Value extends string>({
   current,
   id,
   options,
+  variant = 'comment',
 }: {
+  /** `comment` is the plain button after a `Sort by:` label; `feed` is the filled pill with a titled panel. */
+  variant?: 'comment' | 'feed'
   /** The `value` of the sort in use: one of the options' values. */
   current: NoInfer<Value>
   /** The panel's id, which the trigger points at. It must be unique on the whole page. */
@@ -71,6 +85,29 @@ export function SortMenu<Value extends string>({
   options: SortOption<Value>[]
 }) {
   const name = options.find((option) => option.value === current)!.label
+  if (variant === 'feed') {
+    return (
+      <Dropdown
+        filled
+        id={id}
+        title="Sort by"
+        trigger={<span className={styles.current}>{name}</span>}
+        triggerLabel={`Sort by: ${name}`}
+      >
+        {options.map((option) => (
+          <MenuItem
+            href={option.href}
+            icon={option.icon}
+            key={option.value}
+            on={option.value === current}
+            prefetch={false}
+          >
+            {option.label}
+          </MenuItem>
+        ))}
+      </Dropdown>
+    )
+  }
   return (
     <span className={styles.group}>
       <span className={styles.label}>Sort by:</span>

@@ -58,6 +58,13 @@
     }
   }
 
+  /* The feed's sort: a filled gray pill, the fill and text of a post's action buttons. */
+  .filled {
+    padding: 0 var(--space-3);
+    background: var(--action-fill);
+    color: var(--action-contrast);
+  }
+
   /* A long label shortens instead of widening the page. */
   .current {
     min-width: 0;
