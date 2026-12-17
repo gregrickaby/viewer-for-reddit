@@ -106,8 +106,48 @@ On reddit.com the page and its cards are one color, split by hairline borders. `
 
 `--quote-line` is the bar beside a quote, and `--divider` the line of a horizontal rule. `--code-fill` fills inline code and table header cells, `--code-block-fill` fills a code block, and `--code-block-line` is its border. `--spoiler-fill` is the bar over a closed spoiler.
 
+## Switch
+
+<SwatchGrid>
+  <Swatch name="--switch-track-off" light="#a4bdca" dark="#3d494e" />
+  <Swatch name="--switch-track-off-hover" light="#97afbc" dark="#48545b" />
+  <Swatch name="--switch-track-on" light="#000" dark="#97afbc" />
+  <Swatch name="--switch-track-on-hover" light="#21272a" dark="#8ba2ad" />
+  <Swatch name="--switch-track-disabled" light="#f8f8f8" dark="#131313" />
+  <Swatch name="--switch-track-on-disabled" light="#0000003f" dark="#ffffff3f" />
+  <Swatch name="--switch-track-shadow" light="#00000021" dark="#00000021" />
+  <Swatch name="--switch-knob" light="#fff" dark="#fff" />
+  <Swatch name="--switch-knob-disabled" light="#e5ebee" dark="#2a3236" />
+  <Swatch name="--switch-knob-shadow" light="rgb(0 0 0 / 15%)" dark="rgb(0 0 0 / 15%)" />
+  <Swatch name="--switch-knob-check" light="#000" dark="#000" />
+</SwatchGrid>
+
+`--switch-track-off` and `--switch-track-on` are the track of a switch that is off and on, and the two `-hover` tokens are the same under a mouse. `--switch-track-disabled` and `--switch-track-on-disabled` are the track when the switch can't be used. `--switch-knob` is the round knob, `--switch-knob-disabled` the knob of a switch that can't be used, and `--switch-knob-check` the check in a knob that is on. `--switch-track-shadow` is the inset shadow in the track and `--switch-knob-shadow` the shadow under the knob.
+
+## Checkbox
+
+<SwatchGrid>
+  <Swatch name="--checkbox-disabled" light="#d6d6d6" dark="#303030" />
+</SwatchGrid>
+
+`--checkbox-disabled` is the box of a checkbox that can't be used, ticked or not. A ticked box is `--primary-fill`, and `--primary-fill-hover` under a mouse.
+
+## Tooltip
+
+<SwatchGrid>
+  <Swatch name="--tooltip-fill" light="#0e1113" dark="#fff" />
+  <Swatch name="--tooltip-text" light="#eef1f3" dark="#181c1f" />
+  <Swatch name="--tooltip-shadow-near" light="#0000001a" dark="#0003" />
+  <Swatch name="--tooltip-shadow-far" light="#00000040" dark="#00000080" />
+</SwatchGrid>
+
+`--tooltip-fill` is the box of a tooltip and its arrow: near-black in light, white in dark. `--tooltip-text` is its text. The two shadow tokens are the colors of the tooltip's two shadow layers, a tight one and a wide one.
+
 ## Focus
 
 <SwatchGrid>
   <Swatch name="--focus-ring" light="#01668d" dark="#02b9fb" />
+  <Swatch name="--danger" light="#bc0117" dark="#ff4f40" />
 </SwatchGrid>
+
+`--focus-ring` is the 2px ring around a focused control. `--danger` is for a field or box that failed a check, and for its message.

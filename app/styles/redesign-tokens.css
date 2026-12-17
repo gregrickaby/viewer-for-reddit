@@ -57,6 +57,29 @@
     --player-glyph-shadow: #00000080;
     --caption-fill: #000000bf;
     --focus-ring: light-dark(#01668d, #02b9fb);
+    --danger: light-dark(#bc0117, #ff4f40);
+
+    /* Checkbox: the box of a row that can't be used */
+    --checkbox-disabled: light-dark(#d6d6d6, #303030);
+
+    /* Switch: the track in each state, the sliding knob, and the shadows under and inside them */
+    --switch-track-off: light-dark(#a4bdca, #3d494e);
+    --switch-track-off-hover: light-dark(#97afbc, #48545b);
+    --switch-track-on: light-dark(#000, #97afbc);
+    --switch-track-on-hover: light-dark(#21272a, #8ba2ad);
+    --switch-track-disabled: light-dark(#f8f8f8, #131313);
+    --switch-track-on-disabled: light-dark(#0000003f, #ffffff3f);
+    --switch-track-shadow: #00000021;
+    --switch-knob: #fff;
+    --switch-knob-disabled: light-dark(#e5ebee, #2a3236);
+    --switch-knob-shadow: rgb(0 0 0 / 15%);
+    --switch-knob-check: #000;
+
+    /* Tooltip: the near-black or white box, its text, and the two shadow layers under it */
+    --tooltip-fill: light-dark(#0e1113, #fff);
+    --tooltip-text: light-dark(#eef1f3, #181c1f);
+    --tooltip-shadow-near: light-dark(#0000001a, #0003);
+    --tooltip-shadow-far: light-dark(#00000040, #00000080);
 
     /* Type: reddit.com uses the device font */
     --font-ui:

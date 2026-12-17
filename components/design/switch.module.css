@@ -1,0 +1,171 @@
+@layer components {
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    inline-size: 100%;
+    min-block-size: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-1);
+    background: none;
+    color: var(--text-1);
+    font: var(--type-label);
+    text-align: start;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+    }
+  }
+
+  .text {
+    display: grid;
+    min-inline-size: 0;
+  }
+
+  .row:disabled .text {
+    opacity: 0.5;
+  }
+
+  .label {
+    overflow-wrap: anywhere;
+  }
+
+  .description {
+    color: var(--text-2);
+    font: var(--type-action);
+    font-weight: 400;
+    overflow-wrap: anywhere;
+  }
+
+  /* 28px inside 2px of padding: the knob has 16px to slide. */
+  .track {
+    --track-fill: var(--switch-track-off);
+
+    flex: none;
+    display: flex;
+    align-items: center;
+    inline-size: 48px;
+    block-size: 32px;
+    padding: 2px;
+    border-radius: var(--radius-pill);
+    background: var(--track-fill);
+    box-shadow: inset 0 1px 2px 0 var(--switch-track-shadow);
+    transition: background-color 0.3s;
+  }
+
+  /* The knob moves by its start margin, so a right-to-left page slides it the other way. */
+  .knob {
+    --knob-start: 0px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    inline-size: 28px;
+    block-size: 28px;
+    margin-inline-start: var(--knob-start);
+    border-radius: var(--radius-pill);
+    background: var(--switch-knob);
+    color: var(--switch-knob-check);
+    box-shadow: 0 1px 4px 0 var(--switch-knob-shadow);
+    transition:
+      margin-inline-start 0.3s,
+      inline-size 0.3s;
+  }
+
+  .check {
+    flex: none;
+  }
+
+  .row[aria-checked='true'] {
+    .track {
+      --track-fill: var(--switch-track-on);
+    }
+
+    .knob {
+      --knob-start: 16px;
+    }
+  }
+
+  .row:disabled .track {
+    --track-fill: var(--switch-track-disabled);
+  }
+
+  .row:disabled .knob {
+    background: var(--switch-knob-disabled);
+  }
+
+  .row[aria-checked='true']:disabled .track {
+    --track-fill: var(--switch-track-on-disabled);
+  }
+
+  .row:active:not(:disabled) .knob {
+    inline-size: 36px;
+  }
+
+  .row[aria-checked='true']:active:not(:disabled) .knob {
+    --knob-start: 8px;
+  }
+
+  @media (hover: hover) {
+    .row:hover:not(:disabled) .track {
+      --track-fill: var(--switch-track-off-hover);
+    }
+
+    .row[aria-checked='true']:hover:not(:disabled) .track {
+      --track-fill: var(--switch-track-on-hover);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .track,
+    .knob {
+      transition: none;
+    }
+  }
+
+  /* Forced colors drops fills: the track gets an edge, and on and off differ by fill and knob. */
+  @media (forced-colors: active) {
+    .track {
+      background: Canvas;
+      outline: 1px solid ButtonText;
+      outline-offset: -1px;
+    }
+
+    .knob {
+      background: ButtonText;
+      color: Highlight;
+      forced-color-adjust: none;
+    }
+
+    .row[aria-checked='true'] {
+      .track {
+        background: Highlight;
+      }
+
+      .knob {
+        background: HighlightText;
+      }
+    }
+
+    .row:disabled {
+      .track {
+        background: Canvas;
+        outline-color: GrayText;
+      }
+
+      .knob {
+        background: GrayText;
+        color: Canvas;
+      }
+    }
+  }
+}

@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react'
 
 import { Button } from '@/components/design/button'
+import { Choice } from '@/components/design/choice'
 import { MenuPanel, MenuPanelFooter, MenuPanelText } from '@/components/design/menu-panel'
 import { ReportForm } from '@/components/design/report-form'
 import { SignInAgainBody } from '@/components/design/sign-in-again-panel'
@@ -99,18 +100,15 @@ function Choices({
         {label}
       </p>
       {reasons.map((reason) => (
-        <label className={styles.option} key={reason.value}>
-          <input
-            className={styles.radio}
-            defaultChecked={chosen === reason.value}
-            disabled={locked && chosen !== reason.value}
-            name="reason"
-            required
-            type="radio"
-            value={reason.value}
-          />
-          <span className={styles.label}>{reason.label}</span>
-        </label>
+        <Choice
+          defaultChecked={chosen === reason.value}
+          disabled={locked && chosen !== reason.value}
+          key={reason.value}
+          label={reason.label}
+          name="reason"
+          required
+          value={reason.value}
+        />
       ))}
     </div>
   )
