@@ -1,9 +1,11 @@
+import type { ReactNode } from 'react'
 import { expect, waitFor } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
-import { FormattedText, TableScroll } from '@/components/design/formatted-text'
+import { FormattedText, Spoiler, TableScroll } from '@/components/design/formatted-text'
 import {
   byTheme,
+  clickAt,
   expectApprovedLook,
   interact,
   pressKey,
@@ -963,4 +965,263 @@ export const CodeAndTablesNested = meta.story({
       forcedStates: false,
     })
   },
+})
+
+const spoilerWord = 'finale'
+const spoilerSentence =
+  'The lighthouse keeper had been the stranger on the ferry all along, and nobody on the island ever guessed it.'
+const spoilerLinkText = 'the harbor map'
+const spoilerCode = 'keeper.id'
+
+/** The three spoilers of the spoiler stories, in a 320px wrapper so the long ones wrap. */
+function spoilerContent(open: boolean) {
+  const fill = (inner: ReactNode) => <Spoiler>{inner}</Spoiler>
+  return (
+    <div
+      ref={(wrapper) => {
+        if (!open) return
+        for (const input of wrapper?.querySelectorAll<HTMLInputElement>('[data-spoiler] > input') ??
+          []) {
+          input.checked = true
+        }
+      }}
+      style={{ width: 320 }}
+    >
+      <FormattedText>
+        <p>The {fill(spoilerWord)} was better than the pilot.</p>
+        <p>{fill(spoilerSentence)}</p>
+        <p>
+          {fill(
+            <>
+              The clue sits on <a href="https://example.com/map">{spoilerLinkText}</a>, next to the
+              field <code>{spoilerCode}</code> in the log.
+            </>,
+          )}
+        </p>
+      </FormattedText>
+    </div>
+  )
+}
+
+function spoilerLabels(canvasElement: HTMLElement) {
+  return [...canvasElement.querySelectorAll<HTMLElement>('label[data-spoiler]')]
+}
+
+function spoilerChecks(canvasElement: HTMLElement) {
+  return spoilerLabels(canvasElement).map((label) =>
+    label.querySelector<HTMLInputElement>('input')!,
+  )
+}
+
+/**
+ * A one-word spoiler, one over a whole sentence that wraps over several lines, and one holding a
+ * link and inline code. Each is a solid bar, and its text and link can't be reached.
+ *
+ * @summary closed spoilers
+ */
+export const SpoilerClosed = meta.story({
+  render: () => spoilerContent(false),
+  play: async ({ canvas, canvasElement }) => {
+    const labels = spoilerLabels(canvasElement)
+    await expect(labels).toHaveLength(3)
+    for (const label of labels) {
+      const style = getComputedStyle(label)
+      await expect(style.backgroundColor).toBe(byTheme('rgb(19, 19, 19)', 'rgb(242, 242, 242)'))
+      await expect(style.borderRadius).toBe('2px')
+      await expect(style.display).toBe('inline')
+      await expect(getComputedStyle(label.querySelector('span')!).visibility).toBe('hidden')
+    }
+    await expect(labels[1]!.getClientRects().length).toBeGreaterThan(1)
+    await expect(canvas.getAllByRole('checkbox', { name: 'Show spoiler' })).toHaveLength(3)
+    await expect(canvas.queryByRole('link')).toBeNull()
+    await expectApprovedLook(canvasElement, 'formatted-text-spoiler-closed', {
+      forcedStates: false,
+    })
+  },
+})
+
+/**
+ * The same three spoilers, all open: no bar, the text is shown and the link can be reached.
+ *
+ * @summary open spoilers
+ */
+export const SpoilerOpen = meta.story({
+  render: () => spoilerContent(true),
+  play: async ({ canvas, canvasElement }) => {
+    const labels = spoilerLabels(canvasElement)
+    await expect(labels).toHaveLength(3)
+    for (const label of labels) {
+      const span = label.querySelector('span')!
+      await waitFor(
+        () => expect(getComputedStyle(label).backgroundColor).toBe('rgba(0, 0, 0, 0)'),
+        {
+          timeout: 3000,
+        },
+      )
+      await waitFor(() => expect(getComputedStyle(span).opacity).toBe('1'), { timeout: 3000 })
+      await expect(getComputedStyle(span).visibility).toBe('visible')
+    }
+    await expect(canvas.getAllByRole('checkbox', { name: 'Show spoiler' })).toHaveLength(3)
+    await expect(canvas.getByRole('link', { name: spoilerLinkText })).toBeTruthy()
+    await expectApprovedLook(canvasElement, 'formatted-text-spoiler-open', { forcedStates: false })
+  },
+})
+
+async function expectOpen(check: HTMLInputElement, open: boolean) {
+  const label = check.closest('label')!
+  const span = label.querySelector('span')!
+  await expect(check.checked).toBe(open)
+  await expect(getComputedStyle(span).visibility).toBe(open ? 'visible' : 'hidden')
+  await waitFor(
+    () =>
+      expect(getComputedStyle(label).backgroundColor).toBe(
+        open ? 'rgba(0, 0, 0, 0)' : byTheme('rgb(19, 19, 19)', 'rgb(242, 242, 242)'),
+      ),
+    { timeout: 3000 },
+  )
+}
+
+/**
+ * A press opens a spoiler and it stays open after the pointer leaves and focus moves. A second
+ * press closes it.
+ *
+ * @summary press opens and closes a spoiler
+ */
+export const SpoilerPress = meta.story({
+  tags: ['!dev'],
+  render: () => spoilerContent(false),
+  play: withMoves(async ({ canvasElement }) => {
+    const [check] = spoilerChecks(canvasElement)
+    const label = spoilerLabels(canvasElement)[0]!
+    await expectOpen(check!, false)
+    await interact(async () => {
+      const box = label.getBoundingClientRect()
+      const x = box.left + box.width / 2
+      const y = box.top + box.height / 2
+      if (!(await clickAt(x, y))) return
+      await expectOpen(check!, true)
+      await clickAt(2, 2)
+      await expectOpen(check!, true)
+      await clickAt(x, y)
+      await expectOpen(check!, false)
+    })
+  }),
+})
+
+/**
+ * Space opens and closes a focused spoiler and the focus ring shows on its bar. Tab skips the
+ * link while its spoiler is closed and reaches it once open.
+ *
+ * @summary keyboard use of a spoiler
+ */
+export const SpoilerKeyboard = meta.story({
+  tags: ['!dev'],
+  render: () => spoilerContent(false),
+  play: withMoves(async ({ canvas, canvasElement }) => {
+    const checks = spoilerChecks(canvasElement)
+    await interact(async () => {
+      if (!(await pressKey('Tab'))) return
+      // WebKit's Tab skips checkboxes unless the system setting is on, so focus it there.
+      if (document.activeElement !== checks[0]) checks[0]!.focus()
+      await expect(checks[0]).toHaveFocus()
+      await pressKey('Space')
+      await expectOpen(checks[0]!, true)
+      await expect(getComputedStyle(checks[0]!.closest('label')!).outlineStyle).toBe('solid')
+      await pressKey('Space')
+      await expectOpen(checks[0]!, false)
+      checks[2]!.focus()
+      await pressKey('Tab')
+      await expect(canvas.queryByRole('link')).toBeNull()
+      await expect(canvasElement.querySelector('a')).not.toHaveFocus()
+      checks[2]!.focus()
+      await pressKey('Space')
+      await expectOpen(checks[2]!, true)
+      await expect(getComputedStyle(checks[2]!.closest('label')!).outlineStyle).toBe('solid')
+      const link = canvas.getByRole('link', { name: spoilerLinkText })
+      await pressKey('Tab')
+      // WebKit's Tab skips links unless the system setting is on, so only Chromium lands here.
+      if (navigator.userAgent.includes('Chrome/')) await expect(link).toHaveFocus()
+    })
+  }),
+})
+
+/** Presses the point and checks it opened the spoiler, then closes it from code. */
+async function pressOpens(point: { x: number; y: number }, check: HTMLInputElement) {
+  const before = location.href
+  if (!(await clickAt(point.x, point.y))) return
+  await expectOpen(check, true)
+  await expect(location.href).toBe(before)
+  check.click()
+  await expectOpen(check, false)
+}
+
+/**
+ * In spoilers that wrap, a press on the first line, the last line and right on top of the
+ * hidden link each open the spoiler, and the link is not followed.
+ *
+ * @summary pressing a wrapped spoiler
+ */
+export const SpoilerWrapped = meta.story({
+  tags: ['!dev'],
+  render: () => spoilerContent(false),
+  play: withMoves(async ({ canvasElement }) => {
+    const [, sentence, linked] = spoilerLabels(canvasElement)
+    const [, sentenceCheck, linkedCheck] = spoilerChecks(canvasElement)
+    await interact(async () => {
+      for (const [label, check] of [
+        [sentence!, sentenceCheck!],
+        [linked!, linkedCheck!],
+      ] as const) {
+        const lines = [...label.getClientRects()]
+        await expect(lines.length).toBeGreaterThan(1)
+        for (const line of [lines[0]!, lines[lines.length - 1]!]) {
+          await pressOpens({ x: line.left + line.width / 2, y: line.top + line.height / 2 }, check)
+        }
+      }
+      const link = linked!.querySelector('a')!.getBoundingClientRect()
+      await pressOpens(
+        { x: link.left + link.width / 2, y: link.top + link.height / 2 },
+        linkedCheck!,
+      )
+    })
+  }),
+})
+
+/**
+ * The same spoilers as plain HTML one div deeper, the way reddit's own markup arrives. A press
+ * opens one and its link can then be reached.
+ *
+ * @summary spoilers in plain HTML
+ */
+export const SpoilerPlainMarkup = meta.story({
+  tags: ['!dev'],
+  render: () => (
+    <div style={{ width: 320 }}>
+      <FormattedText>
+        <div>
+          <p>
+            The{' '}
+            <label data-spoiler="">
+              <input aria-label="Show spoiler" autoComplete="off" type="checkbox" />
+              <span>
+                clue is on <a href="https://example.com/map">{spoilerLinkText}</a>
+              </span>
+            </label>{' '}
+            in the log.
+          </p>
+        </div>
+      </FormattedText>
+    </div>
+  ),
+  play: withMoves(async ({ canvas, canvasElement }) => {
+    const [check] = spoilerChecks(canvasElement)
+    await expectOpen(check!, false)
+    await expect(canvas.queryByRole('link')).toBeNull()
+    await interact(async () => {
+      const box = spoilerLabels(canvasElement)[0]!.getBoundingClientRect()
+      if (!(await clickAt(box.left + box.width / 2, box.top + box.height / 2))) return
+      await expectOpen(check!, true)
+      await expect(canvas.getByRole('link', { name: spoilerLinkText })).toBeTruthy()
+    })
+  }),
 })

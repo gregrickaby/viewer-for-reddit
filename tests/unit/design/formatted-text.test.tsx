@@ -3,7 +3,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { FormattedText, TableScroll } from '@/components/design/formatted-text'
+import { FormattedText, Spoiler, TableScroll } from '@/components/design/formatted-text'
 
 afterEach(cleanup)
 
@@ -71,5 +71,30 @@ describe('formatted text', () => {
     expect(html).toContain('tabindex="0"')
     expect(html).toContain('role="region"')
     expect(html).toContain('aria-label="Prices"')
+  })
+})
+
+describe('spoiler', () => {
+  function expectSpoilerMarkup(label: Element | null) {
+    expect(label?.tagName).toBe('LABEL')
+    expect(label?.hasAttribute('data-spoiler')).toBe(true)
+    expect([...(label?.children ?? [])].map((child) => child.tagName)).toEqual(['INPUT', 'SPAN'])
+    const input = label?.firstElementChild as HTMLInputElement
+    expect(input.type).toBe('checkbox')
+    expect(input.checked).toBe(false)
+    expect(label?.lastElementChild?.textContent).toBe('The ending')
+  }
+
+  it('renders an unchecked checkbox named Show spoiler and one span with its children', () => {
+    const { container } = render(<Spoiler>The ending</Spoiler>)
+    expectSpoilerMarkup(container.firstElementChild)
+    expect(screen.getByRole('checkbox', { name: 'Show spoiler' })).toBeTruthy()
+  })
+
+  it('renders the same markup as static HTML', () => {
+    const host = document.createElement('div')
+    host.innerHTML = renderToStaticMarkup(<Spoiler>The ending</Spoiler>)
+    expectSpoilerMarkup(host.firstElementChild)
+    expect(host.querySelector('input')?.getAttribute('autocomplete')).toBe('off')
   })
 })

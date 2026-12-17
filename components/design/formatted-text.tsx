@@ -32,3 +32,19 @@ export function TableScroll({
     </div>
   )
 }
+
+/**
+ * A spoiler: a solid bar over the text that opens on a click, tap or Space and stays open until it
+ * is pressed again. It works without JavaScript, because a hidden checkbox holds the state, and
+ * CSS finds it by `data-spoiler` only, so the same markup can come in an HTML string.
+ *
+ * @summary a text spoiler that opens on press
+ */
+export function Spoiler({ children }: { children: ReactNode }) {
+  return (
+    <label data-spoiler="">
+      <input aria-label="Show spoiler" autoComplete="off" type="checkbox" />
+      <span>{children}</span>
+    </label>
+  )
+}

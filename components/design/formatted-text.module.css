@@ -161,6 +161,68 @@
       font-weight: 700;
     }
 
+    & [data-spoiler] {
+      position: relative;
+      border-radius: 2px;
+      background: var(--spoiler-fill);
+      cursor: pointer;
+      transition: background-color 1s ease-out;
+
+      & > input {
+        position: absolute;
+        inset-block-start: 0;
+        inset-inline-start: 0;
+        inline-size: 1px;
+        block-size: 1px;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        opacity: 0;
+        overflow: hidden;
+        clip-path: inset(50%);
+        pointer-events: none;
+      }
+
+      & > span {
+        visibility: hidden;
+        opacity: 0;
+        transition: opacity 1s ease-out;
+      }
+
+      &:has(> input:focus-visible) {
+        outline: 2px solid var(--focus-ring);
+        outline-offset: 2px;
+      }
+
+      &:has(> input:checked) {
+        background: transparent;
+        cursor: default;
+
+        & > span {
+          visibility: visible;
+          opacity: 1;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        &,
+        & > span {
+          transition: none;
+        }
+      }
+
+      @media (forced-colors: active) {
+        &:not(:has(> input:checked)) {
+          background: CanvasText;
+          forced-color-adjust: none;
+
+          &:has(> input:focus-visible) {
+            outline-color: Highlight;
+          }
+        }
+      }
+    }
+
     &
       :is(
         p,

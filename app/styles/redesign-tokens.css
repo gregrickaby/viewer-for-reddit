@@ -44,9 +44,10 @@
     --surface-linked: light-dark(#fff9e0, #2a3236);
     --border-linked: light-dark(#fff9e0, #181c1f);
 
-    /* Formatted text: the bar beside a quote, code and table fills, code block border, and a horizontal rule */
+    /* Formatted text: the bar beside a quote, code and table fills, spoiler bar, code block border, and a horizontal rule */
     --quote-line: light-dark(#f2f2f2, #1e1e1e);
     --code-fill: light-dark(#f8f8f8, #131313);
+    --spoiler-fill: light-dark(#131313, #f2f2f2);
     --code-block-fill: light-dark(#f2f2f2, #1e1e1e);
     --code-block-line: light-dark(#e4e4e4, #303030);
     --divider: light-dark(#0003, #fff3);
