@@ -173,4 +173,37 @@
       scroll-behavior: auto !important;
     }
   }
+
+  /*
+   * On iOS a drag that starts on a row of an open menu sheet passes the scroll to the page behind,
+   * because the list has nothing to scroll and `overscroll-behavior` only holds a scroller that
+   * does. While a sheet is open the page stops scrolling and keeps its position: under 768px, and
+   * at every width in a browser without anchor positioning, which keeps the sheet. A centered
+   * panel (the report panel) is a sheet at every width, so it locks the page at every width too;
+   * the small menu from 768px doesn't. The panels (components/design/menu-panel.tsx) carry
+   * `data-sheet`, set to `anchored` or `centered`. Where scrollbars take space, the gutter stays
+   * reserved so a page that scrolls doesn't jump sideways. A page too short to scroll has no
+   * scrollbar, so it still narrows by the scrollbar's width while the panel is open. A post opened
+   * over the page scrolls on its own and isn't locked.
+   */
+  @media (width < 768px) {
+    html:has([data-sheet]:popover-open) {
+      overflow: hidden;
+      scrollbar-gutter: stable;
+    }
+  }
+
+  @media (width >= 768px) {
+    html:has([data-sheet='centered']:popover-open) {
+      overflow: hidden;
+      scrollbar-gutter: stable;
+    }
+
+    @supports not (position-area: block-end) {
+      html:has([data-sheet]:popover-open) {
+        overflow: hidden;
+        scrollbar-gutter: stable;
+      }
+    }
+  }
 }

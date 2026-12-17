@@ -44,6 +44,8 @@ export const youtube: Provider = {
   resolve({ id, start, shorts }, link) {
     const src = new URL(`https://www.youtube-nocookie.com/embed/${id}`)
     src.searchParams.set('autoplay', '1')
+    // Safari blocks autoplay with sound in a frame from another site, so the first tap would only load the player.
+    src.searchParams.set('mute', '1')
     src.searchParams.set('playsinline', '1')
     if (Number(start) > 0) src.searchParams.set('start', start!)
     return embed(link, {

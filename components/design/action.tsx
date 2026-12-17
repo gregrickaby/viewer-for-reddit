@@ -1,0 +1,71 @@
+import type { Route } from 'next'
+import Link from 'next/link'
+import type { AnchorHTMLAttributes, ButtonHTMLAttributes } from 'react'
+
+import { Icon, type IconName } from '@/components/design/icon'
+
+import styles from './action.module.css'
+
+interface ActionBaseProps {
+  /** Filled gray on a post, plain on a comment. */
+  place: 'post' | 'comment'
+  /** Which icon to draw. */
+  icon: IconName
+  /** Text next to the icon, such as a count or `Save`. */
+  label?: string
+  /**
+   * The accessible name. Required when there is no visible label, and useful when the label is a
+   * bare count.
+   */
+  'aria-label'?: string
+}
+
+type ButtonActionProps = ActionBaseProps &
+  Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'aria-label' | 'children' | 'className'> & {
+    href?: undefined
+  }
+
+type LinkActionProps = ActionBaseProps &
+  Omit<
+    AnchorHTMLAttributes<HTMLAnchorElement>,
+    'aria-label' | 'children' | 'className' | 'href'
+  > & {
+    /** Makes the action a link, such as to a post's comments. */
+    href: string
+  }
+
+/** A visible label, or an `aria-label`, must be there: a button or link needs a name. */
+type ActionProps = (ButtonActionProps | LinkActionProps) &
+  ({ label: string } | { 'aria-label': string })
+
+/**
+ * A small button for comments, save, share and more. Pass `href` to make it a link that looks
+ * the same, such as the comments action on a feed post. An action with no visible label needs
+ * an `aria-label`.
+ *
+ * @summary a small icon button or link with an optional label for post and comment actions
+ */
+export function Action(props: ActionProps) {
+  const { icon, label, place, ...rest } = props
+  const className = `${styles.action} ${styles[place]}`
+  const content = (
+    <>
+      <Icon name={icon} size={16} />
+      {label ? <span>{label}</span> : null}
+    </>
+  )
+  if (rest.href !== undefined) {
+    const { href, ...anchor } = rest as LinkActionProps
+    return (
+      <Link className={className} href={href as Route} {...anchor}>
+        {content}
+      </Link>
+    )
+  }
+  const { href: _href, type = 'button', ...button } = rest as ButtonActionProps
+  return (
+    <button className={className} type={type} {...button}>
+      {content}
+    </button>
+  )
+}

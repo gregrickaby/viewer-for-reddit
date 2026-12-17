@@ -1,0 +1,312 @@
+@layer components {
+  .text {
+    min-width: 0;
+    color: var(--text-body);
+    font: var(--type-label);
+    overflow-wrap: anywhere;
+
+    --code-font: 'Noto Mono', menlo, monaco, consolas, monospace;
+
+    & :is(p, ul, ol) {
+      margin-block: 1em var(--space-4);
+      margin-inline: 0;
+    }
+
+    & :is(h1, h2, h3, h4, h5, h6) {
+      margin-block: 1em 0.5em;
+      margin-inline: 0;
+    }
+
+    & h1 {
+      font: 400 24px/28px var(--font-ui);
+    }
+
+    & h2 {
+      font: 400 18px/24px var(--font-ui);
+    }
+
+    & h3 {
+      font: 400 16px/20px var(--font-ui);
+    }
+
+    & :is(h4, h5) {
+      font: var(--type-button);
+    }
+
+    & h6 {
+      font: var(--type-label);
+    }
+
+    @media (width >= 768px) {
+      & :is(h1, h2) {
+        font: 400 20px/20px var(--font-ui);
+      }
+
+      & h3 {
+        font: 400 18px/24px var(--font-ui);
+      }
+
+      & h4 {
+        font: 600 16px/20px var(--font-ui);
+      }
+    }
+
+    & a {
+      color: var(--link);
+      text-decoration: underline;
+    }
+
+    & :is(ul, ol) {
+      padding-inline-start: var(--space-6);
+    }
+
+    & ul {
+      list-style-type: disc;
+    }
+
+    & ol {
+      list-style-type: decimal;
+    }
+
+    & li {
+      margin-block-start: var(--space-1);
+    }
+
+    & li > :is(p, ul, ol) {
+      margin: 0;
+    }
+
+    & blockquote {
+      margin-block: var(--space-2) var(--space-4);
+      margin-inline: var(--space-2) 0;
+      padding-block: var(--space-2);
+      padding-inline: var(--space-4);
+      border-inline-start: 5px solid var(--quote-line);
+      background: none;
+
+      & > :last-child {
+        margin-block-end: 0;
+      }
+    }
+
+    & blockquote > blockquote:last-child {
+      padding-block-end: 0;
+    }
+
+    & hr {
+      height: 0;
+      margin: 0;
+      border: 0;
+      border-block-end: 1px solid var(--divider);
+    }
+
+    & code {
+      padding: 2px 4px;
+      border: 1px solid var(--quote-line);
+      border-radius: 4px;
+      background: var(--code-fill);
+      font: inherit;
+      font-family: var(--code-font);
+      font-size: 0.9em;
+      white-space: pre-wrap;
+    }
+
+    & pre {
+      box-sizing: border-box;
+      max-width: 100%;
+      margin-block: 1em var(--space-4);
+      margin-inline: 0;
+      padding: 16px 22.4px;
+      border: 1px solid var(--code-block-line);
+      border-radius: 4px;
+      background: var(--code-block-fill);
+      font: 12.6px/20px var(--code-font);
+      overflow-x: auto;
+    }
+
+    & pre code {
+      padding: 0;
+      border: 0;
+      background: none;
+      font: inherit;
+      white-space: pre;
+      overflow-wrap: normal;
+    }
+
+    & [data-table-scroll] {
+      max-width: 100%;
+      margin-block: 0 var(--space-4);
+      margin-inline: 0;
+      overflow-x: auto;
+    }
+
+    & table {
+      border-collapse: collapse;
+      overflow-wrap: normal;
+      word-break: normal;
+    }
+
+    & :is(th, td) {
+      padding: var(--space-2);
+      border: 0;
+      vertical-align: middle;
+    }
+
+    & :is(th, td):not([align]) {
+      text-align: start;
+    }
+
+    & th {
+      background: var(--code-fill);
+      font-weight: 700;
+    }
+
+    & [data-spoiler] {
+      position: relative;
+      border-radius: 2px;
+      background: var(--spoiler-fill);
+      cursor: pointer;
+      transition: background-color 1s ease-out;
+
+      & > input {
+        position: absolute;
+        inset-block-start: 0;
+        inset-inline-start: 0;
+        inline-size: 1px;
+        block-size: 1px;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        opacity: 0;
+        overflow: hidden;
+        clip-path: inset(50%);
+        pointer-events: none;
+      }
+
+      & > span {
+        visibility: hidden;
+        opacity: 0;
+        transition: opacity 1s ease-out;
+      }
+
+      &:has(> input:focus-visible) {
+        outline: 2px solid var(--focus-ring);
+        outline-offset: 2px;
+      }
+
+      &:has(> input:checked) {
+        background: transparent;
+        cursor: default;
+
+        & > span {
+          visibility: visible;
+          opacity: 1;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        &,
+        & > span {
+          transition: none;
+        }
+      }
+
+      @media (forced-colors: active) {
+        &:not(:has(> input:checked)) {
+          background: CanvasText;
+          forced-color-adjust: none;
+
+          &:has(> input:focus-visible) {
+            outline-color: Highlight;
+          }
+        }
+      }
+    }
+
+    & [data-inline-media] {
+      display: block;
+      margin: 0;
+
+      & > a {
+        display: block;
+        inline-size: fit-content;
+        max-inline-size: min(100%, 240px);
+        border-radius: 4px;
+      }
+
+      & img {
+        display: block;
+        max-inline-size: 100%;
+        min-inline-size: 20px;
+        block-size: auto;
+        border-radius: 4px;
+        object-fit: cover;
+      }
+
+      & video {
+        display: block;
+        max-inline-size: min(100%, 240px);
+        min-inline-size: 20px;
+        max-block-size: 240px;
+        block-size: auto;
+        border-radius: 4px;
+        object-fit: contain;
+      }
+    }
+
+    &[data-place='post'] [data-inline-media] {
+      & > a,
+      & video {
+        max-inline-size: 100%;
+        margin-inline: auto;
+        border-radius: 0;
+      }
+
+      & img {
+        border-radius: 0;
+      }
+
+      & video {
+        max-block-size: none;
+      }
+    }
+
+    &
+      :is(
+        p,
+        h1,
+        h2,
+        h3,
+        h4,
+        h5,
+        h6,
+        ul,
+        ol,
+        blockquote,
+        hr,
+        pre,
+        :where([data-table-scroll])
+      ):first-child {
+      margin-block-start: 0;
+    }
+
+    &
+      :is(
+        p,
+        h1,
+        h2,
+        h3,
+        h4,
+        h5,
+        h6,
+        ul,
+        ol,
+        blockquote,
+        hr,
+        pre,
+        :where([data-table-scroll])
+      ):last-child {
+      margin-block-end: 0;
+    }
+  }
+}

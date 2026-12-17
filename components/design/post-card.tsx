@@ -1,0 +1,606 @@
+import type { Route } from 'next'
+import Image from 'next/image'
+import Link from 'next/link'
+import type { ReactNode } from 'react'
+
+import { Action } from '@/components/design/action'
+import { DistinguishedMark, Flair, type FlairProps } from '@/components/design/author-marks'
+import { Community } from '@/components/design/community'
+import { Icon } from '@/components/design/icon'
+import { Notice } from '@/components/design/notice'
+
+import styles from './post-card.module.css'
+
+interface PostCardBaseProps {
+  /**
+   * The post's id, such as `abc123`. The title's id is built from it, so cards on separate
+   * pages of a feed never share one.
+   */
+  postId: string
+  /** The post's title, which is also the link to the post. */
+  title: string
+  /** Where the post opens, such as `/r/PlantClinic/comments/abc/title`. */
+  href: string
+  /** The community the post is in. */
+  community: { href: string; name: string; src?: string | null; color?: string | null }
+  /** How long ago the post was made, as it reads on screen, such as `3 hr. ago`. */
+  time: string
+  /** The exact time, as an ISO date, for the `<time>` element. */
+  dateTime: string
+  /** Shows the NSFW mark under the header. */
+  nsfw?: boolean
+  /**
+   * Shows the Spoiler tag in the NSFW mark's row, after it. With `gate` it also names the cover:
+   * "View spoiler" alone, or "View NSFW content & spoilers" together with `nsfw`.
+   */
+  spoiler?: boolean
+  /** Shows the pinned (stickied) icon in the header's right group. */
+  pinned?: boolean
+  /** Shows the locked icon in the header's right group, after the pinned one. */
+  locked?: boolean
+  /** Shows the archived icon in the header's right group, after the locked one. */
+  archived?: boolean
+  /** Marks a post a moderator or an admin distinguished, as an icon and a label after the time. */
+  distinguished?: 'moderator' | 'admin' | null
+  /**
+   * Replaces the post's content with a gray notice with a trash can, "Post removed" or "Post deleted", for every
+   * kind of post. The text, picture, gallery, embed, GIF, video, link address and thumbnail are left out of the
+   * markup, and no NSFW or spoiler cover is drawn. The header, tags, title, flair and action
+   * row stay. A click on the notice opens the post.
+   */
+  removal?: 'removed' | 'deleted' | null
+  /** The comment count as it reads on screen, such as `1.2K`. Up to four characters is the width the row is approved for; five or six, such as `12.3k` or `123.5k`, mark the row `data-long` and it makes room on narrow cards by closing gaps and dropping the Save and Share labels. */
+  commentCount: string
+  /** The comments link's accessible name. It starts with the visible count, such as `1.2K comments`. */
+  commentLabel: string
+  /** The vote pill. */
+  vote: ReactNode
+  /**
+   * The Save action. Give it a visible label and an `aria-label`: on a narrow card the label
+   * is hidden and the name stays.
+   */
+  save: ReactNode
+  /**
+   * The Share action. Give it a visible label and an `aria-label`: on a card narrower than
+   * 359px (363px with a count of five or six characters) the label is hidden and the name stays.
+   */
+  share: ReactNode
+  /** The "..." button at the top right of the header, with the `Menu` it opens, such as a `PostMenu`. */
+  more: ReactNode
+  /**
+   * The Join button, for a community the reader hasn't joined. Under 768px it is plain blue text
+   * after the time, separated by a dot, and from 768px the filled button at the right. It is
+   * one element, so a screen reader reads it once. Pass a `Button` of size `xs`.
+   */
+  join?: ReactNode
+  /**
+   * Hides a post's picture, gallery, embed, GIF, video, thumbnail or text behind a cover. An image, gallery, embed, GIF or video gets a
+   * button that reveals it, and a link post's thumbnail stays covered with no button. A text
+   * post covers its preview with an 88px box when `spoiler` is set, and has no cover otherwise
+   * or when it has no preview. The button reads "View NSFW content" for `nsfw`, "View spoiler"
+   * for `spoiler`, and "View NSFW content & spoilers" for both, and one press clears both.
+   *
+   * It says only that a cover is on, so the caller picks it: today's app covers a spoiler
+   * always, and an NSFW post only when the reader blurs NSFW, so pass
+   * `gate={spoiler || (nsfw && blurNsfw)}`. A post that is NSFW and a spoiler with NSFW blurring
+   * off gets the combined label, because the card can't tell which part the reader may see. The
+   * cover is the `blurred` copy the post type offers, with a plain dark box when there is none:
+   * the sharp file is never a source of the cover. The real media sits in a closed `<details>`
+   * after the button, which keeps lazy media from loading. Once open, the button stays
+   * focusable as "Hide NSFW content" (or the matching label), and shows only while it has
+   * keyboard focus.
+   */
+  gate?: boolean
+  /**
+   * The post's flair, as a pill right under the title. `parts` is the flair in order, with the
+   * community's emoji as pictures. With a `backgroundColor` the pill is that color in both
+   * themes and `textColor` picks black (`dark`) or white (`light`) text; without one the pill is
+   * a neutral gray and the text follows the theme. A long flair is cut with an ellipsis by the
+   * style, never in script.
+   */
+  flair?: FlairProps | null
+  /**
+   * Marks the post as a share of another post and draws its content in a bordered box that
+   * shows the original: its community and time, its title, the content, and a footer with
+   * its counts. `upvotes` and `comments` are whole phrases as they read on screen, such as
+   * `101 upvotes` and `3 comments`. The original's community and title link to their own
+   * pages, above the card's link to the shared post.
+   *
+   * When the shared post's title is the same as the original's (spaces trimmed), it isn't
+   * drawn again: the card's link stays, with the title visually hidden, and the original's
+   * title is the card's one heading, an `h2`. When the titles differ, the shared title keeps
+   * its place above the box as the `h2` and the original's title is an `h3`. With `removal`
+   * the notice replaces the whole box and nothing of the original is drawn.
+   */
+  crosspost?: {
+    community: { href: string; name: string }
+    time: string
+    dateTime: string
+    title: string
+    href: string
+    upvotes: string
+    comments: string
+  } | null
+}
+
+type PostCardContentProps =
+  | {
+      kind: 'text'
+      /**
+       * The start of the post's text, as plain text. The card clamps it. Behind a spoiler `gate`
+       * it sits in a closed `<details>` under an 88px cover, so nothing reads it first.
+       */
+      preview?: string
+    }
+  | {
+      kind: 'image'
+      /**
+       * The picture. `width` and `height` set the box's shape. `blurred` is a small, already
+       * blurred copy for the NSFW cover.
+       */
+      image: { src: string; alt: string; width: number; height: number; blurred?: string }
+    }
+  | {
+      kind: 'video'
+      /**
+       * The video's shape, its player, and `blurred`, a small blurred copy of the poster for
+       * the NSFW cover.
+       *
+       * The player is a slot because it is interactive: it fills the box and sits above the
+       * card's link, so using it never opens the post. On a gated post it sits in a closed
+       * `<details>`, which doesn't stop a poster, `preload="metadata"` or an eager frame from
+       * loading. So the player must load nothing until it is seen or played: no `poster`,
+       * `preload="none"`, `loading="lazy"` on any iframe or image.
+       */
+      video: {
+        width: number
+        height: number
+        player: ReactNode
+        blurred?: string
+      }
+    }
+  | {
+      kind: 'gallery'
+      /**
+       * The gallery, as a `Gallery`, and `blurred`, a small blurred copy of the first picture for
+       * the NSFW cover.
+       *
+       * The box is `min(540px, 100vw)` high, whatever the pictures' shapes, so it takes no size.
+       * The card sets that height while the cover is closed; `Gallery` sets it once the cover is
+       * open or there is none.
+       * The gallery is a slot because it scrolls and has buttons: it sits above the card's link,
+       * so its arrows, dots and captions never open the post. Give every item the card's own
+       * `href`, also in a crosspost (the shared post, as for a picture), so a click on a picture
+       * opens the post, over the page, with or without JavaScript. An empty gallery takes no
+       * space and no clicks.
+       *
+       * On a gated post the view sits in a closed `<details>` and is not displayed until the
+       * reveal, so find in page can't open it. Nothing in it may load before then: never pass
+       * `priority` to the gallery of a gated post, which loads the first picture at once, and
+       * let nothing else in the view request a file before it is shown.
+       */
+      gallery: { blurred?: string; view: ReactNode }
+    }
+  | {
+      kind: 'embed'
+      /**
+       * The embed, as an `EmbedPreview`, its `aspectRatio` (width over height), and `blurred`, a
+       * small blurred copy of the preview picture for the NSFW cover.
+       *
+       * The box is sized here, with the 220px and 540px limits the preview has, so the cover and
+       * the preview are the same height; pass the same ratio to both. It draws its own radius and
+       * border, so it replaces the picture box instead of sitting in it. The view is a slot
+       * because it has a link of its own: it sits above the card's link, so a tap never opens
+       * the post. With JavaScript the tap loads the player in place; without it the link opens
+       * the original page. The player isn't requested before the tap; the preview's own picture is. This
+       * kind has no fixed height, so an audio embed such as Spotify's doesn't fit it.
+       *
+       * On a gated post the view sits in a closed `<details>` that is not displayed until the
+       * reveal, so find in page can't open it, and the preview's picture isn't requested.
+       */
+      embed: { aspectRatio: number; blurred?: string; view: ReactNode }
+    }
+  | {
+      kind: 'gif'
+      /**
+       * The GIF, as a `GifMedia`, its `width` and `height` (the box's shape, as for a video) and
+       * `blurred`, a small blurred copy of the still for the NSFW cover.
+       *
+       * The box has the 220px and 540px limits the GIF has, so the cover and the GIF are the
+       * same height; pass the same size to both. A press on the picture opens the post, and only
+       * the GIF label takes its own press. In a crosspost the picture opens the shared post.
+       *
+       * On a gated post the view sits in a closed `<details>` that is not displayed until the
+       * reveal, so find in page can't open it. With JavaScript the clip gets no source until the
+       * GIF is near the screen, and a closed view is never near it, and the still is a lazy
+       * picture, so nothing is requested before the reveal. Without JavaScript the `<noscript>`
+       * copy of the clip is part of the closed view and may still load.
+       */
+      gif: { blurred?: string; height: number; view: ReactNode; width: number }
+    }
+  | {
+      kind: 'link'
+      /** The address the post points to, written out in full with its scheme. */
+      url: string
+      /** A small picture of the page. Without one the title and address take the full width. */
+      thumbnail?: string
+      /** A small blurred copy of the thumbnail, for the NSFW cover. */
+      thumbnailBlurred?: string
+    }
+
+type PostCardProps = PostCardBaseProps & PostCardContentProps
+
+/** A 12px status icon with 4px beside it, named by text and not by color. */
+function Status({
+  icon,
+  label,
+  tone,
+}: {
+  icon: 'archive-filled' | 'lock-filled' | 'pin-filled'
+  label: string
+  tone: string
+}) {
+  return (
+    <span aria-label={label} className={`${styles.status} ${tone}`} role="img">
+      <Icon name={icon} size={12} />
+    </span>
+  )
+}
+
+function ExternalBadge() {
+  return (
+    <span aria-hidden="true" className={styles.badge}>
+      <Icon name="external" size={12} />
+    </span>
+  )
+}
+
+/**
+ * The cover: a small, already blurred copy, blurred 40px more. It reaches past its box, so the
+ * blur's faded edge is clipped. Without a copy it is a plain dark box.
+ */
+function BlurredCover({ src }: { src?: string }) {
+  return (
+    <span aria-hidden="true" className={styles.coverFrame}>
+      {src ? (
+        <Image alt="" className={styles.cover} fill sizes="620px" src={src} unoptimized />
+      ) : null}
+    </span>
+  )
+}
+
+/** What the cover's button says, by what the post is marked as. */
+function coverLabel(nsfw: boolean, spoiler: boolean) {
+  if (nsfw && spoiler) return 'NSFW content & spoilers'
+  return spoiler ? 'spoiler' : 'NSFW content'
+}
+
+/**
+ * Shows its children, or when `enabled` a cover with a "View ..." button. The children wait in
+ * a closed `<details>` the button opens, as in the live app, so they aren't drawn until then
+ * and nothing needs JavaScript. The cover is decoration: only the button has a name, so nothing
+ * says what the picture shows. Open, the same `<summary>` stays in the tab order as
+ * "Hide ...", visible only while it has keyboard focus. With `text` the box is a block 88px
+ * high instead of filling a media box.
+ */
+function Gate({
+  children,
+  cover,
+  enabled,
+  label,
+  text = false,
+}: {
+  children: ReactNode
+  cover?: string
+  enabled: boolean
+  label: string
+  text?: boolean
+}) {
+  if (!enabled) return children
+  return (
+    <details className={text ? `${styles.gate} ${styles.textGate}` : styles.gate}>
+      <summary className={styles.gateSummary}>
+        <BlurredCover src={cover} />
+        <span aria-hidden="true" className={styles.scrim} />
+        <span className={styles.gateButton}>
+          <span className={styles.showLabel}>{`View ${label}`}</span>
+          <span className={styles.hideLabel}>{`Hide ${label}`}</span>
+        </span>
+      </summary>
+      {children}
+    </details>
+  )
+}
+
+/**
+ * A post in the feed. The whole card opens the post through the title's link, and every other
+ * control sits above it. It has no state and no handlers, so it renders on the server: the
+ * vote, save, share, more and join controls come in as slots, and an island can supply them.
+ * It covers text, image, gallery, embed, GIF, video and link posts.
+ *
+ * @summary a feed post with its header, title, text, picture or link, and action row
+ */
+export function PostCard(props: PostCardProps) {
+  const {
+    commentCount,
+    commentLabel,
+    community,
+    crosspost,
+    dateTime,
+    archived = false,
+    distinguished = null,
+    flair,
+    href,
+    gate = false,
+    join,
+    locked = false,
+    more,
+    nsfw = false,
+    pinned = false,
+    postId,
+    removal = null,
+    save,
+    share,
+    spoiler = false,
+    time,
+    title,
+    vote,
+  } = props
+  const label = coverLabel(nsfw, spoiler)
+  const crowded = Boolean(join) || pinned || locked || archived
+  const titleId = `post-title-${postId}`
+  const cross = crosspost && !removal ? crosspost : null
+  const ownTitleDrawn = !cross || cross.title.trim() !== title.trim()
+  const heading = ownTitleDrawn ? (
+    <h2 className={styles.title} id={titleId}>
+      <Link className={styles.link} href={href as Route}>
+        {title}
+      </Link>
+    </h2>
+  ) : (
+    <Link className={styles.link} href={href as Route} id={titleId}>
+      <span className="visually-hidden">{title}</span>
+    </Link>
+  )
+  const OriginalHeading = ownTitleDrawn ? 'h3' : 'h2'
+
+  const link = props.kind === 'link' ? props : null
+  const address = link ? (
+    <p className={styles.url}>
+      <a href={link.url} rel="noopener noreferrer" target="_blank">
+        {link.url}
+      </a>
+    </p>
+  ) : null
+  const thumbnail = link?.thumbnail ? (
+    <a
+      aria-hidden="true"
+      className={styles.thumbnail}
+      href={link.url}
+      rel="noopener noreferrer"
+      tabIndex={-1}
+      target="_blank"
+    >
+      {gate ? (
+        <>
+          <BlurredCover src={link.thumbnailBlurred} />
+          <span aria-hidden="true" className={styles.scrim} />
+        </>
+      ) : (
+        <Image alt="" fill sizes="130px" src={link.thumbnail} unoptimized />
+      )}
+      <ExternalBadge />
+    </a>
+  ) : null
+  const content = (
+    <>
+      {!removal && props.kind === 'text' && props.preview ? (
+        <Gate enabled={gate && spoiler} label={label} text>
+          <p className={styles.preview}>{props.preview}</p>
+        </Gate>
+      ) : null}
+
+      {!removal && props.kind === 'image' ? (
+        <div
+          className={styles.media}
+          style={{ aspectRatio: `${props.image.width} / ${props.image.height}` }}
+        >
+          <Gate cover={props.image.blurred} enabled={gate} label={label}>
+            <div aria-hidden="true" className={styles.backdropFrame}>
+              <Image
+                alt=""
+                aria-hidden="true"
+                className={styles.backdrop}
+                fill
+                sizes="620px"
+                src={props.image.src}
+                unoptimized
+              />
+            </div>
+            <Image
+              alt={props.image.alt}
+              className={styles.picture}
+              fill
+              sizes="620px"
+              src={props.image.src}
+              unoptimized
+            />
+          </Gate>
+        </div>
+      ) : null}
+
+      {!removal && props.kind === 'gallery' ? (
+        <div className={`${styles.slotBox} ${styles.galleryBox}`}>
+          <Gate cover={props.gallery.blurred} enabled={gate} label={label}>
+            <div className={`${styles.slotView} ${styles.interactive}`}>{props.gallery.view}</div>
+          </Gate>
+        </div>
+      ) : null}
+
+      {!removal && props.kind === 'embed' ? (
+        <div
+          className={`${styles.slotBox} ${styles.embedBox}`}
+          style={{ aspectRatio: String(props.embed.aspectRatio) }}
+        >
+          <Gate cover={props.embed.blurred} enabled={gate} label={label}>
+            <div className={`${styles.slotView} ${styles.interactive}`}>{props.embed.view}</div>
+          </Gate>
+        </div>
+      ) : null}
+
+      {!removal && props.kind === 'gif' ? (
+        <div
+          className={`${styles.slotBox} ${styles.gifBox}`}
+          style={{ aspectRatio: `${props.gif.width} / ${props.gif.height}` }}
+        >
+          <Gate cover={props.gif.blurred} enabled={gate} label={label}>
+            <div className={styles.slotView}>{props.gif.view}</div>
+          </Gate>
+        </div>
+      ) : null}
+
+      {!removal && props.kind === 'video' ? (
+        <div
+          className={`${styles.media} ${styles.videoBox}`}
+          style={{ aspectRatio: `${props.video.width} / ${props.video.height}` }}
+        >
+          <Gate cover={props.video.blurred} enabled={gate} label={label}>
+            <div className={styles.player}>{props.video.player}</div>
+          </Gate>
+        </div>
+      ) : null}
+    </>
+  )
+
+  return (
+    <article aria-labelledby={titleId} className={styles.card}>
+      <header className={`${styles.header} ${crowded ? styles.crowded : ''}`}>
+        <div className={styles.who}>
+          <Community
+            color={community.color}
+            href={community.href}
+            name={community.name}
+            src={community.src}
+          />
+          <span aria-hidden="true" className={styles.dot}>
+            •
+          </span>
+          <time className={styles.time} dateTime={dateTime}>
+            {time}
+          </time>
+          {distinguished ? <DistinguishedMark distinguished={distinguished} noun="Post" /> : null}
+        </div>
+        <div className={styles.end}>
+          <span aria-hidden="true" className={styles.spacer} />
+          {pinned || locked || archived ? (
+            <div className={styles.statuses}>
+              {pinned ? (
+                <Status icon="pin-filled" label="Stickied post" tone={styles.moderator} />
+              ) : null}
+              {locked ? <Status icon="lock-filled" label="Locked post" tone={styles.gold} /> : null}
+              {archived ? (
+                <Status icon="archive-filled" label="Archived post" tone={styles.gold} />
+              ) : null}
+            </div>
+          ) : null}
+          {join ? (
+            <div className={styles.join}>
+              <span aria-hidden="true" className={styles.joinDot}>
+                •
+              </span>
+              {join}
+            </div>
+          ) : null}
+          <div className={styles.more}>{more}</div>
+        </div>
+      </header>
+
+      {nsfw || spoiler ? (
+        <p className={styles.tags}>
+          {nsfw ? (
+            <span className={styles.nsfw}>
+              <Icon name="nsfw" size={12} />
+              NSFW
+            </span>
+          ) : null}
+          {spoiler ? (
+            <span className={styles.spoiler}>
+              <Icon name="spoiler" size={12} />
+              Spoiler
+            </span>
+          ) : null}
+        </p>
+      ) : null}
+
+      {props.kind === 'link' && !removal && !cross ? (
+        <div className={`${styles.linkRow} ${props.thumbnail ? styles.hasThumbnail : ''}`}>
+          <div className={styles.linkText}>
+            {heading}
+            {flair ? <Flair flair={flair} /> : null}
+            {address}
+          </div>
+          {thumbnail}
+        </div>
+      ) : (
+        <>
+          {heading}
+          {flair ? <Flair alone={!ownTitleDrawn} flair={flair} /> : null}
+          {removal ? (
+            <Notice>
+              <Icon name="trash" size={24} />
+              {`Post ${removal}`}
+            </Notice>
+          ) : null}
+        </>
+      )}
+
+      {cross ? (
+        <div aria-label="Original post" className={styles.crosspost} role="group">
+          <p className={styles.crossWho}>
+            <Link className={styles.crossCommunity} href={cross.community.href as Route}>
+              <span className={styles.crossName}>r/{cross.community.name}</span>
+            </Link>
+            <span aria-hidden="true" className={styles.dot}>
+              •
+            </span>
+            <time className={styles.time} dateTime={cross.dateTime}>
+              {cross.time}
+            </time>
+          </p>
+          <OriginalHeading className={styles.crossTitle}>
+            <Link className={styles.crossLink} href={cross.href as Route}>
+              {cross.title}
+            </Link>
+          </OriginalHeading>
+          {props.kind === 'link' ? (
+            <div className={`${styles.linkRow} ${props.thumbnail ? styles.hasThumbnail : ''}`}>
+              <div className={styles.linkText}>{address}</div>
+              {thumbnail}
+            </div>
+          ) : null}
+          {content}
+          <p className={styles.crossStats}>
+            <span>{cross.upvotes}</span>
+            <span aria-hidden="true">·</span>
+            <span>{cross.comments}</span>
+          </p>
+        </div>
+      ) : (
+        content
+      )}
+
+      <footer className={styles.actions} data-long={commentCount.length > 4 || undefined}>
+        {vote}
+        <Action
+          aria-label={commentLabel}
+          href={href}
+          icon="comment"
+          label={commentCount}
+          place="post"
+        />
+        <div className={styles.save}>{save}</div>
+        <div className={styles.share}>{share}</div>
+      </footer>
+    </article>
+  )
+}

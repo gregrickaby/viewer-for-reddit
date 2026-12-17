@@ -1,0 +1,189 @@
+import { expect, fn } from 'storybook/test'
+
+import preview from '@/.storybook/preview'
+import { Action } from '@/components/design/action'
+import { boxOf, byTheme, expectApprovedLook, expectTapArea } from '@/components/design/story/play'
+import { FORCED_STATES } from '@/components/design/story/pseudo-states'
+import { StateTable } from '@/components/design/story/state-table'
+
+const meta = preview.meta({
+  title: 'Atoms/Action',
+  component: Action,
+  args: { icon: 'comment', label: '84', onClick: fn(), place: 'post' },
+})
+
+/**
+ * An action under a post: comments, save, share. It sits in a gray pill.
+ *
+ * @summary a gray pill action under a post
+ */
+export const OnPost = meta.story({
+  name: 'On a post',
+  args: { place: 'post' },
+  play: async ({ args, canvas, userEvent }) => {
+    const button = canvas.getByRole('button', { name: '84' })
+    await expect(getComputedStyle(button).backgroundColor).toBe(
+      byTheme('rgb(229, 235, 238)', 'rgb(42, 50, 54)'),
+    )
+    // reddit.com's post action is a 32px pill with a 16px icon.
+    await expect(boxOf(button).height).toBe(32)
+    await expect(boxOf(button.querySelector('svg')!)).toEqual({ width: 16, height: 16 })
+    await expectTapArea(button)
+
+    await userEvent.click(button)
+    await expect(args.onClick).toHaveBeenCalledTimes(1)
+
+    button.focus()
+    await userEvent.keyboard('{Enter}')
+    await expect(args.onClick).toHaveBeenCalledTimes(2)
+    await userEvent.keyboard(' ')
+    await expect(args.onClick).toHaveBeenCalledTimes(3)
+  },
+})
+
+/**
+ * An action on a comment, such as reply. It has no pill until it is pressed, and its icon and
+ * label are gray.
+ *
+ * @summary a plain action on a comment
+ */
+export const OnComment = meta.story({
+  name: 'On a comment',
+  args: { icon: 'comment', label: 'Reply', place: 'comment' },
+  play: async ({ canvas }) => {
+    const button = canvas.getByRole('button', { name: 'Reply' })
+    await expect(getComputedStyle(button).color).toBe(
+      byTheme('rgb(92, 108, 116)', 'rgb(139, 162, 173)'),
+    )
+    await expect(boxOf(button).height).toBe(32)
+    // reddit.com's comment actions have 12px on each side and a 4px gap.
+    await expect(getComputedStyle(button).paddingLeft).toBe('12px')
+    await expect(getComputedStyle(button).paddingRight).toBe('12px')
+    await expect(getComputedStyle(button).columnGap).toBe('4px')
+  },
+})
+
+/**
+ * Pass `href` and the action is a link that looks the same as the button, such as the comments
+ * action that opens a post.
+ *
+ * @summary a post action that is a link
+ */
+export const AsLink = meta.story({
+  name: 'As a link',
+  args: { href: '/r/PlantClinic/comments/abc123', 'aria-label': '84 comments' },
+  play: async ({ canvas }) => {
+    const link = canvas.getByRole('link', { name: '84 comments' })
+    await expect(link).toHaveAttribute('href', '/r/PlantClinic/comments/abc123')
+    await expect(link).toHaveTextContent('84')
+    await expect(getComputedStyle(link).backgroundColor).toBe(
+      byTheme('rgb(229, 235, 238)', 'rgb(42, 50, 54)'),
+    )
+    await expect(getComputedStyle(link).textDecorationLine).toBe('none')
+    // The same 32px pill with a 16px icon as the button.
+    await expect(boxOf(link).height).toBe(32)
+    await expect(getComputedStyle(link).paddingLeft).toBe('12px')
+    await expect(boxOf(link.querySelector('svg')!)).toEqual({ width: 16, height: 16 })
+    await expectTapArea(link)
+  },
+})
+
+/**
+ * A bare count says little to a screen reader, so give the button a clearer name with
+ * `aria-label`. The visible text stays the count.
+ *
+ * @summary a count with a clearer accessible name
+ */
+export const CountWithName = meta.story({
+  name: 'Count with a clearer name',
+  args: { 'aria-label': '84 comments' },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('button', { name: '84 comments' })).toHaveTextContent('84')
+  },
+})
+
+/**
+ * Use the icon alone for a menu button such as more. Without a visible label the button must
+ * have an `aria-label`, and the types enforce it.
+ *
+ * @summary an icon-only action with an accessible name
+ */
+export const IconOnly = meta.story({
+  name: 'Icon only',
+  args: { 'aria-label': 'More actions', icon: 'more', label: undefined },
+  play: async ({ canvas }) => {
+    const button = canvas.getByRole('button', { name: 'More actions' })
+    await expect(button).toBeVisible()
+    await expect(boxOf(button).height).toBe(32)
+    await expectTapArea(button)
+  },
+})
+
+/**
+ * An action that can't be used right now.
+ *
+ * @summary an action that can't be used right now
+ */
+export const Disabled = meta.story({
+  args: { disabled: true },
+  play: async ({ args, canvas, userEvent }) => {
+    const button = canvas.getByRole('button', { name: '84' })
+    await expect(button).toBeDisabled()
+    await userEvent.click(button)
+    await expect(args.onClick).not.toHaveBeenCalled()
+  },
+})
+
+/** The comments action in the four states, then each icon and label. */
+export const AllStates = meta.story({
+  name: 'All states',
+  tags: ['!manifest'],
+  parameters: { ...FORCED_STATES },
+  play: async ({ canvasElement }) => {
+    await expectApprovedLook(canvasElement, 'action-all-states')
+  },
+  render: () => {
+    const states = ['Normal', 'Pressed', 'Focused', 'Disabled']
+    const types = ['Comments', 'Save', 'Share', 'More']
+    return (
+      <div>
+        <StateTable
+          columns={states}
+          note="Filled gray on posts, plain on comments."
+          rows={(['post', 'comment'] as const).map((place) => ({
+            label: place === 'post' ? 'On a post' : 'On a comment',
+            cells: states.map((state) => (
+              <Action
+                disabled={state === 'Disabled'}
+                icon="comment"
+                key={state}
+                label="84"
+                place={place}
+              />
+            )),
+          }))}
+          title="Other actions"
+        />
+        <StateTable
+          columns={types}
+          note="The same part with a different icon and label."
+          rows={(['post', 'comment'] as const).map((place) => ({
+            label: place === 'post' ? 'On a post' : 'On a comment',
+            cells: [
+              <Action
+                icon="comment"
+                key="comments"
+                label={place === 'post' ? '84' : 'Reply'}
+                place={place}
+              />,
+              <Action icon="saved" key="save" label="Save" place={place} />,
+              <Action icon="share" key="share" label="Share" place={place} />,
+              <Action aria-label="More actions" icon="more" key="more" place={place} />,
+            ],
+          }))}
+          title="Other actions, by type"
+        />
+      </div>
+    )
+  },
+})

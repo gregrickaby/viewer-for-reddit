@@ -1,0 +1,82 @@
+/* Redesign values, measured from reddit.com. Loaded after tokens.css in Storybook only. */
+@layer tokens {
+  :root {
+    --surface-page: light-dark(#fff, #0e1113);
+    --surface-card: light-dark(#fff, #0e1113);
+    --surface-hover: light-dark(#f6f8f9, #181c1f);
+    --border: light-dark(#00000019, #ffffff19);
+    --text-1: light-dark(#181c1f, #eef1f3);
+    --text-body: light-dark(#333d42, #b7cad4);
+    --text-2: light-dark(#5c6c74, #8ba2ad);
+    --text-disabled: light-dark(#0000003f, #ffffff3f);
+    --text-on-dark: #fff;
+    --link: light-dark(#115bca, #648efc);
+    --mark-nsfw: light-dark(#b2007f, #fdaeda);
+    --mark-gold: light-dark(#b78800, #ddbd37);
+    --mark-moderator: light-dark(#008a10, #46d160);
+    --mark-admin: light-dark(#d93900, #ff4500);
+    --mark-op: #115bca;
+    --scrim: #0009;
+    --video-fill: #000;
+    --scrim-hover: #000c;
+    --scrim-border: #ffffff19;
+    --accent: #ff4500;
+    --primary-fill: light-dark(#000, #eef1f3);
+    --primary-fill-hover: light-dark(#21272a, #fff);
+    --primary-contrast: light-dark(#fff, #000);
+    --action-contrast: light-dark(#000, #fff);
+    --action-fill: light-dark(#e5ebee, #2a3236);
+    --action-fill-hover: light-dark(#dbe4e9, #333d42);
+    --fill-disabled: light-dark(#0000000c, #ffffff0c);
+    --upvote: #ff4500;
+    --upvote-fill: #d93900;
+    --upvote-fill-hover: #ae2c00;
+    --downvote: #6a5cff;
+    --downvote-fill: #6a5cff;
+    --downvote-fill-hover: #523dff;
+    --upvote-disabled: light-dark(#ae2c004d, #ff45004d);
+    --downvote-disabled: light-dark(#523dff4d, #9580ff4d);
+    --flair-fill: light-dark(#e4e4e4, #303030);
+    --thread-line: light-dark(#e4e4e4, #303030);
+    --thread-line-hover: light-dark(#434343, #acacac);
+
+    /* The linked comment's box, measured from reddit.com: the fill, and the 1px edge at its start */
+    --surface-linked: light-dark(#fff9e0, #2a3236);
+    --border-linked: light-dark(#fff9e0, #181c1f);
+
+    /* Formatted text: the bar beside a quote, code and table fills, spoiler bar, code block border, and a horizontal rule */
+    --quote-line: light-dark(#f2f2f2, #1e1e1e);
+    --code-fill: light-dark(#f8f8f8, #131313);
+    --spoiler-fill: light-dark(#131313, #f2f2f2);
+    --code-block-fill: light-dark(#f2f2f2, #1e1e1e);
+    --code-block-line: light-dark(#e4e4e4, #303030);
+    --divider: light-dark(#0003, #fff3);
+    --flair-text-dark: #000;
+    --player-track: #434343;
+    --player-shade: #0006;
+    --player-glyph-shadow: #00000080;
+    --caption-fill: #000000bf;
+    --focus-ring: light-dark(#01668d, #02b9fb);
+
+    /* Type: reddit.com uses the device font */
+    --font-ui:
+      -apple-system, system-ui, 'Segoe UI', roboto, 'Helvetica Neue', arial, 'Apple Color Emoji',
+      'Segoe UI Emoji', 'Segoe UI Symbol', sans-serif;
+
+    /* Type: weight size/line family */
+    --type-page-title: 700 20px/24px var(--font-ui);
+    --type-post-title: 600 16px/20px var(--font-ui);
+    --type-body: 400 16px/22px var(--font-ui);
+    --type-button: 600 14px/20px var(--font-ui);
+    --type-action: 600 12px/16px var(--font-ui);
+    --type-community: 600 12px/16px var(--font-ui);
+    --type-label: 400 14px/20px var(--font-ui);
+    --type-tab: 600 11px/14px var(--font-ui);
+  }
+
+  @media (width >= 768px) {
+    :root {
+      --type-post-title: 600 18px/24px var(--font-ui);
+    }
+  }
+}

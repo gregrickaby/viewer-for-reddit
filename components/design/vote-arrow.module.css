@@ -1,0 +1,118 @@
+@layer components {
+  .arrow {
+    /* What a hover or press paints: the circle, and on a post the icon. */
+    --lit-fill: var(--action-fill-hover);
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: none;
+    color: inherit;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: -2px;
+    }
+
+    &:disabled {
+      color: var(--text-disabled);
+      cursor: not-allowed;
+    }
+  }
+
+  .post {
+    &.up {
+      --lit-color: var(--upvote);
+    }
+
+    &.down {
+      --lit-color: var(--downvote);
+    }
+
+    /* A cast vote lights either circle in its own color, and the icon stays white. */
+    &.votedUp {
+      --lit-fill: var(--upvote-fill-hover);
+      --lit-color: var(--text-on-dark);
+
+      &:focus-visible {
+        outline-color: var(--text-on-dark);
+      }
+    }
+
+    &.votedDown {
+      --lit-fill: var(--downvote-fill-hover);
+      --lit-color: var(--text-on-dark);
+
+      &:focus-visible {
+        outline-color: var(--text-on-dark);
+      }
+    }
+  }
+
+  .comment {
+    &.up.pressed {
+      color: var(--upvote);
+    }
+
+    &.down.pressed {
+      color: var(--downvote);
+    }
+  }
+
+  .arrow.up.pressed:disabled {
+    color: var(--upvote-disabled);
+  }
+
+  .arrow.down.pressed:disabled {
+    color: var(--downvote-disabled);
+  }
+
+  .arrow:active:not(:disabled) {
+    background: var(--lit-fill);
+  }
+
+  .post:active:not(:disabled) {
+    color: var(--lit-color);
+  }
+
+  @media (hover: hover) {
+    .arrow:hover:not(:disabled) {
+      background: var(--lit-fill);
+    }
+
+    .post:hover:not(:disabled) {
+      color: var(--lit-color);
+    }
+  }
+
+  /*
+   * A 44px tap area on touch screens, with no change to the 32px arrows. It grows 6px up, down
+   * and outward. Toward the count each arrow grows 3px, so the two arrows never overlap, even
+   * above a one-digit count.
+   */
+  @media (pointer: coarse) {
+    .arrow {
+      position: relative;
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset: -6px;
+      }
+    }
+
+    .up::after {
+      inset-inline-end: -3px;
+    }
+
+    .down::after {
+      inset-inline-start: -3px;
+    }
+  }
+}

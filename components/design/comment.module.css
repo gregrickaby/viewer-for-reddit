@@ -1,0 +1,883 @@
+@layer components {
+  .comment {
+    --avatar: 24px;
+    --line: var(--thread-line);
+
+    position: relative;
+    min-width: 0;
+    anchor-scope: --header, --body, --actions, --last, --who;
+    font-family: var(--font-ui);
+
+    @media (width >= 768px) {
+      --avatar: 32px;
+    }
+  }
+
+  .header {
+    anchor-name: --header;
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  /* The picture is the 32px atom, scaled to 24px under 768px. */
+  .avatar {
+    display: block;
+    flex: none;
+    width: var(--avatar);
+    height: var(--avatar);
+
+    & > * {
+      transform-origin: 0 0;
+      scale: 0.75;
+
+      @media (width >= 768px) {
+        scale: 1;
+      }
+    }
+  }
+
+  .who {
+    --dot: calc(363 / 64 * 1px);
+    --dot-zone: calc(var(--dot) + 2 * var(--space-1));
+
+    anchor-name: --who;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    margin: 0;
+    color: var(--text-2);
+    font: 400 12px/16px var(--font-ui);
+  }
+
+  /*
+   * The name line sits 1px above the middle of the picture on a phone. With flair it starts 2px
+   * above the picture and is followed by an 18px row for the pill and 2px of space; from 768px
+   * it starts level with the picture and the row takes 18px as well.
+   */
+  .about {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-width: 0;
+    min-height: var(--avatar);
+    padding-block-start: 3px;
+
+    @media (width >= 768px) {
+      padding-block-start: 8px;
+    }
+  }
+
+  .withFlair {
+    padding-block: 0 2px;
+
+    @media (width >= 768px) {
+      padding-block: 0;
+    }
+
+    & .who {
+      margin-block-start: -2px;
+
+      @media (width >= 768px) {
+        margin-block-start: 0;
+      }
+    }
+  }
+
+  /* The pill sits in an 18px row: 1px above and below it. */
+  .about [data-flair] {
+    margin-block: 1px;
+  }
+
+  /* A flair with no color of its own is a 1px outline drawn outside the pill, level with the name. */
+  .about [data-flair][data-plain] {
+    max-width: calc(100% - 2px);
+    margin-inline-start: 1px;
+    background: none;
+    outline: 1px solid var(--border);
+  }
+
+  .name {
+    display: flex;
+    min-width: 0;
+    color: var(--text-1);
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .nameText {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .op {
+    flex: none;
+    margin-inline-start: var(--space-1);
+    color: var(--mark-op);
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .who [data-mark] {
+    margin-inline-start: var(--space-1);
+  }
+
+  /*
+   * The dot's box is as wide as the bullet is in the UI font at 12px, so the gap around it is the
+   * same in every header. The wrapping row's pull and clip come from the same width.
+   */
+  .dot {
+    display: flex;
+    flex: none;
+    justify-content: center;
+    width: var(--dot);
+    margin-inline: var(--space-1);
+  }
+
+  .time {
+    flex: none;
+    color: var(--text-2);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  /* The name, OP and MOD mark stay together on the first line, and the name is what gets cut. */
+  .identity {
+    display: contents;
+  }
+
+  /*
+   * Edited, pinned and locked make the row wrap. Each part after the name starts with a
+   * zone holding its dot, and the row is pulled left by the zone's width and clipped at 4px left of the name,
+   * so a part that lands first on a line has its dot cut off and starts at the name's edge. The
+   * 4px left of the edge stay for the focus ring and tap area of the first link.
+   */
+  .crowded {
+    display: block;
+    anchor-name: none;
+    clip-path: inset(-8px -4px -8px -4px);
+
+    & .row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-inline-start: calc(-1 * var(--dot-zone));
+    }
+
+    & .identity {
+      box-sizing: border-box;
+      display: flex;
+      flex: 0 1 auto;
+      align-items: center;
+      min-width: 0;
+      max-width: 100%;
+      padding-inline-start: var(--dot-zone);
+      anchor-name: --who;
+    }
+  }
+
+  .part {
+    display: flex;
+    flex: none;
+    align-items: center;
+  }
+
+  .edited {
+    color: var(--text-2);
+    white-space: nowrap;
+  }
+
+  /* Each status is a 16px icon, with its words when it is the pin alone, and 4px between parts. */
+  .status {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-1);
+    white-space: nowrap;
+
+    & + .status {
+      margin-inline-start: var(--space-1);
+    }
+  }
+
+  .pinned {
+    color: var(--text-body);
+  }
+
+  .gold {
+    color: var(--mark-gold);
+  }
+
+  .pinAdmin {
+    color: var(--mark-admin);
+  }
+
+  .pinModerator {
+    color: var(--mark-moderator);
+  }
+
+  a.name:focus-visible,
+  .time:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) {
+    a.name:hover,
+    .time:hover {
+      text-decoration: underline;
+    }
+  }
+
+  /*
+   * A 28px tap area on touch screens for the 16px name and time: 6px above, 6px below when no
+   * flair sits there, and 4px at each side, which leaves the gap between the two links open.
+   */
+  @media (pointer: coarse) {
+    a.name,
+    .time {
+      position: relative;
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset: -6px -4px;
+      }
+    }
+
+    /* The name line sits 2px above the header with flair, so the reach up is capped to keep clear of the buttons above. */
+    .withFlair .who :is(a.name, .time)::after {
+      inset-block: -2px 0;
+
+      @media (width >= 768px) {
+        inset-block-start: -4px;
+      }
+    }
+  }
+
+  /* The text and the deleted line share their box: one picture width in, 4px of padding. */
+  .body,
+  .gone {
+    padding: var(--space-1);
+    margin-inline-start: var(--avatar);
+    font: 400 14px/20px var(--font-ui);
+    overflow-wrap: anywhere;
+
+    @media (width >= 768px) {
+      padding-inline: var(--space-2);
+    }
+  }
+
+  .body {
+    anchor-name: --body;
+    color: var(--text-body);
+  }
+
+  .actions {
+    anchor-name: --actions;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    min-height: 32px;
+    margin-block-end: var(--space-1);
+    margin-inline-start: calc(var(--avatar) + var(--space-2));
+  }
+
+  /*
+   * A deleted or removed comment's line stands where the text and the action row were: it is as
+   * high as the action row and starts where the text does, and the fold circle sits beside it.
+   */
+  .gone {
+    anchor-name: --actions;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 32px;
+    margin-block: 0 var(--space-1);
+    color: var(--text-2);
+
+    & svg {
+      flex: none;
+    }
+  }
+
+  /* The row wraps when it can't fit, and its buttons and icons keep their size. */
+  .actions > *,
+  .actions svg {
+    flex: none;
+  }
+
+  .share {
+    display: none;
+
+    @media (width >= 768px) {
+      display: contents;
+    }
+  }
+}
+
+@layer components {
+  .details {
+    display: block;
+  }
+
+  /*
+   * The summary has no size: the line and the circle in it are placed against the comment, so
+   * the summary stays unpositioned. The default triangle is removed in both engines.
+   */
+  .summary {
+    display: block;
+    list-style: none;
+    cursor: pointer;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &:focus-visible {
+      outline: none;
+    }
+  }
+
+  /*
+   * The thread line is 12px wide to be easy to hit and draws a 1px line through the middle of
+   * the picture. Without anchor positioning it starts under the picture and runs to the foot
+   * of the comment.
+   */
+  .line {
+    position: absolute;
+    inset-block: var(--avatar) 0;
+    inset-inline-start: calc(var(--avatar) / 2 - 6px);
+    width: 12px;
+    color: var(--line);
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: 5.5px;
+      width: 0;
+      border-inline-start: 1px solid currentcolor;
+    }
+  }
+
+  /*
+   * The circle's tap area is the height of the action row and the width of the picture column,
+   * and the 16px icon sits in the middle on a patch of the page color that leaves about 3px of
+   * line free above and below it. Without anchor positioning it sits under the picture.
+   */
+  .fold {
+    position: absolute;
+    inset-block-start: calc(var(--avatar) + 2px);
+    inset-inline-start: 0;
+    display: grid;
+    place-items: center;
+    width: var(--avatar);
+    height: 32px;
+  }
+
+  .disc {
+    display: block;
+    padding-block: 3px;
+    background: var(--surface-page);
+    line-height: 0;
+  }
+
+  .glyph {
+    display: block;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    color: var(--text-1);
+  }
+
+  .plus {
+    display: none;
+  }
+
+  .summary:focus-visible .glyph {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  /* Folded: only the header shows, with the plus circle where the picture was. */
+  .details:not([open]) {
+    & .line {
+      display: none;
+    }
+
+    & .fold {
+      inset-block-start: 0;
+      height: var(--avatar);
+    }
+
+    & .minus {
+      display: none;
+    }
+
+    & .plus {
+      display: block;
+    }
+  }
+
+  .comment:has(> .details:not([open])) .avatar {
+    visibility: hidden;
+  }
+
+  @supports (anchor-name: --a) and (anchor-scope: --a) {
+    .line {
+      inset-block: anchor(--header bottom) anchor(--last top, 0);
+    }
+
+    .fold {
+      position-anchor: --actions;
+      inset-block: anchor(top) anchor(bottom);
+      height: auto;
+    }
+
+    /*
+     * Folded, the circle is centered on the name line, which with flair is not the middle of the
+     * picture. Its tap area starts the width of the action row's margin above the header, so it
+     * never covers the buttons of a comment right above, and ends as far below the name line as
+     * half the picture, with the circle held at the line's center from the bottom edge.
+     */
+    .details:not([open]) .fold {
+      position-anchor: --who;
+      inset-block: calc(anchor(--header top) - var(--space-1))
+        calc(anchor(center) - var(--avatar) / 2);
+      height: auto;
+      align-items: end;
+
+      & .disc {
+        translate: 0 calc(11px - var(--avatar) / 2);
+      }
+    }
+  }
+
+  /*
+   * Without anchor positioning the line can't end at the last curve, so it stays as the area to
+   * hit and the stroke is drawn in pieces: down the text and the action row, and down each
+   * reply but the last, which ends in its curve.
+   */
+  @supports not ((anchor-name: --a) and (anchor-scope: --a)) {
+    /* The stroke pieces come after the circle in the page, so the circle needs to be above them; the comment keeps that inside itself, clear of a sticky header outside. */
+    .comment {
+      isolation: isolate;
+    }
+
+    .fold {
+      z-index: 1;
+    }
+
+    /* The deleted line starts right under the header, so the circle does too. */
+    .details[open]:has(> .gone) .fold {
+      inset-block-start: var(--avatar);
+    }
+
+    .line::before {
+      display: none;
+    }
+
+    .details > .body,
+    .details > .actions,
+    .details > .gone {
+      position: relative;
+    }
+
+    .details > .body::before,
+    .details > .actions::before,
+    .details > .gone::before,
+    .replies > li:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      inset-block: 0;
+      width: 0;
+      border-inline-start: 1px solid var(--line);
+      pointer-events: none;
+    }
+
+    .details > .body::before,
+    .details > .gone::before {
+      inset-inline-start: calc(-1 * (var(--avatar) / 2 + 0.5px));
+    }
+
+    .details > .gone::before {
+      inset-block-end: calc(-1 * var(--space-1));
+    }
+
+    .details > .actions::before {
+      inset-block-end: calc(-1 * var(--space-1));
+      inset-inline-start: calc(-1 * (var(--avatar) / 2 + var(--space-2) + 0.5px));
+    }
+
+    .replies > li:not(:last-child)::after {
+      inset-block-end: calc(-1 * var(--space-1));
+      inset-inline-start: calc(-1 * (var(--avatar) / 2 + 0.5px));
+    }
+  }
+
+  /* The replies sit one picture width in, so each reply's picture starts where this comment's text column does. */
+  .replies {
+    margin: 0;
+    padding: 0;
+    margin-inline-start: var(--avatar);
+    list-style: none;
+
+    & > li {
+      position: relative;
+      min-width: 0;
+    }
+
+    & > li:last-child {
+      anchor-name: --last;
+    }
+
+    /* The curve from the line to the reply's picture: 1rem high, with a 12px corner. */
+    & > li::before {
+      content: '';
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline-start: calc(-1 * (var(--avatar) / 2 + 0.5px));
+      width: calc(var(--avatar) / 2 + 0.5px);
+      height: 1rem;
+      border-block-end: 1px solid var(--line);
+      border-inline-start: 1px solid var(--line);
+      border-end-start-radius: 12px;
+      pointer-events: none;
+    }
+  }
+
+  /*
+   * How deep a thread shows follows the width of the list, as on reddit.com: under 768px up to
+   * four levels, at least 232px of text and 18px per level, and from 768px up to ten levels,
+   * at least 320px of text and 32px per level. The comment on the last level that fits keeps
+   * its own text and actions, hides its replies and shows `deeper` in their place. A comment
+   * with no `deeper` always shows its replies. The depth to count from is the comment's own.
+   */
+  .deeper {
+    display: none;
+  }
+
+  @media (width < 768px) {
+    @container comment-thread (width < 268px) {
+      .comment[data-comment-depth='0'] > .details:has(> .deeper) {
+        & > .replies {
+          display: none;
+        }
+
+        & > .deeper {
+          display: block;
+        }
+      }
+    }
+
+    @container comment-thread (width < 286px) {
+      .comment[data-comment-depth='1'] > .details:has(> .deeper) {
+        & > .replies {
+          display: none;
+        }
+
+        & > .deeper {
+          display: block;
+        }
+      }
+    }
+
+    @container comment-thread (width < 304px) {
+      .comment[data-comment-depth='2'] > .details:has(> .deeper) {
+        & > .replies {
+          display: none;
+        }
+
+        & > .deeper {
+          display: block;
+        }
+      }
+    }
+
+    /* The last level always swaps, and so does any level past it. */
+    .comment:not([data-comment-depth='0'], [data-comment-depth='1'], [data-comment-depth='2'])
+      > .details:has(> .deeper) {
+      & > .replies {
+        display: none;
+      }
+
+      & > .deeper {
+        display: block;
+      }
+    }
+  }
+
+  @media (width >= 768px) {
+    @container comment-thread (width < 384px) {
+      .comment[data-comment-depth='0'] > .details:has(> .deeper) {
+        & > .replies {
+          display: none;
+        }
+
+        & > .deeper {
+          display: block;
+        }
+      }
+    }
+
+    @container comment-thread (width < 416px) {
+      .comment[data-comment-depth='1'] > .details:has(> .deeper) {
+        & > .replies {
+          display: none;
+        }
+
+        & > .deeper {
+          display: block;
+        }
+      }
+    }
+
+    @container comment-thread (width < 448px) {
+      .comment[data-comment-depth='2'] > .details:has(> .deeper) {
+        & > .replies {
+          display: none;
+        }
+
+        & > .deeper {
+          display: block;
+        }
+      }
+    }
+
+    @container comment-thread (width < 480px) {
+      .comment[data-comment-depth='3'] > .details:has(> .deeper) {
+        & > .replies {
+          display: none;
+        }
+
+        & > .deeper {
+          display: block;
+        }
+      }
+    }
+
+    @container comment-thread (width < 512px) {
+      .comment[data-comment-depth='4'] > .details:has(> .deeper) {
+        & > .replies {
+          display: none;
+        }
+
+        & > .deeper {
+          display: block;
+        }
+      }
+    }
+
+    @container comment-thread (width < 544px) {
+      .comment[data-comment-depth='5'] > .details:has(> .deeper) {
+        & > .replies {
+          display: none;
+        }
+
+        & > .deeper {
+          display: block;
+        }
+      }
+    }
+
+    @container comment-thread (width < 576px) {
+      .comment[data-comment-depth='6'] > .details:has(> .deeper) {
+        & > .replies {
+          display: none;
+        }
+
+        & > .deeper {
+          display: block;
+        }
+      }
+    }
+
+    @container comment-thread (width < 608px) {
+      .comment[data-comment-depth='7'] > .details:has(> .deeper) {
+        & > .replies {
+          display: none;
+        }
+
+        & > .deeper {
+          display: block;
+        }
+      }
+    }
+
+    @container comment-thread (width < 640px) {
+      .comment[data-comment-depth='8'] > .details:has(> .deeper) {
+        & > .replies {
+          display: none;
+        }
+
+        & > .deeper {
+          display: block;
+        }
+      }
+    }
+
+    /* The last level always swaps, and so does any level past it. */
+    .comment:not(
+        [data-comment-depth='0'],
+        [data-comment-depth='1'],
+        [data-comment-depth='2'],
+        [data-comment-depth='3'],
+        [data-comment-depth='4'],
+        [data-comment-depth='5'],
+        [data-comment-depth='6'],
+        [data-comment-depth='7'],
+        [data-comment-depth='8']
+      )
+      > .details:has(> .deeper) {
+      & > .replies {
+        display: none;
+      }
+
+      & > .deeper {
+        display: block;
+      }
+    }
+  }
+
+  /*
+   * Every thread ends in 4px of bottom margin, which the list gives back: an open comment's
+   * action row already has it, and a folded comment or a link has it from here (the link's own margin). Where a sibling
+   * follows, in the comment or any list it is in, the 4px is already in the gap, so there it
+   * goes.
+   */
+  .comment {
+    margin-block-end: var(--space-1);
+  }
+
+  li:not(:last-child) :is(.comment, [data-comment-more]) {
+    margin-block-end: 0;
+  }
+
+  /*
+   * A "more replies" row starts 8px in, at its plus circle, so its curve is 8px wider and ends
+   * at the circle's left edge. It is as high as half the row, so the line meets the circle's
+   * center.
+   */
+  .replies > li:has(> [data-comment-more]) {
+    &::before {
+      width: calc(var(--avatar) / 2 + 8.5px);
+      height: calc(var(--avatar) / 2 + 0.5px);
+    }
+
+    & > [data-comment-more] {
+      margin-inline-start: var(--space-3);
+    }
+  }
+
+  @media (hover: hover) {
+    .comment:has(> .details > .summary:hover) {
+      --line: var(--thread-line-hover);
+    }
+  }
+}
+
+@layer components {
+  /* A linked comment isn't hidden under the sticky header when the page scrolls to it. */
+  .comment[id] {
+    scroll-margin-block-start: calc(var(--header-height, 3.5rem) + var(--space-3));
+  }
+
+  /*
+   * The linked comment, drawn as measured on reddit.com: one 8px box behind the header, the text
+   * and the action row, from the thread line (the middle of the picture column) to the comment's
+   * end edge. It stops 4px under the action row, and the row leaves 1px below that. The replies
+   * and the "more replies" row stay outside it. It sits behind the comment's own parts, so the
+   * picture, the line, the curves and the circle stay on top. Without anchor positioning there is
+   * no box, and nothing else changes.
+   */
+  @supports (anchor-name: --a) and (anchor-scope: --a) {
+    .comment:is([data-focus], :target) {
+      isolation: isolate;
+
+      &::before {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        inset-block: 0 calc(anchor(--actions bottom) - var(--space-1));
+        inset-inline: calc(var(--avatar) / 2) 0;
+        border-inline-start: 1px solid var(--border-linked);
+        border-radius: 8px;
+        background: var(--surface-linked);
+        pointer-events: none;
+      }
+
+      /* With no action row, the box ends under the text. */
+      &:has(> .bodyOnly, > .details > .bodyOnly)::before {
+        inset-block-end: calc(anchor(--body bottom) - var(--space-1));
+      }
+
+      /* Folded, the box is the header alone. */
+      &:has(> .details:not([open]))::before {
+        inset-block-end: anchor(--header bottom);
+      }
+
+      /* The row keeps its place: 12px of padding at its end, and 1px left under the box. */
+      & > :is(.actions, .gone),
+      & > .details > :is(.actions, .gone) {
+        padding-inline-end: 12px;
+        margin-block-end: calc(var(--space-1) + 1px);
+      }
+
+      /* With no action row, the text's end is the box's, and 1px is left under it. */
+      & > .bodyOnly,
+      & > .details > .bodyOnly {
+        margin-block-end: calc(var(--space-1) + 1px);
+      }
+
+      /* The circle's patch is the page's color on the line's left and the box's on its right. */
+      & > .details > .summary .disc {
+        background: linear-gradient(to right, var(--surface-page) 50%, var(--surface-linked) 50%);
+      }
+
+      /* Backgrounds are dropped: a full border marks the box, and the patch is plain. */
+      @media (forced-colors: active) {
+        &::before {
+          border: 1px solid Highlight;
+        }
+
+        & > .details > .summary .disc {
+          background: Canvas;
+        }
+      }
+    }
+  }
+
+  /*
+   * Without anchor positioning the header, the text and the action row (or the deleted line) are
+   * tinted one by one, the text and the row stretched back to the comment's edge so they read as
+   * one area. The replies stay clear.
+   */
+  @supports not ((anchor-name: --a) and (anchor-scope: --a)) {
+    .comment:is([data-focus], :target) {
+      & > .header,
+      & > :is(.body, .actions, .gone),
+      & > .details > :is(.body, .actions, .gone) {
+        background: var(--surface-linked);
+      }
+
+      & > :is(.body, .gone),
+      & > .details > :is(.body, .gone) {
+        box-shadow: calc(-1 * var(--avatar)) 0 0 var(--surface-linked);
+      }
+
+      & > .actions,
+      & > .details > .actions {
+        box-shadow: calc(-1 * var(--avatar) - var(--space-2)) 0 0 var(--surface-linked);
+      }
+
+      & > .details > .summary .disc {
+        background: var(--surface-linked);
+      }
+    }
+  }
+}

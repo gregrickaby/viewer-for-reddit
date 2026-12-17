@@ -1,0 +1,44 @@
+@layer components {
+  .thread {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    container: comment-thread / inline-size;
+
+    /* The row's 4px margin collapses into this one, so the gap is 20px: 16px on top of the row's 4px. */
+    & > li + li {
+      margin-block-start: calc(var(--space-4) + var(--space-1));
+    }
+
+    /*
+     * The container keeps the bottom margin of the last comment inside the list instead of
+     * letting it collapse out. Every ending has that 4px, so the last item gives it back.
+     */
+    & > li:last-child {
+      margin-block-end: calc(-1 * var(--space-1));
+    }
+  }
+
+  /* Gray text around it, so the link is underlined: color alone doesn't set it apart. */
+  .notice {
+    position: relative;
+    display: inline-block;
+    color: var(--link);
+    text-decoration: underline;
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    /* A 44px tap area on touch screens for the 20px line. */
+    @media (pointer: coarse) {
+      &::after {
+        content: '';
+        position: absolute;
+        inset: -12px -4px;
+      }
+    }
+  }
+}

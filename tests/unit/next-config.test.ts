@@ -1,0 +1,48 @@
+import {
+  getRedirectUrl,
+  unstable_getResponseFromNextConfig,
+} from 'next/experimental/testing/server'
+import { describe, expect, it } from 'vitest'
+
+import nextConfig from '@/next.config'
+
+describe('/u/name redirects', () => {
+  it('permanently redirects to /user/name', async () => {
+    const response = await unstable_getResponseFromNextConfig({
+      url: 'https://localhost:3000/u/spez',
+      nextConfig,
+    })
+
+    expect(response.status).toBe(308)
+    expect(getRedirectUrl(response)).toBe('https://localhost:3000/user/spez')
+  })
+
+  it('keeps the query string', async () => {
+    const response = await unstable_getResponseFromNextConfig({
+      url: 'https://localhost:3000/u/spez?tab=comments&sort=top',
+      nextConfig,
+    })
+
+    expect(getRedirectUrl(response)).toBe('https://localhost:3000/user/spez?tab=comments&sort=top')
+  })
+
+  it('allows underscores and hyphens in names', async () => {
+    const response = await unstable_getResponseFromNextConfig({
+      url: 'https://localhost:3000/u/some_user-1',
+      nextConfig,
+    })
+
+    expect(getRedirectUrl(response)).toBe('https://localhost:3000/user/some_user-1')
+  })
+
+  it('does not redirect paths outside /u/name', async () => {
+    for (const path of ['/user/spez', '/u', '/r/pics', '/u/spez/extra']) {
+      const response = await unstable_getResponseFromNextConfig({
+        url: `https://localhost:3000${path}`,
+        nextConfig,
+      })
+
+      expect(getRedirectUrl(response)).toBeNull()
+    }
+  })
+})

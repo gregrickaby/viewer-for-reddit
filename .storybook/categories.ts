@@ -1,0 +1,51 @@
+/**
+ * The sidebar's levels, in order, as atomic design names them. Every story and docs page is
+ * titled `<Level>/<Name>`, and a component with several folders of stories adds one more level.
+ * Tests are hidden from the sidebar's main flow and come last.
+ */
+export const STORY_CATEGORIES = [
+  'Foundations',
+  'Atoms',
+  'Molecules',
+  'Organisms',
+  'Templates',
+  'Pages',
+  'Tests',
+] as const
+
+/**
+ * The order inside each level, by name, with the Post card folders in the order a reader meets
+ * them in. Anything not listed follows.
+ */
+type Order = (string | Order)[]
+
+export const LEVEL_ORDER: Record<string, Order> = {
+  Atoms: ['Action', 'Avatar', 'Button', 'Vote arrow', '*'],
+  Molecules: [
+    'Vote on a comment',
+    'Vote on a post',
+    'Community',
+    'Notice',
+    'Hidden post',
+    'Menu',
+    'Post menu',
+    'Comment menu',
+    'Report panel',
+    'Sign in again panel',
+    'Locked notice',
+    'Formatted text',
+    'Embed',
+    'GIF',
+    'Video preview',
+    'Video controls',
+    '*',
+  ],
+  Organisms: [
+    'Post card',
+    ['Types', 'Covers', 'Crossposts', 'Labels', 'Removed', 'Layout', '*'],
+    'Comment',
+    'Gallery',
+    'Video player',
+    '*',
+  ],
+}

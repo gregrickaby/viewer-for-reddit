@@ -10,6 +10,7 @@
     "out/**",
     "build/**",
     "coverage/**",
+    "storybook-static/**",
     "next-env.d.ts",
     "**/*.module.css.d.ts"
   ],
@@ -67,7 +68,9 @@
           { "name": "@tanstack/react-query", "message": "Server-first: no client data fetching." },
           { "name": "axios", "message": "Server-first: no client data fetching." }
         ],
-        "patterns": [{ "group": ["../**"], "message": "Import from another folder with `@/`." }]
+        "patterns": [
+          { "group": ["../**", "./../**"], "message": "Import from another folder with `@/`." }
+        ]
       }
     ]
   },
@@ -88,6 +91,7 @@
       "files": [
         "app/**/{page,layout,template,default,error,global-error,not-found,opengraph-image,icon,sitemap,robots,manifest}.{ts,tsx}",
         "*.config.ts",
+        ".storybook/*.{ts,tsx}",
         "stylelint/**/*.ts",
         "oxlint/**/*.ts"
       ],
@@ -96,6 +100,14 @@
     {
       // The gallery is a scrollable carousel, so its track takes focus for the keyboard.
       "files": ["components/media/gallery.tsx"],
+      "rules": { "jsx-a11y/no-noninteractive-tabindex": "off" }
+    },
+    {
+      // A wide table or code block scrolls in its own box, which takes focus for the keyboard.
+      "files": [
+        "components/design/formatted-text.tsx",
+        "components/design/formatted-text.stories.tsx"
+      ],
       "rules": { "jsx-a11y/no-noninteractive-tabindex": "off" }
     },
     {
@@ -125,6 +137,110 @@
       "rules": { "react/no-danger": "off" }
     },
     {
+      // The story helpers are for stories and tests: nothing shipped imports them.
+      "files": [
+        "{app,components,lib,scripts,tools}/**/*.{ts,tsx}",
+        "proxy.ts",
+        "instrumentation.ts",
+        "instrumentation-client.ts"
+      ],
+      "excludeFiles": ["**/*.stories.tsx", "components/design/story/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              { "name": "swr", "message": "Server-first: no client data fetching." },
+              {
+                "name": "@tanstack/react-query",
+                "message": "Server-first: no client data fetching."
+              },
+              { "name": "axios", "message": "Server-first: no client data fetching." }
+            ],
+            "patterns": [
+              { "group": ["../**", "./../**"], "message": "Import from another folder with `@/`." },
+              {
+                "group": ["@/components/design/story/**", "./story/**"],
+                "message": "The story helpers are for stories and tests only."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      // Design components only display what they are given: no Reddit, auth, actions, islands or
+      // network, not even for types, and no story helpers.
+      "files": ["components/design/**/*.{ts,tsx}"],
+      "excludeFiles": ["components/design/**/*.stories.tsx", "components/design/story/**"],
+      "rules": {
+        "no-restricted-globals": ["error", "fetch", "XMLHttpRequest", "EventSource", "WebSocket"],
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              { "name": "swr", "message": "Server-first: no client data fetching." },
+              {
+                "name": "@tanstack/react-query",
+                "message": "Server-first: no client data fetching."
+              },
+              { "name": "axios", "message": "Server-first: no client data fetching." }
+            ],
+            "patterns": [
+              { "group": ["../**", "./../**"], "message": "Import from another folder with `@/`." },
+              {
+                "group": ["@/components/design/story/**", "./story/**"],
+                "message": "The story helpers are for stories and tests only."
+              },
+              {
+                "group": [
+                  "@/app/**",
+                  "@/lib/reddit/**",
+                  "@/lib/auth/**",
+                  "@/lib/actions/**",
+                  "@/components/islands/**"
+                ],
+                "message": "Design components only display what they are given: pass data and handlers in as props or slots."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      // The design stories and their helpers keep the same limits, and may use the story helpers.
+      "files": ["components/design/**/*.stories.tsx", "components/design/story/**/*.{ts,tsx}"],
+      "rules": {
+        "no-restricted-globals": ["error", "fetch", "XMLHttpRequest", "EventSource", "WebSocket"],
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              { "name": "swr", "message": "Server-first: no client data fetching." },
+              {
+                "name": "@tanstack/react-query",
+                "message": "Server-first: no client data fetching."
+              },
+              { "name": "axios", "message": "Server-first: no client data fetching." }
+            ],
+            "patterns": [
+              { "group": ["../**", "./../**"], "message": "Import from another folder with `@/`." },
+              {
+                "group": [
+                  "@/app/**",
+                  "@/lib/reddit/**",
+                  "@/lib/auth/**",
+                  "@/lib/actions/**",
+                  "@/components/islands/**"
+                ],
+                "message": "Design components only display what they are given: pass data and handlers in as props or slots."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       // Client islands: no network access, no server modules (type imports are fine).
       "files": ["components/islands/**/*.{ts,tsx}"],
       "rules": {
@@ -141,7 +257,11 @@
               { "name": "axios", "message": "Server-first: no client data fetching." }
             ],
             "patterns": [
-              { "group": ["../**"], "message": "Import from another folder with `@/`." },
+              { "group": ["../**", "./../**"], "message": "Import from another folder with `@/`." },
+              {
+                "group": ["@/components/design/story/**", "./story/**"],
+                "message": "The story helpers are for stories and tests only."
+              },
               {
                 "group": ["@/lib/reddit/*", "@/lib/media/*", "@/lib/auth/*", "@/lib/env"],
                 "allowTypeImports": true,

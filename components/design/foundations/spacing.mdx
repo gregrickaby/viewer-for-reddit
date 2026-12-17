@@ -1,0 +1,23 @@
+import { Meta } from '@storybook/addon-docs/blocks'
+
+import { SpaceTable } from '../story/specimen'
+
+<Meta
+  title="Foundations/Spacing"
+  summary="The six space tokens, from 4 to 32 pixels, for padding, gaps and margins."
+/>
+
+# Spacing
+
+Use these tokens for padding, gaps and margins. They are in `app/styles/tokens.css` and stay as they are in the redesign.
+
+<SpaceTable
+  rows={[
+    { token: '--space-1', px: 4 },
+    { token: '--space-2', px: 8 },
+    { token: '--space-3', px: 12 },
+    { token: '--space-4', px: 16 },
+    { token: '--space-5', px: 24 },
+    { token: '--space-6', px: 32 },
+  ]}
+/>

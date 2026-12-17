@@ -1,5 +1,7 @@
 'use client'
 
+import { inFullscreen } from '@/lib/fullscreen'
+
 /*
  * Shared bookkeeping for every video on the page:
  * - one lazily created observer for attaching players as they near the
@@ -43,12 +45,6 @@ type Entry = PlayerHandlers & {
   release: boolean
   visible: boolean
   lastSeen: number
-}
-
-/** Fullscreen hides the rest of the page, so every player reads as scrolled away. */
-function inFullscreen() {
-  const doc = document as Document & { webkitFullscreenElement?: Element | null }
-  return Boolean(document.fullscreenElement ?? doc.webkitFullscreenElement)
 }
 
 const entries = new Map<Element, Entry>()

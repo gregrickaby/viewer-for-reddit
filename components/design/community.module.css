@@ -1,0 +1,42 @@
+@layer components {
+  .community {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    color: var(--text-body);
+    font: var(--type-community);
+    text-decoration: none;
+    white-space: nowrap;
+
+    &:hover {
+      text-decoration: none;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+      border-radius: var(--radius-pill);
+    }
+  }
+
+  .icon {
+    display: inline-flex;
+    width: 24px;
+    height: 24px;
+  }
+
+  /* A 44px tap area on touch screens, with no change to the 32px link. */
+  @media (pointer: coarse) {
+    .community {
+      position: relative;
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset-block: -6px;
+        inset-inline: 0;
+      }
+    }
+  }
+}
