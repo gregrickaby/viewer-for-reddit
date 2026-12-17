@@ -18,13 +18,13 @@ test.describe('scrolling a long thread opened from a direct link', () => {
   test('preloads no link to the same post and sees no redirects', async ({ signedIn: page }) => {
     const preloads: string[] = []
     const redirects: string[] = []
-    const isPreload = async (request: Request) => {
-      const headers = await request.allHeaders()
+    const isPreload = (request: Request) => {
+      const headers = request.headers()
       return 'next-router-prefetch' in headers || 'next-router-segment-prefetch' in headers
     }
     const samePost = (url: string) => new URL(url).pathname.startsWith(THREAD)
-    page.on('request', async (request) => {
-      if (await isPreload(request)) preloads.push(request.url())
+    page.on('request', (request) => {
+      if (isPreload(request)) preloads.push(request.url())
     })
     page.on('response', (response) => {
       if (response.status() === 307 && samePost(response.url())) redirects.push(response.url())
