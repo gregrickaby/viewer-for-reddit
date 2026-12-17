@@ -459,3 +459,29 @@ describe('comment without text', () => {
     expect(container.querySelector('article > div:not([role="group"])')).toBeNull()
   })
 })
+
+describe('linked comment', () => {
+  it('marks the comment a link points to, in the HTML', () => {
+    const { container } = render(<Comment {...base} linked />)
+    const el = root(container)
+    expect(el.getAttribute('data-focus')).toBe('')
+    expect(el.getAttribute('aria-current')).toBe('true')
+    expect(el.getAttribute('id')).toBe('c-k3x9a')
+  })
+
+  it('marks no other comment', () => {
+    const { container } = render(<Comment {...base} />)
+    const el = root(container)
+    expect(el.hasAttribute('data-focus')).toBe(false)
+    expect(el.hasAttribute('aria-current')).toBe(false)
+  })
+
+  it('marks only the linked comment among its replies', () => {
+    const { container } = render(
+      <Comment {...base} replies={[<Comment {...base} depth={1} id="r1" key="r1" linked />]} />,
+    )
+    expect(container.querySelectorAll('[data-focus]')).toHaveLength(1)
+    expect(container.querySelector('[data-focus]')?.id).toBe('c-r1')
+    expect(container.querySelectorAll('[aria-current]')).toHaveLength(1)
+  })
+})

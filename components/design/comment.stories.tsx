@@ -5,7 +5,7 @@ import preview from '@/.storybook/preview'
 import { Action } from '@/components/design/action'
 import { Comment } from '@/components/design/comment'
 import { CommentMore } from '@/components/design/comment-more'
-import { CommentThread } from '@/components/design/comment-thread'
+import { CommentThread, SingleThreadNotice } from '@/components/design/comment-thread'
 import { Menu, MenuItem } from '@/components/design/menu'
 import { openMenu } from '@/components/design/story/menu-play'
 import { noop } from '@/components/design/story/menu-play'
@@ -709,6 +709,8 @@ interface Sample {
   op?: boolean
   flair?: string
   collapsed?: boolean
+  /** The comment a link points to. */
+  linked?: boolean
   replies?: Sample[]
   /** A "more replies" link after the replies. */
   more?: { count?: number; pending?: boolean }
@@ -747,6 +749,7 @@ function sampleComment(sample: Sample, depth = 0): ReactNode {
       }
       id={sample.id}
       key={sample.id}
+      linked={sample.linked}
       more={moreFor(sample.id)}
       op={sample.op}
       permalink={`${PERMALINK.replace(/k3x9a$/, '')}${sample.id}`}
@@ -2703,5 +2706,419 @@ export const DotSpacing = meta.story({
     await expect(Math.abs(marked!.pin!.left - marked!.edited!.right - before)).toBeLessThanOrEqual(
       0.5,
     )
+  },
+})
+
+const SINGLE_THREAD: Sample[] = [
+  {
+    id: 'sg1',
+    author: 'itsmleonard',
+    avatar: 2,
+    text: 'Would just turn around and leave.',
+    score: 125,
+    replies: [
+      {
+        id: 'sg2',
+        author: 'deetman68',
+        avatar: 4,
+        text: 'Almost did lol. The line was out the door.',
+        score: 21,
+        replies: [
+          {
+            id: 'sg3',
+            author: 'fernfan',
+            avatar: 1,
+            linked: true,
+            text: 'Root rot is the most likely cause. Cut back the yellow fronds and let the soil dry out between waterings.',
+            score: 214,
+            replies: [
+              {
+                id: 'sg4',
+                author: 'mossandmortar',
+                avatar: 2,
+                text: 'Seconding this. Mine looked the same until I checked the roots.',
+                score: 64,
+                replies: [
+                  {
+                    id: 'sg5',
+                    author: 'CntrlAltDad',
+                    avatar: 3,
+                    op: true,
+                    text: 'The roots were a soggy mat. Repotting today.',
+                    score: 40,
+                  },
+                ],
+              },
+              {
+                id: 'sg6',
+                author: 'orchid_dad',
+                avatar: 4,
+                text: 'A saucer of pebbles under the pot helps with the humidity too.',
+                score: 17,
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+]
+
+const TOP_LEVEL_LINKED: Sample[] = [
+  {
+    id: 'tl1',
+    author: 'fernfan',
+    avatar: 1,
+    linked: true,
+    text: 'Root rot is the most likely cause. Cut back the yellow fronds and let the soil dry out.',
+    score: 214,
+    replies: [
+      {
+        id: 'tl2',
+        author: 'mossandmortar',
+        avatar: 2,
+        text: 'Seconding this. Mine looked the same until I checked the roots.',
+        score: 64,
+      },
+    ],
+  },
+]
+
+const ALL_COMMENTS = '/r/PlantClinic/comments/abc123/repotting_a_rootbound_fern'
+
+/** The notice over a thread that opened from a comment link, and the thread under it. */
+function singleThread(samples: Sample[]) {
+  return (
+    <div style={{ display: 'grid', gap: 16 }}>
+      <SingleThreadNotice href={ALL_COMMENTS} />
+      {sampleThread(samples)}
+    </div>
+  )
+}
+
+/** The box behind a linked comment, as pixels on the screen: it is drawn by the comment's `::before`. */
+function tintOf(article: HTMLElement) {
+  const box = article.getBoundingClientRect()
+  const style = getComputedStyle(article, '::before')
+  const left = box.left + parseFloat(style.left)
+  const top = box.top + parseFloat(style.top)
+  return {
+    style,
+    left,
+    top,
+    right: left + parseFloat(style.width),
+    bottom: top + parseFloat(style.height),
+  }
+}
+
+async function expectNear(actual: number, expected: number, within = 1) {
+  await expect(Math.abs(actual - expected)).toBeLessThanOrEqual(within)
+}
+
+/** The notice, its link, and what marks the one linked comment, which is `id`. */
+async function expectSingleThreadParts(link: HTMLElement, root: HTMLElement, id: string) {
+  await expect(link).toHaveAttribute('href', ALL_COMMENTS)
+  await expect(link).toBeVisible()
+  await expect(getComputedStyle(link).color).toBe(byTheme('rgb(17, 91, 202)', 'rgb(100, 142, 252)'))
+  await expectTapArea(link)
+  const notice = link.closest('p')!
+  await expect(notice).toHaveTextContent(
+    "You're viewing a single comment thread. View all comments",
+  )
+  await expect(notice).not.toHaveAttribute('role')
+  const marked = root.querySelectorAll('[data-focus]')
+  await expect(marked).toHaveLength(1)
+  await expect(marked[0]).toBe(articleOf(root, id))
+  await expect(marked[0]).toHaveAttribute('data-focus', '')
+  const current = root.querySelectorAll('[aria-current]')
+  await expect(current).toHaveLength(1)
+  await expect(current[0]).toBe(marked[0])
+  await expect(current[0]).toHaveAttribute('aria-current', 'true')
+}
+
+/**
+ * The box behind the linked comment, with `bottom` the edge it ends at: its fill and radius, the
+ * edge at the thread line, the comment's end edge, and a 4px reach under `bottom`.
+ */
+async function expectTint(article: HTMLElement, bottom: number) {
+  const tint = tintOf(article)
+  await expect(tint.style.backgroundColor).toBe(byTheme('rgb(255, 249, 224)', 'rgb(42, 50, 54)'))
+  await expect(tint.style.borderLeftWidth).toBe('1px')
+  await expect(tint.style.borderLeftColor).toBe(byTheme('rgb(255, 249, 224)', 'rgb(24, 28, 31)'))
+  for (const corner of [
+    tint.style.borderTopLeftRadius,
+    tint.style.borderTopRightRadius,
+    tint.style.borderBottomLeftRadius,
+    tint.style.borderBottomRightRadius,
+  ]) {
+    await expect(corner).toBe('8px')
+  }
+  await expect(tint.style.animationName).toBe('none')
+  await expect(tint.style.transitionDuration).toBe('0s')
+  const box = article.getBoundingClientRect()
+  // A comment with no replies has no line to measure against.
+  const line = (
+    article.querySelector(':scope > details > summary')?.firstElementChild ?? article
+  ).getBoundingClientRect()
+  await expectNear(tint.left, box.left + (isWide() ? 16 : 12), 0.5)
+  // Folded, the line is hidden: the start edge stays where the line was.
+  if (line.width && line.width < 20) await expectNear(tint.left, line.left + line.width / 2, 0.5)
+  await expectNear(tint.right, box.right, 0.5)
+  await expectNear(tint.top, box.top, 0.5)
+  await expectNear(tint.bottom, bottom, 0.5)
+  return tint
+}
+
+/** The comment's parts keep their place and color on the tint. */
+async function expectPartsOnTint(article: HTMLElement) {
+  const wide = isWide()
+  const header = headerOf(article)
+  const picture = header.querySelector('span')!
+  await expect(boxOf(picture)).toEqual({ width: wide ? 32 : 24, height: wide ? 32 : 24 })
+  await expect(getComputedStyle(header.querySelector('a')!).color).toBe(text1())
+  const body = article.querySelector<HTMLElement>(':scope > details > div, :scope > div')!
+  await expect(getComputedStyle(body).color).toBe(textBody())
+  await expect(getComputedStyle(body).paddingLeft).toBe(wide ? '8px' : '4px')
+}
+
+/**
+ * A link to one comment opens its thread: a notice with a link to all comments, the two comments
+ * above, the linked comment on a warm tint, and its replies below, one with a reply of its own.
+ * The tint starts at the thread line and runs to the comment's end, behind the header, text and
+ * actions only. The replies stay on the page.
+ *
+ * @summary a single comment thread
+ */
+export const SingleCommentThread = meta.story({
+  name: 'Single comment thread',
+  render: () => singleThread(SINGLE_THREAD),
+  play: async ({ canvas, canvasElement }) => {
+    await expectSingleThreadParts(
+      canvas.getByRole('link', { name: 'View all comments' }),
+      canvasElement,
+      'sg3',
+    )
+    const article = articleOf(canvasElement, 'sg3')
+    const actions = partsOf(article).actions!
+    const tint = await expectTint(article, actions.getBoundingClientRect().bottom + 4)
+    const reply = articleOf(canvasElement, 'sg4').getBoundingClientRect()
+    await expectNear(reply.top - tint.bottom, 1, 0.5)
+    await expect(Math.round(reply.left - article.getBoundingClientRect().left)).toBe(
+      isWide() ? 32 : 24,
+    )
+    await expect(getComputedStyle(actions).paddingRight).toBe('12px')
+    await expectPartsOnTint(article)
+    for (const id of ['sg1', 'sg2', 'sg4', 'sg5', 'sg6']) {
+      await expect(getComputedStyle(articleOf(canvasElement, id), '::before').content).toBe('none')
+      await expect(articleOf(canvasElement, id)).not.toHaveAttribute('aria-current')
+    }
+    const { glyph, line } = partsOf(article)
+    await expectNear(
+      center(glyph.getBoundingClientRect()).y,
+      center(actions.getBoundingClientRect()).y,
+    )
+    await expectNear(
+      center(glyph.getBoundingClientRect()).x,
+      center(line.getBoundingClientRect()).x,
+    )
+    await expect(getComputedStyle(glyph.closest('span')!.parentElement!).backgroundImage).toContain(
+      'linear-gradient',
+    )
+    await expect(getComputedStyle(article).scrollMarginTop).toBe('68px')
+    await expect(canvasElement.scrollWidth).toBeLessThanOrEqual(canvasElement.clientWidth)
+    await expectApprovedLook(canvasElement, 'comment-single-thread', { forcedStates: false })
+  },
+})
+
+/**
+ * The linked comment is a top-level one: the notice, the tint, and its reply, with no comments
+ * above.
+ *
+ * @summary a linked comment with no parents
+ */
+export const LinkedTopLevel = meta.story({
+  name: 'Linked, top level',
+  render: () => singleThread(TOP_LEVEL_LINKED),
+  play: async ({ canvas, canvasElement }) => {
+    await expectSingleThreadParts(
+      canvas.getByRole('link', { name: 'View all comments' }),
+      canvasElement,
+      'tl1',
+    )
+    await expect(canvasElement.querySelectorAll('ul[aria-label] > li')).toHaveLength(1)
+    const article = articleOf(canvasElement, 'tl1')
+    const tint = await expectTint(
+      article,
+      partsOf(article).actions!.getBoundingClientRect().bottom + 4,
+    )
+    await expectNear(
+      articleOf(canvasElement, 'tl2').getBoundingClientRect().top - tint.bottom,
+      1,
+      0.5,
+    )
+    await expect(getComputedStyle(articleOf(canvasElement, 'tl2'), '::before').content).toBe('none')
+    await expectPartsOnTint(article)
+    await expectNoOverflow(canvasElement)
+  },
+})
+
+/**
+ * The linked comment was deleted by its author and has replies: the tint covers the header and
+ * the "Comment deleted by user" line, and the replies stay outside it.
+ *
+ * @summary a linked comment that was deleted, with replies
+ */
+export const LinkedDeleted = meta.story({
+  name: 'Linked, deleted with replies',
+  render: () => (
+    <div style={{ display: 'grid', gap: 16 }}>
+      <SingleThreadNotice href={ALL_COMMENTS} />
+      <CommentThread label="Comments">
+        <Comment
+          {...base}
+          author={null}
+          authorHref={undefined}
+          avatar={null}
+          linked
+          removal="deleted"
+          replies={GONE_REPLIES}
+        />
+      </CommentThread>
+    </div>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    await expectSingleThreadParts(
+      canvas.getByRole('link', { name: 'View all comments' }),
+      canvasElement,
+      'k3x9a',
+    )
+    const article = articleOf(canvasElement, 'k3x9a')
+    const gone = goneLineOf(article)
+    const tint = await expectTint(article, gone.getBoundingClientRect().bottom + 4)
+    await expectNear(
+      articleOf(canvasElement, 'gr1').getBoundingClientRect().top - tint.bottom,
+      1,
+      0.5,
+    )
+    await expectGoneLine(article, 'Comment deleted by user')
+    await expectCircleOnGoneLine(article)
+    await expect(getComputedStyle(articleOf(canvasElement, 'gr1'), '::before').content).toBe('none')
+    await expectNoOverflow(canvasElement)
+  },
+})
+
+/** The single thread at 320px, or 360px where Share shows: the notice wraps and nothing overflows. */
+export const SingleCommentThreadNarrow = meta.story({
+  name: 'Single comment thread, narrow',
+  tags: HIDDEN,
+  render: () => singleThread(SINGLE_THREAD),
+  decorators: [inNarrowestThread],
+  play: async ({ canvas, canvasElement }) => {
+    await expect(boxOf(canvasElement.querySelector('ul')!).width).toBe(isWide() ? 360 : 320)
+    const link = canvas.getByRole('link', { name: 'View all comments' })
+    const notice = link.closest('p')!.getBoundingClientRect()
+    await expect(link.getBoundingClientRect().right).toBeLessThanOrEqual(notice.right)
+    await expect(link.getBoundingClientRect().left).toBeGreaterThanOrEqual(notice.left)
+    await expect(notice.height).toBeGreaterThanOrEqual(56)
+    await expectTapArea(link)
+    await expectNoOverflow(canvasElement)
+    const article = articleOf(canvasElement, 'sg3')
+    await expectTint(article, partsOf(article).actions!.getBoundingClientRect().bottom + 4)
+  },
+})
+
+/** The linked comment folded by default: the tint covers its header only, with no box left below. */
+export const LinkedFolded = meta.story({
+  name: 'Linked, folded',
+  tags: HIDDEN,
+  render: () =>
+    singleThread([
+      {
+        ...TOP_LEVEL_LINKED[0]!,
+        collapsed: true,
+      },
+    ]),
+  play: async ({ canvasElement }) => {
+    const article = articleOf(canvasElement, 'tl1')
+    await expectFolded(article)
+    await expectTint(article, headerOf(article).getBoundingClientRect().bottom)
+    await expect(article.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      headerOf(article).getBoundingClientRect().bottom + 4.5,
+    )
+    const disc = partsOf(article).glyph.closest('span')!.parentElement!
+    await expect(getComputedStyle(disc).backgroundImage).toContain('linear-gradient')
+  },
+})
+
+/** The linked comment folds and opens by mouse and keyboard, and the tint follows what shows. */
+export const LinkedFolding = meta.story({
+  name: 'Linked, folding',
+  tags: HIDDEN,
+  render: () => singleThread(TOP_LEVEL_LINKED),
+  play: withMoves(async ({ canvasElement }) => {
+    const article = articleOf(canvasElement, 'tl1')
+    async function expectOpenTint() {
+      await expectOpen(article)
+      await expectTint(article, partsOf(article).actions!.getBoundingClientRect().bottom + 4)
+    }
+    async function expectFoldedTint() {
+      await expectFolded(article)
+      await expectTint(article, headerOf(article).getBoundingClientRect().bottom)
+    }
+    await expectOpenTint()
+    await interact(async () => {
+      await realClick(partsOf(article).glyph)
+      await expectFoldedTint()
+      await realClick(partsOf(article).glyph)
+      await expectOpenTint()
+      await press('Enter', partsOf(article).summary)
+      await expectFoldedTint()
+      await press('Enter', partsOf(article).summary)
+      await expectOpenTint()
+      await press('Space', partsOf(article).summary)
+      await expectFoldedTint()
+      await press('Space', partsOf(article).summary)
+      await expectOpenTint()
+      await expect(article).toHaveAttribute('aria-current', 'true')
+    })
+  }),
+})
+
+const NO_ACTIONS = {
+  more: undefined,
+  reply: undefined,
+  share: undefined,
+  vote: undefined,
+}
+
+/** The linked comment has text but no vote, Reply, Share or "...": the box ends 4px under the text. */
+export const LinkedNoActions = meta.story({
+  name: 'Linked, no actions',
+  tags: HIDDEN,
+  render: () => (
+    <div style={{ display: 'grid', gap: 16 }}>
+      <SingleThreadNotice href={ALL_COMMENTS} />
+      <CommentThread label="Comments">
+        <Comment {...base} {...NO_ACTIONS} id="na1" linked />
+        <Comment
+          {...base}
+          {...NO_ACTIONS}
+          id="na2"
+          linked
+          replies={<Comment {...base} {...NO_ACTIONS} depth={1} id="na3" />}
+        />
+      </CommentThread>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    for (const id of ['na1', 'na2']) {
+      const article = articleOf(canvasElement, id)
+      await expect(article.querySelector('[role="group"]')).toBeNull()
+      const body = article.querySelector<HTMLElement>(':scope > div, :scope > details > div')!
+      await expectTint(article, body.getBoundingClientRect().bottom + 4)
+    }
+    const reply = articleOf(canvasElement, 'na3').getBoundingClientRect()
+    const tint = tintOf(articleOf(canvasElement, 'na2'))
+    await expectNear(reply.top - tint.bottom, 1, 0.5)
   },
 })

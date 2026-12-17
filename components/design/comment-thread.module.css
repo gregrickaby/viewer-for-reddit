@@ -19,4 +19,26 @@
       margin-block-end: calc(-1 * var(--space-1));
     }
   }
+
+  /* Gray text around it, so the link is underlined: color alone doesn't set it apart. */
+  .notice {
+    position: relative;
+    display: inline-block;
+    color: var(--link);
+    text-decoration: underline;
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    /* A 44px tap area on touch screens for the 20px line. */
+    @media (pointer: coarse) {
+      &::after {
+        content: '';
+        position: absolute;
+        inset: -12px -4px;
+      }
+    }
+  }
 }

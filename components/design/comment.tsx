@@ -57,6 +57,11 @@ interface CommentProps {
    * are not shown. Replies stay.
    */
   removal?: Removal | null
+  /**
+   * The comment a link points to: it is tinted, marked `data-focus` and `aria-current`, and
+   * its replies stay untinted. A comment the address points to (`:target`) looks the same.
+   */
+  linked?: boolean
   /** The comment's text, as a slot: `RedditHtml` in the app. */
   body?: ReactNode
   /** The vote control, such as a `VoteComment`. Locked and archived comments pass it disabled. */
@@ -211,8 +216,9 @@ function CommentHeader({
   )
 }
 
-function CommentBody({ children }: { children: ReactNode }) {
-  return <div className={styles.body}>{children}</div>
+/** `alone` is set when no action row follows, which the linked comment's box needs to end under the text. */
+function CommentBody({ alone, children }: { alone: boolean; children: ReactNode }) {
+  return <div className={alone ? `${styles.body} ${styles.bodyOnly}` : styles.body}>{children}</div>
 }
 
 /** The line that takes the text's place in a deleted or removed comment. */
@@ -295,6 +301,7 @@ export function Comment({
   edited = null,
   flair = null,
   id,
+  linked = false,
   locked = false,
   more,
   op = false,
@@ -321,7 +328,9 @@ export function Comment({
         <CommentGone removal={removal} />
       ) : (
         <>
-          {hasContent(body) ? <CommentBody>{body}</CommentBody> : null}
+          {hasContent(body) ? (
+            <CommentBody alone={![more, reply, share, vote].some(hasContent)}>{body}</CommentBody>
+          ) : null}
           <CommentActions more={more} reply={reply} share={share} vote={vote} />
         </>
       )}
@@ -343,11 +352,13 @@ export function Comment({
   )
   return (
     <article
+      aria-current={linked ? 'true' : undefined}
       aria-label={`Comment by ${author ?? '[deleted]'}`}
       className={styles.comment}
       data-comment-author={author ?? undefined}
       data-comment-depth={depth}
       data-comment-score={score}
+      data-focus={linked ? '' : undefined}
       id={`c-${id}`}
     >
       <CommentHeader

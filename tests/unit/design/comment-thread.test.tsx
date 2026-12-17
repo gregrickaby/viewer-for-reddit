@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
-import { cleanup, render } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { CommentThread } from '@/components/design/comment-thread'
+import { CommentThread, SingleThreadNotice } from '@/components/design/comment-thread'
 
 afterEach(cleanup)
 
@@ -25,5 +25,16 @@ describe('comment thread', () => {
   it('renders nothing when there are no comments', () => {
     const { container } = render(<CommentThread label="Comments">{[]}</CommentThread>)
     expect(container.querySelector('ul')).toBeNull()
+  })
+})
+
+describe('single thread notice', () => {
+  it('says so and links to all comments, as plain HTML', () => {
+    const { container } = render(<SingleThreadNotice href="/r/PlantClinic/comments/abc/fern" />)
+    const link = screen.getByRole('link', { name: 'View all comments' })
+    expect(link.getAttribute('href')).toBe('/r/PlantClinic/comments/abc/fern')
+    expect(container.textContent).toBe("You're viewing a single comment thread. View all comments")
+    expect(container.querySelector('[role]')).toBeNull()
+    expect(container.querySelector('button')).toBeNull()
   })
 })

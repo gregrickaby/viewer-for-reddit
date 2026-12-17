@@ -5,7 +5,7 @@
 
     position: relative;
     min-width: 0;
-    anchor-scope: --header, --actions, --last, --who;
+    anchor-scope: --header, --body, --actions, --last, --who;
     font-family: var(--font-ui);
 
     @media (width >= 768px) {
@@ -272,6 +272,7 @@
   }
 
   .body {
+    anchor-name: --body;
     color: var(--text-body);
 
     & > :first-child {
@@ -799,6 +800,107 @@
   @media (hover: hover) {
     .comment:has(> .details > .summary:hover) {
       --line: var(--thread-line-hover);
+    }
+  }
+}
+
+@layer components {
+  /* A linked comment isn't hidden under the sticky header when the page scrolls to it. */
+  .comment[id] {
+    scroll-margin-block-start: calc(var(--header-height, 3.5rem) + var(--space-3));
+  }
+
+  /*
+   * The linked comment, drawn as measured on reddit.com: one 8px box behind the header, the text
+   * and the action row, from the thread line (the middle of the picture column) to the comment's
+   * end edge. It stops 4px under the action row, and the row leaves 1px below that. The replies
+   * and the "more replies" row stay outside it. It sits behind the comment's own parts, so the
+   * picture, the line, the curves and the circle stay on top. Without anchor positioning there is
+   * no box, and nothing else changes.
+   */
+  @supports (anchor-name: --a) and (anchor-scope: --a) {
+    .comment:is([data-focus], :target) {
+      isolation: isolate;
+
+      &::before {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        inset-block: 0 calc(anchor(--actions bottom) - var(--space-1));
+        inset-inline: calc(var(--avatar) / 2) 0;
+        border-inline-start: 1px solid var(--border-linked);
+        border-radius: 8px;
+        background: var(--surface-linked);
+        pointer-events: none;
+      }
+
+      /* With no action row, the box ends under the text. */
+      &:has(> .bodyOnly, > .details > .bodyOnly)::before {
+        inset-block-end: calc(anchor(--body bottom) - var(--space-1));
+      }
+
+      /* Folded, the box is the header alone. */
+      &:has(> .details:not([open]))::before {
+        inset-block-end: anchor(--header bottom);
+      }
+
+      /* The row keeps its place: 12px of padding at its end, and 1px left under the box. */
+      & > :is(.actions, .gone),
+      & > .details > :is(.actions, .gone) {
+        padding-inline-end: 12px;
+        margin-block-end: calc(var(--space-1) + 1px);
+      }
+
+      /* With no action row, the text's end is the box's, and 1px is left under it. */
+      & > .bodyOnly,
+      & > .details > .bodyOnly {
+        margin-block-end: calc(var(--space-1) + 1px);
+      }
+
+      /* The circle's patch is the page's color on the line's left and the box's on its right. */
+      & > .details > .summary .disc {
+        background: linear-gradient(to right, var(--surface-page) 50%, var(--surface-linked) 50%);
+      }
+
+      /* Backgrounds are dropped: a full border marks the box, and the patch is plain. */
+      @media (forced-colors: active) {
+        &::before {
+          border: 1px solid Highlight;
+        }
+
+        & > .details > .summary .disc {
+          background: Canvas;
+        }
+      }
+    }
+  }
+
+  /*
+   * Without anchor positioning the header, the text and the action row (or the deleted line) are
+   * tinted one by one, the text and the row stretched back to the comment's edge so they read as
+   * one area. The replies stay clear.
+   */
+  @supports not ((anchor-name: --a) and (anchor-scope: --a)) {
+    .comment:is([data-focus], :target) {
+      & > .header,
+      & > :is(.body, .actions, .gone),
+      & > .details > :is(.body, .actions, .gone) {
+        background: var(--surface-linked);
+      }
+
+      & > :is(.body, .gone),
+      & > .details > :is(.body, .gone) {
+        box-shadow: calc(-1 * var(--avatar)) 0 0 var(--surface-linked);
+      }
+
+      & > .actions,
+      & > .details > .actions {
+        box-shadow: calc(-1 * var(--avatar) - var(--space-2)) 0 0 var(--surface-linked);
+      }
+
+      & > .details > .summary .disc {
+        background: var(--surface-linked);
+      }
     }
   }
 }

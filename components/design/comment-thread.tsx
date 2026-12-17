@@ -1,4 +1,8 @@
+import type { Route } from 'next'
+import Link from 'next/link'
 import { Children, isValidElement, type ReactNode } from 'react'
+
+import { Notice } from '@/components/design/notice'
 
 import styles from './comment-thread.module.css'
 
@@ -26,5 +30,24 @@ export function CommentThread({ children, label }: CommentThreadProps) {
         <li key={isValidElement(item) ? item.key : index}>{item}</li>
       ))}
     </ul>
+  )
+}
+
+/**
+ * The notice above a single comment's thread, with a link to every comment on the post. It is a
+ * plain link, so it works without JavaScript, and static text, so it has no live region.
+ *
+ * @summary the notice for a single comment thread
+ */
+export function SingleThreadNotice({ href }: { href: string }) {
+  return (
+    <Notice>
+      <span>
+        You&apos;re viewing a single comment thread.{' '}
+        <Link className={styles.notice} href={href as Route}>
+          View all comments
+        </Link>
+      </span>
+    </Notice>
   )
 }

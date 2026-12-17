@@ -39,6 +39,10 @@
     --flair-fill: light-dark(#e4e4e4, #303030);
     --thread-line: light-dark(#e4e4e4, #303030);
     --thread-line-hover: light-dark(#434343, #acacac);
+
+    /* The linked comment's box, measured from reddit.com: the fill, and the 1px edge at its start */
+    --surface-linked: light-dark(#fff9e0, #2a3236);
+    --border-linked: light-dark(#fff9e0, #181c1f);
     --flair-text-dark: #000;
     --player-track: #434343;
     --player-shade: #0006;
