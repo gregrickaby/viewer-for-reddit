@@ -1,11 +1,11 @@
-import { expect } from 'storybook/test'
+import { expect, waitFor } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { Avatar } from '@/components/design/avatar'
 import { boxOf, byTheme, expectApprovedLook, expectTapArea } from '@/components/design/story/play'
 import { FORCED_STATES } from '@/components/design/story/pseudo-states'
+import { sampleAvatar } from '@/components/design/story/sample-media'
 import { StateTable } from '@/components/design/story/state-table'
-import { TEST_PICTURE } from '@/components/design/story/test-picture'
 
 const meta = preview.meta({
   title: 'Atoms/Avatar',
@@ -37,11 +37,14 @@ export const NoPicture = meta.story({
  */
 export const WithPicture = meta.story({
   name: 'With a picture',
-  args: { alt: 'PlantClinic', size: 48, src: TEST_PICTURE },
+  args: { alt: 'PlantClinic', size: 48, src: sampleAvatar(1) },
   play: async ({ canvas }) => {
     const picture = canvas.getByRole('img', { name: 'PlantClinic' })
     await expect(picture).toBeVisible()
     await expect(boxOf(picture)).toEqual({ width: 48, height: 48 })
+    const photo = picture as HTMLImageElement
+    await waitFor(() => expect(photo.complete).toBe(true))
+    await expect(photo.naturalWidth).toBeGreaterThan(0)
   },
 })
 
