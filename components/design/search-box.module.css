@@ -1,0 +1,237 @@
+@layer components {
+  .root {
+    position: relative;
+    display: block;
+    inline-size: 100%;
+    max-inline-size: 560px;
+    min-inline-size: 0;
+  }
+
+  .pill {
+    position: relative;
+    display: block;
+    border-radius: 20px;
+    background: var(--action-fill);
+    color: var(--text-1);
+
+    &:focus-within:not(:has(.clear:focus-visible)) {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+  }
+
+  @media (hover: hover) {
+    .pill:hover {
+      background: var(--action-fill-hover);
+    }
+  }
+
+  .icon {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 18px;
+    display: flex;
+    translate: 0 -50%;
+    color: var(--text-1);
+    pointer-events: none;
+  }
+
+  .input {
+    display: block;
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-inline-size: 0;
+    block-size: 40px;
+    margin: 0;
+    padding-block: 0;
+    padding-inline: 42px 48px;
+    border: 0;
+    border-radius: inherit;
+    appearance: none;
+    background: none;
+    color: var(--text-1);
+    font: 400 14px/20px var(--font-ui);
+    outline: none;
+    text-align: start;
+    text-overflow: ellipsis;
+
+    &::placeholder {
+      color: var(--text-2);
+      opacity: 1;
+    }
+
+    &::-webkit-search-cancel-button {
+      appearance: none;
+      display: none;
+    }
+
+    &::-webkit-search-decoration {
+      appearance: none;
+      display: none;
+    }
+
+    /* Autofill paints its own fill over the field; a delay this long keeps the field's own. */
+    &:autofill {
+      -webkit-text-fill-color: var(--text-1);
+      transition: background-color 0s 600000s;
+    }
+
+    /* The placeholder sits in the middle at rest and moves to the start once the field has focus. */
+    &:placeholder-shown {
+      text-align: center;
+    }
+
+    &:placeholder-shown:focus {
+      text-align: start;
+    }
+  }
+
+  .clear {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-end: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    inline-size: 32px;
+    block-size: 32px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--text-2);
+    cursor: pointer;
+    translate: 0 -50%;
+
+    /* The tap area: 44px square around the 32px button, inside the input's end padding. */
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -6px;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+  }
+
+  @media (hover: hover) {
+    .clear:hover {
+      background: var(--action-fill-hover);
+    }
+  }
+
+  .input:placeholder-shown ~ .clear {
+    display: none;
+  }
+
+  @media (scripting: none) {
+    .clear {
+      display: none;
+    }
+  }
+
+  @media (pointer: coarse) {
+    .pill {
+      border-radius: 24px;
+    }
+
+    .input {
+      block-size: 48px;
+      font-size: 16px;
+    }
+  }
+
+  /* Forced colors takes the fills away: the pill keeps an edge, and the focus ring is the system's. */
+  @media (forced-colors: active) {
+    .pill {
+      outline: 1px solid ButtonText;
+      outline-offset: -1px;
+
+      &:focus-within:not(:has(.clear:focus-visible)) {
+        outline: 2px solid Highlight;
+        outline-offset: 2px;
+      }
+    }
+
+    .clear:focus-visible {
+      outline-color: Highlight;
+    }
+  }
+
+  .status {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Under 768px the list sits below the pill in the page, flat, with a gap. */
+  .sheet {
+    display: flex;
+    flex-direction: column;
+    margin-block-start: 8px;
+  }
+
+  /*
+   * From 768px the pill and the list are one panel drawn over the page. The sheet is the panel,
+   * a pixel larger on each side for its edge, so the pill's text and icon stay where they were.
+   * The pill goes clear above it; the list starts under the pill's own height, past a line.
+   */
+  @media (width >= 768px) {
+    .root[data-open] {
+      z-index: 10;
+    }
+
+    .root[data-open] .pill {
+      z-index: 1;
+      background: transparent;
+    }
+
+    .root[data-open] .pill:focus-within {
+      outline: none;
+    }
+
+    .sheet {
+      position: absolute;
+      inset-block-start: -1px;
+      inset-inline: -1px;
+      z-index: 0;
+      box-sizing: border-box;
+      max-block-size: calc(100dvh - 72px);
+      margin: 0;
+      padding-block-start: 40px;
+      border: 1px solid var(--divider);
+      border-radius: 20px;
+      background: var(--surface-page);
+      color: var(--text-1);
+    }
+
+    .sheet > * {
+      border-block-start: 1px solid var(--border);
+    }
+  }
+
+  @media (width >= 768px) and (pointer: coarse) {
+    .sheet {
+      padding-block-start: 48px;
+      border-radius: 24px;
+    }
+  }
+
+  /* From 768px an open box is one panel with its own edge, so the pill's forced-colors edge goes. */
+  @media (forced-colors: active) and (width >= 768px) {
+    .root[data-open] .pill,
+    .root[data-open] .pill:focus-within {
+      outline: none;
+    }
+  }
+}

@@ -40,6 +40,7 @@ export const LEVEL_ORDER: Record<string, Order> = {
     'Community',
     'Notice',
     'Hidden post',
+    'Search box',
     'Menu',
     'Post menu',
     'Comment menu',
