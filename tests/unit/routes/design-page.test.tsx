@@ -18,10 +18,20 @@ const getSettings = vi.fn(async () => ({
   blurNsfw: false,
   feedView: 'card' as 'card' | 'compact',
 }))
+const getUsername = vi.fn(async (): Promise<string | null> => 'fern_fan')
+const getMe = vi.fn(async () => ({
+  icon: 'https://styles.redditmedia.com/avatar.png' as string | null,
+}))
 const requestTime = vi.fn(async () => 1_700_000_000_000 + 3 * 3600_000)
 
-vi.mock('@/lib/reddit/reads', () => ({ getFeed }))
-vi.mock('@/app/actions/settings', () => ({ setFeedView: vi.fn() }))
+vi.mock('@/lib/reddit/reads', () => ({ getFeed, getMe }))
+vi.mock('@/lib/auth/session', () => ({ getUsername }))
+vi.mock('@/app/actions/auth', () => ({ signOut: vi.fn() }))
+vi.mock('@/app/actions/settings', () => ({
+  setFeedView: vi.fn(),
+  setTheme: vi.fn(),
+  setBlurNsfw: vi.fn(),
+}))
 vi.mock('@/app/actions/things', () => ({ vote: vi.fn(), setSaved: vi.fn() }))
 vi.mock('@/lib/settings', () => ({ getSettings }))
 vi.mock('@/lib/request-time', () => ({ requestTime }))
@@ -44,6 +54,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  getUsername.mockResolvedValue('fern_fan')
   getSettings.mockResolvedValue({ theme: 'system', blurNsfw: false, feedView: 'card' })
   vi.unstubAllEnvs()
   vi.clearAllMocks()
@@ -176,6 +187,47 @@ describe('/design in development', () => {
       </DesignLayout>,
     )
     expect(out).toContain('<p>inside</p>')
+  })
+})
+
+describe('/design header', () => {
+  const header = (out: string) => out.match(/<header[\s\S]*?<\/header>/)![0]
+
+  it('opens with the site header: the name, the search box, the gear and the account button', async () => {
+    state.page = { items: [postView()], after: null, before: null }
+    const out = await page()
+    expect(out.indexOf('<header')).toBeLessThan(out.indexOf('<section'))
+    expect(out.indexOf('Reddit Viewer')).toBeLessThan(out.indexOf('<article'))
+    const bar = header(out)
+    expect(bar).toMatch(/<a [^>]*href="\/"[^>]*>Reddit Viewer<\/a>/)
+    expect(bar).toMatch(/<form [^>]*action="\/search"/)
+    expect(bar).toMatch(/<button[^>]*aria-label="Settings"/)
+    expect(bar).toMatch(/<button[^>]*aria-label="Open account menu"/)
+    expect(bar).not.toContain('aria-label="Open sidebar"')
+    expect(out.match(/action="\/search"/g)).toHaveLength(1)
+  })
+
+  it('puts the account menu and the settings panel in the header, with sign out and the two settings', async () => {
+    const bar = header(await page())
+    expect(bar).toContain('u/fern_fan')
+    expect(bar).toContain('href="/user/fern_fan"')
+    expect(bar).toContain('href="/saved"')
+    expect(bar).toContain('Sign out')
+    expect(bar).toContain('Dark mode')
+    expect(bar).toContain('Blur NSFW media')
+    expect(bar).toContain('avatar.png')
+  })
+
+  it('shows the person icon when Reddit has no picture, and leaves the account out when nobody is signed in', async () => {
+    getMe.mockResolvedValueOnce({ icon: null })
+    const plain = header(await page())
+    expect(plain).toMatch(/aria-label="Open account menu"/)
+    expect(plain).not.toContain('avatar.png')
+
+    getUsername.mockResolvedValue(null)
+    const out = await page()
+    expect(header(out)).toContain('aria-label="Settings"')
+    expect(header(out)).not.toContain('Open account menu')
   })
 })
 

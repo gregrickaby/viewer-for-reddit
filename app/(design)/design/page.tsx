@@ -7,7 +7,6 @@ import { PostCard } from '@/components/design/post-card'
 import { ForbiddenPanel } from '@/components/feed/forbidden-panel'
 import { mapCompactCard, mapPostCard, type PostCardSlots } from '@/components/feed/map-post-card'
 import { DesignSave } from '@/components/islands/design-save'
-import { DesignSearch } from '@/components/islands/design-search'
 import { DesignViewMenu } from '@/components/islands/design-view-menu'
 import { DesignVote } from '@/components/islands/design-vote'
 import { SectionError } from '@/components/islands/section-error'
@@ -29,6 +28,7 @@ import {
 } from '@/lib/url-state'
 import type { Page, PostView } from '@/lib/view-models'
 
+import { DesignHeader } from './design-header'
 import styles from './design.module.css'
 import { requireDevelopment } from './dev-only'
 
@@ -42,16 +42,16 @@ const DEFAULT_SORT = HOME_SORTS[0]
 export default function DesignPage({ searchParams }: PageProps<'/design'>) {
   requireDevelopment()
   return (
-    <div className={styles.page}>
-      <div className={styles.search}>
-        <DesignSearch />
+    <>
+      <DesignHeader />
+      <div className={styles.page}>
+        <SectionError title="Couldn't load your home feed">
+          <Suspense fallback={<DesignFeedSkeleton />}>
+            <DesignFeed searchParams={searchParams} />
+          </Suspense>
+        </SectionError>
       </div>
-      <SectionError title="Couldn't load your home feed">
-        <Suspense fallback={<DesignFeedSkeleton />}>
-          <DesignFeed searchParams={searchParams} />
-        </Suspense>
-      </SectionError>
-    </div>
+    </>
   )
 }
 
