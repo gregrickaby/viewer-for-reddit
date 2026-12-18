@@ -104,6 +104,7 @@ export function SortMenu<Value extends string>({
       >
         {options.map((option) => (
           <MenuItem
+            choice
             href={option.href}
             icon={option.icon}
             key={option.value}
@@ -127,6 +128,7 @@ export function SortMenu<Value extends string>({
       >
         {options.map((option) => (
           <MenuItem
+            choice
             href={option.href}
             icon={option.icon}
             key={option.value}
@@ -176,6 +178,7 @@ export function ViewMenu(props: ViewMenuProps) {
     const on = current === view
     return props.action === undefined ? (
       <MenuItem
+        choice
         href={view === 'card' ? props.cardHref : props.compactHref}
         icon={icon}
         on={on}
@@ -186,6 +189,7 @@ export function ViewMenu(props: ViewMenuProps) {
     ) : (
       <MenuItem
         action={props.action}
+        choice
         fields={<input name="view" type="hidden" value={view} />}
         icon={icon}
         on={on}

@@ -184,9 +184,14 @@ export async function hoverWithMouse(element: Element): Promise<boolean> {
  * needs the Vitest browser, so it returns false in the Storybook UI.
  */
 export async function pressKey(key: string): Promise<boolean> {
+  return pressKeys(`{${key}}`)
+}
+
+/** Presses keys for real as `userEvent.keyboard` reads them, such as `{Shift>}{Tab}{/Shift}`. */
+export async function pressKeys(keys: string): Promise<boolean> {
   if (!('__vitest_browser__' in globalThis)) return false
   const { userEvent } = await import('vitest/browser')
-  await userEvent.keyboard(`{${key}}`)
+  await userEvent.keyboard(keys)
   return true
 }
 

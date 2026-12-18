@@ -69,6 +69,11 @@
       color: var(--text-disabled);
       cursor: not-allowed;
     }
+
+    /* A mouse press or a tap opened the menu; the first key press brings the ring back. */
+    [data-pointer] &:focus-visible {
+      outline: none;
+    }
   }
 
   /* The 20px glyph sits in the 24px slot, so the label stays where it is. */

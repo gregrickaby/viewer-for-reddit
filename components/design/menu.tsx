@@ -5,6 +5,7 @@ import type { FormEventHandler, ReactNode } from 'react'
 import { Action } from '@/components/design/action'
 import { Icon, type IconName } from '@/components/design/icon'
 import { MenuPanel } from '@/components/design/menu-panel'
+import { OpenFocus } from '@/components/design/open-focus'
 
 import styles from './menu.module.css'
 
@@ -37,15 +38,10 @@ interface MenuProps {
  * the button's end edge, flipped or shifted to stay on screen. A browser without anchor
  * positioning keeps the sheet at every width.
  *
- * Focus: the panel is a `dialog` popover, so opening it runs the browser's dialog focusing steps
- * and moves focus into it, with no script and on a client render too. Chromium focuses the close
- * button on a phone or the first row from 768px; Safari focuses the sheet, which is focusable
- * (`tabindex=-1`, no outline) and comes first, so a tap leaves no ring on the close button. The
- * scrim comes last.
- * Escape and the close button put focus back on the button in Chromium, and so does a tap on
- * the phone sheet's scrim; Safari doesn't restore focus after a tap on either. A tap outside the desktop menu is the browser's own light dismiss and
- * leaves focus where the tap landed. A Tab past the last row leaves the panel for the page
- * behind it: a non-modal popover can't hold focus without script.
+ * Focus: opening runs the browser's own focusing steps, so focus moves into the panel with no
+ * script. A choice row that is `on` (see `MenuItem`'s `choice`) gets focus instead, once the page
+ * has loaded. Escape and the close button put focus back on the button. A Tab past the last row
+ * leaves the panel: a non-modal popover can't hold focus without script.
  *
  * It is a labelled dialog holding a list of links and buttons, not an ARIA menu, so it makes no
  * promise of arrow-key navigation: Tab moves between the rows.
@@ -111,6 +107,11 @@ interface MenuItemBaseProps {
   children: ReactNode
   /** Marks the row as the current choice: a gray row, with `aria-pressed` on a button or `aria-current` on a link. */
   on?: boolean
+  /**
+   * The row is one of a set of choices, such as a sort or a view, and not a toggle such as
+   * Following. While it is `on`, the menu opens with focus on it.
+   */
+  choice?: boolean
   /** Shows the row only under 768px, such as Share on a comment's menu. */
   phoneOnly?: boolean
 }
@@ -188,7 +189,15 @@ type MenuItemProps = MenuItemLinkProps | MenuItemActionProps | MenuItemClickProp
  * @summary a row of icon and label for a menu
  */
 export function MenuItem(props: MenuItemProps) {
-  const { children, description, icon, media, on = false, phoneOnly = false } = props
+  const {
+    children,
+    choice = false,
+    description,
+    icon,
+    media,
+    on = false,
+    phoneOnly = false,
+  } = props
   const lead = media ? (
     <span className={styles.media}>{media}</span>
   ) : (
@@ -234,6 +243,7 @@ export function MenuItem(props: MenuItemProps) {
             {content}
           </Link>
         )}
+        {on && choice && <OpenFocus />}
       </li>
     )
   }
@@ -267,6 +277,7 @@ export function MenuItem(props: MenuItemProps) {
           {button}
         </form>
       )}
+      {on && choice && <OpenFocus />}
     </li>
   )
 }

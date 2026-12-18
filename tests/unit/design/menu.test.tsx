@@ -315,3 +315,121 @@ describe('menu panel handle', () => {
     )
   })
 })
+
+describe('menu current row focus', () => {
+  const rows = (current: 'a' | 'b') => (
+    <Menu id="menu-focus" title="Options" triggerLabel="More">
+      <MenuItem choice href="/a" on={current === 'a'}>
+        A
+      </MenuItem>
+      <MenuItem choice href="/b" on={current === 'b'}>
+        B
+      </MenuItem>
+      <MenuItem icon="hide" onClick={noop}>
+        Hide
+      </MenuItem>
+    </Menu>
+  )
+
+  it('marks only the current row for the popover to focus, and follows it when it moves', () => {
+    const { container, rerender } = render(rows('b'))
+    const marked = () =>
+      [...container.querySelectorAll('[autofocus]')].map((element) => element.textContent)
+    expect(marked()).toEqual(['B'])
+    rerender(rows('a'))
+    expect(marked()).toEqual(['A'])
+  })
+
+  it('marks nothing when no row is current', () => {
+    const { container } = render(
+      <Menu id="menu-none" title="Options" triggerLabel="More">
+        <MenuItem icon="hide" onClick={noop}>
+          Hide
+        </MenuItem>
+      </Menu>,
+    )
+    expect(container.querySelector('[autofocus]')).toBeNull()
+  })
+
+  it('marks the button of a current action row', () => {
+    const { container } = render(
+      <Menu id="menu-action" title="Options" triggerLabel="More">
+        <MenuItem action="/follow" choice icon="hide" on>
+          Following
+        </MenuItem>
+      </Menu>,
+    )
+    expect(container.querySelector('[autofocus]')?.tagName).toBe('BUTTON')
+  })
+
+  it('leaves a toggle row, which is on but not a choice, to the browser', () => {
+    const { container } = render(
+      <Menu id="menu-toggle" title="Options" triggerLabel="More">
+        <MenuItem icon="hide" onClick={noop}>
+          Hide
+        </MenuItem>
+        <MenuItem action="/follow" icon="hide" on>
+          Following
+        </MenuItem>
+      </Menu>,
+    )
+    expect(container.querySelector('[autofocus]')).toBeNull()
+  })
+})
+
+describe('menu pointer mark', () => {
+  function open(panel: HTMLElement, trigger: HTMLElement, detail: number) {
+    trigger.dispatchEvent(new MouseEvent('click', { bubbles: true, detail }))
+    const toggle = new Event('beforetoggle') as Event & { newState: string }
+    toggle.newState = 'open'
+    panel.dispatchEvent(toggle)
+  }
+
+  function setup() {
+    const view = render(
+      <Menu id="menu-pointer" title="Options" triggerLabel="More">
+        <MenuItem choice href="/a" on>
+          A
+        </MenuItem>
+      </Menu>,
+    )
+    const panel = panelOf(view.container)
+    const trigger = view.container.querySelector<HTMLElement>('[popovertarget]')!
+    return { ...view, panel, trigger }
+  }
+
+  it('marks the panel after a press and clears it on a key press', () => {
+    const { panel, trigger } = setup()
+    open(panel, trigger, 1)
+    expect(panel.hasAttribute('data-pointer')).toBe(true)
+    panel.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }))
+    expect(panel.hasAttribute('data-pointer')).toBe(false)
+  })
+
+  it('does not mark the panel when the keyboard or a screen reader opened it', () => {
+    const { panel, trigger } = setup()
+    open(panel, trigger, 0)
+    expect(panel.hasAttribute('data-pointer')).toBe(false)
+  })
+
+  it('clears the mark when the panel closes', () => {
+    const { panel, trigger } = setup()
+    open(panel, trigger, 1)
+    const toggle = new Event('beforetoggle') as Event & { newState: string }
+    toggle.newState = 'closed'
+    panel.dispatchEvent(toggle)
+    expect(panel.hasAttribute('data-pointer')).toBe(false)
+  })
+
+  it('removes its listeners and marks on unmount', () => {
+    const add = vi.spyOn(document, 'addEventListener')
+    const remove = vi.spyOn(document, 'removeEventListener')
+    const { panel, trigger, unmount } = setup()
+    open(panel, trigger, 1)
+    const handler = add.mock.calls.find(([type]) => type === 'click')![1]
+    unmount()
+    expect(remove).toHaveBeenCalledWith('click', handler, true)
+    add.mockRestore()
+    remove.mockRestore()
+  })
+})
