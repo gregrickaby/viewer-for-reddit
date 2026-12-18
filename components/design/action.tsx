@@ -7,8 +7,8 @@ import { Icon, type IconName } from '@/components/design/icon'
 import styles from './action.module.css'
 
 interface ActionBaseProps {
-  /** Filled gray on a post, plain on a comment. */
-  place: 'post' | 'comment'
+  /** Filled gray on a post, plain on a comment, a round 40px button in the site header. */
+  place: 'post' | 'comment' | 'header'
   /** Which icon to draw. */
   icon: IconName
   /** Text next to the icon, such as a count or `Save`. */
@@ -50,7 +50,7 @@ export function Action(props: ActionProps) {
   const className = `${styles.action} ${styles[place]}`
   const content = (
     <>
-      <Icon name={icon} size={16} />
+      <Icon name={icon} size={place === 'header' ? 20 : 16} />
       {label ? <span>{label}</span> : null}
     </>
   )

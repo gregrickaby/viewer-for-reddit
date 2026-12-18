@@ -38,7 +38,7 @@ interface QuickSettingsMenuProps {
 export function QuickSettingsMenu({ children, id }: QuickSettingsMenuProps) {
   return (
     <>
-      <Action aria-label="Settings" icon="settings" place="comment" popoverTarget={id} />
+      <Action aria-label="Settings" icon="settings" place="header" popoverTarget={id} />
       <MenuPanel id={id} placement="anchored" title="Settings">
         <div className={styles.list}>{children}</div>
       </MenuPanel>

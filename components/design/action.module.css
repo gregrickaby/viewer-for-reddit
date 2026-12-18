@@ -25,6 +25,15 @@
     color: var(--text-2);
   }
 
+  .header {
+    justify-content: center;
+    box-sizing: border-box;
+    block-size: 40px;
+    inline-size: 40px;
+    background: none;
+    color: var(--text-plain);
+  }
+
   .action:active {
     background: var(--action-fill-hover);
   }
@@ -46,7 +55,8 @@
     cursor: not-allowed;
   }
 
-  .comment:disabled {
+  .comment:disabled,
+  .header:disabled {
     background: none;
   }
 
@@ -65,6 +75,10 @@
         inset-block: -6px;
         inset-inline: calc(-1 * clamp(0px, (44px - 100%) / 2, 4px));
       }
+    }
+
+    .header::after {
+      inset-block: -2px;
     }
   }
 

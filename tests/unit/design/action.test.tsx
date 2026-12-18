@@ -27,4 +27,17 @@ describe('action', () => {
     const { container } = render(<Action icon="share" label="Share" place="post" />)
     expect(container.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true')
   })
+
+  it('draws a header action with a 20px icon', () => {
+    const { container } = render(<Action aria-label="Menu" icon="menu" place="header" />)
+    const svg = container.querySelector('svg')!
+    expect(svg.getAttribute('width')).toBe('20')
+    expect(svg.getAttribute('height')).toBe('20')
+    expect(screen.getByRole('button', { name: 'Menu' })).toBeTruthy()
+  })
+
+  it('keeps a 16px icon in the other places', () => {
+    const { container } = render(<Action icon="share" label="Share" place="post" />)
+    expect(container.querySelector('svg')?.getAttribute('width')).toBe('16')
+  })
 })

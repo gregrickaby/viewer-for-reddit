@@ -1,0 +1,162 @@
+@layer components {
+  /*
+   * A phone: a 56px bar, then the search row. The grid areas put the row last visually while it
+   * is earlier in the markup.
+   */
+  .header {
+    display: grid;
+    grid-template:
+      'start link end' 56px
+      'search search search' auto / 1fr auto auto;
+    align-items: center;
+    background: var(--surface-page);
+    color: var(--text-1);
+  }
+
+  .start {
+    grid-area: start;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-inline-size: 0;
+    padding-inline-start: 16px;
+  }
+
+  .link {
+    grid-area: link;
+    margin-inline-end: 8px;
+  }
+
+  .search {
+    grid-area: search;
+    display: flex;
+    justify-content: center;
+    min-inline-size: 0;
+    margin-inline: 19px;
+    padding-block-end: 8px;
+  }
+
+  /* The search box is as wide as the row, up to 750px. `.header` beats its 560px cap in any stylesheet order. */
+  .header .search > * {
+    max-inline-size: 750px;
+  }
+
+  .searchHidden {
+    display: none;
+  }
+
+  .end {
+    grid-area: end;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-inline-end: 16px;
+  }
+
+  .menu {
+    display: none;
+  }
+
+  .brand a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+    color: light-dark(var(--accent), var(--text-on-dark));
+    font: 700 20px/24px var(--font-ui);
+    text-decoration: none;
+    white-space: nowrap;
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+  }
+
+  @media (width >= 768px) {
+    .header {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: var(--z-sticky);
+      grid-template: 'start search end' 56px / auto 1fr auto;
+      column-gap: 24px;
+      border-block-end: 1px solid var(--divider);
+    }
+
+    .search {
+      justify-content: flex-start;
+      margin-inline: 0;
+      padding-block-end: 0;
+    }
+
+    .link {
+      display: none;
+    }
+
+    .searchHidden {
+      display: flex;
+    }
+
+    .brand {
+      display: none;
+    }
+
+    .menu {
+      display: block;
+    }
+
+    /*
+     * A focused control the page scrolls to stays clear of the sticky bar: 57px plus 8px. Not
+     * while focus is inside the bar, or typing in the search box would scroll the page.
+     */
+    html:has(.header):not(:has(.header :focus)) {
+      scroll-padding-block-start: 65px;
+    }
+  }
+
+  /* With no sidebar button and no name, the search box starts at the page's 16px padding. */
+  @media (768px <= width < 960px) {
+    .header:not(:has(.menu)) {
+      & .start {
+        display: none;
+      }
+
+      & .search {
+        margin-inline-start: -8px;
+      }
+    }
+  }
+
+  @media (width >= 960px) {
+    .brand {
+      display: block;
+    }
+  }
+
+  @media (width >= 1200px) {
+    .header {
+      grid-template-columns: calc(50% - 394px) 560px 1fr;
+    }
+
+    .start {
+      padding-inline-start: 24px;
+    }
+
+    .menu {
+      display: none;
+    }
+
+    .header .search > * {
+      inline-size: 560px;
+    }
+
+    .end {
+      justify-self: end;
+    }
+  }
+
+  @media (width >= 1416px) {
+    .header {
+      grid-template-columns: calc(50% - 304px) 560px 1fr;
+    }
+  }
+}

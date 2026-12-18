@@ -26,7 +26,7 @@ const meta = preview.meta({
 
 const onSubmitSpy = fn<(name: string) => void>()
 
-const TEXT_2 = ['rgb(92, 108, 116)', 'rgb(139, 162, 173)'] as const
+const ICON = ['rgb(24, 28, 31)', 'rgb(219, 228, 233)'] as const
 const TRACK_ON = ['rgb(0, 0, 0)', 'rgb(151, 175, 188)'] as const
 
 interface Rows {
@@ -82,8 +82,9 @@ async function expectTrigger(canvasElement: HTMLElement) {
   await expect(trigger).toHaveAttribute('type', 'button')
   await expect(trigger).not.toHaveAttribute('aria-haspopup')
   await expect(trigger).toHaveTextContent('')
-  await expect(boxOf(trigger.querySelector('svg')!)).toEqual({ width: 16, height: 16 })
-  await expect(getComputedStyle(trigger).color).toBe(byTheme(TEXT_2[0], TEXT_2[1]))
+  await expect(boxOf(trigger.querySelector('svg')!)).toEqual({ width: 20, height: 20 })
+  await expect(getComputedStyle(trigger).color).toBe(byTheme(ICON[0], ICON[1]))
+  await expect(boxOf(trigger)).toEqual({ width: 40, height: 40 })
   await expectTapArea(trigger)
   return trigger
 }
@@ -123,7 +124,7 @@ async function expectPanel(canvasElement: HTMLElement) {
 }
 
 /**
- * At rest: a plain gear button named Settings, 16px icon, 32px tall with a 44px tap area on
+ * At rest: a plain gear button named Settings, 20px icon in a round 40px button with a 44px tap area on
  * touch screens. The panel is closed.
  *
  * @summary the gear button, closed
