@@ -837,3 +837,33 @@ export async function expectShape(root: HTMLElement, kind: 'image' | 'video', ke
 export function closeCovers(root: HTMLElement) {
   for (const gate of root.querySelectorAll('details')) gate.open = false
 }
+
+const FEED_IMAGES = ['4-3', '3-2', '16-9'] as const
+
+/** A feed's worth of cards for a story that needs a page behind a bar: pictures and text posts, in the feed's column. */
+export function FeedCards({ count = 8 }: { count?: number }) {
+  return (
+    <div className={columns.column} style={{ display: 'grid', gap: 16, marginInline: 'auto' }}>
+      {Array.from({ length: count }, (_, index) => {
+        const postId = `feed${index}`
+        const props = {
+          ...base,
+          more: moreFor(postId),
+          postId,
+          href: `/r/PugLife/comments/${postId}/our_pug_learned_to_open_the_back_door`,
+        }
+        return index % 3 === 1 ? (
+          <PostCard key={postId} {...props} {...text} />
+        ) : (
+          <PostCard
+            key={postId}
+            {...props}
+            {...mediaProps('image')}
+            image={sampleImage(FEED_IMAGES[index % FEED_IMAGES.length]!)}
+            kind="image"
+          />
+        )
+      })}
+    </div>
+  )
+}

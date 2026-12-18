@@ -11,6 +11,7 @@ import { SearchBox } from '@/components/design/search-box'
 import { SiteHeader } from '@/components/design/site-header'
 import { openMenu } from '@/components/design/story/menu-play'
 import { boxOf, byTheme, expectTapArea, interact, withMoves } from '@/components/design/story/play'
+import { FeedCards } from '@/components/design/story/post-card-kit'
 import { sampleAvatar } from '@/components/design/story/sample-media'
 import { Switch } from '@/components/design/switch'
 
@@ -27,22 +28,27 @@ const LINE = ['rgba(0, 0, 0, 0.2)', 'rgba(255, 255, 255, 0.2)'] as const
 const BRAND = ['rgb(255, 69, 0)', 'rgb(255, 255, 255)'] as const
 const ICON = ['rgb(24, 28, 31)', 'rgb(219, 228, 233)'] as const
 
-const PARAGRAPHS = [
-  'The mechanical keyboard community has strong opinions about switches. Linear switches press straight down with no bump, tactile ones give a small bump at the point where the key registers, and clicky ones add a sound on top of it.',
-  'Most people who build their first board pick a hot-swap kit, so they can try a few sets of switches without a soldering iron. A pack of thirty costs about the same as a decent lunch, and the difference between them is easy to feel.',
-  'Keycaps change the sound more than the switches do. Thick PBT caps give a low, dull note, while thin ABS caps sound sharper. A layer of foam inside the case takes out the hollow ring that cheap plastic cases add.',
-  'Layout is the other big choice. A full-size board has a number pad, a tenkeyless board drops it, and a 60 percent board drops the arrow keys and function row too, moving them to a second layer you reach by holding a key.',
-]
+/** Whether the pseudo states addon has rewritten `:focus` in the page's rules (Storybook UI only). */
+function pseudoStatesRewrite() {
+  return [...document.styleSheets].some((sheet) =>
+    [...sheet.cssRules].some((rule) => rule.cssText.includes('.pseudo-focus')),
+  )
+}
 
-/** Text under the header, so the page is taller than the window. */
-function Page({ children }: { children: ReactNode }) {
+/** Feed cards under the header, so the page is taller than the window; `tall` also holds on a tall wide window. */
+function Page({ children, tall = false }: { children: ReactNode; tall?: boolean }) {
   return (
     <>
       {children}
-      <main style={{ padding: 16, font: 'var(--type-body)', color: 'var(--text-body)' }}>
-        {Array.from({ length: 40 }, (_, index) => (
-          <p key={index}>{PARAGRAPHS[index % PARAGRAPHS.length]}</p>
-        ))}
+      <main
+        style={{
+          padding: 16,
+          minHeight: tall ? '200vh' : undefined,
+          font: 'var(--type-body)',
+          color: 'var(--text-body)',
+        }}
+      >
+        <FeedCards count={tall ? 12 : 8} />
       </main>
     </>
   )
@@ -108,6 +114,8 @@ async function expectHeader(
   { menu = false, searchLink = false }: { menu?: boolean; searchLink?: boolean } = {},
 ) {
   const width = window.innerWidth
+  // Layout is as wide as the viewport minus a classic scrollbar; breakpoints use the full width.
+  const layout = document.documentElement.clientWidth
   const phone = width < 768
   const header = canvasElement.querySelector('header')!
   const box = header.getBoundingClientRect()
@@ -119,11 +127,11 @@ async function expectHeader(
   const sidebar = header.querySelector<HTMLElement>('button[aria-label="Open sidebar"]')
   const link = header.querySelector<HTMLElement>('a[aria-label="Search"]')
 
-  await expect(canvasElement.querySelectorAll('header')).toHaveLength(1)
+  await expect(canvasElement.querySelectorAll(':scope > header')).toHaveLength(1)
   await expect(style.backgroundColor).toBe(byTheme(...FILL))
   await expect(style.position).toBe(phone ? 'static' : 'sticky')
   await expect(box.left).toBe(0)
-  await expect(box.width).toBe(width)
+  await expect(box.width).toBe(layout)
 
   // Parts that show.
   await expect(visible(brand)).toBe(true)
@@ -143,7 +151,7 @@ async function expectHeader(
     } else {
       await expect(Math.round(searchBox.top - box.top - 8)).toBeGreaterThanOrEqual(48)
       await expect(Math.round(searchBox.left)).toBe(19)
-      await expect(Math.round(width - searchBox.right)).toBe(19)
+      await expect(Math.round(layout - searchBox.right)).toBe(19)
       await expect(Math.round(box.bottom - searchBox.bottom)).toBe(8)
     }
     await expect(Math.round(brand.getBoundingClientRect().left)).toBe(16)
@@ -159,7 +167,7 @@ async function expectHeader(
   if (!(phone && searchLink)) {
     if (width >= 1200) {
       await expect(Math.round(searchBox.width)).toBe(560)
-      const start = width >= 1416 ? width / 2 - 280 : width / 2 - 370
+      const start = width >= 1416 ? layout / 2 - 280 : layout / 2 - 370
       await expect(Math.round(searchBox.left)).toBe(Math.round(start))
       await expect(Math.round(brand.getBoundingClientRect().left)).toBe(24)
     } else if (!phone) {
@@ -180,7 +188,7 @@ async function expectHeader(
   await expect(getComputedStyle(gear).borderRadius).toBe('999px')
   await expect(getComputedStyle(gear).backgroundColor).toBe('rgba(0, 0, 0, 0)')
   await expect(getComputedStyle(gear).color).toBe(byTheme(...ICON))
-  await expect(Math.round(width - avatar.getBoundingClientRect().right)).toBe(16)
+  await expect(Math.round(layout - avatar.getBoundingClientRect().right)).toBe(16)
   await expect(boxOf(avatar)).toEqual({ width: 32, height: 32 })
 
   // The name.
@@ -313,7 +321,7 @@ export const AccountMenuOpen = meta.story({
 export const Scrolled = meta.story({
   tags: HIDDEN,
   render: () => (
-    <Page>
+    <Page tall>
       <Header uid="scroll" />
     </Page>
   ),
@@ -334,7 +342,11 @@ export const Scrolled = meta.story({
         const html = document.documentElement
         await expect(getComputedStyle(html).scrollPaddingBlockStart).toBe('65px')
         header.querySelector<HTMLElement>('input')!.focus()
-        await expect(getComputedStyle(html).scrollPaddingBlockStart).not.toBe('65px')
+        // The Storybook UI's pseudo states addon rewrites `:not(:has(:focus))` into a list that
+        // always matches, so the focused value can only be checked where it is not loaded.
+        if (!pseudoStatesRewrite()) {
+          await expect(getComputedStyle(html).scrollPaddingBlockStart).not.toBe('65px')
+        }
         ;(document.activeElement as HTMLElement).blur()
         await expect(getComputedStyle(html).scrollPaddingBlockStart).toBe('65px')
       }

@@ -5,7 +5,9 @@ import { expect, waitFor } from 'storybook/test'
 /** The theme this story really rendered in, read from the page, not from the run's settings. */
 export function currentTheme(): 'light' | 'dark' {
   const theme = document.documentElement.dataset.theme
-  if (theme === 'system') {
+  // The theme decorator sets `data-theme` in an effect, so a play function that starts first
+  // sees none, and the page follows the device like "system".
+  if (theme === undefined || theme === 'system') {
     return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
   }
   return theme === 'dark' ? 'dark' : 'light'

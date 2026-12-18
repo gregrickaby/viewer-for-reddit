@@ -5,13 +5,22 @@ import { expect, fn, userEvent } from 'storybook/test'
 import preview from '@/.storybook/preview'
 import { BottomTabs, type BottomTab, type BottomTabIcon } from '@/components/design/bottom-tabs'
 import { boxOf, byTheme, interact, withMoves } from '@/components/design/story/play'
+import { FeedCards } from '@/components/design/story/post-card-kit'
 import { sampleAvatar, sampleImage } from '@/components/design/story/sample-media'
 
 const HIDDEN = ['!dev', '!autodocs', '!manifest']
 
+// The bar shows below 768px, so the Storybook UI opens these stories at the phone size. The test
+// projects pin their own viewport (desktop and phone), so they keep it.
+const phoneInUi =
+  '__vitest_browser__' in globalThis
+    ? {}
+    : { globals: { viewport: { value: 'phone390', isRotated: false } } }
+
 const meta = preview.meta({
   title: 'Organisms/Bottom tabs',
   component: BottomTabs,
+  ...phoneInUi,
   parameters: { layout: 'fullscreen' },
   args: { onCurrent: fn((event) => event.preventDefault()), onShow: fn(), tabs: [] },
 })
@@ -52,71 +61,33 @@ function expectHairline(element: Element) {
   return expectAlpha(getComputedStyle(element).boxShadow, HAIRLINE)
 }
 
-const PARAGRAPHS = [
-  'The mechanical keyboard community has strong opinions about switches. Linear switches press straight down with no bump, tactile ones give a small bump at the point where the key registers, and clicky ones add a sound on top of it.',
-  'Most people who build their first board pick a hot-swap kit, so they can try a few sets of switches without a soldering iron. A pack of thirty costs about the same as a decent lunch, and the difference between them is easy to feel.',
-  'Keycaps change the sound more than the switches do. Thick PBT caps give a low, dull note, while thin ABS caps sound sharper. A layer of foam inside the case takes out the hollow ring that cheap plastic cases add.',
-  'Layout is the other big choice. A full-size board has a number pad, a tenkeyless board drops it, and a 60 percent board drops the arrow keys and function row too, moving them to a second layer you reach by holding a key.',
-]
+const PHOTO = sampleImage('4-3')
 
-const PHOTOS = [sampleImage('4-3'), sampleImage('3-2'), sampleImage('16-9')] as const
-
-function Photo({ index }: { index: number }) {
-  const photo = PHOTOS[index % PHOTOS.length]!
-  return (
-    <Image
-      alt={photo.alt}
-      height={photo.height * 100}
-      src={photo.src}
-      style={{ display: 'block', inlineSize: '100%', blockSize: 'auto', borderRadius: 16 }}
-      unoptimized
-      width={photo.width * 100}
-    />
-  )
-}
-
-/** Text and photos behind the bar, tall enough to scroll. */
+/** Real feed cards behind the bar, tall enough to scroll. */
 function Page({ children, photoFirst = false }: { children: ReactNode; photoFirst?: boolean }) {
   return (
     <>
-      <main
-        style={{
-          display: 'grid',
-          gap: 16,
-          padding: photoFirst ? '0 0 16px' : 16,
-          font: 'var(--type-body)',
-          color: 'var(--text-body)',
-        }}
-      >
-        {Array.from({ length: 12 }, (_, index) => (
-          <div key={index} style={{ display: 'grid', gap: 16 }}>
-            {photoFirst && index === 0 ? (
-              <div style={{ blockSize: '100vh', overflow: 'hidden' }}>
-                <Image
-                  alt={PHOTOS[0].alt}
-                  height={900}
-                  src={PHOTOS[0].src}
-                  style={{
-                    display: 'block',
-                    inlineSize: '100%',
-                    blockSize: '100%',
-                    objectFit: 'cover',
-                  }}
-                  unoptimized
-                  width={1200}
-                />
-              </div>
-            ) : null}
-            <p style={{ margin: 0, paddingInline: photoFirst ? 16 : 0 }}>
-              {PARAGRAPHS[index % PARAGRAPHS.length]}
-            </p>
-            {index % 3 === 1 ? (
-              <div style={{ paddingInline: photoFirst ? 16 : 0 }}>
-                <Photo index={index} />
-              </div>
-            ) : null}
+      <main style={{ padding: photoFirst ? 0 : 16, paddingBlockEnd: 16 }}>
+        {photoFirst ? (
+          <div style={{ blockSize: '100vh', overflow: 'hidden', marginBlockEnd: 16 }}>
+            <Image
+              alt={PHOTO.alt}
+              height={900}
+              src={PHOTO.src}
+              style={{
+                display: 'block',
+                inlineSize: '100%',
+                blockSize: '100%',
+                objectFit: 'cover',
+              }}
+              unoptimized
+              width={1200}
+            />
           </div>
-        ))}
+        ) : null}
+        <div style={{ paddingInline: photoFirst ? 16 : 0 }}>
+          <FeedCards />
+        </div>
       </main>
       {children}
     </>
@@ -155,7 +126,8 @@ async function expectBar(canvasElement: HTMLElement, { current }: { current: str
     await expect(nav).not.toBeVisible()
     return
   }
-  const width = window.innerWidth
+  // The fixed bar is as wide as the viewport minus a classic scrollbar.
+  const width = document.documentElement.clientWidth
   const bar = nav.querySelector('ul')!
   const box = bar.getBoundingClientRect()
   const side = width < 360 ? 8 : 21
@@ -444,7 +416,7 @@ export const PressRoundButton = meta.story({
   play: withMoves(async ({ args, canvasElement }) => {
     if (!onPhone()) return
     await interact(async () => {
-      await userEvent.click(canvasElement.querySelector('button')!)
+      await userEvent.click(canvasElement.querySelector('nav button')!)
       await expect(args.onShow).toHaveBeenCalledTimes(1)
     })
   }),
