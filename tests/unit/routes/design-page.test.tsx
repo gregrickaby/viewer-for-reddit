@@ -179,6 +179,101 @@ describe('/design in development', () => {
   })
 })
 
+describe('/design sort and time range', () => {
+  const button = (out: string, name: string) =>
+    out.match(new RegExp(`<button[^>]*aria-label="${name}"`))
+  const panel = (out: string, id: string) =>
+    out.match(new RegExp(`<dialog[^>]*id="${id}"[\\s\\S]*?</dialog>`))![0]
+  const row = (html: string, label: string) =>
+    html.match(new RegExp(`<a [^>]*href="([^"]*)"[^>]*>(?:(?!</a>)[\\s\\S])*?${label}</span></a>`))
+  const current = (html: string) =>
+    [...html.matchAll(/<a [^>]*aria-current="true"[^>]*>([\s\S]*?)<\/a>/g)].map((m) =>
+      m[1]!.replace(/<[^>]*>/g, ''),
+    )
+
+  beforeEach(() => {
+    state.page = { items: [postView()], after: null, before: null }
+  })
+
+  it('shows Sort on Best and no time range by default, ahead of View', async () => {
+    const out = await page()
+    expect(button(out, 'Sort by: Best')).toBeTruthy()
+    expect(out).not.toMatch(/aria-label="Sort by: (Now|Today|This )/)
+    expect(current(panel(out, 'design-sort'))).toEqual(['Best'])
+    expect(out.indexOf('Sort by: Best')).toBeLessThan(out.indexOf('View: Card'))
+  })
+
+  it('links every sort from the current range and starts at page one', async () => {
+    const out = await page({ sort: 'top', t: 'day', after: 't3_x', count: '25' })
+    const sorts = panel(out, 'design-sort')
+    expect(button(out, 'Sort by: Top')).toBeTruthy()
+    expect(current(sorts)).toEqual(['Top'])
+    expect(row(sorts, 'Hot')![1]).toBe('/design?sort=hot')
+    expect(row(sorts, 'Best')![1]).toBe('/design')
+    expect(row(sorts, 'Top')![1]).toBe('/design?sort=top&amp;t=day')
+    const ranges = panel(out, 'design-range')
+    expect(button(out, 'Sort by: Today')).toBeTruthy()
+    expect(current(ranges)).toEqual(['Today'])
+    expect(row(ranges, 'This Week')![1]).toBe('/design?sort=top&amp;t=week')
+    expect(
+      [...ranges.matchAll(/<a [^>]*>(?:<[^>]*>)*([A-Za-z ]+)(?:<[^>]*>)*<\/a>/g)].map((m) => m[1]),
+    ).toEqual(['Now', 'Today', 'This Week', 'This Month', 'This Year', 'All Time'])
+  })
+
+  it('marks the default range when Top has no t', async () => {
+    const out = await page({ sort: 'top' })
+    expect(button(out, 'Sort by: This Week')).toBeTruthy()
+    expect(current(panel(out, 'design-range'))).toEqual(['This Week'])
+  })
+
+  it('still shows Sort when the feed is empty', async () => {
+    state.page = { items: [], after: null, before: null }
+    const out = await page({ sort: 'top', t: 'month' })
+    expect(out).toContain('There are no posts to show for this sort.')
+    expect(button(out, 'Sort by: Top')).toBeTruthy()
+    expect(button(out, 'Sort by: This Month')).toBeTruthy()
+  })
+
+  it('keeps the sort and range on Next and Previous', async () => {
+    state.page = { items: [postView()], after: 't3_next', before: 't3_abc' }
+    const out = await page({ sort: 'top', t: 'day', after: 't3_x', count: '50' })
+    expect(out).toMatch(
+      /<a [^>]*href="\/design\?sort=top&amp;t=day&amp;after=t3_next&amp;count=75"[^>]*rel="next"/,
+    )
+    expect(out).toMatch(
+      /<a [^>]*href="\/design\?sort=top&amp;t=day&amp;before=t3_abc&amp;count=51"[^>]*rel="prev"/,
+    )
+  })
+})
+
+describe('/design listings and refusals', () => {
+  it('shows a post once when Reddit lists it twice, and pages from the whole listing', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    state.page = {
+      items: [
+        postView({ id: 'aaa', fullname: 't3_aaa', title: 'Repeated post' }),
+        postView({ id: 'bbb', fullname: 't3_bbb', title: 'Other post' }),
+        postView({ id: 'aaa', fullname: 't3_aaa', title: 'Repeated post' }),
+      ],
+      after: 't3_aaa',
+      before: null,
+    }
+    const out = await page({ sort: 'top', t: 'week' })
+    expect(out.match(/<article/g)).toHaveLength(2)
+    expect(out).toMatch(/href="\/design\?sort=top&amp;t=week&amp;after=t3_aaa&amp;count=25"/)
+    expect(error.mock.calls.some((call) => String(call[0]).includes('same key'))).toBe(false)
+  })
+
+  it('keeps the sort menus when the feed is refused, so another sort can be chosen', async () => {
+    state.error = new errors.RedditForbiddenError('private')
+    const out = await page({ sort: 'top', t: 'day' })
+    expect(out).toContain('This community is private')
+    expect(out).toMatch(/<button[^>]*aria-label="Sort by: Top"/)
+    expect(out).toMatch(/<button[^>]*aria-label="Sort by: Today"/)
+    expect(out).toMatch(/<a [^>]*href="\/design\?sort=hot"/)
+  })
+})
+
 describe('/design anywhere else', () => {
   it.each(['production', 'test'])('is not found in %s, before it reads anything', async (env) => {
     vi.stubEnv('NODE_ENV', env)

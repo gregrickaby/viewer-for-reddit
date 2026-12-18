@@ -1,8 +1,10 @@
 import '@/app/styles/redesign-tokens.css'
 
 import type { Metadata } from 'next'
+import { Suspense } from 'react'
 
 import { FullPageLinks } from '@/components/islands/full-page-links'
+import { PopoverDismiss } from '@/components/islands/popover-dismiss'
 import { Toaster } from '@/components/islands/toaster'
 
 import { requireDevelopment } from './dev-only'
@@ -24,6 +26,9 @@ export default function DesignLayout({ children }: LayoutProps<'/design'>) {
       <FullPageLinks stay="/design" />
       {children}
       <Toaster />
+      <Suspense fallback={null}>
+        <PopoverDismiss queryLinks />
+      </Suspense>
     </>
   )
 }
