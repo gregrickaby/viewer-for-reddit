@@ -30,7 +30,7 @@ npm run test:watch    # Vitest in watch mode
 npm run test:e2e      # Playwright: builds and runs against e2e/mock-reddit (no credentials)
 npm run storybook     # Storybook on port 6006
 npm run storybook:build          # Static Storybook build
-npm run test:storybook           # Every story in Chromium and WebKit, desktop and phone, light and dark; waits its turn if another story run is going on this Mac (the update and coverage scripts don't wait)
+npm run test:storybook           # Every story, in all browsers and themes (see Testing)
 npm run test:storybook:update    # Rewrites the approved screenshots, only after the owner approves the change
 npm run test:storybook:coverage  # Coverage of components/design from the stories (Chromium, light)
 npm run verify:component -- <name> [--repeat N]  # A design component: its unit tests, then every story file that shows it, in all browsers; --repeat N adds N WebKit runs
@@ -80,6 +80,7 @@ Ask before changing the auth flow or adding dependencies.
 The redesign follows [reddit.com](https://www.reddit.com) first, then Reddit's [brand guidelines](https://reddit.lingoapp.com/k/Brand-foundation-oYYL4W) for anything reddit.com doesn't answer. Approved values live in `app/styles/redesign-tokens.css` and Storybook.
 
 - Don't guess. Build from the approved values. For anything they don't cover, do what reddit.com does, then check the guidelines. If neither answers it, stop and ask.
+- When you show the owner a look or ask about one, mark each value as measured (name the page or file) or as your pick. Never say it matches reddit.com without a measurement.
 - Never change an approved value, for contrast or any other reason, without asking.
 - reddit.com decides how it looks. Chrome's [Modern Web Guidance](https://developer.chrome.com/docs/modern-web-guidance) decides how it's built: run the `modern-web-guidance` skill before writing HTML, CSS or client-side JS, and use the fallbacks it gives for features that aren't Baseline Widely available.
 - When the two conflict on something people can see, match reddit.com and say so in the report.
@@ -95,7 +96,7 @@ The sidebar follows atomic design, in the order of `.storybook/categories.ts` (F
 
 Every design component has stories with `play` functions (a part used only inside another component is covered by that component's stories), and `npm run test:storybook` runs them in Chromium and WebKit, at desktop and phone (390x739, touch) sizes, in light and dark. Axe violations and any `console.error` fail a story; color contrast stays under Incomplete because the colors match reddit.com. Color assertions use `byTheme()` from `components/design/story/play.ts`, and tap areas use `expectTapArea()`. The Storybook sidebar's test widget runs Chromium in light only.
 
-The approved atoms also match screenshots (`expectApprovedLook()`, baselines in `components/design/__screenshots__/`, Chromium on desktop, light and dark). They are macOS baselines because the design uses the device font, so the comparison is skipped everywhere else, CI included. While building a design component, run `npm run verify:component -- <name>`; run `npm run verify:design` once at the end. Story runs started by these commands and by `test:storybook` take turns on the machine, so a busy Mac doesn't time them out. A missing baseline fails `npm run test:storybook`; update baselines with `npm run test:storybook:update` only after the owner approves the change. When a picture fails, look at its diff image once: if only sample photos or avatars differ, and nobody can see it, name the picture in the report and move on. Don't rerun, resave or look for the cause. Any other difference is a real failure.
+The approved atoms also match screenshots (`expectApprovedLook()`, baselines in `components/design/__screenshots__/`, Chromium on desktop, light and dark). They are macOS baselines because the design uses the device font, so the comparison is skipped everywhere else, CI included. While building a design component, run `npm run verify:component -- <name>`; run `npm run verify:design` once at the end. Story runs started by these commands and by `test:storybook` take turns on the machine, so a busy Mac doesn't time them out; the update and coverage scripts don't wait. A missing baseline fails `npm run test:storybook`; update baselines with `npm run test:storybook:update` only after the owner approves the change. When a picture fails, look at its diff image once: if only sample photos or avatars differ, and nobody can see it, name the picture in the report and move on. Don't rerun, resave or look for the cause. Any other difference is a real failure.
 
 ## Definition of done
 
