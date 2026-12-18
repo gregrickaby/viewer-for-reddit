@@ -353,30 +353,12 @@ const SHAPES: Record<IconName, ReactNode> = {
     </g>
   ),
   'communities-filled': (
-    <>
-      <circle cx="9" cy="8.2" fill="currentColor" r="4.2" />
+    <g transform="scale(1.2)">
       <path
-        d="M2.9 19.6c0-3.3 2.6-5.4 6.1-5.4s6.1 2.1 6.1 5.4a.65.65 0 0 1-.65.65H3.55a.65.65 0 0 1-.65-.65Z"
+        d="M10 2.25a3.75 3.75 0 100 7.5 3.75 3.75 0 000-7.5ZM5 10.25a3.75 3.75 0 100 7.5 3.75 3.75 0 000-7.5ZM15 10.25a3.75 3.75 0 100 7.5 3.75 3.75 0 000-7.5Z"
         fill="currentColor"
-        stroke="currentColor"
-        strokeLinejoin="round"
-        strokeWidth="1.25"
       />
-      <path
-        d="M15.2 4.8a3.6 3.6 0 0 1 0 6.8"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth="1.25"
-      />
-      <path
-        d="M17.6 14.6c2.1.7 3.5 2.5 3.5 5a.65.65 0 0 1-.65.65H18.2"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth="1.25"
-      />
-    </>
+    </g>
   ),
   communities: (
     <g transform="scale(1.2)">
@@ -452,15 +434,12 @@ const SHAPES: Record<IconName, ReactNode> = {
     </g>
   ),
   'saved-filled': (
-    <>
+    <g transform="scale(1.2)">
       <path
-        d="M6 5.75A1.75 1.75 0 0 1 7.75 4h8.5A1.75 1.75 0 0 1 18 5.75V19.3a.7.7 0 0 1-1.1.57L12 16.4l-4.9 3.47A.7.7 0 0 1 6 19.3Z"
+        d="M13.6 2H6.4A3.4 3.4 0 003 5.4v12.24c0 .682.56 1.172 1.172 1.172.19 0 .385-.047.57-.151L10 15.717l5.259 2.944a1.167 1.167 0 001.742-1.021V5.4A3.4 3.4 0 0013.6 2Z"
         fill="currentColor"
-        stroke="currentColor"
-        strokeLinejoin="round"
-        strokeWidth="1.25"
       />
-    </>
+    </g>
   ),
   notifications: (
     <g transform="scale(1.2)">
@@ -496,16 +475,13 @@ const SHAPES: Record<IconName, ReactNode> = {
     </g>
   ),
   'search-filled': (
-    <>
-      <circle cx="11" cy="11" r="6.5" stroke="currentColor" strokeWidth="2.5" />
+    <g transform="scale(1.2)">
       <path
-        d="M15.8 15.8 20 20"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth="2.5"
+        d="M9 1a8 8 0 104.6 14.546l3.2 3.2a1.375 1.375 0 101.945-1.945l-3.2-3.2A8 8 0 009 1Zm0 2.75a5.25 5.25 0 100 10.5 5.25 5.25 0 000-10.5Z"
+        fill="currentColor"
+        fillRule="evenodd"
       />
-    </>
+    </g>
   ),
   search: (
     <g transform="scale(1.2)">
