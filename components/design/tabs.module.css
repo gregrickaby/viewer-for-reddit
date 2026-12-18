@@ -1,0 +1,89 @@
+@layer components {
+  /* One row that scrolls sideways when the tabs overflow, with no visible scrollbar. */
+  .tabs {
+    display: flex;
+    gap: var(--space-1);
+    overflow-x: auto;
+    scrollbar-width: none;
+    scroll-snap-type: inline proximity;
+  }
+
+  /* A tab is 40px tall on a desktop screen, with 12px of padding on each side. */
+  .tab {
+    position: relative;
+    box-sizing: border-box;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 10px var(--space-3);
+    border-radius: var(--radius-pill);
+    color: var(--text-2);
+    font: var(--type-button);
+    text-decoration: none;
+    white-space: nowrap;
+    scroll-snap-align: start;
+  }
+
+  .tab:visited {
+    color: var(--text-2);
+  }
+
+  .tab:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: -2px;
+  }
+
+  @media (hover: hover) {
+    .tab:hover {
+      color: var(--text-1);
+    }
+  }
+
+  /* The count is muted so the label is read first. */
+  .count {
+    color: var(--text-2);
+    font-weight: 400;
+  }
+
+  /* The current tab's text is the bright color in both looks. */
+  .current,
+  .current:visited {
+    color: var(--text-1);
+  }
+
+  /* The underline sits at the bottom edge of the tab, as a border so forced colors keeps it. */
+  .underline .current::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 4px;
+    border-block-end: 2px solid var(--text-1);
+  }
+
+  .pill .current,
+  .pill .current:visited {
+    background: var(--action-fill);
+    color: var(--text-1);
+  }
+
+  @media (hover: hover) {
+    .pill .tab:not(.current):hover {
+      background: var(--surface-hover);
+    }
+  }
+
+  /* A 44px tap area on touch screens. */
+  @media (pointer: coarse) {
+    .tab {
+      padding-block: 12px;
+    }
+  }
+
+  /* Forced colors drops the pill fill, so the current pill comes back as a border. */
+  @media (forced-colors: active) {
+    .pill .current {
+      border: 1px solid ButtonText;
+    }
+  }
+}
