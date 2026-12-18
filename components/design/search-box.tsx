@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from 'react'
 
+import { Logo } from '@/components/brand/logo'
 import { Icon } from '@/components/design/icon'
 import {
   rowId,
@@ -106,6 +107,9 @@ export function SearchBox({
   const [marked, setMarked] = useState<string | null>(null)
   const [seen, setSeen] = useState('')
 
+  // A results page starts with text and a closed list, and keeps the plain icon. An empty field or
+  // a list that starts open (someone is typing) shows the logo. Typing never swaps it.
+  const logo = defaultOpen || !defaultValue
   const hasList = suggestions !== undefined
   const list = suggestions ?? []
   const shown = hasList && open && text !== ''
@@ -254,9 +258,15 @@ export function SearchBox({
         onSubmit={close}
         ref={form}
       >
-        <span aria-hidden="true" className={styles.icon}>
-          <Icon name="search" size={16} />
-        </span>
+        {logo ? (
+          <span aria-hidden="true" className={styles.logo}>
+            <Logo size={32} />
+          </span>
+        ) : (
+          <span aria-hidden="true" className={styles.icon}>
+            <Icon name="search" size={16} />
+          </span>
+        )}
         <input
           aria-activedescendant={shown && markedIndex >= 0 ? rowId(listId, markedIndex) : undefined}
           aria-autocomplete={hasList ? 'list' : undefined}
@@ -266,7 +276,7 @@ export function SearchBox({
           autoCapitalize="none"
           autoComplete="off"
           autoCorrect="off"
-          className={styles.input}
+          className={logo ? `${styles.input} ${styles.inputLogo}` : styles.input}
           defaultValue={defaultValue}
           enterKeyHint="search"
           name={name}

@@ -36,6 +36,20 @@
     pointer-events: none;
   }
 
+  .logo {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 8px;
+    display: flex;
+    translate: 0 -50%;
+    pointer-events: none;
+
+    & img {
+      inline-size: 24px;
+      block-size: 24px;
+    }
+  }
+
   .input {
     display: block;
     box-sizing: border-box;
@@ -84,6 +98,10 @@
     &:placeholder-shown:focus {
       text-align: start;
     }
+  }
+
+  .inputLogo {
+    padding-inline-start: 40px;
   }
 
   .clear {
@@ -142,6 +160,19 @@
     .input {
       block-size: 48px;
       font-size: 16px;
+    }
+
+    .logo {
+      inset-inline-start: 9px;
+
+      & img {
+        inline-size: 32px;
+        block-size: 32px;
+      }
+    }
+
+    .inputLogo {
+      padding-inline-start: 50px;
     }
   }
 

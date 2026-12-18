@@ -79,4 +79,42 @@ describe('search box', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Clear search' }))
     expect(input.value).toBe('')
   })
+
+  describe('picture at the start', () => {
+    const glyph = (container: HTMLElement) => container.querySelector('span[aria-hidden="true"]')!
+
+    it('shows the logo, not the search icon, with no default value', () => {
+      const { container } = render(<SearchBox action="/search" />)
+      expect(glyph(container).querySelector('img')).not.toBeNull()
+      expect(glyph(container).querySelector('svg')).toBeNull()
+    })
+
+    it('shows the search icon, not the logo, with a default value', () => {
+      const { container } = render(<SearchBox action="/search" defaultValue="cats" />)
+      expect(glyph(container).querySelector('svg')).not.toBeNull()
+      expect(glyph(container).querySelector('img')).toBeNull()
+    })
+
+    it('shows the logo when the list starts open', () => {
+      const { container } = render(
+        <SearchBox action="/search" defaultOpen defaultValue="cats" suggestions={[]} />,
+      )
+      expect(glyph(container).querySelector('img')).not.toBeNull()
+      expect(glyph(container).querySelector('svg')).toBeNull()
+    })
+
+    it('does not swap when the text changes', () => {
+      const { container } = render(<SearchBox action="/search" />)
+      fireEvent.input(screen.getByRole('searchbox'), { target: { value: 'cats' } })
+      expect(glyph(container).querySelector('img')).not.toBeNull()
+      expect(glyph(container).querySelector('svg')).toBeNull()
+    })
+
+    it('adds nothing to the accessibility tree', () => {
+      render(<SearchBox action="/search" />)
+      expect(screen.getByRole('searchbox', { name: 'Search Reddit' })).not.toBeNull()
+      expect(screen.queryByRole('img')).toBeNull()
+      expect(screen.queryByRole('link')).toBeNull()
+    })
+  })
 })

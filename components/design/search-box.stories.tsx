@@ -70,9 +70,21 @@ function height() {
   return isCoarsePointer() ? 48 : 40
 }
 
+/** The logo at the pill's start: 24px and 8px in on a 40px pill, 32px and 9px in on a 48px one. */
+async function expectLogo(pill: HTMLElement) {
+  const logo = pill.querySelector('img')!
+  const box = logo.getBoundingClientRect()
+  const pillBox = pill.getBoundingClientRect()
+  const size = isCoarsePointer() ? 32 : 24
+  await expect(Math.round(box.width)).toBe(size)
+  await expect(Math.round(box.height)).toBe(size)
+  await expect(Math.round(box.left - pillBox.left)).toBe(isCoarsePointer() ? 9 : 8)
+  await expect(Math.round(box.top - pillBox.top)).toBe(Math.round((pillBox.height - size) / 2))
+}
+
 /**
- * A search box with nothing in it. A 40px pill (48px on a touch screen) with the magnifier 18px
- * from its edge, the placeholder centered, and no Clear button.
+ * A search box with nothing in it. A 40px pill (48px on a touch screen) with the logo 8px
+ * from its edge (9px on a touch screen), the placeholder centered, and no Clear button.
  *
  * @summary an empty search box showing its placeholder
  */
@@ -80,8 +92,6 @@ export const Empty = meta.story({
   play: async ({ canvas }) => {
     const input = canvas.getByRole('searchbox', { name: 'Search Reddit' })
     const pill = pillOf(input)
-    const pillBox = pill.getBoundingClientRect()
-    const icon = pill.querySelector('svg')!.getBoundingClientRect()
     await expect(boxOf(pill).height).toBe(height())
     await expect(getComputedStyle(pill).borderRadius).toBe(isCoarsePointer() ? '24px' : '20px')
     await expect(getComputedStyle(pill).backgroundColor).toBe(byTheme(...FILL))
@@ -89,13 +99,12 @@ export const Empty = meta.story({
     await expect(getComputedStyle(pill).boxShadow).toBe('none')
     await expect(getComputedStyle(input).fontSize).toBe(fontSize())
     await expect(getComputedStyle(input).lineHeight).toBe('20px')
-    await expect(getComputedStyle(input).paddingLeft).toBe('42px')
+    await expect(getComputedStyle(input).paddingLeft).toBe(isCoarsePointer() ? '50px' : '40px')
     await expect(getComputedStyle(input, '::placeholder').color).toBe(byTheme(...MUTED))
     await expect(getComputedStyle(input, '::placeholder').opacity).toBe('1')
     await expect(getComputedStyle(input).textAlign).toBe('center')
-    await expect(Math.round(icon.left - pillBox.left)).toBe(18)
-    await expect(Math.round(icon.width)).toBe(16)
-    await expect(getComputedStyle(pill.querySelector('svg')!).color).toBe(byTheme(...TEXT))
+    await expectLogo(pill)
+    await expect(pill.firstElementChild!.querySelector('svg')).toBeNull()
     await expect(getComputedStyle(clearOf(input)).display).toBe('none')
   },
 })
@@ -118,6 +127,12 @@ export const Filled = meta.story({
     await expect(getComputedStyle(input).color).toBe(byTheme(...TEXT))
     await expect(getComputedStyle(input).textAlign).toBe('start')
     await expect(getComputedStyle(clear).display).not.toBe('none')
+    const icon = pill.querySelector('svg')!
+    await expect(pill.querySelector('img')).toBeNull()
+    await expect(Math.round(icon.getBoundingClientRect().left - pillBox.left)).toBe(18)
+    await expect(Math.round(icon.getBoundingClientRect().width)).toBe(16)
+    await expect(getComputedStyle(icon).color).toBe(byTheme(...TEXT))
+    await expect(getComputedStyle(input).paddingLeft).toBe('42px')
     await expect(Math.round(clearBox.width)).toBe(32)
     await expect(Math.round(clearBox.height)).toBe(32)
     await expect(getComputedStyle(clear).borderRadius).toBe('50%')
@@ -195,7 +210,9 @@ export const Typing = meta.story({
     const input = canvas.getByRole('searchbox')
     const clear = clearOf(input)
     await expect(getComputedStyle(clear).display).toBe('none')
+    await expectLogo(pillOf(input))
     await userEvent.type(input, 'keyboards')
+    await expectLogo(pillOf(input))
     await expect(input).toHaveValue('keyboards')
     await expect(getComputedStyle(input).color).toBe(byTheme(...TEXT))
     await expect(getComputedStyle(input).textAlign).toBe('start')
@@ -365,6 +382,7 @@ export const Suggestions = meta.story({
   play: async ({ canvas }) => {
     const input = canvas.getByRole('combobox', { name: 'Search Reddit' })
     const options = canvas.getAllByRole('option')
+    await expectLogo(pillOf(input))
     const wide = isWide()
     const pill = pillOf(input)
     const sheet = sheetOf(canvas)
@@ -566,7 +584,7 @@ export const TypingOpens = meta.story({
     await expect(canvas.queryByRole('listbox')).toBeNull()
     await expect(input).toHaveAttribute('aria-expanded', 'false')
     const top = below.getBoundingClientRect().top
-    const iconLeft = pillOf(input).querySelector('svg')!.getBoundingClientRect().left
+    const iconLeft = pillOf(input).querySelector('img')!.getBoundingClientRect().left
     const inputTop = input.getBoundingClientRect().top
     await userEvent.type(input, 'plant')
     await expect(canvas.getByRole('listbox')).toBeVisible()
@@ -574,7 +592,7 @@ export const TypingOpens = meta.story({
     await expect(canvas.getByRole('status')).toHaveTextContent('7 communities')
     if (isWide()) {
       await expect(below.getBoundingClientRect().top).toBe(top)
-      await expect(pillOf(input).querySelector('svg')!.getBoundingClientRect().left).toBe(iconLeft)
+      await expect(pillOf(input).querySelector('img')!.getBoundingClientRect().left).toBe(iconLeft)
       await expect(input.getBoundingClientRect().top).toBe(inputTop)
     }
   },
