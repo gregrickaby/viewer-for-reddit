@@ -1,6 +1,7 @@
 import type { Route } from 'next'
 import Link from 'next/link'
 
+import { TabsScroller } from './tabs-scroller'
 import styles from './tabs.module.css'
 
 /** One link in a row of page tabs. */
@@ -17,7 +18,7 @@ export interface Tab {
 
 /**
  * A row of links to switch between pages, marked with an underline or a filled pill on the current
- * tab. The row scrolls sideways when the tabs overflow.
+ * tab. The row scrolls sideways when the tabs overflow, with an arrow on each side that has more.
  *
  * @summary a row of page tabs with an underline or pill look
  */
@@ -36,18 +37,23 @@ export function Tabs({
   if (tabs.length === 0) return null
 
   return (
-    <nav aria-label={label} className={`${styles.tabs} ${styles[look]}`}>
-      {tabs.map((tab) => (
-        <Link
-          aria-current={tab.current ? 'page' : undefined}
-          className={tab.current ? `${styles.tab} ${styles.current}` : styles.tab}
-          href={tab.href as Route}
-          key={`${tab.href}:${tab.label}`}
-        >
-          {tab.label}
-          {tab.count !== undefined ? <span className={styles.count}> {tab.count}</span> : null}
-        </Link>
-      ))}
-    </nav>
+    <TabsScroller look={look}>
+      <nav aria-label={label} className={`${styles.tabs} ${styles[look]}`}>
+        <span aria-hidden="true" className={styles.edge} data-edge="start" />
+        {tabs.map((tab) => (
+          <Link
+            aria-current={tab.current ? 'page' : undefined}
+            className={tab.current ? `${styles.tab} ${styles.current}` : styles.tab}
+            href={tab.href as Route}
+            key={`${tab.href}:${tab.label}`}
+            prefetch={tab.current ? false : undefined}
+          >
+            {tab.label}
+            {tab.count !== undefined ? <span className={styles.count}> {tab.count}</span> : null}
+          </Link>
+        ))}
+        <span aria-hidden="true" className={styles.edge} data-edge="end" />
+      </nav>
+    </TabsScroller>
   )
 }

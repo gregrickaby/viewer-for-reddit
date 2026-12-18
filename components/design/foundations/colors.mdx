@@ -23,6 +23,7 @@ Values that are the same in both themes read the same twice. Alpha values (`#000
   <Swatch name="--text-1" light="#181c1f" dark="#eef1f3" />
   <Swatch name="--text-body" light="#333d42" dark="#b7cad4" />
   <Swatch name="--text-2" light="#5c6c74" dark="#8ba2ad" />
+  <Swatch name="--text-plain" light="#181c1f" dark="#dbe4e9" />
   <Swatch name="--text-disabled" light="#0000003f" dark="#ffffff3f" />
   <Swatch name="--text-on-dark" light="#fff" dark="#fff" />
   <Swatch name="--link" light="#115bca" dark="#648efc" />
@@ -41,7 +42,7 @@ Values that are the same in both themes read the same twice. Alpha values (`#000
   <Swatch name="--player-glyph-shadow" light="#00000080" dark="#00000080" />
 </SwatchGrid>
 
-On reddit.com the page and its cards are one color, split by hairline borders. `--text-1` is for titles, `--text-body` for body text and community names, and `--text-2` for quiet text such as counts and timestamps. `--text-on-dark` is for text on a vote fill. `--link` colors the address on a link post, `--mark-nsfw` the NSFW mark, `--mark-gold` the locked and archived icons, `--mark-moderator` the stickied icon and the moderator mark, `--mark-admin` the admin mark, `--mark-op` the OP mark on a comment (the same blue in both themes, as on reddit.com), `--text-body` the Spoiler tag, and `--scrim` the dark round badge over a link post's thumbnail. `--video-fill` is the black behind a video. `--scrim-hover` and `--scrim-border` are the hover fill and the edge of the "View NSFW content" button, which sits on `--scrim`. The video player is white on black in both themes: `--player-track` is the unplayed part of its progress and volume bars, `--player-shade` the shade at the foot of the picture behind the bar, `--player-glyph-shadow` the shadow under the big play button, and `--caption-fill` the black behind each caption.
+On reddit.com the page and its cards are one color, split by hairline borders. `--text-1` is for titles, `--text-body` for body text and community names, `--text-2` for quiet text such as counts and timestamps, and `--text-plain` for plain text such as a tab label or the current tab's bar. `--text-on-dark` is for text on a vote fill. `--link` colors the address on a link post, `--mark-nsfw` the NSFW mark, `--mark-gold` the locked and archived icons, `--mark-moderator` the stickied icon and the moderator mark, `--mark-admin` the admin mark, `--mark-op` the OP mark on a comment (the same blue in both themes, as on reddit.com), `--text-body` the Spoiler tag, and `--scrim` the dark round badge over a link post's thumbnail. `--video-fill` is the black behind a video. `--scrim-hover` and `--scrim-border` are the hover fill and the edge of the "View NSFW content" button, which sits on `--scrim`. The video player is white on black in both themes: `--player-track` is the unplayed part of its progress and volume bars, `--player-shade` the shade at the foot of the picture behind the bar, `--player-glyph-shadow` the shadow under the big play button, and `--caption-fill` the black behind each caption.
 
 ## Primary and fills
 
@@ -53,10 +54,11 @@ On reddit.com the page and its cards are one color, split by hairline borders. `
   <Swatch name="--action-fill" light="#e5ebee" dark="#2a3236" />
   <Swatch name="--action-fill-hover" light="#dbe4e9" dark="#333d42" />
   <Swatch name="--action-contrast" light="#000" dark="#fff" />
+  <Swatch name="--fill-selected" light="#c9d7de" dark="#3d494e" />
   <Swatch name="--fill-disabled" light="#0000000c" dark="#ffffff0c" />
 </SwatchGrid>
 
-`--primary-fill` is the primary button, black in light and near-white in dark, and `--primary-contrast` is the text on it. `--primary-fill-hover` is its pressed state. `--accent` is the Reddit orange. `--action-fill` is the gray pill behind post actions and secondary buttons, and `--action-contrast` is the text on it, pure black or white.
+`--primary-fill` is the primary button, black in light and near-white in dark, and `--primary-contrast` is the text on it. `--primary-fill-hover` is its pressed state. `--accent` is the Reddit orange. `--action-fill` is the gray pill behind post actions and secondary buttons, and `--action-contrast` is the text on it, pure black or white. `--fill-selected` is the fill of the current tab in a row of pills.
 
 ## Votes
 

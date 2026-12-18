@@ -1,14 +1,159 @@
 @layer components {
-  /* One row that scrolls sideways when the tabs overflow, with no visible scrollbar. */
+  /* Holds the row and lays an arrow over each end. */
+  .root {
+    --arrow: 32px;
+    --arrow-gap: 8px;
+    --edge: var(--space-2);
+
+    position: relative;
+    display: flow-root;
+  }
+
+  /*
+   * One row that scrolls sideways when the tabs overflow, with no visible scrollbar. Padding
+   * leaves room for the focus ring, and the equal negative margin keeps the text at the edge. The
+   * end has no negative margin, so the row never makes the page scroll sideways.
+   */
   .tabs {
     display: flex;
-    gap: var(--space-1);
     overflow-x: auto;
+    padding: var(--edge);
+    margin-block: calc(-1 * var(--edge));
+    margin-inline-start: calc(-1 * var(--edge));
+    gap: var(--tabs-gap);
     scrollbar-width: none;
+    scroll-padding-inline: calc(var(--edge) + var(--arrow) + var(--arrow-gap));
     scroll-snap-type: inline proximity;
   }
 
-  /* A tab is 40px tall on a desktop screen, with 12px of padding on each side. */
+  .tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .tabs {
+      scroll-behavior: smooth;
+    }
+  }
+
+  /* A one pixel marker at each end of the row: out of view means more tabs that way. */
+  .edge {
+    flex: none;
+    inline-size: 1px;
+    pointer-events: none;
+  }
+
+  .edge[data-edge='start'] {
+    margin-inline: calc(-1 * var(--edge)) calc(-1px - var(--tabs-gap) + var(--edge));
+  }
+
+  .edge[data-edge='end'] {
+    margin-inline-start: calc(-1px - var(--tabs-gap));
+  }
+
+  .underline {
+    --tabs-gap: var(--space-6);
+  }
+
+  .pill {
+    --tabs-gap: var(--space-2);
+  }
+
+  /* Each cover is the arrow on the page color, fading out toward the tabs. */
+  .cover {
+    position: absolute;
+    inset-block: 0;
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    inline-size: calc(var(--arrow) + var(--tabs-gap));
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      opacity 300ms,
+      visibility 0s 300ms;
+    visibility: hidden;
+  }
+
+  .cover[hidden] {
+    display: none;
+  }
+
+  /* Showing is visible at once, so focus can land on the arrow; hiding waits out the fade. */
+  .cover[data-shown='true'] {
+    transition: opacity 300ms;
+    opacity: 1;
+    visibility: visible;
+  }
+
+  /* It reaches back over the row's padding, so no text shows left of the arrow. */
+  .coverStart {
+    inset-inline-start: calc(-1 * var(--edge));
+    padding-inline-start: var(--edge);
+    inline-size: calc(var(--arrow) + var(--tabs-gap) + var(--edge));
+    background: linear-gradient(
+      to right,
+      var(--surface-page) calc(var(--edge) + var(--arrow)),
+      transparent calc(var(--edge) + var(--arrow) + 4px)
+    );
+  }
+
+  .coverEnd {
+    inset-inline-end: 0;
+    flex-direction: row-reverse;
+    background: linear-gradient(
+      to left,
+      var(--surface-page) var(--arrow),
+      transparent calc(var(--arrow) + 4px)
+    );
+  }
+
+  .arrow {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    inline-size: var(--arrow);
+    block-size: var(--arrow);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--text-plain);
+    cursor: pointer;
+    pointer-events: auto;
+  }
+
+  /* A 44px press area on touch screens, with the circle still 32px. */
+  @media (pointer: coarse) {
+    .arrow {
+      border-block: 6px solid transparent;
+      block-size: 44px;
+      background-clip: padding-box;
+    }
+  }
+
+  @media (hover: hover) {
+    .arrow:hover {
+      background-color: var(--action-fill-hover);
+      color: var(--action-contrast);
+    }
+  }
+
+  .arrow:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: -2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cover,
+    .cover[data-shown='true'] {
+      transition: none;
+    }
+  }
+
+  /* A tab is 40px tall on a desktop screen, with no side padding. */
   .tab {
     position: relative;
     box-sizing: border-box;
@@ -17,7 +162,7 @@
     align-items: center;
     justify-content: center;
     min-height: 40px;
-    padding: 10px var(--space-3);
+    padding: 10px 0;
     border-radius: var(--radius-pill);
     color: var(--text-2);
     font: var(--type-button);
@@ -30,15 +175,11 @@
     color: var(--text-2);
   }
 
+  /* The ring sits outside the text, with a small corner radius in the underline look. */
   .tab:focus-visible {
+    border-radius: var(--radius-1);
     outline: 2px solid var(--focus-ring);
-    outline-offset: -2px;
-  }
-
-  @media (hover: hover) {
-    .tab:hover {
-      color: var(--text-1);
-    }
+    outline-offset: 2px;
   }
 
   /* The count is muted so the label is read first. */
@@ -53,35 +194,73 @@
     color: var(--text-1);
   }
 
-  /* The underline sits at the bottom edge of the tab, as a border so forced colors keeps it. */
+  /* The underline sits flush on the tab's bottom edge, as wide as its text. */
   .underline .current::after {
     content: '';
     position: absolute;
-    inset: auto 0 4px;
-    border-block-end: 2px solid var(--text-1);
+    inset: auto 0 0;
+    block-size: 2px;
+    border-radius: var(--radius-pill);
+    background: var(--text-plain);
+  }
+
+  .pill .tab,
+  .pill .tab:visited {
+    padding-inline: var(--space-4);
+    color: var(--text-plain);
+  }
+
+  .pill .tab:focus-visible {
+    border-radius: var(--radius-pill);
+    outline-offset: -2px;
   }
 
   .pill .current,
   .pill .current:visited {
-    background: var(--action-fill);
+    background: var(--fill-selected);
     color: var(--text-1);
   }
 
   @media (hover: hover) {
+    .underline .tab:not(.current):hover {
+      color: var(--text-plain);
+    }
+
+    .underline .tab:not(.current):hover::after {
+      content: '';
+      position: absolute;
+      inset: auto 0 0;
+      block-size: 2px;
+      border-radius: var(--radius-pill);
+      background: var(--text-2);
+    }
+
     .pill .tab:not(.current):hover {
-      background: var(--surface-hover);
+      background: var(--action-fill-hover);
+      color: var(--action-contrast);
     }
   }
 
   /* A 44px tap area on touch screens. */
   @media (pointer: coarse) {
     .tab {
-      padding-block: 12px;
+      padding-block: var(--space-3);
+    }
+
+    .pill .tab,
+    .pill .tab:visited {
+      padding-inline: var(--space-3);
     }
   }
 
-  /* Forced colors drops the pill fill, so the current pill comes back as a border. */
+  /* Forced colors drops fills: the bar keeps its color and the current pill an edge. */
   @media (forced-colors: active) {
+    .underline .current::after,
+    .underline .tab:not(.current):hover::after {
+      background: CanvasText;
+      forced-color-adjust: none;
+    }
+
     .pill .current {
       border: 1px solid ButtonText;
     }

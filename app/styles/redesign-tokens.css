@@ -8,6 +8,7 @@
     --text-1: light-dark(#181c1f, #eef1f3);
     --text-body: light-dark(#333d42, #b7cad4);
     --text-2: light-dark(#5c6c74, #8ba2ad);
+    --text-plain: light-dark(#181c1f, #dbe4e9);
     --text-disabled: light-dark(#0000003f, #ffffff3f);
     --text-on-dark: #fff;
     --link: light-dark(#115bca, #648efc);
@@ -27,6 +28,7 @@
     --action-contrast: light-dark(#000, #fff);
     --action-fill: light-dark(#e5ebee, #2a3236);
     --action-fill-hover: light-dark(#dbe4e9, #333d42);
+    --fill-selected: light-dark(#c9d7de, #3d494e);
     --fill-disabled: light-dark(#0000000c, #ffffff0c);
     --upvote: #ff4500;
     --upvote-fill: #d93900;
