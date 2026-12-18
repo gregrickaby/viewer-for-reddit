@@ -51,12 +51,15 @@ How code in this repo is written. `AGENTS.md` covers the architecture: the singl
 ## Errors
 
 - Reddit failures are the typed errors in `lib/reddit/errors.ts`. Reads hand them to `handleReadError()`; Server Actions wrap their work in `runAction()` and return an `ActionResult`.
+- `handleReadError()`: 401 signs out, 404 is `notFound()`, 403 gives `ForbiddenPanel` a reason, anything else reaches the section's `SectionError`.
+- Forms that must show errors without JavaScript use a `…Form` action with `ActionForm` (`useActionState`); optimistic islands use `useEnhancedForm`, which reports results as toasts (`lib/toasts.ts`).
 - Server Actions validate every input before doing anything, and return `invalid()` with a message a reader can act on.
 - Client code that awaits a Server Action also handles a rejected promise (a dropped connection, a 5xx from the proxy), so nothing stays stuck in a loading state.
 - App code logs through `lib/logger.ts` on the server and `datadogLogs.logger` (`@datadog/browser-logs`) in the browser, never `console`. Scripts in `scripts/` and `tools/` may print to the console.
 
 ## Tests
 
+- Helpers in `tests/helpers/`: `render-server.tsx` renders server components, `fixtures.ts` loads scrubbed Reddit samples, `views.ts` builds view models, `cookie-jar.ts` fakes `cookies()`.
 - Unit tests live in `tests/unit/`, grouped like the source. Component tests start with `// @vitest-environment happy-dom`.
 - Name tests by behavior: `it('offers a retry when the connection drops, instead of loading forever')`.
 - Assert on output (rendered HTML, returned results), not on which internal functions ran. When matching rendered HTML, match the attribute you care about (`toMatch(/<h1 [^>]*id="post-abc-title"/)`) instead of a whole tag, so prop order doesn't break the test.

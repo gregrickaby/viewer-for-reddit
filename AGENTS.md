@@ -29,31 +29,27 @@ npm run format        # Oxfmt (CI runs format:check)
 npm run test:watch    # Vitest in watch mode
 npm run test:e2e      # Playwright: builds and runs against e2e/mock-reddit (no credentials)
 npm run storybook     # Storybook on port 6006
-npm run storybook:build          # Static Storybook build
-npm run test:storybook           # Every story, in all browsers and themes (see Testing)
-npm run test:storybook:update    # Rewrites the approved screenshots, only after the owner approves the change
-npm run test:storybook:coverage  # Coverage of components/design from the stories (Chromium, light)
-npm run verify:component -- <name> [--repeat N]  # A design component: its unit tests, then every story file that shows it, in all browsers; --repeat N adds N WebKit runs
-npm run verify:design # format:check, check, then test:storybook; stops at the first failure
-npm run story:shots -- <story-id>... [--out dir]  # Pictures of stories from the running Storybook (port 6006, or STORYBOOK_PORT or --port); a failed story exits 1
+npm run test:storybook           # Every story, in all browsers and themes
+npm run verify:component -- <name>  # One design component, once it's built
+npm run verify:design # format:check, check, then test:storybook; run once at the end
 npm run build         # Production build
 ```
 
 **Secrets**: copy `.env.example` to `.env.local`. `lib/env.ts` validates them at startup, except `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` (Next reads it).
 
-**Logging** ([ADR 0003](docs/adr/0003-observability.md)): server code logs through `lib/logger.ts`, built on `@gregrickaby/next-datadog` (never `console`); browser code through `datadogLogs.logger` from `@datadog/browser-logs`. Log at `info` only for explicit user actions (sign-in, sign-out), the heartbeat, and real warnings or errors. Delete per-request or per-navigation logs instead of downgrading them, even if docs call them intentional.
+**Logging**: `lib/logger.ts` on the server, `datadogLogs.logger` in the browser, never `console`. [ADR 0003](docs/adr/0003-observability.md) says what may be logged; read it before adding a log.
 
 ## Architecture
 
 - **Server-first.** The browser never fetches Reddit or JSON: reads run in Server Components, writes in Server Actions (`app/actions/`). Client components are small islands (`components/islands/`).
 - **One Reddit client** ([ADR 0001](docs/adr/0001-one-reddit-client.md)). Only `redditFetch()` (`lib/reddit/client.ts`) calls Reddit; callers validate with Zod and map to view models. Every read and write calls `requireAuth()`. Validate every name or id with `lib/reddit/names.ts` before it reaches an API path.
-- **Design components only display.** Files in `components/design/` never read Reddit, fetch, or call an action: they take data and slots (`ReactNode`) as props. Lint stops them importing `@/app/*`, `@/lib/reddit/*`, `@/lib/auth/*`, `@/lib/actions/*` and `@/components/islands/*` (types and `await import()` included, `./../x` paths too), and using `fetch`, `XMLHttpRequest`, `EventSource` or `WebSocket`. Inline `import('…').Type` annotations are banned repo-wide. Only stories, `components/design/story/` and tests may import `components/design/story/`.
-- **Failed reads** go through `handleReadError()` (`lib/reddit/read-errors.ts`): 401 signs out, 404 is `notFound()`, 403 gives `ForbiddenPanel` a reason, anything else reaches the section's `SectionError`.
-- **Server Actions** validate input, run their work in `runAction()`, and return an `ActionResult`; nothing raw reaches the client. Forms that must show errors without JavaScript use a `…Form` action with `ActionForm` (`useActionState`); optimistic islands use `useEnhancedForm`, which reports results as toasts (`lib/toasts.ts`).
+- **Design components only display.** Files in `components/design/` never read Reddit, fetch, or call an action: they take data and slots (`ReactNode`) as props. Lint enforces it; the full list is in `docs/design-components.md`.
+- **Failed reads** go through `handleReadError()` (`lib/reddit/read-errors.ts`).
+- **Server Actions** validate input, run their work in `runAction()`, and return an `ActionResult`; nothing raw reaches the client. `docs/code-standards.md` (Errors) says which form helper to use.
 - **Reddit HTML** reaches the page only as `SafeHtml` from `sanitizeRedditHtml()`, rendered by `RedditHtml`. Every media URL passes `safeMediaUrl()` / `safeLinkUrl()` (`lib/media/url.ts`).
 - **Infinite scroll.** Feeds render the first page; the `InfiniteFeed` island appends pages that `loadMoreFeed` (`app/actions/feed.tsx`) renders. Previous and Next links stay in the HTML, Next inside `<noscript>`.
 - **Live updates** ([ADR 0002](docs/adr/0002-live-updates-and-reddit-budget.md)). New polling uses `usePolling`. A client component or CSS module a Server Action renders first must also be imported by the page; only `npm run test:e2e` catches a miss.
-- **Posts open over the page** ([ADR 0004](docs/adr/0004-posts-open-over-the-page.md)). A post opened in the app renders in the `@post` slot, first in `<main>`, through `PostStack`. On a touch screen it scrolls on its own, so window-scroll code uses `scrollRoot()`. Style the page under it through `<main>`'s other children, never `<main>`. A link to the post it's shown on sets `prefetch={false}`: Next redirects those preloads and repeats them, so one long thread can send hundreds of requests. `e2e/same-post-preload.spec.ts` guards it; keep it passing through redesigns.
+- **Posts open over the page** ([ADR 0004](docs/adr/0004-posts-open-over-the-page.md)). A post opened in the app renders in the `@post` slot, first in `<main>`, through `PostStack`. On a touch screen it scrolls on its own, so window-scroll code uses `scrollRoot()`. Style the page under it through `<main>`'s other children, never `<main>`. A link to the post it's shown on sets `prefetch={false}`.
 - **URL state.** Sorts, cursors, tabs, and expanded comments live in the URL (`lib/url-state.ts`).
 - **SEO.** Only `/`, `/about`, and `/donate` are indexable (`PUBLIC_PAGES` in `lib/site.ts`, used by `proxy.ts`, `app/robots.ts`, `app/sitemap.ts`). The signed-in shell is `noindex`. Site name, copy, and links live in `lib/site.ts`.
 
@@ -88,15 +84,9 @@ The redesign follows [reddit.com](https://www.reddit.com) first, then Reddit's [
 
 ## Testing
 
-Unit tests live in `tests/unit/` and run in Node; component tests add `// @vitest-environment happy-dom`. Helpers in `tests/helpers/`: `render-server.tsx` renders server components, `fixtures.ts` loads scrubbed Reddit samples, `views.ts` builds view models, `cookie-jar.ts` fakes `cookies()`.
+Unit tests live in `tests/unit/`; `docs/code-standards.md` covers how to write them and the helpers. Every design component has stories with `play` functions.
 
-A story a person opens never leaves the state it's named for, with real content: no placeholder players, a preview picture that matches its video, and no cover opened or media started while it loads. Wrap steps that change the screen (press play, reveal a cover, turn a page) in `interact()`, and add a hidden twin story (`!dev`) that turns it on with `withMoves` or `{interactive: true}`. The exceptions: GIF stories autoplay, and Video player and Video controls stories may operate the player to reach the state they're named for.
-
-The sidebar follows atomic design, in the order of `.storybook/categories.ts` (Foundations, Atoms, Molecules, Organisms, Templates, Pages). An atom can't be split into smaller design components, a molecule combines a few parts for one job, and an organism is a full section of a screen. A title is `<Level>/<Name>`, plus one folder level for a component with several folders of stories.
-
-Every design component has stories with `play` functions (a part used only inside another component is covered by that component's stories), and `npm run test:storybook` runs them in Chromium and WebKit, at desktop and phone (390x739, touch) sizes, in light and dark. Axe violations and any `console.error` fail a story; color contrast stays under Incomplete because the colors match reddit.com. Color assertions use `byTheme()` from `components/design/story/play.ts`, and tap areas use `expectTapArea()`. The Storybook sidebar's test widget runs Chromium in light only.
-
-The approved atoms also match screenshots (`expectApprovedLook()`, baselines in `components/design/__screenshots__/`, Chromium on desktop, light and dark). They are macOS baselines because the design uses the device font, so the comparison is skipped everywhere else, CI included. While building a design component, run only its own stories in one browser: `npx tsx tools/story-lock.ts vitest run --project=storybook-light-desktop-chromium --update=none components/design/<name>`. Run `npm run verify:component -- <name>` once it's built, and `npm run verify:design` once at the end. Story runs started by these commands and by `test:storybook` take turns on the machine, so a busy Mac doesn't time them out; the update and coverage scripts don't wait. A missing baseline fails `npm run test:storybook`; update baselines with `npm run test:storybook:update` only after the owner approves the change. It always rewrites every story's picture, even with a file name after it, so check `git status` and restore any picture outside the approval. When a picture fails, look at its diff image once: if only sample photos or avatars differ, and nobody can see it, name the picture in the report and move on. Don't rerun, resave or look for the cause. Any other difference is a real failure.
+Read `docs/design-components.md` before you add or change a design component or a story. Two rules from it: approved screenshots change only after the owner approves, and while building, run only that component's stories in one browser.
 
 ## Definition of done
 
@@ -104,7 +94,7 @@ Work on a branch up to date with `main`; `npm run format:check`, `npm run check`
 
 ## Deploy
 
-Coolify (Railpack) builds `main` and runs `npm start` on port 3000, with a health check on `/api/health`. `npm start` preloads `dd-trace` (`NODE_OPTIONS="$NODE_OPTIONS --require dd-trace/init"`) and sends traces to the Datadog Agent beside the app ([ADR 0003](docs/adr/0003-observability.md)). Requests reach the origin only through a Cloudflare Tunnel.
+Coolify (Railpack) builds `main` and runs `npm start` on port 3000, with a health check on `/api/health`. Keep the `dd-trace` preload in `npm start` ([ADR 0003](docs/adr/0003-observability.md)). Requests reach the origin only through a Cloudflare Tunnel.
 
 ## Decisions
 
@@ -112,7 +102,7 @@ Architecture decision records live in `docs/adr/`, from `docs/adr/template.md`, 
 
 ## Review
 
-`code-review` reads this with the rules above. GitHub runs the same review on Opus when a PR opens, reopens, or leaves draft (`.github/workflows/claude-code-review.yml`, skipped when CI would skip), and `.github/workflows/claude.yml` answers `@claude` in issues and PR comments from owners, members, and collaborators; comment `@claude review` for another pass. Both sign in with the `CLAUDE_CODE_OAUTH_TOKEN` secret. Answer the review's comments like any other.
+`code-review` reads this with the rules above. GitHub runs the same review when a PR opens, reopens, or leaves draft; comment `@claude review` for another pass, and answer its comments like any other. Details: `docs/shipping.md`.
 
 - Review `.ts`, `.tsx`, and `.css`. Skip `*.module.css.d.ts`, `coverage/`, `test-results/`. Review the inputs and scripts behind `lib/reddit/schemas/generated.ts`, not the file.
 - Reddit budget: flag new calls per render, per poll, or per list item, and calls that could reuse data the page already has.
@@ -133,8 +123,8 @@ Architecture decision records live in `docs/adr/`, from `docs/adr/template.md`, 
 - Types: `feat`, `fix`, `perf`, `refactor`, `test`, `docs`, `chore`. A plain dependency bump uses the subject `dependency bump`.
 - Tests go with their code, including e2e specs and `e2e/mock-reddit`. `lib/reddit/schemas/generated.ts` and its `tests/fixtures/reddit/things` inputs go with the code needing them.
 - Dependency changes in `package.json` and the lockfile get their own commit, unless added for a feature in the change. Other `package.json` edits go with the change that needs them.
-- A file with two changes gets split: write a version with only the first change to the scratchpad, stage it with `git update-index --add --cacheinfo 100644,$(git hash-object -w /path/to/partial),path/in/repo`, commit, then `git add` the real file. For more than a few such files, group by feature and list the mixed files.
-- Commits and tags are signed and must show Verified. Tags are `10.0.0` (no `v`), made with `git tag -s`. Moving a tag that has a release needs a force push, which the settings deny: ask Greg to run `git push origin +refs/tags/X:refs/tags/X`. Deleting the tag drafts the release. Don't rewrite history to sign old commits unless asked.
+- A file with two changes gets split, and tags have their own steps: `docs/shipping.md`.
+- Commits and tags are signed and must show Verified. Don't rewrite history to sign old commits unless asked.
 - Cite an outside reason if there is one: a Dependabot alert, a Node security release, a Reddit API change.
 
 <!-- BEGIN:nextjs-agent-upgrade -->
