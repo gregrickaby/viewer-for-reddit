@@ -44,6 +44,7 @@ describe('sort menu', () => {
     expect(trigger.textContent).toBe('Top')
     expect(trigger.getAttribute('popovertarget')).toBe('sort-a')
     expect(trigger.querySelector('svg')).toBeTruthy()
+    expect(trigger.className).not.toContain('fillOpen')
   })
 
   it('opens a popover named Sort by with no visible title of its own', () => {
@@ -101,13 +102,14 @@ describe('sort menu without icons', () => {
     expect(panel.querySelectorAll('a[aria-current="true"]')).toHaveLength(1)
   })
 
-  it('feed variant: no label, a filled trigger named Sort by: Best, a visible title', () => {
+  it('feed variant: no label, a trigger named Sort by: Best that fills while open, a visible title', () => {
     const { container } = render(
       <SortMenu current="best" id="sort-feed-v" options={TEXT_ONLY} variant="feed" />,
     )
     expect(container.textContent).not.toContain('Sort by:')
     const trigger = screen.getByRole('button', { name: 'Sort by: Best', hidden: true })
     expect(trigger.textContent).toBe('Best')
+    expect(trigger.className).toContain('fillOpen')
     const panel = container.querySelector<HTMLElement>('[popover]')!
     expect(panel.hasAttribute('aria-label')).toBe(false)
     expect(container.querySelector('[id$="-title"]')!.textContent).toBe('Sort by')
@@ -138,6 +140,7 @@ describe('view menu', () => {
     expect(trigger.textContent).toBe('')
     expect(trigger.querySelectorAll('svg')).toHaveLength(2)
     expect(trigger.getAttribute('popovertarget')).toBe('view-a')
+    expect(trigger.className).not.toContain('fillOpen')
   })
 
   it('names the compact view when it is current', () => {

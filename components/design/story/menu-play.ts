@@ -26,12 +26,12 @@ export function sheetOf(panel: HTMLElement) {
   return panel.firstElementChild as HTMLElement
 }
 
-/** The first menu in the canvas: its button and its panel. */
-export function menuIn(root: HTMLElement) {
-  const trigger = root.querySelector<HTMLElement>(
+/** A menu in the canvas, the first unless `index` says otherwise: its button and its panel. */
+export function menuIn(root: HTMLElement, index = 0) {
+  const trigger = root.querySelectorAll<HTMLElement>(
     'button[popovertarget]:not([popovertargetaction])',
-  )!
-  const panel = root.querySelector<HTMLElement>('[popover]')!
+  )[index]!
+  const panel = root.querySelectorAll<HTMLElement>('[popover]')[index]!
   return { panel, trigger }
 }
 
@@ -39,8 +39,8 @@ export function menuIn(root: HTMLElement) {
  * Opens the menu with a press on its button, as a person does, so the browser anchors the panel
  * to it. A menu that is already open is left alone, because a second press would close it.
  */
-export async function openMenu(root: HTMLElement) {
-  const { panel, trigger } = menuIn(root)
+export async function openMenu(root: HTMLElement, index = 0) {
+  const { panel, trigger } = menuIn(root, index)
   if (!panel.matches(':popover-open')) {
     // A real mouse press when the test browser has one, so focus lands as it does for a person.
     const { top, left, width, height } = trigger.getBoundingClientRect()
@@ -137,9 +137,9 @@ export async function expectOpenPanel(canvasElement: HTMLElement) {
  */
 export async function expectDropdownPanel(
   canvasElement: HTMLElement,
-  { atStart = true }: { atStart?: boolean } = {},
+  { atStart = true, index = 0 }: { atStart?: boolean; index?: number } = {},
 ) {
-  const { panel, trigger } = await openMenu(canvasElement)
+  const { panel, trigger } = await openMenu(canvasElement, index)
   if (!canAnchor()) return { panel, trigger }
   const sheet = sheetOf(panel)
   const rect = sheet.getBoundingClientRect()

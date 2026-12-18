@@ -15,8 +15,8 @@ type DropdownProps = MenuPanelName & {
   trigger: ReactNode
   /** The rows, as `MenuItem`s. */
   children: ReactNode
-  /** Draws the trigger as a filled gray pill, like a post's action buttons. */
-  filled?: boolean
+  /** Fills the trigger gray while its panel is open, as the home feed's sort buttons do. */
+  fillOpen?: boolean
 }
 
 /**
@@ -25,12 +25,19 @@ type DropdownProps = MenuPanelName & {
  * `dropdown` placement: a small menu under the button at every width. It holds links, so it is
  * navigation, not an ARIA menu: no `role="menu"`, no `aria-haspopup`.
  */
-function Dropdown({ children, filled = false, id, trigger, triggerLabel, ...name }: DropdownProps) {
+function Dropdown({
+  children,
+  fillOpen = false,
+  id,
+  trigger,
+  triggerLabel,
+  ...name
+}: DropdownProps) {
   return (
     <>
       <button
         aria-label={triggerLabel}
-        className={filled ? `${styles.trigger} ${styles.filled}` : styles.trigger}
+        className={fillOpen ? `${styles.trigger} ${styles.fillOpen}` : styles.trigger}
         popoverTarget={id}
         type="button"
       >
@@ -64,9 +71,10 @@ export interface SortOption<Value extends string = string> {
  * no visible title and is named `Sort by`. The current row is gray with `aria-current`. Rows
  * aren't preloaded.
  *
- * The `feed` variant is reddit.com's home feed sort: no `Sort by:` label, a filled gray pill
- * showing the current name and a caret, named `Sort by: Best`, and a panel with a visible
- * `Sort by` title above the rows.
+ * The `feed` variant is reddit.com's home feed sort: no `Sort by:` label, a plain button
+ * showing the current name and a caret, named `Sort by: Best`, that turns gray while its panel
+ * is open, and a panel with a visible `Sort by` title above the rows. A second one beside it
+ * holds Top's time range.
  *
  * @summary a Sort by label and a button that opens a small list of sort links
  */
@@ -76,7 +84,7 @@ export function SortMenu<Value extends string>({
   options,
   variant = 'comment',
 }: {
-  /** `comment` is the plain button after a `Sort by:` label; `feed` is the filled pill with a titled panel. */
+  /** `comment` is the plain button after a `Sort by:` label; `feed` is the button that fills while open, with a titled panel. */
   variant?: 'comment' | 'feed'
   /** The `value` of the sort in use: one of the options' values. */
   current: NoInfer<Value>
@@ -88,7 +96,7 @@ export function SortMenu<Value extends string>({
   if (variant === 'feed') {
     return (
       <Dropdown
-        filled
+        fillOpen
         id={id}
         title="Sort by"
         trigger={<span className={styles.current}>{name}</span>}
