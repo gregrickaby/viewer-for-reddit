@@ -9,6 +9,7 @@
       'start link end' 56px
       'search search search' auto / 1fr auto auto;
     align-items: center;
+    padding-block-start: env(safe-area-inset-top, 0);
     background: var(--surface-page);
     color: var(--text-1);
   }
@@ -19,7 +20,7 @@
     align-items: center;
     gap: var(--space-2);
     min-inline-size: 0;
-    padding-inline-start: 16px;
+    padding-inline-start: max(16px, env(safe-area-inset-left, 0px));
   }
 
   .link {
@@ -50,7 +51,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    padding-inline-end: 16px;
+    padding-inline-end: max(16px, env(safe-area-inset-right, 0px));
   }
 
   .menu {
@@ -109,7 +110,7 @@
      * while focus is inside the bar, or typing in the search box would scroll the page.
      */
     html:has(.header):not(:has(.header :focus)) {
-      scroll-padding-block-start: 65px;
+      scroll-padding-block-start: calc(65px + env(safe-area-inset-top, 0px));
     }
   }
 
@@ -121,7 +122,7 @@
       }
 
       & .search {
-        margin-inline-start: -8px;
+        margin-inline-start: max(-8px, calc(env(safe-area-inset-left, 0px) - 24px));
       }
     }
   }
@@ -138,7 +139,7 @@
     }
 
     .start {
-      padding-inline-start: 24px;
+      padding-inline-start: max(24px, env(safe-area-inset-left, 0px));
     }
 
     .menu {

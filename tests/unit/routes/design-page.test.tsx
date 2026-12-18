@@ -1,6 +1,7 @@
 import type * as Navigation from 'next/navigation'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type * as BottomBarModule from '@/components/islands/bottom-bar'
 import type { Page, PostView } from '@/lib/view-models'
 import { renderServer } from '@/tests/helpers/render-server'
 import { postView } from '@/tests/helpers/views'
@@ -40,12 +41,26 @@ vi.mock('next/navigation', async (importOriginal) => ({
   useRouter: () => ({ push: vi.fn() }),
 }))
 
-const { default: DesignPage } = await import('@/app/(design)/design/page')
+const bars = vi.fn()
+vi.mock('@/components/islands/bottom-bar', async (importOriginal) => {
+  const original = await importOriginal<typeof BottomBarModule>()
+  return {
+    BottomBar: (props: Parameters<typeof original.BottomBar>[0]) => {
+      bars(props)
+      return original.BottomBar(props)
+    },
+  }
+})
+
+const { default: DesignPage, viewport } = await import('@/app/(design)/design/page')
 const { default: DesignLayout, metadata } = await import('@/app/(design)/design/layout')
 const errors = await import('@/lib/reddit/errors')
 
+// The page is big enough that React would stream its larger boundaries after the shell.
 const page = (params: Record<string, string> = {}) =>
-  renderServer(<DesignPage params={Promise.resolve({})} searchParams={Promise.resolve(params)} />)
+  renderServer(<DesignPage params={Promise.resolve({})} searchParams={Promise.resolve(params)} />, {
+    progressiveChunkSize: Infinity,
+  })
 
 beforeEach(() => {
   vi.stubEnv('NODE_ENV', 'development')
@@ -55,6 +70,7 @@ beforeEach(() => {
 
 afterEach(() => {
   getUsername.mockResolvedValue('fern_fan')
+  getMe.mockResolvedValue({ icon: 'https://styles.redditmedia.com/avatar.png' })
   getSettings.mockResolvedValue({ theme: 'system', blurNsfw: false, feedView: 'card' })
   vi.unstubAllEnvs()
   vi.clearAllMocks()
@@ -118,7 +134,9 @@ describe('/design in development', () => {
     const out = await page({ after: 't3_x', count: '50' })
     expect(out).toMatch(/<a [^>]*href="\/design\?after=t3_next&amp;count=75"[^>]*rel="next"/)
     expect(out).toMatch(/<a [^>]*href="\/design\?before=t3_abc&amp;count=51"[^>]*rel="prev"/)
-    expect(out).not.toContain('href="/home')
+    expect(out.replace(/<nav [^>]*aria-label="Main"[\s\S]*?<\/nav>/, '')).not.toContain(
+      'href="/home',
+    )
   })
 
   it('falls back to the default sort for an unknown ?sort=', async () => {
@@ -228,6 +246,59 @@ describe('/design header', () => {
     const out = await page()
     expect(header(out)).toContain('aria-label="Settings"')
     expect(header(out)).not.toContain('Open account menu')
+  })
+})
+
+describe('/design bottom tabs', () => {
+  const bar = (out: string) => out.match(/<nav [^>]*aria-label="Main"[\s\S]*?<\/nav>/)![0]
+  /** Each link's attributes and text, whatever order the attributes come in. */
+  const links = (nav: string) =>
+    [...nav.matchAll(/<a ([^>]*)>([\s\S]*?)<\/a>/g)].map((match) => ({
+      attributes: Object.fromEntries(
+        [...match[1]!.matchAll(/([\w-]+)="([^"]*)"/g)].map((attribute) => [
+          attribute[1],
+          attribute[2],
+        ]),
+      ),
+      text: match[2]!.replace(/<[^>]*>/g, ''),
+    }))
+
+  it('has the five tabs as links, with Home open, and the round button, for phones', async () => {
+    const nav = bar(await page())
+    expect(links(nav).map(({ attributes, text }) => [text, attributes.href])).toEqual([
+      ['Home', '/home'],
+      ['Communities', '/subreddits'],
+      ['Search', '/search'],
+      ['Saved', '/saved'],
+      ['You', '/user/fern_fan'],
+    ])
+    expect(links(nav).filter(({ attributes }) => attributes['aria-current'] === 'page')).toEqual([
+      expect.objectContaining({ text: 'Home' }),
+    ])
+    expect(nav).toMatch(/<button[^>]*aria-label="Show tabs"/)
+    expect(nav).toContain('avatar.png')
+  })
+
+  it('renders one bar, whose You tab alone waits for the picture', async () => {
+    const out = await page()
+    expect(out.match(/aria-label="Main"/g)).toHaveLength(1)
+    expect(bars).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows the person icon on You when Reddit has no picture', async () => {
+    getMe.mockResolvedValue({ icon: null })
+    const nav = bar(await page())
+    expect(nav).not.toContain('avatar.png')
+    expect(nav).toContain('>You<')
+  })
+
+  it('leaves the bar out when nobody is signed in', async () => {
+    getUsername.mockResolvedValue(null)
+    expect(await page()).not.toContain('aria-label="Main"')
+  })
+
+  it('lets the page draw under the notch, and only this page', () => {
+    expect(viewport).toEqual({ viewportFit: 'cover' })
   })
 })
 

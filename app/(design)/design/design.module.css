@@ -4,7 +4,11 @@
     gap: var(--space-4);
     max-inline-size: 620px;
     margin-inline: auto;
-    padding-block: var(--space-4) var(--space-7);
+
+    /* The 16px inside each card and row keeps content clear of a notch in landscape. */
+    padding-block: var(--space-4) calc(var(--space-7) + var(--bottom-tabs-space, 0px));
+    padding-inline: max(0px, calc(env(safe-area-inset-left) - var(--space-4)))
+      max(0px, calc(env(safe-area-inset-right) - var(--space-4)));
   }
 
   /* The gear and the avatar button before they stream in, the same size so nothing moves. */

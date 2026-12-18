@@ -1,3 +1,4 @@
+import type { Viewport } from 'next'
 import { Suspense } from 'react'
 
 import { CompactPostCard } from '@/components/design/compact-post-card'
@@ -28,9 +29,13 @@ import {
 } from '@/lib/url-state'
 import type { Page, PostView } from '@/lib/view-models'
 
+import { DesignBottomBar } from './design-bottom-bar'
 import { DesignHeader } from './design-header'
 import styles from './design.module.css'
 import { requireDevelopment } from './dev-only'
+
+/** Lets the page draw under an iPhone's notch in landscape. The root's theme color stays. */
+export const viewport: Viewport = { viewportFit: 'cover' }
 
 const BASE = '/design'
 const DEFAULT_SORT = HOME_SORTS[0]
@@ -51,6 +56,7 @@ export default function DesignPage({ searchParams }: PageProps<'/design'>) {
           </Suspense>
         </SectionError>
       </div>
+      <DesignBottomBar />
     </>
   )
 }

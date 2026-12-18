@@ -22,6 +22,9 @@ export function FullPageLinks({ stay }: { stay: string }) {
       if (!isPlainClick(event) || !(event.target instanceof Element)) return
       const link = event.target.closest('a[href]')
       if (!(link instanceof HTMLAnchorElement)) return
+      // Any link marked `aria-current="page"` is left to its own handlers, such as a tab that scrolls
+      // to the top. One that points to another page than this one would then go through the client router.
+      if (link.getAttribute('aria-current') === 'page') return
       if ((link.target && link.target !== '_self') || link.hasAttribute('download')) return
       const url = new URL(link.href, window.location.href)
       if (url.origin !== window.location.origin) return

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 
-import { scrollRoot } from '@/lib/scroll-root'
+import { scrollToTop } from '@/lib/scroll-to-top'
 
 import styles from './scroll-to-top.module.css'
 
@@ -30,11 +30,7 @@ export function ScrollToTop() {
   }, [])
 
   function top() {
-    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    ;(scrollRoot(sentinel.current) ?? window).scrollTo({
-      top: 0,
-      behavior: calm ? 'instant' : 'smooth',
-    })
+    scrollToTop(sentinel.current)
   }
 
   return (

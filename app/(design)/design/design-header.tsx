@@ -10,10 +10,10 @@ import { DesignSearch } from '@/components/islands/design-search'
 import { SettingSwitch } from '@/components/islands/setting-switch'
 import { ThemeToggle } from '@/components/islands/theme-toggle'
 import { getUsername } from '@/lib/auth/session'
-import { getMe } from '@/lib/reddit/reads'
 import { getSettings } from '@/lib/settings'
 import { SITE } from '@/lib/site'
 
+import { getDesignAvatar } from './design-me'
 import styles from './design.module.css'
 
 /**
@@ -55,20 +55,11 @@ async function DesignSettings() {
   )
 }
 
-/** The avatar, or null when Reddit can't be reached: the menu works without it. */
-async function avatar(): Promise<string | null> {
-  try {
-    return (await getMe()).icon
-  } catch {
-    return null
-  }
-}
-
 /** The signed-in person's menu, as the live header reads it: the session, then `getMe()`. */
 async function DesignAccount() {
   const username = await getUsername()
   if (!username) return null
-  const icon = await avatar()
+  const icon = await getDesignAvatar()
   return (
     <AccountMenu
       avatarSrc={icon}

@@ -96,4 +96,28 @@ describe('FullPageLinks', () => {
     unmount()
     expect(remove).toHaveBeenCalledWith('click', expect.any(Function), { capture: true })
   })
+
+  it('leaves a link to the page already open to its own handlers, such as the bottom bar scrolling to the top', () => {
+    render(
+      <>
+        <FullPageLinks stay="/design" />
+        <a aria-current="page" href={LINKS[2]!.href}>
+          Home
+        </a>
+      </>,
+    )
+    expect(clickOutcome(screen.getByRole('link', { name: 'Home' }))).toBe(true)
+  })
+
+  it('also leaves a current link to another page to its handlers, so the client router takes it', () => {
+    render(
+      <>
+        <FullPageLinks stay="/design" />
+        <a aria-current="page" href={LINKS[2]!.href}>
+          Elsewhere
+        </a>
+      </>,
+    )
+    expect(clickOutcome(screen.getByRole('link', { name: 'Elsewhere' }))).toBe(true)
+  })
 })
