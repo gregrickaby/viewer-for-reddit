@@ -1,0 +1,212 @@
+@layer components {
+  /*
+   * A phone: the nav spans the window's width and lets every tap through, so only the bar and the
+   * button catch them. The bottom gap keeps the bar above the home indicator.
+   */
+
+  /* The bar's height and the gap under it, defined once for the nav and for the page it keeps clear. */
+  html:has(.nav) {
+    --bottom-tabs-height: 62px;
+    --bottom-tabs-offset: max(12px, calc(env(safe-area-inset-bottom) - 13px));
+  }
+
+  .nav {
+    --bar-side: 21px;
+
+    position: fixed;
+    inset-block-end: var(--bottom-tabs-offset);
+    inset-inline: 0;
+    z-index: var(--z-sticky);
+    block-size: var(--bottom-tabs-height);
+    pointer-events: none;
+  }
+
+  /* The bar and the round button share one glass surface. */
+  .bar,
+  .show {
+    background: color-mix(in srgb, var(--surface-page) 80%, transparent);
+    backdrop-filter: blur(20px) saturate(180%);
+    /* stylelint-disable-next-line property-no-vendor-prefix -- Safari before 18 only knows the prefixed name */
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    box-shadow:
+      0 0 0 1px var(--bottom-tabs-hairline),
+      0 4px 16px var(--bottom-tabs-shadow);
+    pointer-events: auto;
+  }
+
+  .bar {
+    display: flex;
+    box-sizing: border-box;
+    inline-size: min(440px, 100% - 2 * var(--bar-side));
+    block-size: var(--bottom-tabs-height);
+    margin: 0 auto;
+    padding: 4px;
+    border-radius: var(--radius-pill);
+    list-style: none;
+    transform-origin: left center;
+    transition:
+      opacity 200ms,
+      transform 200ms;
+  }
+
+  .item {
+    display: flex;
+    flex: 1 1 0;
+    min-inline-size: max-content;
+  }
+
+  .tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-inline-size: 44px;
+    block-size: 54px;
+    padding: 8px 10px 0;
+    gap: 4px;
+    border-radius: var(--radius-pill);
+    color: var(--text-1);
+    text-decoration: none;
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: -2px;
+    }
+  }
+
+  .current {
+    background: var(--bottom-tabs-pill);
+  }
+
+  .label {
+    font: 500 10px/12px var(--font-ui);
+    white-space: nowrap;
+  }
+
+  .current .label {
+    font-weight: 700;
+  }
+
+  .show {
+    position: absolute;
+    inset-block-end: 7px;
+    inset-inline-start: 28px;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    inline-size: 48px;
+    block-size: 48px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    color: var(--text-1);
+    cursor: pointer;
+    font: inherit;
+    opacity: 0;
+    transform: scale(0.6);
+    visibility: hidden;
+    transition:
+      opacity 200ms,
+      transform 200ms,
+      visibility 200ms;
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: -2px;
+    }
+  }
+
+  /*
+   * Visibility is in the transition only for the part that is hiding, so the part being shown
+   * turns visible at once and can take focus right away.
+   */
+  .shrunk .bar {
+    opacity: 0;
+    transform: scale(0.15);
+    visibility: hidden;
+    transition:
+      opacity 200ms,
+      transform 200ms,
+      visibility 200ms;
+  }
+
+  .shrunk .show {
+    opacity: 1;
+    transform: none;
+    visibility: visible;
+    transition:
+      opacity 200ms,
+      transform 200ms;
+  }
+
+  @supports not (
+    (backdrop-filter: blur(1px)) or
+      (
+        /* stylelint-disable-next-line property-no-vendor-prefix -- Safari before 18 only knows the prefixed name */
+        -webkit-backdrop-filter: blur(1px)
+      )
+  ) {
+    .bar,
+    .show {
+      background: var(--surface-page);
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    .bar,
+    .show {
+      background: var(--surface-page);
+      backdrop-filter: none;
+      /* stylelint-disable-next-line property-no-vendor-prefix -- Safari before 18 only knows the prefixed name */
+      -webkit-backdrop-filter: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bar,
+    .show,
+    .shrunk .bar,
+    .shrunk .show {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .current {
+      outline: 2px solid CanvasText;
+      outline-offset: -2px;
+    }
+  }
+
+  @media (width < 360px) {
+    .nav {
+      --bar-side: 8px;
+    }
+
+    .tab {
+      padding-inline: 8px;
+    }
+  }
+
+  @media (width < 768px) {
+    /* Room a page keeps clear at its end: the bar and the gap under it. */
+    html:has(.nav) {
+      --bottom-tabs-space: calc(var(--bottom-tabs-height) + var(--bottom-tabs-offset));
+    }
+
+    /*
+     * A focused control the page scrolls to stays clear of the bar, plus 8px. Not while focus is
+     * inside the bar.
+     */
+    html:has(.nav):not(:has(.nav:focus-within)) {
+      scroll-padding-block-end: calc(var(--bottom-tabs-space) + 8px);
+    }
+  }
+
+  @media (width >= 768px) {
+    .nav {
+      display: none;
+    }
+  }
+}

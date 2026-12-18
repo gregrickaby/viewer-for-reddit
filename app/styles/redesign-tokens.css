@@ -83,6 +83,11 @@
     --tooltip-shadow-near: light-dark(#0000001a, #0003);
     --tooltip-shadow-far: light-dark(#00000040, #00000080);
 
+    /* Bottom tabs: the hairline and shadow around the glass, and the pill behind the current tab */
+    --bottom-tabs-hairline: light-dark(#00000014, #ffffff29);
+    --bottom-tabs-shadow: rgb(0 0 0 / 12%);
+    --bottom-tabs-pill: light-dark(#00000016, #ffffff24);
+
     /* Type: reddit.com uses the device font */
     --font-ui:
       -apple-system, system-ui, 'Segoe UI', roboto, 'Helvetica Neue', arial, 'Apple Color Emoji',

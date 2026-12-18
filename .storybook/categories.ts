@@ -67,6 +67,7 @@ export const LEVEL_ORDER: Record<string, Order> = {
     'Gallery',
     'Video player',
     'Site header',
+    'Bottom tabs',
     '*',
   ],
 }
