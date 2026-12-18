@@ -2,8 +2,14 @@
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { CompactPostCard } from '@/components/design/compact-post-card'
 import { PostCard } from '@/components/design/post-card'
-import { mapPostCard, previewText, type MapPostCardOptions } from '@/components/feed/map-post-card'
+import {
+  mapCompactCard,
+  mapPostCard,
+  previewText,
+  type MapPostCardOptions,
+} from '@/components/feed/map-post-card'
 import type { EmbedView, PostMedia, PostView } from '@/lib/view-models'
 import { blurred, html, imageSet, postView } from '@/tests/helpers/views'
 
@@ -542,5 +548,188 @@ describe('removed posts and marks', () => {
       }),
     )
     expect(screen.getByText('Question')).toBeTruthy()
+  })
+})
+
+describe('mapCompactCard', () => {
+  const set = imageSet({
+    src: 'https://i.redd.it/full.jpg',
+    srcSet:
+      'https://i.redd.it/a.jpg 108w, https://i.redd.it/b.jpg 216w, https://i.redd.it/c.jpg 640w',
+    blurred: { src: 'https://i.redd.it/blur.jpg', srcSet: '' },
+  })
+
+  it('takes the post card props and adds a thumbnail about as wide as its box', () => {
+    const post = postView({ media: { type: 'image', image: set } })
+    const props = mapCompactCard(post, options)
+    expect(props).toMatchObject({ kind: 'image', title: post.title, postId: post.id })
+    expect(props.thumb).toEqual({
+      blurred: 'https://i.redd.it/blur.jpg',
+      src: 'https://i.redd.it/b.jpg',
+    })
+  })
+
+  it('uses the full file when the picture has no smaller one', () => {
+    const post = postView({
+      media: { type: 'image', image: imageSet({ src: 'https://i.redd.it/only.jpg', srcSet: '' }) },
+    })
+    expect(mapCompactCard(post, options).thumb?.src).toBe('https://i.redd.it/only.jpg')
+  })
+
+  it('gives a video its poster and length, and a gallery its size', () => {
+    const video: PostMedia = {
+      type: 'video',
+      poster: set,
+      video: {
+        hls: 'https://v.redd.it/a.m3u8',
+        mp4Fallback: null,
+        width: 16,
+        height: 9,
+        durationSec: 37,
+      },
+    }
+    expect(mapCompactCard(postView({ media: video }), options)).toMatchObject({
+      duration: '0:37',
+      thumb: { src: 'https://i.redd.it/b.jpg' },
+    })
+    const gallery: PostMedia = {
+      type: 'gallery',
+      items: [
+        { caption: null, media: { type: 'image', image: set }, outboundUrl: null },
+        { caption: null, media: { type: 'image', image: set }, outboundUrl: null },
+      ],
+    }
+    expect(mapCompactCard(postView({ media: gallery }), options)).toMatchObject({
+      galleryCount: 2,
+      thumb: { src: 'https://i.redd.it/b.jpg' },
+    })
+  })
+
+  it('builds a video that loads nothing until the row opens', () => {
+    const video: PostMedia = {
+      type: 'video',
+      poster: set,
+      video: {
+        hls: 'https://v.redd.it/a.m3u8',
+        mp4Fallback: null,
+        width: 16,
+        height: 9,
+        durationSec: 5,
+      },
+    }
+    const post = postView({ media: video })
+    const { container } = render(<CompactPostCard {...mapCompactCard(post, options)} />)
+    const element = container.querySelector('video')!
+    expect(element.getAttribute('preload')).toBe('none')
+    expect(element.hasAttribute('poster')).toBe(false)
+  })
+
+  it('shows a placeholder, not the animated file, for a GIF with no poster', () => {
+    const gif = imageSet({ src: 'https://i.redd.it/full.gif', srcSet: '' })
+    const animated: PostMedia = { type: 'animated', loop: null, gif, poster: null }
+    expect(mapCompactCard(postView({ media: animated }), options).thumb).toBeNull()
+    const gallery: PostMedia = {
+      type: 'gallery',
+      items: [
+        {
+          caption: null,
+          media: { type: 'animated', loop: null, gif, poster: null },
+          outboundUrl: null,
+        },
+      ],
+    }
+    expect(mapCompactCard(postView({ media: gallery }), options).thumb).toBeNull()
+  })
+
+  it.each([
+    [Number.NaN, undefined],
+    [-5, undefined],
+    [0, undefined],
+    [Number.POSITIVE_INFINITY, undefined],
+    [1, '0:01'],
+  ])('shows a video length of %s as %s', (durationSec, text) => {
+    const video: PostMedia = {
+      type: 'video',
+      poster: null,
+      video: {
+        hls: 'https://v.redd.it/a.m3u8',
+        mp4Fallback: null,
+        width: 16,
+        height: 9,
+        durationSec,
+      },
+    }
+    expect(mapCompactCard(postView({ media: video }), options).duration).toBe(text)
+  })
+
+  it('gives a video its large poster for the opened row, and none behind a cover', () => {
+    const video: PostMedia = {
+      type: 'video',
+      poster: set,
+      video: {
+        hls: 'https://v.redd.it/a.m3u8',
+        mp4Fallback: null,
+        width: 16,
+        height: 9,
+        durationSec: 9,
+      },
+    }
+    expect(mapCompactCard(postView({ media: video }), options).poster).toBe(
+      'https://i.redd.it/full.jpg',
+    )
+    const spoiler = postView({ flags: { ...postView().flags, spoiler: true }, media: video })
+    expect(mapCompactCard(spoiler, options).poster).toBeUndefined()
+    expect(mapCompactCard(postView(), options).poster).toBeUndefined()
+  })
+
+  it('keeps a gated post behind its cover: no poster, no source, and a blurred copy', () => {
+    const video: PostMedia = {
+      type: 'video',
+      poster: set,
+      video: {
+        hls: 'https://v.redd.it/a.m3u8',
+        mp4Fallback: null,
+        width: 16,
+        height: 9,
+        durationSec: 9,
+      },
+    }
+    const flags = { ...postView().flags }
+    for (const gated of [
+      { options: { ...options, blurNsfw: true }, post: { ...flags, nsfw: true } },
+      { options, post: { ...flags, spoiler: true } },
+    ]) {
+      const post = postView({ flags: gated.post, media: video })
+      const props = mapCompactCard(post, gated.options)
+      expect(props.gate).toBe(true)
+      expect(props.poster).toBeUndefined()
+      const { container, unmount } = render(<CompactPostCard {...props} />)
+      expect(
+        container
+          .querySelector<HTMLElement>('[id^="post-media-"]')!
+          .style.getPropertyValue('--poster'),
+      ).toBe('')
+      const box = container.querySelector('[data-thumbnail]')!
+      expect(box.querySelector('img[src*="blur"]')).toBeTruthy()
+      expect(box.innerHTML).not.toContain('i.redd.it/b.jpg')
+      const player = container.querySelector('video')!
+      expect(player.hasAttribute('poster')).toBe(false)
+      expect(player.getAttribute('preload')).toBe('none')
+      const cover = player.closest('details')!
+      expect(cover.open).toBe(false)
+      expect(cover.querySelector('summary')!.textContent).toMatch(/^View /)
+      unmount()
+    }
+  })
+
+  it('has no thumbnail for a text post or a link without a picture', () => {
+    expect(mapCompactCard(postView(), options).thumb).toBeNull()
+    const link: PostMedia = {
+      type: 'link',
+      url: 'https://example.com/a',
+      domain: 'example.com',
+      thumbnail: null,
+    }
+    expect(mapCompactCard(postView({ media: link }), options).thumb).toBeNull()
   })
 })

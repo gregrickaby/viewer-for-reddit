@@ -180,6 +180,20 @@ describe('view menu', () => {
     expect(icons('card')).not.toBe(icons('compact'))
   })
 
+  it('posts the chosen view to its action, one form per row, when given an action', () => {
+    const { container } = render(<ViewMenu action="/set-view" current="compact" id="view-form" />)
+    const forms = [...container.querySelectorAll<HTMLFormElement>('[popover] form')]
+    expect(forms).toHaveLength(2)
+    expect(forms.map((form) => form.getAttribute('action'))).toEqual(['/set-view', '/set-view'])
+    expect(
+      forms.map((form) => form.querySelector<HTMLInputElement>('input[name="view"]')?.value),
+    ).toEqual(['card', 'compact'])
+    const rows = forms.map((form) => form.querySelector('button')!)
+    expect(rows.map((row) => row.textContent)).toEqual(['Card', 'Compact'])
+    expect(rows.map((row) => row.getAttribute('type'))).toEqual(['submit', 'submit'])
+    expect(rows.map((row) => row.getAttribute('aria-pressed'))).toEqual([null, 'true'])
+  })
+
   it('is not an ARIA menu and never preloads', () => {
     const { container } = render(view())
     expect(container.querySelector('[role="menu"], [role="menuitem"], [aria-haspopup]')).toBeNull()

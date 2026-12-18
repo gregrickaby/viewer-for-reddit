@@ -42,6 +42,11 @@ describe('icon', () => {
     expect(ICON_NAMES).toContain('logout')
   })
 
+  it('has the text post and gallery icons for the compact card thumbnail', () => {
+    expect(ICON_NAMES).toContain('text-post')
+    expect(ICON_NAMES).toContain('gallery-filled')
+  })
+
   it('has a size, and a name only when asked', () => {
     render(<Icon name="home" size={48} title="Home" />)
     const svg = screen.getByRole('img', { name: 'Home' })

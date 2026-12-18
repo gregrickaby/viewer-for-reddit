@@ -11,6 +11,12 @@
     padding-inline: var(--space-4);
   }
 
+  .toolbar {
+    display: flex;
+    justify-content: flex-end;
+    padding-inline: var(--space-4);
+  }
+
   /* The cards are direct siblings, so the card's own hairline and spacing between them hold. */
   .feed {
     display: block;

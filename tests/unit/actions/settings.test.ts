@@ -7,7 +7,7 @@ const refresh = vi.fn()
 vi.mock('next/headers', () => ({ cookies: vi.fn(async () => jar.current) }))
 vi.mock('next/cache', () => ({ refresh, io: vi.fn(async () => {}) }))
 
-const { setBlurNsfw, setTheme } = await import('@/app/actions/settings')
+const { setBlurNsfw, setFeedView, setTheme } = await import('@/app/actions/settings')
 const { getSettings } = await import('@/lib/settings')
 const { requestTime } = await import('@/lib/request-time')
 
@@ -59,16 +59,57 @@ describe('setBlurNsfw', () => {
   })
 })
 
+describe('setFeedView', () => {
+  it('sets an httpOnly one-year cookie and re-renders', async () => {
+    expect(await setFeedView(form('view', 'compact'))).toEqual({
+      ok: true,
+      data: { view: 'compact' },
+    })
+    expect(jar.current.set).toHaveBeenCalledWith(
+      'rv_feed_view',
+      'compact',
+      expect.objectContaining({
+        httpOnly: true,
+        maxAge: 31_536_000,
+        sameSite: 'lax',
+        secure: true,
+      }),
+    )
+    expect(refresh).toHaveBeenCalledOnce()
+    expect(await setFeedView(form('view', 'card'))).toMatchObject({ data: { view: 'card' } })
+  })
+
+  it('rejects unknown input without writing', async () => {
+    expect((await setFeedView(form('view', 'grid'))).ok).toBe(false)
+    expect((await setFeedView(new FormData())).ok).toBe(false)
+    expect((await setFeedView({} as FormData)).ok).toBe(false)
+    expect(jar.current.set).not.toHaveBeenCalled()
+    expect(refresh).not.toHaveBeenCalled()
+  })
+})
+
 describe('getSettings', () => {
   it('defaults to the system theme with blur off', async () => {
-    expect(await getSettings()).toEqual({ theme: 'system', blurNsfw: false })
+    expect(await getSettings()).toEqual({
+      theme: 'system',
+      blurNsfw: false,
+      feedView: 'card',
+    })
   })
 
   it('reads saved values and ignores junk', async () => {
-    jar.current = fakeCookieJar({ rv_theme: 'light', rv_blur_nsfw: 'on' })
-    expect(await getSettings()).toEqual({ theme: 'light', blurNsfw: true })
-    jar.current = fakeCookieJar({ rv_theme: 'neon', rv_blur_nsfw: 'nope' })
-    expect(await getSettings()).toEqual({ theme: 'system', blurNsfw: false })
+    jar.current = fakeCookieJar({ rv_theme: 'light', rv_blur_nsfw: 'on', rv_feed_view: 'compact' })
+    expect(await getSettings()).toEqual({
+      theme: 'light',
+      blurNsfw: true,
+      feedView: 'compact',
+    })
+    jar.current = fakeCookieJar({ rv_theme: 'neon', rv_blur_nsfw: 'nope', rv_feed_view: 'list' })
+    expect(await getSettings()).toEqual({
+      theme: 'system',
+      blurNsfw: false,
+      feedView: 'card',
+    })
   })
 })
 

@@ -101,3 +101,33 @@ export const OpenCompact = meta.story({
     await expectApprovedLook(canvasElement, 'view-menu-open-compact', { forcedStates: false })
   },
 })
+
+/**
+ * The menu with a Server Action: each row is a form that posts the view, so it works without
+ * script. The Card row is pressed as the current view.
+ *
+ * @summary the view menu as forms
+ */
+export const AsForms = meta.story({
+  name: 'As forms',
+  render: () => (
+    <MenuStage edge="start">
+      <ViewMenu action="/design" current="card" id="view-4" />
+    </MenuStage>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const { panel } = await expectDropdownPanel(canvasElement)
+    await expect(panel.querySelectorAll('form')).toHaveLength(2)
+    for (const form of panel.querySelectorAll('form')) {
+      await expect(form).toHaveAttribute('method', 'post')
+    }
+    const views = [...panel.querySelectorAll<HTMLInputElement>('input[name="view"]')]
+    await expect(views.map((input) => input.value)).toEqual(['card', 'compact'])
+    const compact = canvas.getByRole('button', { hidden: true, name: 'Compact' })
+    await expect(compact).toHaveAttribute('type', 'submit')
+    await expect(canvas.getByRole('button', { hidden: true, name: 'Card' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+  },
+})

@@ -2,10 +2,19 @@
 
 import { refresh } from 'next/cache'
 import { cookies } from 'next/headers'
+import * as z from 'zod'
 
 import type { ActionResult } from '@/lib/actions/result'
-import { invalid } from '@/lib/actions/run-action'
-import { BLUR_COOKIE, isTheme, SETTINGS_MAX_AGE, THEME_COOKIE } from '@/lib/settings'
+import { invalid, runAction } from '@/lib/actions/run-action'
+import {
+  BLUR_COOKIE,
+  FEED_VIEW_COOKIE,
+  FEED_VIEWS,
+  isTheme,
+  SETTINGS_MAX_AGE,
+  THEME_COOKIE,
+  type FeedView,
+} from '@/lib/settings'
 
 const cookieOptions = {
   path: '/',
@@ -39,4 +48,23 @@ export async function setBlurNsfw(formData: FormData): Promise<ActionResult<{ bl
   ;(await cookies()).set(BLUR_COOKIE, blur, { ...cookieOptions, httpOnly: true })
   refresh()
   return { ok: true, data: { blur: blur === 'on' } }
+}
+
+const FeedViewInput = z.enum(FEED_VIEWS)
+
+/**
+ * The saved feed view is applied by the server, so the page re-renders. It
+ * writes only a cookie, so it needs no session. A plain form post works
+ * without JavaScript.
+ */
+export async function setFeedView(formData: FormData): Promise<ActionResult<{ view: FeedView }>> {
+  if (!(formData instanceof FormData)) return invalid()
+  const parsed = FeedViewInput.safeParse(formData.get('view'))
+  if (!parsed.success) return invalid()
+  const view = parsed.data
+  return runAction(async () => {
+    ;(await cookies()).set(FEED_VIEW_COOKIE, view, { ...cookieOptions, httpOnly: true })
+    refresh()
+    return { view }
+  })
 }

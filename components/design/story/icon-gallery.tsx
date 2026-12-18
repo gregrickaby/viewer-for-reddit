@@ -39,6 +39,8 @@ const USES: Record<IconName, string> = {
   'downvote-filled': 'Downvote, cast',
   edit: 'The pencil, for Edit comment in the comment menu',
   external: 'A link that leaves the app, such as the badge on a link post thumbnail',
+  'gallery-filled': 'The picture count on a compact gallery post thumbnail',
+  'text-post': 'The placeholder on a compact post with no picture',
   home: 'Home tab, not selected',
   'home-filled': 'Home tab, selected',
   hide: 'Hide a post, in the post menu',

@@ -13,10 +13,15 @@ const getFeed = vi.fn(async (..._args: unknown[]): Promise<Page<PostView>> => {
   if (state.error) throw state.error
   return state.page
 })
-const getSettings = vi.fn(async () => ({ theme: 'system', blurNsfw: false }))
+const getSettings = vi.fn(async () => ({
+  theme: 'system',
+  blurNsfw: false,
+  feedView: 'card' as 'card' | 'compact',
+}))
 const requestTime = vi.fn(async () => 1_700_000_000_000 + 3 * 3600_000)
 
 vi.mock('@/lib/reddit/reads', () => ({ getFeed }))
+vi.mock('@/app/actions/settings', () => ({ setFeedView: vi.fn() }))
 vi.mock('@/app/actions/things', () => ({ vote: vi.fn(), setSaved: vi.fn() }))
 vi.mock('@/lib/settings', () => ({ getSettings }))
 vi.mock('@/lib/request-time', () => ({ requestTime }))
@@ -39,6 +44,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  getSettings.mockResolvedValue({ theme: 'system', blurNsfw: false, feedView: 'card' })
   vi.unstubAllEnvs()
   vi.clearAllMocks()
 })
@@ -60,6 +66,21 @@ describe('/design in development', () => {
       expect.objectContaining({ sort: 'best', after: null }),
       { communityDetail: true },
     )
+  })
+
+  it('offers the View menu as plain forms, and draws the saved view', async () => {
+    state.page = { items: [postView({ title: 'First post' })], after: null, before: null }
+    const card = await page()
+    expect(card).toMatch(/<button[^>]*aria-label="View: Card"/)
+    expect(card.match(/<input [^>]*name="view"/g)).toHaveLength(2)
+    expect(card).not.toContain('data-thumbnail')
+
+    getSettings.mockResolvedValue({ theme: 'system', blurNsfw: false, feedView: 'compact' })
+    const compact = await page()
+    expect(compact).toMatch(/<button[^>]*aria-label="View: Compact"/)
+    expect(compact.match(/<article/g)).toHaveLength(1)
+    expect(compact).toContain('data-thumbnail')
+    expect(compact).toContain('First post')
   })
 
   it('gives each card working vote and save controls, as forms that post without script', async () => {
@@ -87,6 +108,21 @@ describe('/design in development', () => {
     expect(out).toMatch(/<a [^>]*href="\/design\?after=t3_next&amp;count=75"[^>]*rel="next"/)
     expect(out).toMatch(/<a [^>]*href="\/design\?before=t3_abc&amp;count=51"[^>]*rel="prev"/)
     expect(out).not.toContain('href="/home')
+  })
+
+  it('falls back to the default sort for an unknown ?sort=', async () => {
+    await page({ sort: 'controversial' })
+    expect(getFeed).toHaveBeenLastCalledWith(
+      { type: 'home' },
+      expect.objectContaining({ sort: 'best' }),
+      { communityDetail: true },
+    )
+    await page({ sort: 'rising' })
+    expect(getFeed).toHaveBeenLastCalledWith(
+      { type: 'home' },
+      expect.objectContaining({ sort: 'rising' }),
+      { communityDetail: true },
+    )
   })
 
   it('has no Previous link on the first page, and no Next link on the last', async () => {

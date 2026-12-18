@@ -61,6 +61,7 @@ export const LEVEL_ORDER: Record<string, Order> = {
   Organisms: [
     'Post card',
     ['Types', 'Covers', 'Crossposts', 'Labels', 'Removed', 'Layout', '*'],
+    'Compact post card',
     'Comment',
     'Gallery',
     'Video player',

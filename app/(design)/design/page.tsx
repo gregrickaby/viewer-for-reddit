@@ -1,11 +1,13 @@
 import { Suspense } from 'react'
 
+import { CompactPostCard } from '@/components/design/compact-post-card'
 import { Notice } from '@/components/design/notice'
 import { PostCard } from '@/components/design/post-card'
 import { ForbiddenPanel } from '@/components/feed/forbidden-panel'
-import { mapPostCard, type PostCardSlots } from '@/components/feed/map-post-card'
+import { mapCompactCard, mapPostCard, type PostCardSlots } from '@/components/feed/map-post-card'
 import { DesignSave } from '@/components/islands/design-save'
 import { DesignSearch } from '@/components/islands/design-search'
+import { DesignViewMenu } from '@/components/islands/design-view-menu'
 import { DesignVote } from '@/components/islands/design-vote'
 import { SectionError } from '@/components/islands/section-error'
 import { handleReadError } from '@/lib/reddit/read-errors'
@@ -69,7 +71,7 @@ async function DesignFeed({ searchParams }: Pick<PageProps<'/design'>, 'searchPa
   } catch (error) {
     return <ForbiddenPanel reason={handleReadError(error)} />
   }
-  const [{ blurNsfw }, now] = await Promise.all([getSettings(), requestTime()])
+  const [{ blurNsfw, feedView }, now] = await Promise.all([getSettings(), requestTime()])
 
   const first = page.items[0]?.fullname
   const hasPrevious = pageOffset(query) > 0 && first !== undefined
@@ -96,10 +98,18 @@ async function DesignFeed({ searchParams }: Pick<PageProps<'/design'>, 'searchPa
 
   return (
     <>
+      <div className={styles.toolbar}>
+        <DesignViewMenu current={feedView} />
+      </div>
       <section aria-label="Posts" className={styles.feed}>
-        {page.items.map((post) => (
-          <PostCard key={post.id} {...mapPostCard(post, { blurNsfw, now, slots: slotsOf(post) })} />
-        ))}
+        {page.items.map((post) => {
+          const options = { blurNsfw, now, slots: slotsOf(post) }
+          return feedView === 'compact' ? (
+            <CompactPostCard key={post.id} {...mapCompactCard(post, options)} />
+          ) : (
+            <PostCard key={post.id} {...mapPostCard(post, options)} />
+          )
+        })}
       </section>
       {hasPrevious || page.after ? (
         <nav aria-label="Pages" className={styles.pages}>

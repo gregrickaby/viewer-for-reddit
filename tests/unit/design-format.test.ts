@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { designCount, designPlural, designTimeAgo } from '@/lib/design-format'
+import { designCount, designDuration, designPlural, designTimeAgo } from '@/lib/design-format'
 
 const NOW = 1_800_000_000_000
 const ago = (seconds: number) => designTimeAgo(NOW / 1000 - seconds, NOW)
@@ -57,5 +57,20 @@ describe('designPlural', () => {
     expect(designPlural(1, 'comment')).toBe('1 comment')
     expect(designPlural(0, 'comment')).toBe('0 comments')
     expect(designPlural(1204, 'upvote')).toBe('1.2K upvotes')
+  })
+})
+
+describe('designDuration', () => {
+  it.each([
+    [0, '0:00'],
+    [7, '0:07'],
+    [37, '0:37'],
+    [600, '10:00'],
+    [3599, '59:59'],
+    [3600, '1:00:00'],
+    [3723, '1:02:03'],
+    [37.9, '0:37'],
+  ])('writes %s seconds as %s', (seconds, text) => {
+    expect(designDuration(seconds)).toBe(text)
   })
 })

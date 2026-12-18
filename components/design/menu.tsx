@@ -1,6 +1,6 @@
 import type { Route } from 'next'
 import Link from 'next/link'
-import type { ReactNode } from 'react'
+import type { FormEventHandler, ReactNode } from 'react'
 
 import { Action } from '@/components/design/action'
 import { Icon, type IconName } from '@/components/design/icon'
@@ -125,6 +125,7 @@ interface MenuItemLinkProps extends MenuItemBaseProps {
   prefetch?: false
   action?: undefined
   fields?: undefined
+  onSubmit?: undefined
   onClick?: undefined
   disabled?: undefined
   pending?: undefined
@@ -140,6 +141,8 @@ interface MenuItemActionProps extends MenuItemBaseProps {
   action: string | ((formData: FormData) => void | Promise<void>)
   /** Hidden inputs for the form. */
   fields?: ReactNode
+  /** The form's submit handler, for a client island that runs the action itself. */
+  onSubmit?: FormEventHandler<HTMLFormElement>
   onClick?: undefined
   /** Grays the row and stops it from being pressed. */
   disabled?: boolean
@@ -155,6 +158,7 @@ interface MenuItemClickProps extends MenuItemBaseProps {
   prefetch?: undefined
   action?: undefined
   fields?: undefined
+  onSubmit?: undefined
   /** A plain button's press handler, for a client island that wraps the menu. */
   onClick: () => void
   disabled?: boolean
@@ -234,7 +238,7 @@ export function MenuItem(props: MenuItemProps) {
     )
   }
 
-  const { action, disabled = false, fields, onClick, pending = false } = props
+  const { action, disabled = false, fields, onClick, onSubmit, pending = false } = props
   const button = (
     <button
       aria-busy={pending || undefined}
@@ -257,6 +261,7 @@ export function MenuItem(props: MenuItemProps) {
           action={action}
           className={styles.form}
           method={typeof action === 'string' ? 'post' : undefined}
+          onSubmit={onSubmit}
         >
           {fields}
           {button}

@@ -45,4 +45,18 @@ describe('community', () => {
     expect(img.getAttribute('alt')).toBe('')
     expect(screen.getByRole('link').textContent).toBe('r/PlantClinic')
   })
+
+  it('draws the picture and the fallback icon at 16 pixels when asked, as a compact row does', () => {
+    const { container, rerender } = render(
+      <Community
+        href="/r/PlantClinic"
+        name="PlantClinic"
+        size={16}
+        src="https://example.com/a.png"
+      />,
+    )
+    expect(container.querySelector('img')!.getAttribute('width')).toBe('16')
+    rerender(<Community href="/r/PlantClinic" name="PlantClinic" size={16} />)
+    expect(container.querySelector('svg')!.getAttribute('width')).toBe('16')
+  })
 })

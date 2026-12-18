@@ -6,7 +6,7 @@ import { GifMedia } from '@/components/design/gif-media'
 import type { PostCard } from '@/components/design/post-card'
 import { VideoPlayer } from '@/components/design/video-player'
 import { VotePost } from '@/components/design/vote'
-import { designCount, designPlural, designTimeAgo } from '@/lib/design-format'
+import { designCount, designDuration, designPlural, designTimeAgo } from '@/lib/design-format'
 import { isoTime } from '@/lib/format'
 import type {
   AnimatedMedia,
@@ -45,6 +45,11 @@ export interface MapPostCardOptions {
   /** Request time in milliseconds, for relative ages. */
   now: number
   slots?: PostCardSlots
+  /**
+   * Builds the media as if it were behind a cover: a video has no poster and preloads nothing, a
+   * GIF has no source. For a row that keeps its media in a closed `<details>`.
+   */
+  lazyMedia?: boolean
 }
 
 const ENTITIES: Record<string, string> = {
@@ -297,13 +302,16 @@ function crosspostOf(post: PostView, now: number): DesignCardProps['crosspost'] 
  * the title opens the post, a spoiler (or NSFW with blurring on) is covered, and a hidden score
  * reads as a dot.
  */
-export function mapPostCard(post: PostView, { blurNsfw, now, slots = {} }: MapPostCardOptions) {
+export function mapPostCard(
+  post: PostView,
+  { blurNsfw, lazyMedia = false, now, slots = {} }: MapPostCardOptions,
+) {
   const { flags } = post
   const gate = flags.spoiler || (flags.nsfw && blurNsfw)
   const vote = post.likes === 1 ? 'up' : post.likes === -1 ? 'down' : 'none'
 
   return {
-    ...contentOf(post, gate),
+    ...contentOf(post, gate || lazyMedia),
     archived: flags.archived,
     commentCount: designCount(post.numComments),
     commentLabel: designPlural(post.numComments, 'comment'),
@@ -345,4 +353,62 @@ export function mapPostCard(post: PostView, { blurNsfw, now, slots = {} }: MapPo
       />
     ),
   } satisfies DesignCardProps
+}
+
+/** The width of the compact row's picture on a dense screen: the smallest file that fills it. */
+const THUMB_WIDTH = 208
+
+/** The smallest rendition at least `THUMB_WIDTH` wide, else the largest, else the source. */
+function thumbSrc(image: ImageSet): string {
+  const sizes = image.srcSet
+    .split(',')
+    .map((entry) => entry.trim().split(/\s+/))
+    .flatMap(([url, width]) => {
+      const px = Number.parseInt(width ?? '', 10)
+      return url && Number.isFinite(px) ? [{ px, url }] : []
+    })
+    .sort((a, b) => a.px - b.px)
+  return (sizes.find((size) => size.px >= THUMB_WIDTH) ?? sizes.at(-1))?.url ?? image.src
+}
+
+function thumbOf(image: ImageSet | null | undefined) {
+  return image ? { blurred: blurredOf(image), src: thumbSrc(image) } : null
+}
+
+/**
+ * The compact card's props for a post: everything `mapPostCard` gives, plus the small picture
+ * for the row's edge, a video's length and a gallery's size.
+ */
+export function mapCompactCard(post: PostView, options: MapPostCardOptions) {
+  const { media } = post
+  const durationSec = media.type === 'video' ? media.video.durationSec : null
+  const card = mapPostCard(post, { ...options, lazyMedia: true })
+  return {
+    ...card,
+    duration:
+      durationSec !== null && Number.isFinite(durationSec) && durationSec > 0
+        ? designDuration(durationSec)
+        : undefined,
+    galleryCount: media.type === 'gallery' ? media.items.length : undefined,
+    poster: media.type === 'video' && !card.gate ? media.poster?.src : undefined,
+    thumb: post.removal === null ? thumbOf(stillOf(media)) : null,
+  }
+}
+
+/** The picture a row's thumbnail comes from: a still, never an animated file, which would load whole. */
+function stillOf(media: PostMedia): ImageSet | null {
+  switch (media.type) {
+    case 'image':
+      return media.image
+    case 'video':
+    case 'embed':
+    case 'animated':
+      return media.poster
+    case 'gallery': {
+      const first = media.items[0]?.media
+      return first ? stillOf(first) : null
+    }
+    default:
+      return null
+  }
 }

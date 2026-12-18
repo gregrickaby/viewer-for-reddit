@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { FormEventHandler, ReactNode } from 'react'
 
 import { Icon, type IconName } from '@/components/design/icon'
 import { MenuItem, MenuList } from '@/components/design/menu'
@@ -133,27 +133,60 @@ export function SortMenu<Value extends string>({
   )
 }
 
+type View = 'card' | 'compact'
+
+type ViewMenuProps = {
+  /** The view in use. */
+  current: View
+  /** The panel's id, which the trigger points at. It must be unique on the whole page. */
+  id: string
+} & (
+  | { cardHref: string; compactHref: string; action?: undefined; onSubmit?: undefined }
+  | {
+      /** A Server Action or an address that receives the form with the `view` field. */
+      action: string | ((formData: FormData) => void | Promise<void>)
+      /** The submit handler of each row's form, for a client island that runs the action itself. */
+      onSubmit?: FormEventHandler<HTMLFormElement>
+      cardHref?: undefined
+      compactHref?: undefined
+    }
+)
+
 /**
  * A button with the current view's icon and a caret, named `View: Card`, that opens a list of
  * the two views. The panel is titled View. The Card row has a filled icon while it is current.
- * Rows aren't preloaded.
+ * Rows aren't preloaded. Give it `cardHref` and `compactHref` and the rows are links. Give it
+ * `action` instead and each row is a button in its own form that posts the view as a hidden
+ * `view` field (`card` or `compact`), so it works without JavaScript.
  *
  * @summary an icon button that opens a small list to pick the card or compact view
  */
-export function ViewMenu({
-  cardHref,
-  compactHref,
-  current,
-  id,
-}: {
-  /** The view in use. */
-  current: 'card' | 'compact'
-  /** The panel's id, which the trigger points at. It must be unique on the whole page. */
-  id: string
-  cardHref: string
-  compactHref: string
-}) {
+export function ViewMenu(props: ViewMenuProps) {
+  const { current, id } = props
   const card = current === 'card'
+  const row = (view: View, label: string, icon: IconName) => {
+    const on = current === view
+    return props.action === undefined ? (
+      <MenuItem
+        href={view === 'card' ? props.cardHref : props.compactHref}
+        icon={icon}
+        on={on}
+        prefetch={false}
+      >
+        {label}
+      </MenuItem>
+    ) : (
+      <MenuItem
+        action={props.action}
+        fields={<input name="view" type="hidden" value={view} />}
+        icon={icon}
+        on={on}
+        onSubmit={props.onSubmit}
+      >
+        {label}
+      </MenuItem>
+    )
+  }
   return (
     <Dropdown
       id={id}
@@ -161,12 +194,8 @@ export function ViewMenu({
       trigger={<Icon name={card ? 'card' : 'compact'} size={16} />}
       triggerLabel={`View: ${card ? 'Card' : 'Compact'}`}
     >
-      <MenuItem href={cardHref} icon={card ? 'card-filled' : 'card'} on={card} prefetch={false}>
-        Card
-      </MenuItem>
-      <MenuItem href={compactHref} icon="compact" on={!card} prefetch={false}>
-        Compact
-      </MenuItem>
+      {row('card', 'Card', card ? 'card-filled' : 'card')}
+      {row('compact', 'Compact', 'compact')}
     </Dropdown>
   )
 }

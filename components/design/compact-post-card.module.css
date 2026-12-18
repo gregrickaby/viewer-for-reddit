@@ -1,0 +1,560 @@
+@layer components {
+  /*
+   * reddit.com's compact row is a grid. Under 768px: the community line across the top, the
+   * title with the picture at its end, the action row, then the media. From 768px the picture
+   * moves to the start and spans the first three rows, and everything else sits in the second
+   * column. The title's link stretches over the row, and every other control sits above it.
+   */
+  .card {
+    --thumb-width: 84px;
+    --thumb-height: 63px;
+
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    margin-block: 4px;
+    padding: 4px var(--space-4);
+    background: var(--surface-card);
+    cursor: pointer;
+  }
+
+  /* The hairline sits 4px under the row, and the next row starts 4px below it. */
+  .card::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    top: calc(100% + 4px);
+    height: 1px;
+    background: var(--border);
+    pointer-events: none;
+  }
+
+  .card + .card {
+    margin-block-start: 9px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .card:hover {
+      background: var(--surface-hover);
+    }
+  }
+
+  .card:focus-within {
+    background: var(--surface-hover);
+  }
+
+  @media (width >= 768px) {
+    .card {
+      --thumb-width: 104px;
+      --thumb-height: 78px;
+
+      grid-template-columns: auto minmax(0, 1fr);
+      padding: 0 var(--space-1);
+      border-radius: var(--radius-2);
+    }
+  }
+
+  .badge {
+    position: absolute;
+    inset: auto auto 4px 4px;
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    max-width: calc(100% - 8px);
+    height: 20px;
+    padding-inline: var(--space-1);
+    border-radius: var(--radius-pill);
+    background: var(--scrim);
+    color: var(--text-on-dark);
+    font: var(--type-tab);
+    pointer-events: none;
+
+    & > svg {
+      flex: none;
+    }
+
+    & > span {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  .header {
+    display: flex;
+    grid-column: 1 / -1;
+    grid-row: 1;
+    align-items: center;
+    gap: var(--space-1);
+    min-height: 24px;
+    font: var(--type-label);
+    font-size: 12px;
+    line-height: 16px;
+
+    /* The community's picture is 16px, as on reddit.com, and the row is 24px high. */
+    & a {
+      position: relative;
+      z-index: 1;
+      min-width: 0;
+      height: 24px;
+    }
+
+    & a > :first-child {
+      flex: none;
+    }
+
+    & a > span:last-child {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    @media (width >= 768px) {
+      grid-column: 2;
+    }
+  }
+
+  .dot {
+    margin-inline-start: var(--space-1);
+    color: var(--text-2);
+  }
+
+  .time {
+    flex: none;
+    color: var(--text-2);
+    white-space: nowrap;
+  }
+
+  .header [data-mark] {
+    margin-inline-start: var(--space-2);
+  }
+
+  .spacer {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .statuses {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
+  .gold {
+    color: var(--mark-gold);
+  }
+
+  .moderator {
+    color: var(--mark-moderator);
+  }
+
+  .join {
+    position: relative;
+    z-index: 1;
+    flex: none;
+  }
+
+  .text {
+    grid-column: 1;
+    grid-row: 2;
+    min-width: 0;
+    margin-block-start: 4px;
+
+    @media (width >= 768px) {
+      grid-column: 2;
+      margin-block-start: 0;
+    }
+  }
+
+  /* 14px/20px under 768px, 16px/20px from there: reddit.com's compact title is smaller than the card's. */
+  .title {
+    margin: 0 0 var(--space-2);
+    color: var(--text-1);
+    font: var(--type-button);
+    overflow-wrap: anywhere;
+
+    @media (width >= 768px) {
+      font: var(--type-post-title);
+      font-size: 16px;
+      line-height: 20px;
+    }
+  }
+
+  .link {
+    color: inherit;
+    text-decoration: none;
+
+    &:visited {
+      color: var(--text-2);
+    }
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+    }
+
+    &:focus-visible {
+      outline: none;
+    }
+
+    &:focus-visible::after {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: -2px;
+    }
+  }
+
+  .tags {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: calc(-1 * var(--space-1)) 0 var(--space-2);
+    font: var(--type-label);
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  .nsfw,
+  .spoiler {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .nsfw {
+    color: var(--mark-nsfw);
+  }
+
+  .spoiler {
+    color: var(--text-body);
+  }
+
+  .text [data-flair] {
+    margin: calc(-1 * var(--space-1)) 0 var(--space-2);
+  }
+
+  /* The picture: 84x63 at the end of the title row, then 104x78 at the start of the row from 768px. */
+  .thumbnail {
+    position: relative;
+    z-index: 1;
+    display: block;
+    grid-column: 2;
+    grid-row: 2;
+    align-self: start;
+    width: var(--thumb-width);
+    height: var(--thumb-height);
+    margin: 4px 0 0 var(--space-2);
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-2);
+    box-sizing: border-box;
+    color: inherit;
+
+    & img {
+      object-fit: cover;
+    }
+
+    @media (width >= 768px) {
+      grid-column: 1;
+      grid-row: 1 / span 3;
+      margin: 4px var(--space-4) 4px 0;
+    }
+  }
+
+  /* Without a picture the box holds only an icon. A text post's box is left out on phones, as on reddit.com. */
+  .thumbnail[data-placeholder] {
+    display: grid;
+    place-items: center;
+    background: light-dark(var(--surface-hover), var(--video-fill));
+    color: var(--text-2);
+
+    &[data-text] {
+      @media (width < 768px) {
+        display: none;
+      }
+    }
+  }
+
+  /* The card's link covers the box, so a click on it opens the post. */
+  div.thumbnail {
+    pointer-events: none;
+  }
+
+  .placeholderIcon {
+    display: flex;
+  }
+
+  .scrim {
+    position: absolute;
+    inset: 0;
+    background: var(--scrim);
+  }
+
+  .warning {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: var(--text-on-dark);
+  }
+
+  /*
+   * The expand button sits in the action row's cell, over its empty start, so the row can be one
+   * flex line that never wraps. The details holds only the button and draws nothing itself.
+   */
+  .expando {
+    display: contents;
+  }
+
+  .expandSlot {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    place-self: start;
+    margin-block-start: var(--space-2);
+
+    @media (width >= 768px) {
+      grid-column: 2;
+      margin-block-start: 2px;
+    }
+  }
+
+  .expandButton {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    height: 32px;
+    padding: 0 var(--space-3);
+    border: 1px solid transparent;
+    border-radius: var(--radius-pill);
+    background: var(--action-fill);
+    color: var(--action-contrast);
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &:active {
+      background: var(--action-fill-hover);
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--action-fill-hover);
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    &[data-disabled] {
+      background: var(--fill-disabled);
+      color: var(--text-disabled);
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    /* A 44px tap area on touch screens, with no change to the 32px button. It starts inside the 1px border, so it reaches 7px. */
+    @media (pointer: coarse) {
+      &::after {
+        content: '';
+        position: absolute;
+        inset-block: -7px;
+        inset-inline: -1px;
+      }
+    }
+
+    @media (forced-colors: active) {
+      border-color: ButtonText;
+    }
+  }
+
+  /* Open, the X wears a 2px ring inside its edge, as reddit.com's does. */
+  .expando[open] > .expandButton {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: -2px;
+  }
+
+  .expando .showLabel,
+  .expando .hideLabel {
+    display: flex;
+  }
+
+  .expando[open] .showLabel,
+  .expando:not([open]) .hideLabel {
+    display: none;
+  }
+
+  /* The media comes after the action row in the markup, and shows only while the details is open. */
+  .panel {
+    grid-column: 1 / -1;
+    grid-row: 4;
+    margin-block: var(--space-1) var(--space-2);
+
+    @media (width >= 768px) {
+      grid-column: 2;
+    }
+  }
+
+  /* The opened video's picture is a background, so it is requested only once the box is shown. */
+  .panel video {
+    background: var(--poster, none) center / contain no-repeat;
+  }
+
+  .expando:not([open]) ~ .panel {
+    display: none;
+  }
+
+  /*
+   * The row: the vote, the comments, Save and Share as plain text with 12px of padding on each
+   * side, then the "..." at the end. It starts after the expand button's 42px and 4px.
+   */
+  .actions {
+    container: actions / inline-size;
+    grid-column: 1 / -1;
+    grid-row: 3;
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin-block: var(--space-2) 4px;
+    padding-inline-start: 46px;
+
+    & > * {
+      position: relative;
+      z-index: 1;
+      flex: none;
+    }
+
+    @media (width >= 768px) {
+      grid-column: 2;
+      margin-block-start: 2px;
+    }
+  }
+
+  .plain {
+    display: flex;
+    align-items: center;
+    height: 32px;
+    padding: 0;
+    border-radius: var(--radius-pill);
+    color: var(--text-2);
+    font: var(--type-action);
+    text-decoration: none;
+    white-space: nowrap;
+
+    /* Save and Share come in as filled pills with an icon; here they are text. */
+    & :is(button, a) {
+      height: 32px;
+      padding: 0 var(--space-3);
+      background: none;
+      color: inherit;
+    }
+
+    & :is(button, a):active {
+      background: var(--action-fill);
+    }
+
+    @media (hover: hover) {
+      & :is(button, a):hover {
+        background: var(--action-fill);
+      }
+    }
+
+    & svg {
+      display: none;
+    }
+  }
+
+  .comments {
+    padding-inline: var(--space-3);
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--action-fill);
+      }
+    }
+
+    &:active {
+      background: var(--action-fill);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    @media (pointer: coarse) {
+      &::after {
+        content: '';
+        position: absolute;
+        inset-block: -6px;
+        inset-inline: 0;
+      }
+    }
+  }
+
+  .commentIcon,
+  .commentShort {
+    display: none;
+  }
+
+  .more {
+    margin-inline-start: auto;
+
+    & > :is(button, a) {
+      justify-content: center;
+      width: 32px;
+      padding: 0;
+      color: var(--text-1);
+    }
+  }
+
+  .more:empty {
+    display: none;
+  }
+
+  /*
+   * A row under 420px wide has no room for the words: the comments show an icon and the count,
+   * and Save and Share show their icons only.
+   */
+  @container actions (width < 420px) {
+    .commentFull {
+      display: none;
+    }
+
+    .commentIcon,
+    .commentShort {
+      display: flex;
+    }
+
+    .comments {
+      gap: var(--space-1);
+    }
+
+    .comments svg,
+    .save svg,
+    .share svg {
+      display: block;
+    }
+
+    .save,
+    .share {
+      & :is(button, a) {
+        padding-inline: var(--space-2);
+      }
+
+      & span {
+        display: none;
+      }
+    }
+  }
+}

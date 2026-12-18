@@ -6,10 +6,10 @@ import { Icon } from '@/components/design/icon'
 
 import styles from './avatar.module.css'
 
-export type AvatarSize = 24 | 32 | 48
+export type AvatarSize = 16 | 24 | 32 | 48
 
 interface AvatarBaseProps {
-  /** Feed rows use 24, comments 32, profiles 48. */
+  /** Compact feed rows use 16, feed rows 24, comments 32, profiles 48. */
   size: AvatarSize
   /** The picture. Without one, a person icon fills the circle. */
   src?: string | null

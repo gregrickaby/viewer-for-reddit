@@ -228,10 +228,16 @@ type PostCardContentProps =
       thumbnailBlurred?: string
     }
 
-type PostCardProps = PostCardBaseProps & PostCardContentProps
+export type PostCardProps = PostCardBaseProps & PostCardContentProps
+
+/** The props of the kinds that show media in a box: what `PostMedia` draws. */
+export type PostMediaProps = Extract<
+  PostCardContentProps,
+  { kind: 'image' | 'gallery' | 'embed' | 'gif' | 'video' }
+>
 
 /** A 12px status icon with 4px beside it, named by text and not by color. */
-function Status({
+export function Status({
   icon,
   label,
   tone,
@@ -263,7 +269,7 @@ function ExternalBadge() {
  * The cover: a small, already blurred copy, blurred 40px more. It reaches past its box, so the
  * blur's faded edge is clipped. Without a copy it is a plain dark box.
  */
-function BlurredCover({ src }: { src?: string }) {
+export function BlurredCover({ src }: { src?: string }) {
   return (
     <span aria-hidden="true" className={styles.coverFrame}>
       {src ? (
@@ -274,7 +280,7 @@ function BlurredCover({ src }: { src?: string }) {
 }
 
 /** What the cover's button says, by what the post is marked as. */
-function coverLabel(nsfw: boolean, spoiler: boolean) {
+export function coverLabel(nsfw: boolean, spoiler: boolean) {
   if (nsfw && spoiler) return 'NSFW content & spoilers'
   return spoiler ? 'spoiler' : 'NSFW content'
 }
@@ -313,6 +319,87 @@ function Gate({
       </summary>
       {children}
     </details>
+  )
+}
+
+/**
+ * The media box of an image, gallery, embed, GIF or video post, behind its NSFW or spoiler cover
+ * when `gate` is set. Other kinds draw nothing. The card and the compact card share it.
+ */
+export function PostMedia(props: { gate: boolean; label: string } & PostCardContentProps) {
+  const { gate, label } = props
+  return (
+    <>
+      {props.kind === 'image' ? (
+        <div
+          className={styles.media}
+          style={{ aspectRatio: `${props.image.width} / ${props.image.height}` }}
+        >
+          <Gate cover={props.image.blurred} enabled={gate} label={label}>
+            <div aria-hidden="true" className={styles.backdropFrame}>
+              <Image
+                alt=""
+                aria-hidden="true"
+                className={styles.backdrop}
+                fill
+                sizes="620px"
+                src={props.image.src}
+                unoptimized
+              />
+            </div>
+            <Image
+              alt={props.image.alt}
+              className={styles.picture}
+              fill
+              sizes="620px"
+              src={props.image.src}
+              unoptimized
+            />
+          </Gate>
+        </div>
+      ) : null}
+
+      {props.kind === 'gallery' ? (
+        <div className={`${styles.slotBox} ${styles.galleryBox}`}>
+          <Gate cover={props.gallery.blurred} enabled={gate} label={label}>
+            <div className={`${styles.slotView} ${styles.interactive}`}>{props.gallery.view}</div>
+          </Gate>
+        </div>
+      ) : null}
+
+      {props.kind === 'embed' ? (
+        <div
+          className={`${styles.slotBox} ${styles.embedBox}`}
+          style={{ aspectRatio: String(props.embed.aspectRatio) }}
+        >
+          <Gate cover={props.embed.blurred} enabled={gate} label={label}>
+            <div className={`${styles.slotView} ${styles.interactive}`}>{props.embed.view}</div>
+          </Gate>
+        </div>
+      ) : null}
+
+      {props.kind === 'gif' ? (
+        <div
+          className={`${styles.slotBox} ${styles.gifBox}`}
+          style={{ aspectRatio: `${props.gif.width} / ${props.gif.height}` }}
+        >
+          <Gate cover={props.gif.blurred} enabled={gate} label={label}>
+            <div className={styles.slotView}>{props.gif.view}</div>
+          </Gate>
+        </div>
+      ) : null}
+
+      {props.kind === 'video' ? (
+        <div
+          className={`${styles.media} ${styles.videoBox}`}
+          style={{ aspectRatio: `${props.video.width} / ${props.video.height}` }}
+        >
+          <Gate cover={props.video.blurred} enabled={gate} label={label}>
+            <div className={styles.player}>{props.video.player}</div>
+          </Gate>
+        </div>
+      ) : null}
+    </>
   )
 }
 
@@ -404,75 +491,7 @@ export function PostCard(props: PostCardProps) {
         </Gate>
       ) : null}
 
-      {!removal && props.kind === 'image' ? (
-        <div
-          className={styles.media}
-          style={{ aspectRatio: `${props.image.width} / ${props.image.height}` }}
-        >
-          <Gate cover={props.image.blurred} enabled={gate} label={label}>
-            <div aria-hidden="true" className={styles.backdropFrame}>
-              <Image
-                alt=""
-                aria-hidden="true"
-                className={styles.backdrop}
-                fill
-                sizes="620px"
-                src={props.image.src}
-                unoptimized
-              />
-            </div>
-            <Image
-              alt={props.image.alt}
-              className={styles.picture}
-              fill
-              sizes="620px"
-              src={props.image.src}
-              unoptimized
-            />
-          </Gate>
-        </div>
-      ) : null}
-
-      {!removal && props.kind === 'gallery' ? (
-        <div className={`${styles.slotBox} ${styles.galleryBox}`}>
-          <Gate cover={props.gallery.blurred} enabled={gate} label={label}>
-            <div className={`${styles.slotView} ${styles.interactive}`}>{props.gallery.view}</div>
-          </Gate>
-        </div>
-      ) : null}
-
-      {!removal && props.kind === 'embed' ? (
-        <div
-          className={`${styles.slotBox} ${styles.embedBox}`}
-          style={{ aspectRatio: String(props.embed.aspectRatio) }}
-        >
-          <Gate cover={props.embed.blurred} enabled={gate} label={label}>
-            <div className={`${styles.slotView} ${styles.interactive}`}>{props.embed.view}</div>
-          </Gate>
-        </div>
-      ) : null}
-
-      {!removal && props.kind === 'gif' ? (
-        <div
-          className={`${styles.slotBox} ${styles.gifBox}`}
-          style={{ aspectRatio: `${props.gif.width} / ${props.gif.height}` }}
-        >
-          <Gate cover={props.gif.blurred} enabled={gate} label={label}>
-            <div className={styles.slotView}>{props.gif.view}</div>
-          </Gate>
-        </div>
-      ) : null}
-
-      {!removal && props.kind === 'video' ? (
-        <div
-          className={`${styles.media} ${styles.videoBox}`}
-          style={{ aspectRatio: `${props.video.width} / ${props.video.height}` }}
-        >
-          <Gate cover={props.video.blurred} enabled={gate} label={label}>
-            <div className={styles.player}>{props.video.player}</div>
-          </Gate>
-        </div>
-      ) : null}
+      {!removal ? <PostMedia {...props} gate={gate} label={label} /> : null}
     </>
   )
 
