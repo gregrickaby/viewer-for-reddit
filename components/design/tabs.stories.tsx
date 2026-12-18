@@ -280,25 +280,61 @@ export const LongLabel = meta.story({
   },
 })
 
+const COUNTED: Tab[] = [
+  { href: '/r/PlantClinic', label: 'Posts', count: '42', current: false },
+  { href: '/r/PlantClinic/comments', label: 'Comments', count: '128', current: true },
+  { href: '/r/PlantClinic/about', label: 'About', count: '3', current: false },
+]
+
+/** The painted distance in pixels from the end of each label to the start of its count. */
+async function expectCountGaps(canvasElement: HTMLElement) {
+  const links = [...canvasElement.querySelectorAll('a')]
+  await expect(links).toHaveLength(COUNTED.length)
+  links.forEach((link, index) => {
+    const range = document.createRange()
+    range.selectNodeContents(link.firstChild!)
+    const count = link.querySelector('span')!
+    expect(link.firstChild!.textContent).toBe(COUNTED[index]!.label)
+    expect(count.textContent?.trim()).toBe(COUNTED[index]!.count)
+    expect(count.getBoundingClientRect().left - range.getBoundingClientRect().right).toBeCloseTo(
+      4,
+      1,
+    )
+  })
+}
+
 /**
- * Tabs with counts after their labels. The current tab is the middle one, with 128 comments.
+ * Tabs with counts after their labels, 4px apart. The current tab is the middle one, with 128
+ * comments.
  *
  * @summary tabs with counts in the link text
  */
 export const WithCounts = meta.story({
   name: 'With counts',
-  args: {
-    tabs: [
-      { href: '/r/PlantClinic', label: 'Posts', count: '42', current: false },
-      { href: '/r/PlantClinic/comments', label: 'Comments', count: '128', current: true },
-      { href: '/r/PlantClinic/about', label: 'About', count: '3', current: false },
-    ],
-  },
-  play: async ({ canvas }) => {
+  args: { tabs: COUNTED },
+  play: async ({ canvas, canvasElement }) => {
     const current = canvas.getByRole('link', { name: 'Comments 128' })
     await expect(current).toHaveAttribute('aria-current', 'page')
     await expect(current).toHaveTextContent('128')
     await expect(canvas.getByRole('link', { name: 'Posts 42' })).toHaveTextContent('42')
+    await expectCountGaps(canvasElement)
+  },
+})
+
+/**
+ * The pill look with counts, 4px after each label.
+ *
+ * @summary pill tabs with counts in the link text
+ */
+export const PillWithCounts = meta.story({
+  name: 'With counts, pill',
+  args: { look: 'pill', tabs: COUNTED },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.getByRole('link', { name: 'Comments 128' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+    await expectCountGaps(canvasElement)
   },
 })
 
