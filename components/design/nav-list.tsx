@@ -75,11 +75,21 @@ function Row({ row }: { row: NavRow }) {
 /**
  * The sidebar's links: top rows, then folding sections separated by a line. Sections are native
  * `details` elements, so they fold with no script. A section with no rows renders nothing, and
- * neither does its line.
+ * neither does its line. Pass `leadingDivider` when the rows above sit in another list, so the
+ * first section still opens with a line.
  *
  * @summary the sidebar's rows and folding sections
  */
-export function NavList({ rows, sections }: { rows: NavRow[]; sections: NavSection[] }) {
+export function NavList({
+  leadingDivider = false,
+  rows,
+  sections,
+}: {
+  /** Opens the first shown section with a line, for rows that sit in another `NavList`. */
+  leadingDivider?: boolean
+  rows: NavRow[]
+  sections: NavSection[]
+}) {
   const shown = sections.filter((section) => section.rows.length > 0)
 
   return (
@@ -93,7 +103,9 @@ export function NavList({ rows, sections }: { rows: NavRow[]; sections: NavSecti
       ) : null}
       {shown.map((section, index) => (
         <Fragment key={section.title}>
-          {rows.length > 0 || index > 0 ? <hr className={styles.divider} /> : null}
+          {rows.length > 0 || index > 0 || leadingDivider ? (
+            <hr className={styles.divider} />
+          ) : null}
           <details className={styles.section} open={section.open}>
             <summary className={styles.summary}>
               <span className={styles.heading}>{section.title}</span>

@@ -5,6 +5,7 @@ import { signOut } from '@/app/actions/auth'
 import { AccountMenu } from '@/components/design/account-menu'
 import { MenuItem } from '@/components/design/menu'
 import { QuickSettingsMenu } from '@/components/design/quick-settings-menu'
+import { SidebarButton } from '@/components/design/sidebar'
 import { SiteHeader } from '@/components/design/site-header'
 import { DesignSearch } from '@/components/islands/design-search'
 import { SettingSwitch } from '@/components/islands/setting-switch'
@@ -30,6 +31,7 @@ export function DesignHeader() {
         </Suspense>
       }
       brand={<Link href="/">{SITE.name}</Link>}
+      menu={<SidebarButton id="design-sidebar" />}
       search={<DesignSearch />}
       settings={
         <Suspense fallback={<span aria-hidden="true" className={styles.settingsHolder} />}>

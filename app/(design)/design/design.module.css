@@ -67,4 +67,17 @@
     block-size: 12rem;
     border-radius: var(--radius-3);
   }
+
+  @media (width >= 1200px) {
+    .layout {
+      display: grid;
+      grid-template-columns: 272px minmax(0, 1fr);
+      align-items: start;
+    }
+
+    .page {
+      inline-size: 100%;
+      min-inline-size: 0;
+    }
+  }
 }

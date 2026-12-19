@@ -634,6 +634,31 @@ export const NoCustomFeeds = meta.story({
 })
 
 /**
+ * Top rows in one list and the sections in another: a line still opens the first section, and
+ * the rest keep their lines between them.
+ *
+ * @summary the sidebar with rows and sections in separate lists
+ */
+export const SplitLists = meta.story({
+  name: 'Rows then streamed sections',
+  render: () => (
+    <Stage id="sidebar-story-split">
+      <NavList rows={TOP_ROWS} sections={[]} />
+      <NavList leadingDivider rows={[]} sections={SECTIONS} />
+    </Stage>
+  ),
+  play: async ({ canvasElement }) => {
+    if (await expectPhoneHidden(canvasElement)) return
+    const nav = await expectSidebar(canvasElement, { rows: TOP_ROWS, sections: SECTIONS })
+    const firstSection = nav.querySelector('details')!
+    const firstList = nav.querySelector('ul')!
+    await expect(firstList.nextElementSibling?.tagName).toBe('HR')
+    await expect(firstSection.previousElementSibling?.tagName).toBe('HR')
+    await expect(nav.querySelectorAll('hr')).toHaveLength(3)
+  },
+})
+
+/**
  * The panel opened from the header's Menu button at 1000px: fixed at the left edge under the
  * 57px header, 272px wide, down to the bottom of the window.
  *

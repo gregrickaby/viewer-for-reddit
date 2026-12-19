@@ -31,6 +31,7 @@ import type { Page, PostView } from '@/lib/view-models'
 
 import { DesignBottomBar } from './design-bottom-bar'
 import { DesignHeader } from './design-header'
+import { DesignSidebar } from './design-sidebar'
 import styles from './design.module.css'
 import { requireDevelopment } from './dev-only'
 
@@ -49,12 +50,15 @@ export default function DesignPage({ searchParams }: PageProps<'/design'>) {
   return (
     <>
       <DesignHeader />
-      <div className={styles.page}>
-        <SectionError title="Couldn't load your home feed">
-          <Suspense fallback={<DesignFeedSkeleton />}>
-            <DesignFeed searchParams={searchParams} />
-          </Suspense>
-        </SectionError>
+      <div className={styles.layout}>
+        <DesignSidebar />
+        <div className={styles.page}>
+          <SectionError title="Couldn't load your home feed">
+            <Suspense fallback={<DesignFeedSkeleton />}>
+              <DesignFeed searchParams={searchParams} />
+            </Suspense>
+          </SectionError>
+        </div>
       </div>
       <DesignBottomBar />
     </>

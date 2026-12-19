@@ -2,13 +2,16 @@ import type * as Navigation from 'next/navigation'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as BottomBarModule from '@/components/islands/bottom-bar'
-import type { Page, PostView } from '@/lib/view-models'
+import type { MultiView, Page, PostView, SubredditView } from '@/lib/view-models'
 import { renderServer } from '@/tests/helpers/render-server'
-import { postView } from '@/tests/helpers/views'
+import { multiView, postView, subredditView } from '@/tests/helpers/views'
 
 const state = {
   page: { items: [] as PostView[], after: null as string | null, before: null as string | null },
   error: null as unknown,
+  subscriptions: [] as SubredditView[],
+  multis: [] as MultiView[],
+  listsError: null as unknown,
 }
 const getFeed = vi.fn(async (..._args: unknown[]): Promise<Page<PostView>> => {
   if (state.error) throw state.error
@@ -24,8 +27,16 @@ const getMe = vi.fn(async () => ({
   icon: 'https://styles.redditmedia.com/avatar.png' as string | null,
 }))
 const requestTime = vi.fn(async () => 1_700_000_000_000 + 3 * 3600_000)
+const getMySubscriptions = vi.fn(async (): Promise<SubredditView[]> => {
+  if (state.listsError) throw state.listsError
+  return state.subscriptions
+})
+const getMyMultis = vi.fn(async (): Promise<MultiView[]> => {
+  if (state.listsError) throw state.listsError
+  return state.multis
+})
 
-vi.mock('@/lib/reddit/reads', () => ({ getFeed, getMe }))
+vi.mock('@/lib/reddit/reads', () => ({ getFeed, getMe, getMyMultis, getMySubscriptions }))
 vi.mock('@/lib/auth/session', () => ({ getUsername }))
 vi.mock('@/app/actions/auth', () => ({ signOut: vi.fn() }))
 vi.mock('@/app/actions/settings', () => ({
@@ -62,10 +73,27 @@ const page = (params: Record<string, string> = {}) =>
     progressiveChunkSize: Infinity,
   })
 
+const sidebar = (out: string) => out.match(/<nav [^>]*id="design-sidebar"[^>]*>[\s\S]*?<\/nav>/)![0]
+
+/** Each link's attributes and text, whatever order the attributes come in. */
+const links = (nav: string) =>
+  [...nav.matchAll(/<a ([^>]*)>([\s\S]*?)<\/a>/g)].map((match) => ({
+    attributes: Object.fromEntries(
+      [...match[1]!.matchAll(/([\w-]+)="([^"]*)"/g)].map((attribute) => [
+        attribute[1],
+        attribute[2],
+      ]),
+    ),
+    text: match[2]!.replace(/<[^>]*>/g, ''),
+  }))
+
 beforeEach(() => {
   vi.stubEnv('NODE_ENV', 'development')
   state.page = { items: [], after: null, before: null }
   state.error = null
+  state.subscriptions = []
+  state.multis = []
+  state.listsError = null
 })
 
 afterEach(() => {
@@ -134,7 +162,7 @@ describe('/design in development', () => {
     const out = await page({ after: 't3_x', count: '50' })
     expect(out).toMatch(/<a [^>]*href="\/design\?after=t3_next&amp;count=75"[^>]*rel="next"/)
     expect(out).toMatch(/<a [^>]*href="\/design\?before=t3_abc&amp;count=51"[^>]*rel="prev"/)
-    expect(out.replace(/<nav [^>]*aria-label="Main"[\s\S]*?<\/nav>/, '')).not.toContain(
+    expect(out.replace(/<nav [^>]*aria-label="Main"[\s\S]*?<\/nav>/g, '')).not.toContain(
       'href="/home',
     )
   })
@@ -247,22 +275,128 @@ describe('/design header', () => {
     expect(header(out)).toContain('aria-label="Settings"')
     expect(header(out)).not.toContain('Open account menu')
   })
+
+  it('puts the Menu button in the header, aimed at the sidebar', async () => {
+    const out = await page()
+    const menu = header(out).match(/<button[^>]*aria-label="Menu"[^>]*>/)![0]
+    expect(menu).toMatch(/popovertarget="design-sidebar"/i)
+    expect(out).toMatch(/<nav [^>]*id="design-sidebar"[^>]*>/)
+  })
+})
+
+describe('/design sidebar', () => {
+  it('shows Home, Popular and All at once, with Home the only current row', async () => {
+    const nav = sidebar(await page())
+    expect(links(nav).map(({ attributes, text }) => [text, attributes.href])).toEqual([
+      ['Home', '/home'],
+      ['Popular', '/r/popular'],
+      ['All', '/r/all'],
+    ])
+    expect(links(nav).filter(({ attributes }) => attributes['aria-current'] === 'page')).toEqual([
+      expect.objectContaining({ text: 'Home' }),
+    ])
+  })
+
+  it('leaves out Explore and Recent', async () => {
+    const nav = sidebar(await page())
+    expect(nav).not.toContain('Explore')
+    expect(nav).not.toContain('Recent')
+  })
+
+  it('lists communities in order and leaves followed people out', async () => {
+    state.subscriptions = [
+      subredditView({ name: 'houseplants', href: '/r/houseplants', icon: 'plants.png' }),
+      subredditView({
+        color: null,
+        href: '/user/spez',
+        icon: null,
+        kind: 'user',
+        name: 'spez',
+      }),
+      subredditView({
+        color: '#ff4500',
+        href: '/r/Baking',
+        icon: null,
+        name: 'Baking',
+      }),
+    ]
+    const nav = sidebar(await page())
+    expect(links(nav).map(({ attributes, text }) => [text, attributes.href])).toEqual([
+      ['Home', '/home'],
+      ['Popular', '/r/popular'],
+      ['All', '/r/all'],
+      ['r/houseplants', '/r/houseplants'],
+      ['r/Baking', '/r/Baking'],
+    ])
+    expect(nav).not.toContain('/user/spez')
+    expect(nav).not.toContain('r/spez')
+    expect(nav).toContain('plants.png')
+    expect(nav).toContain('#ff4500')
+    expect(nav.match(/<hr/g)).toHaveLength(1)
+  })
+
+  it('lists multis by display name', async () => {
+    state.multis = [
+      multiView({
+        displayName: 'Weekend projects',
+        href: '/m/weekend-projects',
+        icon: 'multi.png',
+        name: 'weekend-projects',
+      }),
+    ]
+    const nav = sidebar(await page())
+    expect(links(nav).map(({ attributes, text }) => [text, attributes.href])).toEqual([
+      ['Home', '/home'],
+      ['Popular', '/r/popular'],
+      ['All', '/r/all'],
+      ['Weekend projects', '/m/weekend-projects'],
+    ])
+    expect(nav).toContain('multi.png')
+    expect(nav.match(/<hr/g)).toHaveLength(1)
+  })
+
+  it('draws a line before Custom Feeds and between the two sections', async () => {
+    state.multis = [
+      multiView({
+        displayName: 'Weekend projects',
+        href: '/m/weekend-projects',
+        name: 'weekend-projects',
+      }),
+    ]
+    state.subscriptions = [subredditView({ name: 'houseplants', href: '/r/houseplants' })]
+    const nav = sidebar(await page())
+    expect(nav.match(/<hr/g)).toHaveLength(2)
+    const lines = [...nav.matchAll(/<hr/g)].map((match) => match.index)
+    expect(lines[0]).toBeLessThan(nav.indexOf('Custom Feeds'))
+    expect(lines[1]).toBeGreaterThan(nav.indexOf('Weekend projects'))
+    expect(lines[1]).toBeLessThan(nav.indexOf('Communities'))
+  })
+
+  it('keeps the static rows when a list fails to load', async () => {
+    state.listsError = new errors.RedditForbiddenError('unknown')
+    const nav = sidebar(await page())
+    expect(links(nav).map(({ text }) => text)).toEqual(['Home', 'Popular', 'All'])
+    expect(nav).not.toContain('Custom Feeds')
+    expect(nav).not.toContain('Communities')
+    expect(nav).not.toContain('<hr')
+  })
+
+  it('makes no list read when nobody is signed in, and still shows the static rows', async () => {
+    getUsername.mockResolvedValue(null)
+    const nav = sidebar(await page())
+    expect(links(nav).map(({ text }) => text)).toEqual(['Home', 'Popular', 'All'])
+    expect(nav).not.toContain('<hr')
+    expect(getMySubscriptions).not.toHaveBeenCalled()
+    expect(getMyMultis).not.toHaveBeenCalled()
+  })
 })
 
 describe('/design bottom tabs', () => {
-  const bar = (out: string) => out.match(/<nav [^>]*aria-label="Main"[\s\S]*?<\/nav>/)![0]
-  /** Each link's attributes and text, whatever order the attributes come in. */
-  const links = (nav: string) =>
-    [...nav.matchAll(/<a ([^>]*)>([\s\S]*?)<\/a>/g)].map((match) => ({
-      attributes: Object.fromEntries(
-        [...match[1]!.matchAll(/([\w-]+)="([^"]*)"/g)].map((attribute) => [
-          attribute[1],
-          attribute[2],
-        ]),
-      ),
-      text: match[2]!.replace(/<[^>]*>/g, ''),
-    }))
-
+  const barNavs = (out: string) =>
+    [...out.matchAll(/<nav [^>]*aria-label="Main"[\s\S]*?<\/nav>/g)]
+      .map((match) => match[0])
+      .filter((nav) => nav.includes('aria-label="Show tabs"'))
+  const bar = (out: string) => barNavs(out)[0]!
   it('has the five tabs as links, with Home open, and the round button, for phones', async () => {
     const nav = bar(await page())
     expect(links(nav).map(({ attributes, text }) => [text, attributes.href])).toEqual([
@@ -281,7 +415,9 @@ describe('/design bottom tabs', () => {
 
   it('renders one bar, whose You tab alone waits for the picture', async () => {
     const out = await page()
-    expect(out.match(/aria-label="Main"/g)).toHaveLength(1)
+    expect(out.match(/id="design-sidebar"/g)).toHaveLength(1)
+    expect(out.match(/aria-label="Show tabs"/g)).toHaveLength(1)
+    expect(barNavs(out)).toHaveLength(1)
     expect(bars).toHaveBeenCalledTimes(1)
   })
 
@@ -294,7 +430,7 @@ describe('/design bottom tabs', () => {
 
   it('leaves the bar out when nobody is signed in', async () => {
     getUsername.mockResolvedValue(null)
-    expect(await page()).not.toContain('aria-label="Main"')
+    expect(await page()).not.toContain('aria-label="Show tabs"')
   })
 
   it('lets the page draw under the notch, and only this page', () => {
