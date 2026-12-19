@@ -2,15 +2,12 @@
 
 import { useRef, useState, useSyncExternalStore } from 'react'
 
-import { copyMarkdown } from '@/app/actions/things'
 import { toast } from '@/lib/toasts'
 
 import styles from './copy-markdown.module.css'
+import { writeMarkdown } from './write-markdown'
 
 const COPIED_MS = 2000
-
-/** The action's own message, worth showing as is. */
-class ActionError extends Error {}
 
 function subscribe() {
   return () => {}
@@ -47,23 +44,14 @@ export function CopyMarkdown({
     setCopied(false)
     setPending(true)
     try {
-      if (typeof ClipboardItem === 'undefined' || !navigator.clipboard?.write) {
-        throw new Error('Could not copy.')
-      }
-      const blob = copyMarkdown(fullname, post).then((result) => {
-        if (!result.ok) throw new ActionError(result.error.message)
-        return new Blob([result.data.markdown], { type: 'text/plain' })
-      })
-      // The write can refuse before it reads the blob; the action's failure then has no reader.
-      blob.catch(() => {})
-      await navigator.clipboard.write([new ClipboardItem({ 'text/plain': blob })])
+      await writeMarkdown(fullname, post)
       setCopied(true)
       toast({ tone: 'success', message: 'Copied as Markdown' })
       timer.current = setTimeout(() => setCopied(false), COPIED_MS)
     } catch (caught) {
       toast({
         tone: 'error',
-        message: caught instanceof ActionError ? caught.message : 'Could not copy.',
+        message: caught instanceof Error ? caught.message : 'Could not copy.',
       })
     } finally {
       setPending(false)

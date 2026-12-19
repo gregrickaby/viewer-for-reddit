@@ -1,10 +1,10 @@
 import 'server-only'
 
-import { requireAuth } from '@/lib/auth/session'
+import { requireAuth, type Auth } from '@/lib/auth/session'
 import type { Vote } from '@/lib/view-models'
 
 import { redditFetch } from './client'
-import { RedditApiError } from './errors'
+import { RedditApiError, RedditScopeError } from './errors'
 import { parseItems, parseResponse } from './listing'
 import { CommentThing } from './schemas/comment'
 import { EmptyResponse, FormResponse } from './schemas/responses'
@@ -91,4 +91,49 @@ export async function setSubscription(srName: string, subscribe: boolean): Promi
     form: { action: subscribe ? 'sub' : 'unsub', sr_name: srName, skip_initial_defaults: true },
   })
   parseResponse(json, EmptyResponse, '/api/subscribe')
+}
+
+/** Throws when the sign-in is known to lack `scope`. Unknown scopes pass: Reddit's refusal is the check then. */
+function requireScope({ scopes }: Auth, scope: string): void {
+  if (scopes && !scopes.includes(scope)) throw new RedditScopeError(scope)
+}
+
+/** Hides a post from the reader's feeds, or brings it back. Needs the `report` permission. */
+export async function setPostHidden(fullname: string, hidden: boolean): Promise<void> {
+  const auth = await requireAuth()
+  requireScope(auth, 'report')
+  const path = hidden ? '/api/hide' : '/api/unhide'
+  const json = await redditFetch(path, {
+    token: auth.accessToken,
+    method: 'POST',
+    form: { id: fullname },
+  })
+  parseResponse(json, EmptyResponse, path)
+}
+
+/** Turns notifications for a post's replies on or off. */
+export async function setPostFollowed(fullname: string, follow: boolean): Promise<void> {
+  const { accessToken } = await requireAuth()
+  const json = await redditFetch('/api/follow_post', {
+    token: accessToken,
+    method: 'POST',
+    form: { fullname, follow },
+  })
+  parseResponse(json, EmptyResponse, '/api/follow_post')
+}
+
+/**
+ * Reports a post. Reddit hides a reported post for the reporter itself. Needs the `report`
+ * permission. Reddit answers a refusal inside a 200, as `json.errors`.
+ */
+export async function reportPost(fullname: string, reason: string): Promise<void> {
+  const auth = await requireAuth()
+  requireScope(auth, 'report')
+  const json = await redditFetch('/api/report', {
+    token: auth.accessToken,
+    method: 'POST',
+    form: { api_type: 'json', thing_id: fullname, reason },
+  })
+  const [first] = parseResponse(json, FormResponse, '/api/report').json.errors
+  if (first) throw new RedditApiError(first[1], 200, first[0], first[2] ?? null)
 }

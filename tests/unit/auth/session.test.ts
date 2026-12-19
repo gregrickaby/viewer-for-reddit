@@ -12,13 +12,19 @@ const { ACCESS_COOKIE, REFRESH_COOKIE, sealAccess, sealRefresh } =
 const { SessionUnavailableError, getAuth, getUsername, requireAuth } =
   await import('@/lib/auth/session')
 
-async function signIn({ accessValid }: { accessValid: boolean | 'missing' }) {
+async function signIn({
+  accessValid,
+  scope = 'read',
+}: {
+  accessValid: boolean | 'missing'
+  scope?: string
+}) {
   const cookies: Record<string, string> = {
     [REFRESH_COOKIE]: await sealRefresh({
       v: 1,
       refreshToken: 'rt',
       username: 'spez',
-      scope: 'read',
+      scope,
     }),
   }
   if (accessValid !== 'missing') {
@@ -36,9 +42,14 @@ beforeEach(() => {
 })
 
 describe('getAuth', () => {
+  it('lists the permissions the sign-in was granted', async () => {
+    await signIn({ accessValid: true, scope: 'identity  read report' })
+    expect((await getAuth())?.scopes).toEqual(['identity', 'read', 'report'])
+  })
+
   it('returns the token and username for a live session', async () => {
     await signIn({ accessValid: true })
-    expect(await getAuth()).toEqual({ accessToken: 'at', username: 'spez' })
+    expect(await getAuth()).toEqual({ accessToken: 'at', username: 'spez', scopes: ['read'] })
   })
 
   it('returns null when signed out or the access token is unusable', async () => {
@@ -62,7 +73,11 @@ describe('getUsername', () => {
 describe('requireAuth', () => {
   it('returns the session', async () => {
     await signIn({ accessValid: true })
-    await expect(requireAuth()).resolves.toEqual({ accessToken: 'at', username: 'spez' })
+    await expect(requireAuth()).resolves.toEqual({
+      accessToken: 'at',
+      username: 'spez',
+      scopes: ['read'],
+    })
   })
 
   it('signs out when there is no session at all', async () => {

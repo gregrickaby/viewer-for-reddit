@@ -7,6 +7,7 @@ export type ActionErrorCode =
   | 'INVALID'
   | 'RATE_LIMITED'
   | 'FORBIDDEN'
+  | 'SCOPE'
   | 'NOT_FOUND'
   | 'UNAVAILABLE'
   | 'REDDIT'

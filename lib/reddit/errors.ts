@@ -27,6 +27,13 @@ export class RedditForbiddenError extends RedditError {
   }
 }
 
+/** The sign-in lacks a permission the request needs, so signing in again is the way forward. */
+export class RedditScopeError extends RedditError {
+  constructor(readonly scope: string) {
+    super(`The sign-in doesn't include the ${scope} permission`, 403)
+  }
+}
+
 /** 404, or a non-JSON response to a GET (Reddit sometimes serves an HTML page instead). */
 export class RedditNotFoundError extends RedditError {
   constructor() {

@@ -3,7 +3,14 @@ import { describe, expect, it, vi } from 'vitest'
 import { renderServer } from '@/tests/helpers/render-server'
 import { imageSet, postView } from '@/tests/helpers/views'
 
-vi.mock('@/app/actions/things', () => ({ vote: vi.fn(), setSaved: vi.fn() }))
+vi.mock('@/app/actions/things', () => ({
+  vote: vi.fn(),
+  setSaved: vi.fn(),
+  setHidden: vi.fn(),
+  setFollowed: vi.fn(),
+  report: vi.fn(),
+  copyMarkdown: vi.fn(),
+}))
 
 const { HomePosts } = await import('@/components/feed/home-posts')
 
@@ -31,6 +38,27 @@ describe('HomePosts', () => {
     const out = await show()
     expect((out.match(/aria-label="Vote"/g) ?? []).length).toBe(2)
     expect((out.match(/aria-label="Save"/g) ?? []).length).toBe(2)
+  })
+
+  it('gives each card Share and the options menu, and mounts no report panel up front', async () => {
+    const out = await show()
+    expect((out.match(/aria-label="Share"/g) ?? []).length).toBe(2)
+    expect((out.match(/aria-label="More"/g) ?? []).length).toBe(2)
+    expect(out).toContain('id="post-menu-aaa"')
+    expect(out).not.toContain('report-aaa')
+  })
+
+  it('gives each compact row Share and the options menu too', async () => {
+    const image = { type: 'image' as const, image: imageSet() }
+    const out = await show({
+      posts: [
+        { ...first, media: image },
+        { ...second, media: image },
+      ],
+      view: 'compact',
+    })
+    expect((out.match(/aria-label="Share"/g) ?? []).length).toBe(2)
+    expect((out.match(/aria-label="More"/g) ?? []).length).toBe(2)
   })
 
   it('draws compact rows when the reader chose the compact view', async () => {

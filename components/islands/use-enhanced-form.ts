@@ -63,7 +63,7 @@ export function useEnhancedForm<T>(serverAction: ServerAction<T>, handlers: Hand
  * signing out an expired session, must keep going) means the request never got
  * an answer: offline or dropped. It fails like any other result.
  */
-function unreachable<T>(error: unknown): ActionResult<T> {
+export function unreachable<T>(error: unknown): ActionResult<T> {
   unstable_rethrow(error)
   return {
     ok: false,

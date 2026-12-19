@@ -10,6 +10,7 @@ import {
   RedditForbiddenError,
   RedditNotFoundError,
   RedditRateLimitError,
+  RedditScopeError,
   RedditTimeoutError,
 } from '@/lib/reddit/errors'
 
@@ -77,6 +78,9 @@ function describe(error: unknown, write: boolean): ActionError {
         ? 'Reddit took too long to answer. Reload to see whether it went through.'
         : 'Reddit took too long to answer. Try again.',
     }
+  }
+  if (error instanceof RedditScopeError) {
+    return { code: 'SCOPE', message: 'Sign in again to allow that.' }
   }
   if (error instanceof RedditForbiddenError) {
     return { code: 'FORBIDDEN', message: "Reddit doesn't allow that here." }

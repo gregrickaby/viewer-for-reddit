@@ -422,7 +422,7 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
       access_token: `mock-access-${Date.now()}`,
       token_type: 'bearer',
       expires_in: 3600,
-      scope: 'identity read history mysubreddits subscribe vote submit edit save',
+      scope: 'identity read history mysubreddits subscribe vote submit edit save report',
       refresh_token: 'mock-refresh',
     })
   }
@@ -596,6 +596,10 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     }
     return send(response, 200, {})
   }
+  if (p === '/api/hide' || p === '/api/unhide' || p === '/api/follow_post') {
+    return send(response, 200, {})
+  }
+  if (p === '/api/report') return send(response, 200, { json: { errors: [] } })
   if (p === '/api/subscribe') {
     const name = String(form.sr_name).toLowerCase()
     if (form.action === 'sub') state.subscribed.add(name)

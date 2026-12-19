@@ -28,7 +28,14 @@ vi.mock('@/lib/settings', () => ({
 }))
 vi.mock('@/lib/request-time', () => ({ requestTime: vi.fn(async () => 1_700_000_000_000) }))
 vi.mock('@/app/actions/settings', () => ({ setFeedView: vi.fn() }))
-vi.mock('@/app/actions/things', () => ({ vote: vi.fn(), setSaved: vi.fn() }))
+vi.mock('@/app/actions/things', () => ({
+  vote: vi.fn(),
+  setSaved: vi.fn(),
+  setHidden: vi.fn(),
+  setFollowed: vi.fn(),
+  report: vi.fn(),
+  copyMarkdown: vi.fn(),
+}))
 vi.mock('@/app/actions/feed', () => ({ loadMoreFeed: vi.fn() }))
 vi.mock('next/navigation', async (importOriginal) => ({
   ...(await importOriginal<typeof Navigation>()),

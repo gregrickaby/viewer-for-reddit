@@ -5,8 +5,9 @@ import * as z from 'zod'
 import { env } from '@/lib/env'
 
 /**
- * Every scope is requested at first sign-in so later features never force a
- * re-consent.
+ * Every scope the app uses is requested at sign-in. A sign-in made before a scope was added
+ * lacks it, and the reader signs in again when they reach a feature that needs it (Hide and
+ * Report need `report`).
  */
 export const SCOPES = [
   'identity',
@@ -18,6 +19,7 @@ export const SCOPES = [
   'submit',
   'edit',
   'save',
+  'report',
 ] as const
 
 const TokenOk = z.object({

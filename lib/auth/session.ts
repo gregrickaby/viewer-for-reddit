@@ -10,6 +10,12 @@ import { ACCESS_COOKIE, REFRESH_COOKIE, unsealAccess, unsealRefresh } from './co
 export interface Auth {
   accessToken: string
   username: string
+  /** The permissions the sign-in was granted. Left out, they are unknown and Reddit's own refusal is the check. */
+  scopes?: readonly string[]
+}
+
+function scopesOf(scope: string): string[] {
+  return scope.split(/\s+/).filter(Boolean)
 }
 
 /**
@@ -45,7 +51,11 @@ const readSession = cache(async () => {
 export async function getAuth(): Promise<Auth | null> {
   const { access, refresh } = await readSession()
   if (!access || !refresh) return null
-  return { accessToken: access.accessToken, username: refresh.username }
+  return {
+    accessToken: access.accessToken,
+    username: refresh.username,
+    scopes: scopesOf(refresh.scope),
+  }
 }
 
 /** The signed-in username without requiring a live access token. */
@@ -62,5 +72,9 @@ export async function requireAuth(): Promise<Auth> {
   const { access, refresh } = await readSession()
   if (!refresh) redirect('/api/auth/signout?reason=expired')
   if (!access) throw new SessionUnavailableError()
-  return { accessToken: access.accessToken, username: refresh.username }
+  return {
+    accessToken: access.accessToken,
+    username: refresh.username,
+    scopes: scopesOf(refresh.scope),
+  }
 }

@@ -1,7 +1,10 @@
 import { CompactPostCard } from '@/components/design/compact-post-card'
 import { PostCard } from '@/components/design/post-card'
+import { DesignPostMenu } from '@/components/islands/design-post-menu'
 import { DesignSave } from '@/components/islands/design-save'
+import { DesignShare } from '@/components/islands/design-share'
 import { DesignVote } from '@/components/islands/design-vote'
+import { PostCardHost } from '@/components/islands/post-card-host'
 import type { FeedView } from '@/lib/settings'
 import type { PostView } from '@/lib/view-models'
 
@@ -11,11 +14,20 @@ import { mapCompactCard, mapPostCard, type PostCardSlots } from './map-post-card
 /**
  * The islands are keyed on what the server sent, so a post whose vote or save changed elsewhere
  * (Reddit's truth after a reload, Next or Previous) starts from it instead of an old optimistic
- * state. Sharing and the post menu aren't wired yet: this is where they go.
+ * state. The menu and the hidden state share a `PostCardHost` around the card.
  */
 function slotsOf(post: PostView): PostCardSlots {
   return {
+    more: (
+      <DesignPostMenu
+        fullname={post.fullname}
+        id={post.id}
+        permalink={post.permalink}
+        removal={post.removal}
+      />
+    ),
     save: <DesignSave fullname={post.fullname} key={String(post.saved)} saved={post.saved} />,
+    share: <DesignShare permalink={post.permalink} title={post.title} />,
     vote: (
       <DesignVote
         disabled={post.flags.archived}
@@ -57,11 +69,13 @@ export function HomePosts({
     const options = { blurNsfw, now, slots: slotsOf(post) }
     return (
       <li className={styles.item} data-fullname={post.fullname} key={post.id}>
-        {view === 'compact' ? (
-          <CompactPostCard {...mapCompactCard(post, options)} />
-        ) : (
-          <PostCard {...mapPostCard(post, { ...options, priority: eagerFirst && index === 0 })} />
-        )}
+        <PostCardHost fullname={post.fullname} id={post.id}>
+          {view === 'compact' ? (
+            <CompactPostCard {...mapCompactCard(post, options)} />
+          ) : (
+            <PostCard {...mapPostCard(post, { ...options, priority: eagerFirst && index === 0 })} />
+          )}
+        </PostCardHost>
       </li>
     )
   })
