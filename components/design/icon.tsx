@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 export const ICON_NAMES = [
   'add-circle',
   'admin-filled',
+  'all',
   'archive',
   'archive-filled',
   'author',
@@ -47,6 +48,7 @@ export const ICON_NAMES = [
   'pause-filled',
   'pin-filled',
   'play-filled',
+  'popular',
   'replay',
   'report',
   'saved',
@@ -74,6 +76,40 @@ export const ICON_NAMES = [
 export type IconName = (typeof ICON_NAMES)[number]
 
 const SHAPES: Record<IconName, ReactNode> = {
+  all: (
+    <g transform="scale(1.2)">
+      <rect
+        fill="none"
+        height="6.4"
+        rx="0.9"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        width="3.2"
+        x="2.8"
+        y="11.6"
+      />
+      <rect
+        fill="none"
+        height="10.6"
+        rx="0.9"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        width="3.2"
+        x="8.4"
+        y="7.4"
+      />
+      <rect
+        fill="none"
+        height="14.8"
+        rx="0.9"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        width="3.2"
+        x="14"
+        y="3.2"
+      />
+    </g>
+  ),
   'admin-filled': (
     <g transform="scale(1.2)">
       <path
@@ -583,6 +619,14 @@ const SHAPES: Record<IconName, ReactNode> = {
     <g transform="scale(1.2)">
       <path
         d="M6.348 1.5c-1.66 0-3.2 1.32-3.2 3.2v10.6c0 1.87 1.54 3.2 3.2 3.2.57 0 1.16-.16 1.7-.5l8.32-5.3c1.97-1.25 1.97-4.13 0-5.39L8.048 2c-.54-.35-1.13-.5-1.7-.5Z"
+        fill="currentColor"
+      />
+    </g>
+  ),
+  popular: (
+    <g transform="scale(1.2)">
+      <path
+        d="M10 1a9 9 0 00-9 9 9 9 0 009 9 9 9 0 009-9 9 9 0 00-9-9Zm0 16.2c-1.66 0-3.186-.57-4.405-1.517l6.476-6.477V13h1.801V7.028a.9.9 0 00-.9-.9h-5.94v1.801h3.771l-6.481 6.482a7.154 7.154 0 01-1.521-4.41c0-3.97 3.23-7.2 7.2-7.2s7.2 3.23 7.2 7.2-3.23 7.2-7.2 7.2L10 17.2Z"
         fill="currentColor"
       />
     </g>

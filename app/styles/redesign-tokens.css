@@ -88,6 +88,11 @@
     --bottom-tabs-shadow: rgb(0 0 0 / 12%);
     --bottom-tabs-pill: light-dark(#00000016, #ffffff24);
 
+    /* Sidebar navigation: row hover and press fills, and section headings */
+    --nav-hover: light-dark(#f6f8f9, #21272a);
+    --nav-pressed: light-dark(#00000026, #ffffff26);
+    --nav-heading: light-dark(#576f76, #748791);
+
     /* Type: reddit.com uses the device font */
     --font-ui:
       -apple-system, system-ui, 'Segoe UI', roboto, 'Helvetica Neue', arial, 'Apple Color Emoji',

@@ -1,0 +1,44 @@
+@layer components {
+  .sidebar {
+    box-sizing: border-box;
+    display: none;
+    inset: auto;
+    inline-size: calc(272px + env(safe-area-inset-left, 0px));
+    block-size: auto;
+    max-inline-size: none;
+    max-block-size: none;
+    margin: 0;
+    padding-block: 16px;
+    padding-inline: calc(16px + env(safe-area-inset-left, 0px)) 24px;
+    border: 0;
+    border-inline-end: 1px solid var(--border);
+    background: var(--surface-page);
+    color: var(--text-plain);
+    font: var(--type-label);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+
+  @media (width >= 768px) {
+    .sidebar:popover-open {
+      display: block;
+      position: fixed;
+      inset: auto;
+      inset-block-start: calc(57px + env(safe-area-inset-top, 0px));
+      inset-inline-start: 0;
+      block-size: calc(100dvh - 57px - env(safe-area-inset-top, 0px));
+      inline-size: calc(272px + env(safe-area-inset-left, 0px));
+    }
+  }
+
+  @media (width >= 1200px) {
+    .sidebar {
+      display: block;
+      position: sticky;
+      inset-block-start: calc(57px + env(safe-area-inset-top, 0px));
+      inline-size: 272px;
+      block-size: calc(100dvh - 57px - env(safe-area-inset-top, 0px));
+    }
+  }
+}

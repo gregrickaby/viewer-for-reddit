@@ -20,6 +20,8 @@ const USES: Record<IconName, string> = {
   'lock-filled': 'A locked post',
   logout: 'Sign out, in the account menu',
   menu: 'Open the sidebar, in the site header',
+  all: 'All posts, in the sidebar',
+  popular: 'Popular posts, in the sidebar',
   'mod-filled': 'Post distinguished by a moderator',
   'pin-filled': 'A pinned (stickied) post',
   spoiler: 'The spoiler mark on a post',
