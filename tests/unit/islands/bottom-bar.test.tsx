@@ -27,7 +27,7 @@ class FakeObserver {
 }
 
 const TABS: BottomTab[] = [
-  { href: '/design', label: 'Home', icon: 'home', current: true },
+  { href: '/home', label: 'Home', icon: 'home', current: true },
   { href: '/subreddits', label: 'Communities', icon: 'communities', current: false },
   { href: '/search', label: 'Search', icon: 'search', current: false },
   { href: '/saved', label: 'Saved', icon: 'saved', current: false },

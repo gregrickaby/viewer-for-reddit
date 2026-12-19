@@ -22,7 +22,14 @@ interface PostCardBaseProps {
   /** Where the post opens, such as `/r/PlantClinic/comments/abc/title`. */
   href: string
   /** The community the post is in. */
-  community: { href: string; name: string; src?: string | null; color?: string | null }
+  community: {
+    href: string
+    name: string
+    src?: string | null
+    color?: string | null
+    /** The id of a popover the link opens on hover or focus. */
+    interestFor?: string
+  }
   /** How long ago the post was made, as it reads on screen, such as `3 hr. ago`. */
   time: string
   /** The exact time, as an ISO date, for the `<time>` element. */
@@ -444,12 +451,17 @@ export function PostCard(props: PostCardProps) {
   const ownTitleDrawn = !cross || cross.title.trim() !== title.trim()
   const heading = ownTitleDrawn ? (
     <h2 className={styles.title} id={titleId}>
-      <Link className={styles.link} href={href as Route}>
+      <Link className={styles.link} href={href as Route} transitionTypes={['nav-forward']}>
         {title}
       </Link>
     </h2>
   ) : (
-    <Link className={styles.link} href={href as Route} id={titleId}>
+    <Link
+      className={styles.link}
+      href={href as Route}
+      id={titleId}
+      transitionTypes={['nav-forward']}
+    >
       <span className="visually-hidden">{title}</span>
     </Link>
   )
@@ -502,8 +514,10 @@ export function PostCard(props: PostCardProps) {
           <Community
             color={community.color}
             href={community.href}
+            interestFor={community.interestFor}
             name={community.name}
             src={community.src}
+            transitionTypes={['nav-forward']}
           />
           <span aria-hidden="true" className={styles.dot}>
             •
@@ -580,7 +594,11 @@ export function PostCard(props: PostCardProps) {
       {cross ? (
         <div aria-label="Original post" className={styles.crosspost} role="group">
           <p className={styles.crossWho}>
-            <Link className={styles.crossCommunity} href={cross.community.href as Route}>
+            <Link
+              className={styles.crossCommunity}
+              href={cross.community.href as Route}
+              transitionTypes={['nav-forward']}
+            >
               <span className={styles.crossName}>r/{cross.community.name}</span>
             </Link>
             <span aria-hidden="true" className={styles.dot}>
@@ -591,7 +609,11 @@ export function PostCard(props: PostCardProps) {
             </time>
           </p>
           <OriginalHeading className={styles.crossTitle}>
-            <Link className={styles.crossLink} href={cross.href as Route}>
+            <Link
+              className={styles.crossLink}
+              href={cross.href as Route}
+              transitionTypes={['nav-forward']}
+            >
               {cross.title}
             </Link>
           </OriginalHeading>
@@ -620,6 +642,7 @@ export function PostCard(props: PostCardProps) {
           icon="comment"
           label={commentCount}
           place="post"
+          transitionTypes={['nav-forward']}
         />
         <div className={styles.save}>{save}</div>
         <div className={styles.share}>{share}</div>

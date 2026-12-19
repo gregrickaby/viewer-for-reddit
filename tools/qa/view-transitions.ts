@@ -419,7 +419,8 @@ async function runCombo(combo: Combo) {
       async () => {
         await page.evaluate(() => window.scrollTo(0, 0))
         await page.waitForTimeout(500)
-        await press(page.getByRole('navigation', { name: 'Sort posts' }).getByRole('link').nth(1))
+        await press(page.getByRole('button', { name: /^Sort by:/ }).first())
+        await press(page.locator('#home-sort').getByRole('link').nth(1))
         await page.waitForURL(/sort=|\/top|\/hot|\/new/)
       },
       problems,

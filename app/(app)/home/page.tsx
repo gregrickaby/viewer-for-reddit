@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: 'Home' }
 export default function HomePage({ searchParams }: PageProps<'/home'>) {
   return (
     <PageTransition>
-      <HomeFeed base="/home" heading="Home" idPrefix="home" searchParams={searchParams} />
+      <HomeFeed heading="Home" searchParams={searchParams} />
     </PageTransition>
   )
 }

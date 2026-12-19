@@ -201,6 +201,10 @@ async function run(variant: string, media: { photo: Buffer; clip: Buffer }) {
     const feed = footprintMb()
 
     if (variant === 'sort') {
+      await page
+        .getByRole('button', { name: /^Sort by:/ })
+        .first()
+        .click()
       await page.getByRole('link', { name: 'Top', exact: true }).first().click()
       // A click that misses would read as no growth, the same as a working fix.
       await page.waitForURL(/[?&]sort=top/)

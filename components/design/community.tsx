@@ -17,6 +17,10 @@ interface CommunityProps {
   color?: string | null
   /** The picture's size: 24, or 16 in a compact row. */
   size?: 16 | 24
+  /** The id of a popover that opens when the link is hovered or focused, as `interestfor` does. */
+  interestFor?: string
+  /** The view transition types the link starts, such as `['nav-forward']` to slide into a page. */
+  transitionTypes?: string[]
 }
 
 /**
@@ -26,9 +30,22 @@ interface CommunityProps {
  *
  * @summary a community's picture and name as a plain link
  */
-export function Community({ color, href, name, size = 24, src }: CommunityProps) {
+export function Community({
+  color,
+  href,
+  interestFor,
+  name,
+  size = 24,
+  src,
+  transitionTypes,
+}: CommunityProps) {
   return (
-    <Link className={styles.community} href={href as Route}>
+    <Link
+      className={styles.community}
+      href={href as Route}
+      interestfor={interestFor}
+      transitionTypes={transitionTypes}
+    >
       {src ? (
         <Avatar size={size} src={src} />
       ) : (

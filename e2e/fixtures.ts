@@ -30,6 +30,8 @@ interface Fixtures {
       liveBody?: string
       /** Add an update to the live thread /live/e2elivethread1. */
       addLiveUpdate?: string
+      /** Space-separated scopes that sign-ins after this are not granted, such as `report`. */
+      omitScope?: string
     }): Promise<void>
     state(): Promise<MockState>
   }

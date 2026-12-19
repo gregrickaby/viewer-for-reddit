@@ -40,12 +40,35 @@ describe('HomePosts', () => {
     expect((out.match(/aria-label="Save"/g) ?? []).length).toBe(2)
   })
 
+  it('gives vote and save as forms that post without script, and shows the vote and save the post has', async () => {
+    const out = await show({
+      posts: [
+        postView({ id: 'abc', fullname: 't3_abc', likes: 1, score: 41, saved: true }),
+        postView({ id: 'def', fullname: 't3_def', flags: { ...postView().flags, archived: true } }),
+      ],
+    })
+    expect(out.match(/<button[^>]*type="submit" value="1" name="target"/g)).toHaveLength(2)
+    expect(out.match(/<button[^>]*type="submit" value="-1" name="target"/g)).toHaveLength(2)
+    expect(out.match(/<input type="hidden" name="id" value="t3_(abc|def)"/g)).toHaveLength(4)
+    expect(out.match(/<button[^>]*aria-pressed="true"[^>]*>/g)?.length).toBeGreaterThanOrEqual(2)
+    expect(out).toContain('Saved')
+    expect(out).toContain('name="saved"')
+    expect(out.match(/<button[^>]*disabled=""[^>]*name="target"/g)).toHaveLength(2)
+  })
+
   it('gives each card Share and the options menu, and mounts no report panel up front', async () => {
     const out = await show()
     expect((out.match(/aria-label="Share"/g) ?? []).length).toBe(2)
     expect((out.match(/aria-label="More"/g) ?? []).length).toBe(2)
     expect(out).toContain('id="post-menu-aaa"')
     expect(out).not.toContain('report-aaa')
+  })
+
+  it('lets the community link open a hover card, in the card and in the compact row', async () => {
+    const link = /<a (?=[^>]*href="\/r\/pics")[^>]*interestfor="hover-card"/
+    expect(await show()).toMatch(link)
+    const image = { type: 'image' as const, image: imageSet() }
+    expect(await show({ posts: [{ ...first, media: image }], view: 'compact' })).toMatch(link)
   })
 
   it('gives each compact row Share and the options menu too', async () => {

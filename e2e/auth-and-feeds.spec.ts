@@ -53,11 +53,13 @@ test.describe('feeds', () => {
     expect(new Set(all).size).toBe(all.length)
     expect(page.url()).not.toContain('after=')
 
+    await page.getByRole('button', { name: 'Sort by: Best' }).click()
     await page.getByRole('link', { name: 'Top', exact: true }).click()
     await page.waitForURL(/sort=top&t=week$/)
+    await page.getByRole('button', { name: 'Sort by: Top' }).click()
     await expect(page.getByRole('link', { name: 'Top', exact: true })).toHaveAttribute(
       'aria-current',
-      'page',
+      'true',
     )
   })
 

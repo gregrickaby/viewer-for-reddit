@@ -8,28 +8,24 @@ function openPopovers() {
 }
 
 /**
- * Closes open popovers (the account menu, the mobile nav drawer) after a
- * client navigation. They live in the persistent layout, so without this they
- * would stay open over the new page. Manual popovers (the toaster) stay open.
- * Renders nothing.
- *
- * `queryLinks` is for a page whose menus link to the same path with another query: it also
- * closes them when only the query changes, and on a plain left click on a link inside one, which
- * changes nothing when the link points at the page already shown. Clicks with a modifier key,
- * the middle button, or a link that opens a new tab leave the menu open. The link still
- * navigates.
+ * Closes open popovers (the account menu, the sidebar panel, the sort and View menus) after a
+ * client navigation, including one that changes only the query: the menus live in the persistent
+ * layout or link to the page they are on, so without this they would stay open over the new
+ * page. It also closes a popover on a plain left click on a link inside it, which changes
+ * nothing when the link points at the page already shown. Clicks with a modifier key, the
+ * middle button, or a link that opens a new tab leave the popover open. The link still
+ * navigates. Manual popovers (the toaster) stay open. Renders nothing.
  */
-export function PopoverDismiss({ queryLinks = false }: { queryLinks?: boolean }) {
+export function PopoverDismiss() {
   const pathname = usePathname()
   const search = useSearchParams().toString()
-  const location = queryLinks ? `${pathname}?${search}` : pathname
+  const location = `${pathname}?${search}`
 
   useEffect(() => {
     for (const popover of openPopovers()) popover.hidePopover()
   }, [location])
 
   useEffect(() => {
-    if (!queryLinks) return
     function onClick(event: MouseEvent) {
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
         return
@@ -42,7 +38,7 @@ export function PopoverDismiss({ queryLinks = false }: { queryLinks?: boolean })
     }
     document.addEventListener('click', onClick)
     return () => document.removeEventListener('click', onClick)
-  }, [queryLinks])
+  }, [])
 
   return null
 }

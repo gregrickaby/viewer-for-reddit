@@ -4,6 +4,7 @@
  * in memory so later reads reflect them. Test controls:
  *   POST /__mock/control  {"delayMs": 1500, "failNext": 1}  slow down or fail writes
  *   POST /__mock/control  {"feedCopies": 4}                 a longer front page, for deep scrolls
+ *   POST /__mock/control  {"omitScope": "report"}           sign-ins after this lack that permission
  *   POST /__mock/reset                                      back to the samples
  *   GET  /__mock/state                                      votes, saves, subscriptions, …
  */
@@ -16,6 +17,18 @@ type Json = Record<string, unknown>
 const THINGS = path.join(process.cwd(), 'tests/fixtures/reddit/things')
 const PORT = Number(process.env.MOCK_REDDIT_PORT ?? 4010)
 const PAGE = 25
+const SCOPES = [
+  'identity',
+  'read',
+  'history',
+  'mysubreddits',
+  'subscribe',
+  'vote',
+  'submit',
+  'edit',
+  'save',
+  'report',
+]
 
 function samples(kind: string): Json[] {
   const dir = path.join(THINGS, kind)
@@ -88,6 +101,8 @@ const isoNow = () => Math.floor(Date.now() / 1000)
 
 interface State {
   liveBody: string
+  /** Space-separated scopes the next sign-ins are not granted, for a session from before one was added. */
+  omitScope: string
   liveComments: Json[]
   liveUpdates: Json[]
   liveCreated: number
@@ -110,6 +125,7 @@ interface State {
 function freshState(): State {
   return {
     liveBody: 'Score: 0-0',
+    omitScope: '',
     liveComments: [],
     liveUpdates: [],
     liveCreated: isoNow() - 600,
@@ -387,6 +403,7 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     state.failNext = Number(form.failNext ?? 0)
     if (form.feedCopies !== undefined) state.frontPage = links(Number(form.feedCopies))
     if (typeof form.liveBody === 'string') state.liveBody = form.liveBody
+    if (typeof form.omitScope === 'string') state.omitScope = form.omitScope
     if (typeof form.addLiveComment === 'string') {
       const index = 2 + state.liveComments.length
       state.liveComments.push(liveComment(index, form.addLiveComment, isoNow()))
@@ -422,7 +439,7 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
       access_token: `mock-access-${Date.now()}`,
       token_type: 'bearer',
       expires_in: 3600,
-      scope: 'identity read history mysubreddits subscribe vote submit edit save report',
+      scope: SCOPES.filter((scope) => !state.omitScope.split(' ').includes(scope)).join(' '),
       refresh_token: 'mock-refresh',
     })
   }

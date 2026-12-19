@@ -118,7 +118,7 @@ describe('PopoverDismiss', () => {
     open.setAttribute('popover', 'auto')
     Object.assign(open, { hidePopover })
     link = document.createElement('a')
-    link.href = '/design?sort=hot'
+    link.href = '/home?sort=hot'
     open.append(link)
     document.body.append(open)
     query = vi
@@ -142,24 +142,16 @@ describe('PopoverDismiss', () => {
     expect(hidePopover).toHaveBeenCalledOnce()
   })
 
-  it('leaves them open for a change of the query alone, unless asked to follow it', () => {
+  it('closes them when only the query changes', () => {
     const { rerender } = render(<PopoverDismiss />)
     hidePopover.mockClear()
     nav.search = 'sort=hot'
     rerender(<PopoverDismiss />)
-    expect(hidePopover).not.toHaveBeenCalled()
-  })
-
-  it('closes them when only the query changes, when asked to follow it', () => {
-    const { rerender } = render(<PopoverDismiss queryLinks />)
-    hidePopover.mockClear()
-    nav.search = 'sort=hot'
-    rerender(<PopoverDismiss queryLinks />)
     expect(hidePopover).toHaveBeenCalledOnce()
   })
 
   it('closes a popover on a plain click on a link inside it, and lets the link navigate', () => {
-    render(<PopoverDismiss queryLinks />)
+    render(<PopoverDismiss />)
     hidePopover.mockClear()
     const proceeded = fireEvent.click(link)
     expect(hidePopover).toHaveBeenCalledOnce()
@@ -173,26 +165,19 @@ describe('PopoverDismiss', () => {
     ['alt', { altKey: true }],
     ['middle', { button: 1 }],
   ])('keeps it open for a %s click', (_name, init) => {
-    render(<PopoverDismiss queryLinks />)
+    render(<PopoverDismiss />)
     hidePopover.mockClear()
     fireEvent.click(link, init)
     expect(hidePopover).not.toHaveBeenCalled()
   })
 
   it('keeps it open for a link that opens a new tab, and for a click outside any link', () => {
-    render(<PopoverDismiss queryLinks />)
+    render(<PopoverDismiss />)
     hidePopover.mockClear()
     link.target = '_blank'
     fireEvent.click(link)
     link.target = ''
     fireEvent.click(open)
-    expect(hidePopover).not.toHaveBeenCalled()
-  })
-
-  it('ignores link clicks unless asked', () => {
-    render(<PopoverDismiss />)
-    hidePopover.mockClear()
-    fireEvent.click(link)
     expect(hidePopover).not.toHaveBeenCalled()
   })
 })

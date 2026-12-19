@@ -11,7 +11,7 @@ import path from 'node:path'
 import { chromium, webkit, type Browser, type BrowserType } from '@playwright/test'
 
 const [app = 'http://localhost:3100', out = 'test-results/qa'] = process.argv.slice(2)
-const POSTS = 'ol[role="list"] > li:has(> article[aria-labelledby])'
+const POSTS = 'ol[role="list"] > li:has(> div > article[aria-labelledby])'
 const results: string[] = []
 const problems: string[] = []
 

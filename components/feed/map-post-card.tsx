@@ -8,6 +8,7 @@ import { VideoPlayer } from '@/components/design/video-player'
 import { VotePost } from '@/components/design/vote'
 import { designCount, designDuration, designPlural, designTimeAgo } from '@/lib/design-format'
 import { isoTime } from '@/lib/format'
+import { HOVER_CARD_ID } from '@/lib/hover-card'
 import type {
   AnimatedMedia,
   GalleryItem,
@@ -321,6 +322,7 @@ export function mapPostCard(
     community: {
       color: post.communityColor,
       href: `/r/${post.subreddit}`,
+      interestFor: HOVER_CARD_ID,
       name: post.subreddit,
       src: post.communityIcon,
     },

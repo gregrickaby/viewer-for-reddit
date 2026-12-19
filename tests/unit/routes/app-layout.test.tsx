@@ -35,7 +35,7 @@ vi.mock('next/navigation', async (importOriginal) => ({
   useSearchParams: () => nav.params,
 }))
 
-const { default: AppLayout, metadata } = await import('@/app/(app)/layout')
+const { default: AppLayout, metadata, viewport } = await import('@/app/(app)/layout')
 const errors = await import('@/lib/reddit/errors')
 
 const layout = (post: React.ReactNode = null) =>
@@ -74,6 +74,10 @@ afterEach(() => {
 describe('the signed-in layout', () => {
   it('is closed to search engines', () => {
     expect(metadata.robots).toEqual({ index: false, follow: false })
+  })
+
+  it('lets the shell draw under the notch', () => {
+    expect(viewport).toEqual({ viewportFit: 'cover' })
   })
 
   it('has one header, one main and the sidebar, with the page and the post in main', async () => {
@@ -183,5 +187,155 @@ describe('the current row and tab', () => {
     const out = await layout()
     expect(current(sidebar(out))).toEqual([])
     expect(current(bar(out))).toEqual([])
+  })
+})
+
+/** Each link's attributes and text, whatever order the attributes come in. */
+const links = (html: string) =>
+  [...html.matchAll(/<a ([^>]*)>([\s\S]*?)<\/a>/g)].map((match) => ({
+    attributes: Object.fromEntries(
+      [...match[1]!.matchAll(/([\w-]+)="([^"]*)"/g)].map((attribute) => [
+        attribute[1],
+        attribute[2],
+      ]),
+    ),
+    text: match[2]!.replace(/<[^>]*>/g, ''),
+  }))
+const header = (out: string) => out.match(/<header[\s\S]*?<\/header>/)![0]
+const rows = (nav: string) =>
+  links(nav).map(({ attributes, text }) => [text, attributes.href] as const)
+
+describe('the header', () => {
+  it('opens before the page, and the search form is the only one', async () => {
+    const out = await layout()
+    expect(out.indexOf('<header')).toBeLessThan(out.indexOf('<main'))
+    expect(out.match(/action="\/search"/g)).toHaveLength(1)
+    expect(header(out)).toMatch(/<input [^>]*name="q"/)
+  })
+
+  it('puts the account menu and the settings panel in the header', async () => {
+    const bar = header(await layout())
+    expect(bar).toContain('u/fern_fan')
+    expect(bar).toContain('href="/user/fern_fan"')
+    expect(bar).toContain('href="/saved"')
+    expect(bar).toContain('Sign out')
+    expect(bar).toContain('Dark mode')
+    expect(bar).toContain('Blur NSFW media')
+    expect(bar).toContain('avatar.png')
+  })
+
+  it('shows the person icon when Reddit has no picture, and leaves the account out when nobody is signed in', async () => {
+    getMe.mockResolvedValueOnce({ icon: null })
+    const plain = header(await layout())
+    expect(plain).toMatch(/aria-label="Open account menu"/)
+    expect(plain).not.toContain('avatar.png')
+
+    getUsername.mockResolvedValue(null)
+    const out = header(await layout())
+    expect(out).toContain('aria-label="Settings"')
+    expect(out).not.toContain('Open account menu')
+  })
+})
+
+describe('the sidebar lists', () => {
+  const top = [
+    ['Home', '/home'],
+    ['Popular', '/r/popular'],
+    ['All', '/r/all'],
+  ]
+  const lists = (nav: string) =>
+    rows(nav).filter(([, href]) => !/^(\/active|\/multis|\/about|\/donate|https:)/.test(href!))
+
+  it('shows Home, Popular and All at once, and leaves out Explore and Recent', async () => {
+    const nav = sidebar(await layout())
+    expect(lists(nav)).toEqual(top)
+    expect(nav).not.toContain('Explore')
+    expect(nav).not.toContain('Recent')
+  })
+
+  it('lists communities in order and leaves followed people out', async () => {
+    state.subscriptions = [
+      subredditView({ name: 'houseplants', href: '/r/houseplants', icon: 'plants.png' }),
+      subredditView({ color: null, href: '/user/spez', icon: null, kind: 'user', name: 'spez' }),
+      subredditView({ color: '#ff4500', href: '/r/Baking', icon: null, name: 'Baking' }),
+    ]
+    const nav = sidebar(await layout())
+    expect(lists(nav)).toEqual([
+      ...top,
+      ['r/houseplants', '/r/houseplants'],
+      ['r/Baking', '/r/Baking'],
+    ])
+    expect(nav).not.toContain('/user/spez')
+    expect(nav).toContain('plants.png')
+    expect(nav).toContain('#ff4500')
+  })
+
+  it('lists multis by display name, before the communities, with a line between the sections', async () => {
+    state.multis = [
+      multiView({
+        displayName: 'Weekend projects',
+        href: '/m/weekend-projects',
+        icon: 'multi.png',
+        name: 'weekend-projects',
+      }),
+    ]
+    state.subscriptions = [subredditView({ name: 'houseplants', href: '/r/houseplants' })]
+    const nav = sidebar(await layout())
+    expect(lists(nav)).toEqual([
+      ...top,
+      ['Weekend projects', '/m/weekend-projects'],
+      ['r/houseplants', '/r/houseplants'],
+    ])
+    expect(nav).toContain('multi.png')
+    expect(nav.indexOf('Custom Feeds')).toBeLessThan(nav.indexOf('Weekend projects'))
+    expect(nav.indexOf('Weekend projects')).toBeLessThan(nav.indexOf('Communities'))
+    expect(nav).toContain('<hr')
+  })
+
+  it('shows only the static rows when nobody is signed in, and reads no list', async () => {
+    getUsername.mockResolvedValue(null)
+    const nav = sidebar(await layout())
+    expect(lists(nav)).toEqual(top)
+    expect(nav).not.toContain('Custom Feeds')
+    expect(nav).not.toContain('Communities')
+    expect(getMySubscriptions).not.toHaveBeenCalled()
+    expect(getMyMultis).not.toHaveBeenCalled()
+  })
+
+  it('keeps the static rows, with no list headings, when a list fails to load', async () => {
+    state.listsError = new errors.RedditForbiddenError('unknown')
+    const nav = sidebar(await layout())
+    expect(lists(nav)).toEqual(top)
+    expect(nav).not.toContain('Custom Feeds')
+    expect(nav).not.toContain('Communities')
+  })
+})
+
+describe('the bottom tabs', () => {
+  it('has the five tabs as links, with Home open, and the round button', async () => {
+    const nav = bar(await layout())
+    expect(rows(nav)).toEqual([
+      ['Home', '/home'],
+      ['Communities', '/subreddits'],
+      ['Search', '/search'],
+      ['Saved', '/saved'],
+      ['You', '/user/fern_fan'],
+    ])
+    expect(current(nav)).toEqual(['Home'])
+    expect(nav).toMatch(/<button[^>]*aria-label="Show tabs"/)
+    expect(nav).toContain('avatar.png')
+  })
+
+  it('shows the person icon on You when Reddit has no picture', async () => {
+    getMe.mockResolvedValue({ icon: null })
+    const nav = bar(await layout())
+    expect(nav).not.toContain('avatar.png')
+    expect(nav).toContain('>You<')
+    getMe.mockResolvedValue({ icon: 'https://styles.redditmedia.com/avatar.png' })
+  })
+
+  it('renders one bar', async () => {
+    const out = await layout()
+    expect(out.match(/aria-label="Show tabs"/g)).toHaveLength(1)
   })
 })

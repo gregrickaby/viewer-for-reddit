@@ -32,6 +32,8 @@ type LinkActionProps = ActionBaseProps &
   > & {
     /** Makes the action a link, such as to a post's comments. */
     href: string
+    /** The view transition types the link starts, such as `['nav-forward']`. */
+    transitionTypes?: string[]
   }
 
 /** A visible label, or an `aria-label`, must be there: a button or link needs a name. */

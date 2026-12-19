@@ -10,8 +10,8 @@
  * (Chromium), it also records them with their script attribution.
  */
 
-/** Feed posts, whichever page appended them. */
-export const POSTS = 'ol[role="list"] > li:has(> article[aria-labelledby])'
+/** The Home feed's posts, whichever page appended them: each card sits in a host `div`. */
+export const POSTS = 'ol[role="list"] > li:has(> div > article[aria-labelledby])'
 
 export interface FlickOptions {
   selector: string

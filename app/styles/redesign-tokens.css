@@ -1,4 +1,4 @@
-/* Redesign values, measured from reddit.com. Loaded after tokens.css in Storybook only. */
+/* Redesign values, measured from reddit.com. Loaded after tokens.css in Storybook and in the signed-in layout. */
 @layer tokens {
   :root {
     --surface-page: light-dark(#fff, #0e1113);

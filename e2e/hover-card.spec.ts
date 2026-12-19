@@ -28,6 +28,13 @@ async function moveAway(page: Page) {
 }
 
 test.describe('hover cards', () => {
+  test("a Home card's community link shows its card", async ({ signedIn: page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await expect(page.locator('main article').first()).toBeVisible()
+    await expect(page.locator(CARD)).toBeAttached()
+    await expect(await openCard(page, SUBREDDIT_LINK)).toContainText('members')
+  })
+
   test('hovering a subreddit or author shows its card, once per name', async ({
     signedIn: page,
   }) => {
@@ -39,7 +46,8 @@ test.describe('hover cards', () => {
         actions.push(request.postData()!)
       }
     })
-    await page.goto('/home')
+    // Home cards show no author, so the user cards are tested on /r/popular.
+    await page.goto('/r/popular')
     await expect(page.locator('main article').first()).toBeVisible()
     await expect(page.locator(CARD)).toBeAttached()
 
@@ -57,7 +65,7 @@ test.describe('hover cards', () => {
 test.describe('hover cards on a narrow window', () => {
   test('the card stays inside the viewport', async ({ signedIn: page }) => {
     await page.setViewportSize({ width: 375, height: 800 })
-    await page.goto('/home')
+    await page.goto('/r/popular')
     await expect(page.locator('main article').first()).toBeVisible()
     await expect(page.locator(CARD)).toBeAttached()
     for (const selector of [SUBREDDIT_LINK, USER_LINK]) {

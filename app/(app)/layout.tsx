@@ -1,6 +1,6 @@
 import '@/app/styles/redesign-tokens.css'
 
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { Suspense } from 'react'
 
 import { HoverCardRoot } from '@/components/hover-card/hover-card-root'
@@ -17,6 +17,9 @@ import styles from './layout.module.css'
 
 /** Signed-in pages are one person's Reddit: nothing here belongs in a search index. */
 export const metadata: Metadata = { robots: { index: false, follow: false } }
+
+/** Lets the shell draw under an iPhone's notch in landscape. The root's theme color stays. */
+export const viewport: Viewport = { viewportFit: 'cover' }
 
 /**
  * Link prefetches into the shell come from static output, so a sidebar full of

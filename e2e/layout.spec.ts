@@ -137,20 +137,23 @@ test.describe('gallery', () => {
 
 // Chromium only: WebKit on Linux, where CI runs, has no `dynamic-range-limit`.
 test.describe('HDR media', () => {
-  // Post ids are the mock's sample index in base 36.
+  // Post ids are the mock's sample index in base 36. A Home card names its title
+  // `post-title-<id>`; a post page names it `post-<id>-title`.
+  const card = (page: Page, id: string) =>
+    page.locator(`article[aria-labelledby="post-title-${id}"]`)
   const post = (page: Page, id: string) =>
     page.locator(`article[aria-labelledby="post-${id}-title"]`)
 
   test('feed media shows no brighter than the page white', async ({ signedIn: page }) => {
     await page.goto('/home')
     // An image post and a Reddit-hosted video.
-    await expect(post(page, 'e2e0').locator('img').first()).toHaveCSS(
+    await expect(card(page, 'e2e0').locator('img').first()).toHaveCSS(
       'dynamic-range-limit',
       'standard',
     )
     // The video replaces its poster only once it nears the viewport.
-    await post(page, 'e2e6').scrollIntoViewIfNeeded()
-    await expect(post(page, 'e2e6').locator('video').first()).toHaveCSS(
+    await card(page, 'e2e6').scrollIntoViewIfNeeded()
+    await expect(card(page, 'e2e6').locator('video').first()).toHaveCSS(
       'dynamic-range-limit',
       'standard',
     )

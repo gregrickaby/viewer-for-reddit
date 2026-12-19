@@ -195,9 +195,11 @@ export function CompactPostCard(props: CompactPostCardProps) {
         <Community
           color={community.color}
           href={community.href}
+          interestFor={community.interestFor}
           name={community.name}
           size={16}
           src={community.src}
+          transitionTypes={['nav-forward']}
         />
         <span aria-hidden="true" className={styles.dot}>
           •
@@ -223,7 +225,7 @@ export function CompactPostCard(props: CompactPostCardProps) {
 
       <div className={styles.text}>
         <h2 className={styles.title} id={titleId}>
-          <Link className={styles.link} href={href as Route}>
+          <Link className={styles.link} href={href as Route} transitionTypes={['nav-forward']}>
             {title}
           </Link>
         </h2>
@@ -284,6 +286,7 @@ export function CompactPostCard(props: CompactPostCardProps) {
           aria-label={commentLabel}
           className={`${styles.plain} ${styles.comments}`}
           href={href as Route}
+          transitionTypes={['nav-forward']}
         >
           <span className={styles.commentIcon}>
             <Icon name="comment" size={16} />

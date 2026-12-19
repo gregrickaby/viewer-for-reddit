@@ -7,6 +7,7 @@ import { FeedSkeleton } from '@/components/design/feed-skeleton'
 import { DesignViewMenu } from '@/components/islands/design-view-menu'
 import { FeedError } from '@/components/islands/feed-error'
 import { InfiniteFeed } from '@/components/islands/infinite-feed'
+import { ContentReveal } from '@/components/motion/transitions'
 import { SORT_LABELS, TIME_RANGE_LABELS } from '@/lib/design-sorts'
 import { handleReadError } from '@/lib/reddit/read-errors'
 import { getFeed } from '@/lib/reddit/reads'
@@ -33,44 +34,32 @@ import { HomePosts } from './home-posts'
 import posts from './home-posts.module.css'
 
 const DEFAULT_SORT = HOME_SORTS[0]
+/** The route the sorts and cursors link to. */
+const BASE = '/home'
 
 export interface HomeFeedProps {
-  /** The route the sorts and cursors link to: `/home`. */
-  base: string
-  /** Starts the ids of the two sort menus' panels, which must be unique on the page. */
-  idPrefix: string
   searchParams: Promise<Record<string, string | string[] | undefined>>
   /** A heading for screen readers, which the page doesn't show. */
   heading?: string
 }
 
 /** Sort, then Top's time range when it applies, then View, with no gap between the buttons. */
-function Toolbar({
-  base,
-  feedView,
-  idPrefix,
-  query,
-}: {
-  base: string
-  feedView: FeedView
-  idPrefix: string
-  query: FeedQuery
-}) {
+function Toolbar({ feedView, query }: { feedView: FeedView; query: FeedQuery }) {
   const sorts: SortOption<(typeof HOME_SORTS)[number]>[] = HOME_SORTS.map((sort) => ({
     value: sort,
     label: SORT_LABELS[sort],
-    href: sortHref(base, sort, query.t, DEFAULT_SORT),
+    href: sortHref(BASE, sort, query.t, DEFAULT_SORT),
   }))
   const ranges: SortOption<(typeof TIME_RANGES)[number]>[] = TIME_RANGES.map((range) => ({
     value: range,
     label: TIME_RANGE_LABELS[range],
-    href: sortHref(base, query.sort, range, DEFAULT_SORT),
+    href: sortHref(BASE, query.sort, range, DEFAULT_SORT),
   }))
   return (
     <div className={styles.toolbar}>
-      <SortMenu current={query.sort} id={`${idPrefix}-sort`} options={sorts} variant="feed" />
+      <SortMenu current={query.sort} id="home-sort" options={sorts} variant="feed" />
       {usesTimeRange(query.sort) ? (
-        <SortMenu current={query.t} id={`${idPrefix}-range`} options={ranges} variant="feed" />
+        <SortMenu current={query.t} id="home-range" options={ranges} variant="feed" />
       ) : null}
       <DesignViewMenu current={feedView} />
     </div>
@@ -81,40 +70,38 @@ function Toolbar({
  * The Home feed: the sort and View menus, one page of cards, and the island that appends the
  * rest as the reader scrolls. A failing read is held by the boundary, so the page around it stays.
  */
-export function HomeFeed({ base, heading, idPrefix, searchParams }: HomeFeedProps) {
+export function HomeFeed({ heading, searchParams }: HomeFeedProps) {
   return (
     <div className={styles.page}>
       {heading ? <h1 className="visually-hidden">{heading}</h1> : null}
       <FeedError title="Couldn't load your home feed">
         <Suspense fallback={<FeedSkeleton />}>
-          <HomeFeedBody base={base} idPrefix={idPrefix} searchParams={searchParams} />
+          <HomeFeedBody searchParams={searchParams} />
         </Suspense>
       </FeedError>
     </div>
   )
 }
 
-async function HomeFeedBody({ base, idPrefix, searchParams }: HomeFeedProps) {
+async function HomeFeedBody({ searchParams }: Pick<HomeFeedProps, 'searchParams'>) {
   const query = parseFeedQuery(await searchParams, HOME_SORTS)
   const { blurNsfw, feedView } = await getSettings()
 
   return (
     <>
-      <Toolbar base={base} feedView={feedView} idPrefix={idPrefix} query={query} />
+      <Toolbar feedView={feedView} query={query} />
       <Suspense fallback={<FeedSkeleton view={feedView} />}>
-        <HomeFeedPosts base={base} blurNsfw={blurNsfw} feedView={feedView} query={query} />
+        <HomeFeedPosts blurNsfw={blurNsfw} feedView={feedView} query={query} />
       </Suspense>
     </>
   )
 }
 
 async function HomeFeedPosts({
-  base,
   blurNsfw,
   feedView,
   query,
 }: {
-  base: string
   blurNsfw: boolean
   feedView: FeedView
   query: FeedQuery
@@ -145,7 +132,7 @@ async function HomeFeedPosts({
           <nav aria-label="Pages" className={styles.pages}>
             <a
               className={styles.pageLink}
-              href={prevHref(base, start, '', DEFAULT_SORT)}
+              href={prevHref(BASE, start, '', DEFAULT_SORT)}
               rel="prev"
             >
               ← Previous
@@ -159,9 +146,9 @@ async function HomeFeedPosts({
   const hasPrevious = pageOffset(query) > 0 && !empty
   // An empty page with a cursor has no post to anchor Previous to, so it goes back to the start.
   const previous = hasPrevious
-    ? prevHref(base, query, first, DEFAULT_SORT)
+    ? prevHref(BASE, query, first, DEFAULT_SORT)
     : pageOffset(query) > 0
-      ? prevHref(base, { ...query, after: null, before: null, count: 0 }, '', DEFAULT_SORT)
+      ? prevHref(BASE, { ...query, after: null, before: null, count: 0 }, '', DEFAULT_SORT)
       : null
   const showPrevious = previous !== null
 
@@ -179,7 +166,7 @@ async function HomeFeedPosts({
         <noscript>
           <a
             className={styles.pageLink}
-            href={nextHref(base, query, page.after, DEFAULT_SORT)}
+            href={nextHref(BASE, query, page.after, DEFAULT_SORT)}
             rel="next"
           >
             Next →
@@ -193,21 +180,23 @@ async function HomeFeedPosts({
     <>
       <section aria-label="Posts" className={styles.feed}>
         {empty ? null : (
-          <ol className={posts.list} role="list">
-            <HomePosts
-              blurNsfw={blurNsfw}
-              eagerFirst
-              now={now}
-              posts={page.items}
-              view={feedView}
-            />
-          </ol>
+          <ContentReveal contentKey={feedKey(query)}>
+            <ol className={posts.list} role="list">
+              <HomePosts
+                blurNsfw={blurNsfw}
+                eagerFirst
+                now={now}
+                posts={page.items}
+                view={feedView}
+              />
+            </ol>
+          </ContentReveal>
         )}
         {page.after ? (
           <InfiniteFeed
             // Appended pages are rendered once and held in client state, so a changed blur or
             // view setting has to restart them.
-            base={base}
+            base={BASE}
             defaultSort={DEFAULT_SORT}
             key={`${feedKey(query)}:${blurNsfw}:${feedView}`}
             request={{
