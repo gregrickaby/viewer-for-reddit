@@ -12,6 +12,8 @@ import {
   boxOf,
   byTheme,
   clickAt,
+  comparesLooks,
+  expectApprovedLook,
   hoverWithMouse,
   interact,
   pressKey,
@@ -295,6 +297,27 @@ async function setTestViewport(width: number, height: number) {
   }
 }
 
+/**
+ * Compares the sidebar with its approved picture once the photos are in and nothing is hovered,
+ * focused or scrolled.
+ */
+async function expectSidebarLook(canvasElement: HTMLElement, nav: HTMLElement, name: string) {
+  if (!comparesLooks()) return
+  // Photos in a closed section are lazy and never load.
+  await waitFor(() =>
+    expect(
+      [...nav.querySelectorAll('img')]
+        .filter((image) => !image.closest('details:not([open])'))
+        .every((image) => image.complete && image.naturalWidth > 0),
+    ).toBe(true),
+  )
+  await hoverWithMouse(canvasElement.querySelector('main p')!)
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+  nav.scrollTop = 0
+  window.scrollTo(0, 0)
+  await expectApprovedLook(canvasElement, name, { element: nav, forcedStates: false })
+}
+
 async function pressButton(button: HTMLButtonElement, nav: HTMLElement) {
   const rect = button.getBoundingClientRect()
   if (await clickAt(rect.left + rect.width / 2, rect.top + rect.height / 2)) return
@@ -457,6 +480,7 @@ export const Default = meta.story({
     await expect(dividerStyle.marginTop).toBe('12px')
     await expect(dividerStyle.marginBottom).toBe('12px')
     await expect(dividerStyle.borderTopWidth).toBe('1px')
+    await expectSidebarLook(canvasElement, nav, 'sidebar-default')
   },
 })
 
@@ -511,6 +535,7 @@ export const OpenedSection = meta.story({
         'matrix(-1, 0, 0, -1, 0, 0)',
       ),
     )
+    await expectSidebarLook(canvasElement, nav, 'sidebar-opened-section')
   },
 })
 
@@ -576,6 +601,7 @@ export const LongNames = meta.story({
     await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
       document.documentElement.clientWidth,
     )
+    await expectSidebarLook(canvasElement, nav, 'sidebar-long-names')
   },
 })
 
@@ -636,6 +662,7 @@ export const NoCustomFeeds = meta.story({
     await expect(nav.querySelectorAll('hr')).toHaveLength(2)
     await expect(nav.textContent).not.toContain('Custom Feeds')
     await expect(nav.textContent).not.toContain('Empty section')
+    await expectSidebarLook(canvasElement, nav, 'sidebar-no-custom-feeds')
   },
 })
 
