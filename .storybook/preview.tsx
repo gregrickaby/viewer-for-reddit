@@ -62,6 +62,7 @@ export default definePreview({
         phone: { name: 'Phone, 375', styles: { width: '375px', height: '812px' } },
         phone390: { name: 'Phone, 390x739', styles: { width: '390px', height: '739px' } },
         phone402: { name: 'Phone, 402x754', styles: { width: '402px', height: '754px' } },
+        tablet1000: { name: 'Tablet, 1000x800', styles: { width: '1000px', height: '800px' } },
         desktop: { name: 'Desktop, 1905x945', styles: { width: '1905px', height: '945px' } },
       },
     },

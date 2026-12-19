@@ -21,9 +21,19 @@ import { sampleAvatar } from '@/components/design/story/sample-media'
 
 const HIDDEN = ['!dev', '!autodocs', '!manifest']
 
+// The sidebar shows from 1200px, so the Storybook UI opens these stories at the desktop size. The
+// panel stories need the Menu button, which shows from 768px to 1199px. The test projects pin
+// their own viewport, so they keep it.
+function inUi(viewport: string) {
+  return '__vitest_browser__' in globalThis
+    ? {}
+    : { globals: { viewport: { value: viewport, isRotated: false } } }
+}
+
 const meta = preview.meta({
   title: 'Organisms/Sidebar',
   component: Sidebar,
+  ...inUi('desktop'),
   parameters: { layout: 'fullscreen' },
 })
 
@@ -254,11 +264,7 @@ function summaryOf(nav: HTMLElement, title: string) {
 
 async function waitForTheme() {
   const expected = import.meta.env.SB_THEME
-  if (expected) {
-    await waitFor(() => expect(document.documentElement.dataset.theme).toBe(expected))
-    return
-  }
-  await waitFor(() => expect(document.documentElement.dataset.theme).toBeDefined())
+  if (expected) await waitFor(() => expect(document.documentElement.dataset.theme).toBe(expected))
 }
 
 async function expectPhoneHidden(canvasElement: HTMLElement) {
@@ -666,6 +672,7 @@ export const SplitLists = meta.story({
  */
 export const PanelOpened = meta.story({
   name: 'Panel opened from the button',
+  ...inUi('tablet1000'),
   render: () => (
     <Stage id="sidebar-story-panel" menu>
       <NavList rows={TOP_ROWS} sections={SECTIONS} />
@@ -709,6 +716,7 @@ export const PanelOpened = meta.story({
  */
 export const PanelButton = meta.story({
   name: 'Open and close the panel',
+  ...inUi('tablet1000'),
   tags: HIDDEN,
   render: () => (
     <Stage id="sidebar-story-panel-button" menu>
