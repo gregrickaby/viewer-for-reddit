@@ -69,4 +69,8 @@ describe('feed post items', () => {
     expect(rule(css, '.posts').has('content-visibility')).toBe(false)
     expect(rule(css, '.items').has('content-visibility')).toBe(false)
   })
+
+  it('hold the list to its container, so a post that remembers a wider size cannot grow the column', () => {
+    expect(rule(css, '.items').get('grid-template-columns')).toBe('minmax(0, 1fr)')
+  })
 })
