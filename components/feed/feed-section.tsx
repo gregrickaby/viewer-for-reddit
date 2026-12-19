@@ -21,7 +21,6 @@ export interface FeedSectionProps {
   /** Allowed sorts; the first is the default and is left out of URLs. */
   sorts: readonly FeedSort[]
   searchParams: Promise<Record<string, string | string[] | undefined>>
-  showSubreddit: boolean
 }
 
 /**
@@ -29,13 +28,7 @@ export interface FeedSectionProps {
  * island after it appends later pages as the reader scrolls.
  * Reads request data, so it always renders inside a Suspense boundary.
  */
-export async function FeedSection({
-  source,
-  base,
-  sorts,
-  searchParams,
-  showSubreddit,
-}: FeedSectionProps) {
+export async function FeedSection({ source, base, sorts, searchParams }: FeedSectionProps) {
   const query = parseFeedQuery(await searchParams, sorts)
 
   let page: Page<PostView>
@@ -53,12 +46,7 @@ export async function FeedSection({
         <div className={styles.list}>
           {page.items.length > 0 ? (
             <ol className={`${styles.items} ${styles.posts}`} role="list">
-              <FeedItems
-                blurNsfw={blurNsfw}
-                now={now}
-                posts={page.items}
-                showSubreddit={showSubreddit}
-              />
+              <FeedItems blurNsfw={blurNsfw} now={now} posts={page.items} showSubreddit={false} />
             </ol>
           ) : (
             <div className={styles.notice} data-feed-empty>
@@ -81,7 +69,7 @@ export async function FeedSection({
             t: query.t,
             after: page.after,
             count: pageOffset(query) + PAGE_SIZE,
-            showSubreddit,
+            showSubreddit: false,
           }}
         />
       ) : null}

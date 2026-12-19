@@ -15,6 +15,40 @@
       max(0px, calc(env(safe-area-inset-right) - var(--space-4)));
   }
 
+  .heading {
+    display: grid;
+    padding-inline: var(--space-4);
+  }
+
+  .title {
+    color: var(--text-1);
+    font: var(--type-page-title);
+    overflow-wrap: anywhere;
+  }
+
+  .owner {
+    color: var(--text-2);
+    font: var(--type-label);
+  }
+
+  .titleSkeleton {
+    display: block;
+    inline-size: 12rem;
+    block-size: 24px;
+  }
+
+  .ownerSkeleton {
+    display: block;
+    inline-size: 8rem;
+    block-size: 20px;
+  }
+
+  .toolbarSkeleton {
+    display: block;
+    inline-size: 6rem;
+    block-size: 32px;
+  }
+
   .toolbar {
     display: flex;
     justify-content: flex-start;

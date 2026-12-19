@@ -245,14 +245,30 @@ test.describe('navigation helpers', () => {
     '/subreddits',
     '/search?q=pics',
     '/r/pics',
-    '/r/popular',
     '/user/spez',
-    '/m/one',
     '/live/e2elivethread1',
   ]) {
     test(`${path} has a way back home`, async ({ signedIn: page }) => {
       await page.goto(path)
       await expect(page.getByRole('main').getByRole('link', { name: '← Home' })).toBeVisible()
+    })
+  }
+
+  for (const path of ['/r/popular', '/m/one']) {
+    test(`${path} reaches home through the app's navigation`, async ({ signedIn: page }) => {
+      await page.setViewportSize({ width: 1280, height: 800 })
+      await page.goto(path)
+      await expect(
+        page.locator('#app-sidebar').getByRole('link', { name: 'Home', exact: true }),
+      ).toBeVisible()
+      await expect(page.getByRole('main').getByRole('link', { name: '← Home' })).toHaveCount(0)
+
+      await page.setViewportSize({ width: 390, height: 844 })
+      await expect(
+        page
+          .getByRole('navigation', { name: 'Main' })
+          .getByRole('link', { name: 'Home', exact: true }),
+      ).toBeVisible()
     })
   }
 

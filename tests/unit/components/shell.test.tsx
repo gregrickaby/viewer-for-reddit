@@ -90,7 +90,35 @@ describe('feed pages', () => {
         searchParams={searchParams}
       />,
     )
-    expect(popular).toContain('class="subreddit"')
+    expect(popular).toContain('aria-label="Sort by: Hot"')
+    expect(popular).not.toContain('class="subreddit"')
+  })
+
+  it('never reads the community for Popular or All, which have no about page', async () => {
+    const { getSubreddit } = await import('@/lib/reddit/reads')
+    vi.mocked(getSubreddit).mockClear()
+    for (const subreddit of ['popular', 'ALL']) {
+      await renderServer(
+        <subredditPage.default
+          params={Promise.resolve({ subreddit })}
+          searchParams={searchParams}
+        />,
+      )
+    }
+    expect(getSubreddit).not.toHaveBeenCalled()
+  })
+
+  it('titles Popular and All in lower case, like their heading, and other names as typed', async () => {
+    const title = async (subreddit: string) =>
+      (
+        await subredditPage.generateMetadata({
+          params: Promise.resolve({ subreddit }),
+          searchParams,
+        })
+      ).title
+    expect(await title('Popular')).toBe('r/popular')
+    expect(await title('ALL')).toBe('r/all')
+    expect(await title('PICS')).toBe('r/PICS')
   })
 
   it("renders the viewer's own multi and someone else's", async () => {
@@ -101,11 +129,10 @@ describe('feed pages', () => {
     const mine = await renderServer(
       <ownMultiPage.default params={own} searchParams={searchParams} />,
     )
-    expect(mine).toContain('m/<!-- -->news')
+    expect(mine).toMatch(/<h1[^>]*>m\/news<\/h1>/)
     expect(mine).not.toContain('by u/')
-    expect(mine).toContain('aria-label="Breadcrumb"')
-    expect(mine).toContain('href="/home"')
-    expect(mine).toContain('← Home')
+    expect(mine).toContain('aria-label="Sort by: Hot"')
+    expect(mine).not.toContain('aria-label="Breadcrumb"')
 
     const theirs = Promise.resolve({ username: 'kn0thing', multi: 'tech' })
     expect(await userMultiPage.generateMetadata({ params: theirs, searchParams })).toEqual({
@@ -125,7 +152,7 @@ describe('feed pages', () => {
         searchParams={searchParams}
       />,
     )
-    expect(out).not.toContain('m/<!-- -->news')
+    expect(out).not.toMatch(/<h1[^>]*>m\/news<\/h1>/)
   })
 })
 

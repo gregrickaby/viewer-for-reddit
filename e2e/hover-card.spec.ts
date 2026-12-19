@@ -22,8 +22,8 @@ async function openCard(page: Page, selector: string) {
 }
 
 async function moveAway(page: Page) {
-  // The page heading: nothing there has a card.
-  await page.locator('main h1').first().hover()
+  // The header: nothing there has a card.
+  await page.locator('header').first().hover()
   await expect(page.locator(`${CARD}:popover-open`)).toHaveCount(0)
 }
 
@@ -46,8 +46,42 @@ test.describe('hover cards', () => {
         actions.push(request.postData()!)
       }
     })
-    // Home cards show no author, so the user cards are tested on /r/popular.
+    // Popular's cards name the community but show no author.
     await page.goto('/r/popular')
+    await expect(page.locator('main article').first()).toBeVisible()
+    await expect(page.locator(CARD)).toBeAttached()
+
+    await expect(await openCard(page, SUBREDDIT_LINK)).toContainText('members')
+    await moveAway(page)
+    expect(actions).toHaveLength(1)
+    await expect(await openCard(page, SUBREDDIT_LINK)).toContainText('members')
+    expect(actions).toHaveLength(1)
+    await moveAway(page)
+
+    // A community's own page keeps the cards that name the author, but not the community.
+    await page.goto('/r/pics')
+    await expect(page.locator('main article').first()).toBeVisible()
+    await expect(page.locator(CARD)).toBeAttached()
+
+    await expect(await openCard(page, USER_LINK)).toContainText('karma')
+    await moveAway(page)
+    expect(actions).toHaveLength(2)
+    await expect(await openCard(page, USER_LINK)).toContainText('karma')
+    expect(actions).toHaveLength(2)
+  })
+
+  test('a community card, a user card, then the community card again asks once per name', async ({
+    signedIn: page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 900 })
+    const actions: string[] = []
+    page.on('request', (request) => {
+      if (request.headers()['next-action'] && request.postData()?.includes('"kind":')) {
+        actions.push(request.postData()!)
+      }
+    })
+    // Search results are the old cards with both links: the community and the author.
+    await page.goto('/search?q=pics&tab=posts')
     await expect(page.locator('main article').first()).toBeVisible()
     await expect(page.locator(CARD)).toBeAttached()
 
@@ -65,10 +99,13 @@ test.describe('hover cards', () => {
 test.describe('hover cards on a narrow window', () => {
   test('the card stays inside the viewport', async ({ signedIn: page }) => {
     await page.setViewportSize({ width: 375, height: 800 })
-    await page.goto('/r/popular')
-    await expect(page.locator('main article').first()).toBeVisible()
-    await expect(page.locator(CARD)).toBeAttached()
-    for (const selector of [SUBREDDIT_LINK, USER_LINK]) {
+    for (const [path, selector] of [
+      ['/r/popular', SUBREDDIT_LINK],
+      ['/r/pics', USER_LINK],
+    ] as const) {
+      await page.goto(path)
+      await expect(page.locator('main article').first()).toBeVisible()
+      await expect(page.locator(CARD)).toBeAttached()
       const box = await (await openCard(page, selector)).boundingBox()
       expect(box!.x).toBeGreaterThanOrEqual(0)
       expect(box!.x + box!.width).toBeLessThanOrEqual(375)

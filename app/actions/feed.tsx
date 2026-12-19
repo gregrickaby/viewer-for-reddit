@@ -10,6 +10,7 @@ import { SubredditRowItems } from '@/components/subreddit/subreddit-row'
 import type { ActionResult } from '@/lib/actions/result'
 import { invalid, runAction } from '@/lib/actions/run-action'
 import type { MoreSource } from '@/lib/feed-more'
+import { usesListingFeed } from '@/lib/feed-source'
 import {
   getSaved,
   getUserListing,
@@ -74,14 +75,14 @@ async function renderPage(
 
   const { blurNsfw, feedView } = await getSettings()
   const now = Date.now()
-  if (source.type === 'home') {
-    const page = await getFeed(source, query, { communityDetail: true })
-    return {
-      items: <HomePosts blurNsfw={blurNsfw} now={now} posts={page.items} view={feedView} />,
-      after: page.after,
+  if (source.type === 'home' || source.type === 'subreddit' || source.type === 'multi') {
+    if (usesListingFeed(source)) {
+      const page = await getFeed(source, query, { communityDetail: true })
+      return {
+        items: <HomePosts blurNsfw={blurNsfw} now={now} posts={page.items} view={feedView} />,
+        after: page.after,
+      }
     }
-  }
-  if (source.type === 'subreddit' || source.type === 'multi') {
     const page = await getFeed(source, query)
     return {
       items: (

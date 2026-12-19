@@ -1,13 +1,10 @@
 import { Suspense } from 'react'
 
-import { SectionError } from '@/components/islands/section-error'
-import { PageTransition, Reveal, SkeletonExit } from '@/components/motion/transitions'
-import { BackLink } from '@/components/ui/back-link'
+import { PageTransition } from '@/components/motion/transitions'
 import { getUsername } from '@/lib/auth/session'
 import { LISTING_SORTS } from '@/lib/url-state'
 
-import { FeedSection, FeedSkeleton } from './feed-section'
-import styles from './multi-feed.module.css'
+import { ListingFeed, ListingFeedSkeleton, ListingTitle } from './listing-feed'
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>
 
@@ -21,22 +18,17 @@ interface MultiFeedProps {
 async function MultiFeed({ multi, owner, searchParams }: MultiFeedProps) {
   const [name, ownerName] = await Promise.all([multi, owner ?? getUsername()])
   if (!ownerName) return null
-  const base = owner ? `/user/${ownerName}/m/${name}` : `/m/${name}`
 
   return (
-    <>
-      <div>
-        <h1 className={styles.title}>m/{name}</h1>
-        {owner ? <p className={styles.owner}>by u/{ownerName}</p> : null}
-      </div>
-      <FeedSection
-        base={base}
-        searchParams={searchParams}
-        showSubreddit
-        sorts={LISTING_SORTS}
-        source={{ type: 'multi', owner: ownerName, name }}
-      />
-    </>
+    <ListingFeed
+      base={owner ? `/user/${ownerName}/m/${name}` : `/m/${name}`}
+      errorTitle="Couldn't load this custom feed"
+      header={<ListingTitle owner={owner ? ownerName : undefined} title={`m/${name}`} />}
+      idPrefix="multi"
+      searchParams={searchParams}
+      sorts={LISTING_SORTS}
+      source={{ type: 'multi', owner: ownerName, name }}
+    />
   )
 }
 
@@ -44,27 +36,9 @@ async function MultiFeed({ multi, owner, searchParams }: MultiFeedProps) {
 export function MultiFeedPage(props: MultiFeedProps) {
   return (
     <PageTransition>
-      <div className={styles.page}>
-        <BackLink href="/home">Home</BackLink>
-        <SectionError title="Couldn't load this multireddit">
-          <Suspense
-            fallback={
-              <SkeletonExit>
-                <div className={styles.page}>
-                  <span aria-hidden="true" className={`skeleton ${styles.titleSkeleton}`} />
-                  <FeedSkeleton />
-                </div>
-              </SkeletonExit>
-            }
-          >
-            <Reveal>
-              <div className={styles.page}>
-                <MultiFeed {...props} />
-              </div>
-            </Reveal>
-          </Suspense>
-        </SectionError>
-      </div>
+      <Suspense fallback={<ListingFeedSkeleton owned={props.owner !== null} titled />}>
+        <MultiFeed {...props} />
+      </Suspense>
     </PageTransition>
   )
 }

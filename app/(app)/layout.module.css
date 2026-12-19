@@ -26,7 +26,7 @@
   }
 
   .main {
-    /* Read by the Home feed, whose cards run to the screen's edge (home-feed.module.css). */
+    /* Read by the Home feed, whose cards run to the screen's edge (listing-feed.module.css). */
     --main-pad-inline: var(--space-3);
 
     inline-size: min(100%, 48rem);

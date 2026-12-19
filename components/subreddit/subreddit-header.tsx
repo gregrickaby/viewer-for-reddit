@@ -9,21 +9,12 @@ import type { MultiView, SubredditView } from '@/lib/view-models'
 
 import styles from './subreddit-header.module.css'
 
-/** `r/popular` and `r/all` are feeds, not communities: they have no about page. */
-const PSEUDO_SUBREDDITS = new Set(['popular', 'all'])
-
-export function isPseudoSubreddit(name: string): boolean {
-  return PSEUDO_SUBREDDITS.has(name.toLowerCase())
-}
-
 /**
  * The community banner, icon, name, and member count. A sibling boundary of
  * the feed, so each reveals as soon as its own Reddit call resolves.
  */
 export async function SubredditHeader({ params }: { params: Promise<{ subreddit: string }> }) {
   const { subreddit: name } = await params
-  if (isPseudoSubreddit(name)) return <PlainHeader title={`r/${name.toLowerCase()}`} />
-
   let subreddit: SubredditView
   try {
     subreddit = await getSubreddit(name)

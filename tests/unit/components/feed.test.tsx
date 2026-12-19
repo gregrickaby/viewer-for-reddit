@@ -53,7 +53,7 @@ vi.mock('next/navigation', () => ({
 const { PostCard, PostCardSkeleton } = await import('@/components/feed/post-card')
 const { FeedSection, FeedSkeleton } = await import('@/components/feed/feed-section')
 const { InfiniteFeed } = await import('@/components/islands/infinite-feed')
-const { SubredditHeader, SubredditHeaderSkeleton, isPseudoSubreddit } =
+const { SubredditHeader, SubredditHeaderSkeleton } =
   await import('@/components/subreddit/subreddit-header')
 const { ForbiddenPanel } = await import('@/components/feed/forbidden-panel')
 const errors = await import('@/lib/reddit/errors')
@@ -248,7 +248,6 @@ describe('FeedSection', () => {
       <FeedSection
         base={base}
         searchParams={Promise.resolve(params)}
-        showSubreddit
         sorts={sorts}
         source={{ type: 'home' }}
       />,
@@ -289,7 +288,6 @@ describe('FeedSection', () => {
       base: '/home',
       sorts: HOME_SORTS,
       searchParams: Promise.resolve({}),
-      showSubreddit: true,
     } as const
     state.blurNsfw = true
     const blurred = infiniteKey(await FeedSection(props))
@@ -391,13 +389,6 @@ describe('SubredditHeader', () => {
     const out = await header('pics')
     expect(out).toContain('<h1 class="title">r/<!-- -->pics</h1>')
     expect(out).not.toContain('to a multireddit')
-  })
-
-  it('keeps r/popular and r/all as plain titles without calling Reddit', async () => {
-    getSubreddit.mockClear()
-    expect(await header('Popular')).toContain('r/popular')
-    expect(getSubreddit).not.toHaveBeenCalled()
-    expect(isPseudoSubreddit('ALL')).toBe(true)
   })
 
   it('names a forbidden community and 404s a missing one', async () => {
