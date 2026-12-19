@@ -35,6 +35,24 @@ describe('button', () => {
     expect(screen.getByRole('button', { name: 'Sign in' }).className).not.toContain('xs')
     expect(screen.getByRole('button', { name: 'Join' }).className).toContain('xs')
   })
+
+  it('adds the small and large looks only when asked, and one at a time', () => {
+    render(
+      <>
+        <Button>Sign in</Button>
+        <Button size="sm">Retry</Button>
+        <Button size="lg">Try again</Button>
+      </>,
+    )
+    const plain = screen.getByRole('button', { name: 'Sign in' }).className
+    const small = screen.getByRole('button', { name: 'Retry' }).className
+    const large = screen.getByRole('button', { name: 'Try again' }).className
+    expect(plain).not.toMatch(/\b(sm|lg)\b/)
+    expect(small).toMatch(/\bsm\b/)
+    expect(small).not.toMatch(/\blg\b/)
+    expect(large).toMatch(/\blg\b/)
+    expect(large).not.toMatch(/\bsm\b/)
+  })
 })
 
 describe('button link', () => {

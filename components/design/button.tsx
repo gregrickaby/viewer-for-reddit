@@ -8,8 +8,11 @@ interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'cla
    * header, gray for everything else.
    */
   variant?: 'primary' | 'secondary'
-  /** `xs` is the 24px button for a post's header, such as Join. */
-  size?: 'default' | 'xs'
+  /**
+   * `xs` is the 24px button for a post's header, such as Join. `sm` is 32px with 12px type, for
+   * a retry inside a message. `lg` is 48px with 14px type, for a retry under a feed.
+   */
+  size?: 'default' | 'xs' | 'sm' | 'lg'
 }
 
 /**
@@ -28,7 +31,7 @@ export function Button({
 }: ButtonProps) {
   return (
     <button
-      className={`${styles.button} ${styles[variant]}${size === 'xs' ? ` ${styles.xs}` : ''}`}
+      className={`${styles.button} ${styles[variant]}${size === 'default' ? '' : ` ${styles[size]}`}`}
       type={type}
       {...rest}
     >

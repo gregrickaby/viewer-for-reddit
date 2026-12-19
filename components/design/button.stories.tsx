@@ -104,6 +104,60 @@ export const ExtraSmall = meta.story({
 })
 
 /**
+ * The 32px button for a retry inside a message, such as a failed section. It has 12px semibold
+ * type and 10px of padding on each side, border included.
+ *
+ * @summary a 32px button for a retry inside a message
+ */
+export const Small = meta.story({
+  args: { children: 'Try again', size: 'sm', variant: 'primary' },
+  play: async ({ args, canvas, userEvent }) => {
+    const button = canvas.getByRole('button', { name: 'Try again' })
+    const style = getComputedStyle(button)
+    await expect(boxOf(button).height).toBe(32)
+    await expect(style.fontWeight).toBe('600')
+    await expect(style.fontSize).toBe('12px')
+    await expect(style.lineHeight).toBe('16px')
+    // 9px of padding plus the 1px transparent border, a side.
+    await expect(style.paddingLeft).toBe('9px')
+    await expect(style.paddingRight).toBe('9px')
+    await expect(style.borderLeftWidth).toBe('1px')
+    await expect(style.borderRightWidth).toBe('1px')
+    await expect(style.backgroundColor).toBe(byTheme('rgb(0, 0, 0)', 'rgb(238, 241, 243)'))
+    await expectTapArea(button)
+    await userEvent.click(button)
+    await expect(args.onClick).toHaveBeenCalledTimes(1)
+  },
+})
+
+/**
+ * The 48px button for a retry under a feed. It has 14px semibold type and 16px of padding on
+ * each side, border included.
+ *
+ * @summary a 48px button for a retry under a feed
+ */
+export const Large = meta.story({
+  args: { children: 'Try again', size: 'lg', variant: 'primary' },
+  play: async ({ args, canvas, userEvent }) => {
+    const button = canvas.getByRole('button', { name: 'Try again' })
+    const style = getComputedStyle(button)
+    await expect(boxOf(button).height).toBe(48)
+    await expect(style.fontWeight).toBe('600')
+    await expect(style.fontSize).toBe('14px')
+    await expect(style.lineHeight).toBe('20px')
+    // 15px of padding plus the 1px transparent border, a side.
+    await expect(style.paddingLeft).toBe('15px')
+    await expect(style.paddingRight).toBe('15px')
+    await expect(style.borderLeftWidth).toBe('1px')
+    await expect(style.borderRightWidth).toBe('1px')
+    await expect(style.backgroundColor).toBe(byTheme('rgb(0, 0, 0)', 'rgb(238, 241, 243)'))
+    await expectTapArea(button)
+    await userEvent.click(button)
+    await expect(args.onClick).toHaveBeenCalledTimes(1)
+  },
+})
+
+/**
  * An action that leaves the page, such as signing in again, drawn as a button. It is a link, so it
  * keeps its address, query string included, and a visited address doesn't change its color.
  *

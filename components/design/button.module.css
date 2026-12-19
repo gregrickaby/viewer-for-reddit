@@ -52,6 +52,22 @@
     font-weight: 700;
   }
 
+  /* 32px, 12px type, and 10px a side: 9px of padding plus the 1px clear border. */
+  .sm {
+    height: 32px;
+    padding: 0 9px;
+    border: 1px solid transparent;
+    font: var(--type-action);
+  }
+
+  /* 48px, 14px type, and 16px a side: 15px of padding plus the 1px clear border. */
+  .lg {
+    height: 48px;
+    padding: 0 15px;
+    border: 1px solid transparent;
+    font: var(--type-button);
+  }
+
   .button:focus-visible {
     outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
@@ -72,6 +88,16 @@
     /* The 1px border sits outside the box this is positioned in, so 11px reaches 44px. */
     .xs::after {
       inset: -11px 0;
+    }
+
+    /* The 30px inside the border grows to 44px. */
+    .sm::after {
+      inset: -7px 0;
+    }
+
+    /* Already taller than 44px. */
+    .lg::after {
+      inset: 0;
     }
   }
 
