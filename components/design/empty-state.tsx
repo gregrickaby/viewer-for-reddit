@@ -1,0 +1,35 @@
+import type { ReactNode } from 'react'
+
+import styles from './empty-state.module.css'
+
+/**
+ * A centered message for an empty feed or a section that couldn't load: a heading, a line of
+ * explanation, and an optional action. Set `alert` when it appears because a section failed: the title and text are announced, the action isn't.
+ *
+ * @summary the centered message for an empty or failed section
+ */
+export function EmptyState({
+  title,
+  children,
+  action,
+  headingLevel = 2,
+  alert = false,
+}: {
+  title: ReactNode
+  children: ReactNode
+  action?: ReactNode
+  headingLevel?: 1 | 2 | 3
+  alert?: boolean
+}) {
+  const Heading = headingLevel === 1 ? 'h1' : headingLevel === 3 ? 'h3' : 'h2'
+
+  return (
+    <div className={styles.root}>
+      <div role={alert ? 'alert' : undefined}>
+        <Heading className={styles.title}>{title}</Heading>
+        <div className={styles.body}>{children}</div>
+      </div>
+      {action ? <div className={styles.action}>{action}</div> : null}
+    </div>
+  )
+}

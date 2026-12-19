@@ -173,3 +173,21 @@ On reddit.com the page and its cards are one color, split by hairline borders. `
 </SwatchGrid>
 
 `--focus-ring` is the 2px ring around a focused control. `--danger` is for a field or box that failed a check, and for its message.
+
+## Skeleton
+
+<SwatchGrid>
+  <Swatch name="--skeleton-fill" light="#00000008" dark="#ffffff08" />
+  <Swatch
+    name="--skeleton-shine"
+    light="linear-gradient(90deg, #0000 0%, #00000005 20%, #0000000f 50%, #00000008 70%, #0000 100%)"
+    dark="linear-gradient(90deg, #fff0 0%, #ffffff05 20%, #ffffff0f 50%, #ffffff08 70%, #fff0 100%)"
+  />
+  <Swatch
+    name="--skeleton-band"
+    light="linear-gradient(90deg, #fff0 35%, #ffffffb3 50%, #fff0 65%)"
+    dark="linear-gradient(90deg, #fff0 35%, #ffffff14 50%, #fff0 65%)"
+  />
+</SwatchGrid>
+
+`--skeleton-fill` is the base fill of a loading placeholder. `--skeleton-shine` is the gradient laid over it: transparent at the ends with a faint highlight in the middle, black in light and white in dark. `--skeleton-band` is the soft band that sweeps across the shapes, only when the reader allows motion.

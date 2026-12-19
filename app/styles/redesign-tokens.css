@@ -93,6 +93,23 @@
     --nav-pressed: light-dark(#00000026, #ffffff26);
     --nav-heading: light-dark(#576f76, #748791);
 
+    /* Skeleton: the base fill, the shine laid over it, and the band that sweeps across when motion is allowed */
+    --skeleton-fill: light-dark(#00000008, #ffffff08);
+    --skeleton-shine: linear-gradient(
+      90deg,
+      light-dark(#0000, #fff0) 0%,
+      light-dark(#00000005, #ffffff05) 20%,
+      light-dark(#0000000f, #ffffff0f) 50%,
+      light-dark(#00000008, #ffffff08) 70%,
+      light-dark(#0000, #fff0) 100%
+    );
+    --skeleton-band: linear-gradient(
+      90deg,
+      #fff0 35%,
+      light-dark(#ffffffb3, #ffffff14) 50%,
+      #fff0 65%
+    );
+
     /* Type: reddit.com uses the device font */
     --font-ui:
       -apple-system, system-ui, 'Segoe UI', roboto, 'Helvetica Neue', arial, 'Apple Color Emoji',
@@ -100,6 +117,7 @@
 
     /* Type: weight size/line family */
     --type-page-title: 700 20px/24px var(--font-ui);
+    --type-state-title: 700 24px/28px var(--font-ui);
     --type-post-title: 600 16px/20px var(--font-ui);
     --type-body: 400 16px/22px var(--font-ui);
     --type-button: 600 14px/20px var(--font-ui);

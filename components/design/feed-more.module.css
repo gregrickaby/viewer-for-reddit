@@ -1,0 +1,67 @@
+@layer components {
+  .box {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-block-size: 192px;
+    padding: var(--space-4);
+    text-align: center;
+  }
+
+  .status {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+  }
+
+  .spinner {
+    inline-size: 16px;
+    block-size: 16px;
+    animation: spin 2s linear infinite;
+
+    @media (prefers-reduced-motion: reduce) {
+      animation-duration: 6s;
+    }
+  }
+
+  .track {
+    stroke: var(--border);
+  }
+
+  .arc {
+    stroke: var(--text-2);
+  }
+
+  .error {
+    margin: 0;
+    color: var(--text-1);
+    font: var(--type-button);
+  }
+
+  .action {
+    margin-block-start: var(--space-4);
+  }
+
+  .end {
+    margin: 0;
+    padding-block: var(--space-5);
+    color: var(--text-2);
+    font: var(--type-label);
+    text-align: center;
+  }
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .arc {
+      stroke: CanvasText;
+    }
+  }
+}

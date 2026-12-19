@@ -22,14 +22,29 @@ const wide = declarations('', redesignMedia.join('@media'))
 const base = declarations('app/styles/tokens.css')
 const page = (name: string) => readFileSync(`components/design/foundations/${name}.mdx`, 'utf8')
 
+function tidy(value: string) {
+  return value.replace(/\s+/g, ' ').replace(/\(\s+/g, '(').replace(/\s+\)/g, ')').trim()
+}
+
 function colorPair(value: string): [string, string] {
   const match = /^light-dark\(([^,]+),\s*([^)]+)\)$/.exec(value)
-  return match ? [match[1]!.trim(), match[2]!.trim()] : [value, value]
+  if (match) return [tidy(match[1]!), tidy(match[2]!)]
+  const stops = [...value.matchAll(/light-dark\(([^,]+),\s*([^)]+)\)/g)]
+  if (!stops.length) return [tidy(value), tidy(value)]
+  let light = value
+  let dark = value
+  for (const stop of stops) {
+    light = light.replace(stop[0], stop[1]!.trim())
+    dark = dark.replace(stop[0], stop[2]!.trim())
+  }
+  return [tidy(light), tidy(dark)]
 }
 
 describe('foundations colors page', () => {
   const swatches = [
-    ...page('colors').matchAll(/<Swatch name="(--[a-z0-9-]+)" light="([^"]+)" dark="([^"]+)" \/>/g),
+    ...page('colors').matchAll(
+      /<Swatch\s+name="(--[a-z0-9-]+)"\s+light="([^"]+)"\s+dark="([^"]+)"\s*\/>/g,
+    ),
   ]
   const colorTokens = [...redesign.keys()].filter(
     (name) => !name.startsWith('--type-') && !name.startsWith('--font-'),
@@ -42,7 +57,7 @@ describe('foundations colors page', () => {
   it.each(swatches.map((s) => [s[1]!, s[2]!, s[3]!] as const))(
     'writes the light and dark values of %s as the CSS has them',
     (name, light, dark) => {
-      expect(colorPair(redesign.get(name)!)).toEqual([light, dark])
+      expect(colorPair(redesign.get(name)!)).toEqual([tidy(light), tidy(dark)])
     },
   )
 })
@@ -74,8 +89,8 @@ describe('foundations type page', () => {
     ),
   ]
 
-  it('lists all eight text styles', () => {
-    expect(rows).toHaveLength(8)
+  it('lists all nine text styles', () => {
+    expect(rows).toHaveLength(9)
     expect(rows.map((r) => r[1]).sort()).toEqual(
       [...redesign.keys()].filter((name) => name.startsWith('--type-')).sort(),
     )

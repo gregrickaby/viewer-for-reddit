@@ -237,3 +237,23 @@ export function withMoves<Context>(play: (context: Context) => Promise<void>) {
     }
   }
 }
+
+/**
+ * Holds every CSS animation at its first frame and nothing focused or hovered, so a looping
+ * story's picture is the same every run, then compares the approved look and lets the animations
+ * run again.
+ */
+export async function expectSteadyLook(canvasElement: HTMLElement, name: string) {
+  ;(document.activeElement as HTMLElement | null)?.blur()
+  const turns = document.getAnimations().filter((animation) => animation instanceof CSSAnimation)
+  for (const animation of turns) {
+    animation.pause()
+    animation.currentTime = 0
+  }
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  try {
+    await expectApprovedLook(canvasElement, name, { forcedStates: false })
+  } finally {
+    for (const animation of turns) animation.play()
+  }
+}
