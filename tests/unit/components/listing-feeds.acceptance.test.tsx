@@ -128,7 +128,7 @@ const button = (out: string, name: string) =>
 /** The links of the menu a button opens: its label and where it goes. */
 function menu(out: string, name: string) {
   const trigger = button(out, name)
-  const id = trigger?.match(/popovertarget="([^"]*)"/)?.[1]
+  const id = trigger?.match(/popovertarget="([^"]*)"/i)?.[1]
   expect(id, `a "${name}" button that opens a menu`).toBeTruthy()
   const panel = out.match(new RegExp(`id="${id}"[\\s\\S]*?</dialog>`))
   expect(panel, `the menu "${name}" opens`).toBeTruthy()
