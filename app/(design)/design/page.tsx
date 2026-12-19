@@ -3,14 +3,15 @@ import { Suspense } from 'react'
 
 import { CompactPostCard } from '@/components/design/compact-post-card'
 import { SortMenu, type SortOption } from '@/components/design/dropdown-menu'
-import { Notice } from '@/components/design/notice'
+import { EmptyState } from '@/components/design/empty-state'
+import { FeedSkeleton } from '@/components/design/feed-skeleton'
 import { PostCard } from '@/components/design/post-card'
 import { ForbiddenPanel } from '@/components/feed/forbidden-panel'
 import { mapCompactCard, mapPostCard, type PostCardSlots } from '@/components/feed/map-post-card'
 import { DesignSave } from '@/components/islands/design-save'
 import { DesignViewMenu } from '@/components/islands/design-view-menu'
 import { DesignVote } from '@/components/islands/design-vote'
-import { SectionError } from '@/components/islands/section-error'
+import { FeedError } from '@/components/islands/feed-error'
 import { SORT_LABELS, TIME_RANGE_LABELS } from '@/lib/design-sorts'
 import { handleReadError } from '@/lib/reddit/read-errors'
 import { getFeed } from '@/lib/reddit/reads'
@@ -53,11 +54,11 @@ export default function DesignPage({ searchParams }: PageProps<'/design'>) {
       <div className={styles.layout}>
         <DesignSidebar />
         <div className={styles.page}>
-          <SectionError title="Couldn't load your home feed">
-            <Suspense fallback={<DesignFeedSkeleton />}>
+          <FeedError title="Couldn't load your home feed">
+            <Suspense fallback={<FeedSkeleton />}>
               <DesignFeed searchParams={searchParams} />
             </Suspense>
-          </SectionError>
+          </FeedError>
         </div>
       </div>
       <DesignBottomBar />
@@ -116,21 +117,34 @@ function unique(posts: PostView[]): PostView[] {
 
 async function DesignFeed({ searchParams }: Pick<PageProps<'/design'>, 'searchParams'>) {
   const query = parseFeedQuery(await searchParams, HOME_SORTS)
+  const { blurNsfw, feedView } = await getSettings()
 
+  return (
+    <>
+      <Toolbar feedView={feedView} query={query} />
+      <Suspense fallback={<FeedSkeleton view={feedView} />}>
+        <DesignPosts blurNsfw={blurNsfw} feedView={feedView} query={query} />
+      </Suspense>
+    </>
+  )
+}
+
+async function DesignPosts({
+  blurNsfw,
+  feedView,
+  query,
+}: {
+  blurNsfw: boolean
+  feedView: 'card' | 'compact'
+  query: FeedQuery
+}) {
   let page: Page<PostView>
   try {
     page = await getFeed({ type: 'home' }, query, { communityDetail: true })
   } catch (error) {
-    const reason = handleReadError(error)
-    const { feedView } = await getSettings()
-    return (
-      <>
-        <Toolbar feedView={feedView} query={query} />
-        <ForbiddenPanel reason={reason} />
-      </>
-    )
+    return <ForbiddenPanel reason={handleReadError(error)} />
   }
-  const [{ blurNsfw, feedView }, now] = await Promise.all([getSettings(), requestTime()])
+  const now = await requestTime()
 
   const first = page.items[0]?.fullname
   const hasPrevious = pageOffset(query) > 0 && first !== undefined
@@ -140,10 +154,7 @@ async function DesignFeed({ searchParams }: Pick<PageProps<'/design'>, 'searchPa
     const start = { ...query, after: null, before: null, count: 0 }
     return (
       <>
-        <Toolbar feedView={feedView} query={query} />
-        <div className={styles.notice}>
-          <Notice>There are no posts to show for this sort.</Notice>
-        </div>
+        <EmptyState title="Nothing here yet">There are no posts to show for this sort.</EmptyState>
         {pageOffset(query) > 0 ? (
           <nav aria-label="Pages" className={styles.pages}>
             <a
@@ -161,7 +172,6 @@ async function DesignFeed({ searchParams }: Pick<PageProps<'/design'>, 'searchPa
 
   return (
     <>
-      <Toolbar feedView={feedView} query={query} />
       <section aria-label="Posts" className={styles.feed}>
         {unique(page.items).map((post) => {
           const options = { blurNsfw, now, slots: slotsOf(post) }
@@ -199,16 +209,5 @@ async function DesignFeed({ searchParams }: Pick<PageProps<'/design'>, 'searchPa
         <p className={styles.end}>You&apos;ve reached the end.</p>
       )}
     </>
-  )
-}
-
-function DesignFeedSkeleton() {
-  return (
-    <div aria-busy="true" className={styles.loading}>
-      <span className="visually-hidden">Loading posts…</span>
-      {[0, 1, 2].map((index) => (
-        <span aria-hidden="true" className={`skeleton ${styles.loadingCard}`} key={index} />
-      ))}
-    </div>
   )
 }

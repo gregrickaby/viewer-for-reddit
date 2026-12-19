@@ -53,21 +53,6 @@
     font: var(--type-label);
   }
 
-  .notice {
-    padding-inline: var(--space-4);
-  }
-
-  .loading {
-    display: grid;
-    gap: var(--space-4);
-    padding-inline: var(--space-4);
-  }
-
-  .loadingCard {
-    block-size: 12rem;
-    border-radius: var(--radius-3);
-  }
-
   @media (width >= 1200px) {
     .layout {
       display: grid;
