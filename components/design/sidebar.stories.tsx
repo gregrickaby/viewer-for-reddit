@@ -704,7 +704,7 @@ export const PanelOpened = meta.story({
 })
 
 /**
- * Opens the panel from the Menu button, closes it with Escape and checks that focus goes back
+ * Opens the panel from the Menu button by keyboard, closes it with Escape and checks that focus goes back
  * to the button.
  */
 export const PanelButton = meta.story({
@@ -724,7 +724,7 @@ export const PanelButton = meta.story({
       await interact(async () => {
         button.focus()
         await expect(document.activeElement).toBe(button)
-        await pressButton(button, nav)
+        if (!(await pressKey('Enter'))) await pressButton(button, nav)
         await waitFor(() => expect(nav.matches(':popover-open')).toBe(true))
         if (!(await pressKey('Escape'))) await user.keyboard('{Escape}')
         await waitFor(() => expect(nav.matches(':popover-open')).toBe(false))
