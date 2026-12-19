@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import * as z from 'zod'
 
 import { FeedItems } from '@/components/feed/feed-items'
+import { HomePosts } from '@/components/feed/home-posts'
 import { ListItems } from '@/components/feed/item-list'
 import { SubredditRowItems } from '@/components/subreddit/subreddit-row'
 import type { ActionResult } from '@/lib/actions/result'
@@ -71,9 +72,16 @@ async function renderPage(
     }
   }
 
-  const { blurNsfw } = await getSettings()
+  const { blurNsfw, feedView } = await getSettings()
   const now = Date.now()
-  if (source.type === 'home' || source.type === 'subreddit' || source.type === 'multi') {
+  if (source.type === 'home') {
+    const page = await getFeed(source, query, { communityDetail: true })
+    return {
+      items: <HomePosts blurNsfw={blurNsfw} now={now} posts={page.items} view={feedView} />,
+      after: page.after,
+    }
+  }
+  if (source.type === 'subreddit' || source.type === 'multi') {
     const page = await getFeed(source, query)
     return {
       items: (

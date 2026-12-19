@@ -71,5 +71,14 @@ export function Pagination({
     </nav>
   )
   // With no Previous link, a script-enabled reader has nothing to show here.
-  return infinite && !hasPrevious ? <noscript>{nav}</noscript> : nav
+  const links = infinite && !hasPrevious ? <noscript>{nav}</noscript> : nav
+  // Every feed with posts says where it ends, the last page of a longer one too.
+  return after || !firstFullname ? (
+    links
+  ) : (
+    <>
+      {links}
+      <p className={styles.end}>You&apos;ve reached the end.</p>
+    </>
+  )
 }

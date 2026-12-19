@@ -259,18 +259,28 @@ test.describe('navigation helpers', () => {
     await expect(page).toHaveURL(/\/home$/)
   })
 
-  test('the scroll-to-top button appears past 200px and returns to the top', async ({
+  test('the scroll-to-top button stays hidden on a phone, where the bottom tabs show', async ({
     signedIn: page,
   }) => {
     await page.setViewportSize({ width: 390, height: 700 })
     await page.goto('/home')
     const button = page.getByRole('button', { name: 'Scroll to top', includeHidden: true })
-    await expect(button).toHaveAttribute('data-visible', 'false')
     await page.evaluate(() => window.scrollTo(0, 600))
-    await expect(button).toHaveAttribute('data-visible', 'true')
+    await expect(button).toBeHidden()
+  })
+
+  test('the scroll-to-top button appears past 200px and returns to the top', async ({
+    signedIn: page,
+  }) => {
+    await page.setViewportSize({ width: 768, height: 700 })
+    await page.goto('/home')
+    const button = page.getByRole('button', { name: 'Scroll to top', includeHidden: true })
+    await expect(button).toHaveAttribute('data-shown', 'false')
+    await page.evaluate(() => window.scrollTo(0, 600))
+    await expect(button).toHaveAttribute('data-shown', 'true')
     await button.click()
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(5)
-    await expect(button).toHaveAttribute('data-visible', 'false')
+    await expect(button).toHaveAttribute('data-shown', 'false')
   })
 })
 

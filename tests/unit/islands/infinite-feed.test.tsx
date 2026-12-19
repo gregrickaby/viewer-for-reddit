@@ -173,7 +173,21 @@ describe('InfiniteFeed', () => {
     loadMoreFeed.mockReturnValue(new Promise(() => {}))
     render(<Feed />)
     await scrollToEnd()
-    expect(screen.getByRole('status').textContent).toBe('Loading more…')
+    const status = screen.getByRole('status')
+    expect(status.textContent).toBe('Loading more…')
+    // The design component's spinner, announced once.
+    expect(status.querySelector('svg')).not.toBeNull()
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('shows the end line in the design component when the last page is in', async () => {
+    loadMoreFeed.mockResolvedValue({ ok: true, data: { items: <li>last</li>, after: null } })
+    render(<Feed />)
+    await scrollToEnd()
+    expect(screen.getByText("You've reached the end.").tagName).toBe('P')
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 
   it('offers a retry when a page fails, and tries the same cursor again', async () => {
@@ -181,7 +195,8 @@ describe('InfiniteFeed', () => {
     loadMoreFeed.mockResolvedValueOnce({ ok: true, data: { items: <li>back</li>, after: null } })
     render(<Feed />)
     await scrollToEnd()
-    expect(screen.getByRole('alert').textContent).toContain("Couldn't load more.")
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
+    expect(screen.getByRole('alert').textContent).toBe("Couldn't load more posts.")
 
     await act(async () => screen.getByRole('button', { name: 'Try again' }).click())
     await scrollToEnd()
@@ -190,12 +205,28 @@ describe('InfiniteFeed', () => {
     expect(screen.getByText('back')).toBeTruthy()
   })
 
+  it('keeps focus in the feed when Try again goes away, without scrolling the page', async () => {
+    loadMoreFeed.mockResolvedValueOnce({ ok: false, error: { code: 'UNKNOWN', message: 'x' } })
+    loadMoreFeed.mockReturnValue(new Promise(() => {}))
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus')
+    render(<Feed />)
+    await scrollToEnd()
+    const retry = screen.getByRole('button', { name: 'Try again' })
+    const holder = retry.closest<HTMLElement>('[tabindex="-1"]')!
+    expect(holder).not.toBeNull()
+
+    await act(async () => retry.click())
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true })
+    expect(document.activeElement).toBe(holder)
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
+  })
+
   it('offers a retry when the connection drops, instead of loading forever', async () => {
     loadMoreFeed.mockRejectedValueOnce(new TypeError('Failed to fetch'))
     render(<Feed />)
     await scrollToEnd()
-    expect(screen.queryByRole('status')).toBeNull()
-    expect(screen.getByRole('alert').textContent).toContain("Couldn't load more.")
+    expect(screen.queryByText('Loading more…')).toBeNull()
+    expect(screen.getByRole('alert').textContent).toBe("Couldn't load more posts.")
   })
 
   it(`hands off to a real next page after ${MAX_PAGES} pages`, async () => {
@@ -224,6 +255,7 @@ describe('InfiniteFeed', () => {
     [{ type: 'search', q: 'cats', tab: 'posts' }, 'OL', false],
     [{ type: 'search', q: 'cats', tab: 'people' }, 'UL', false],
     [{ type: 'subreddit', name: 'pics' }, 'OL', true],
+    [{ type: 'home' }, 'OL', false],
   ] as const)('appends %o pages in a matching list', async (source, tag, posts) => {
     loadMoreFeed.mockResolvedValue({ ok: true, data: { items: <li>more</li>, after: null } })
     render(<InfiniteFeed base="/x" defaultSort="new" request={{ ...request, source }} />)
@@ -231,6 +263,29 @@ describe('InfiniteFeed', () => {
     const list = screen.getByText('more').parentElement!
     expect(list.tagName).toBe(tag)
     expect(list.className.includes('posts')).toBe(posts)
+  })
+
+  it('pads the next-page link on Home only, where the cards run to the screen edge', async () => {
+    const nav = async (source: MoreFeedRequest['source']) => {
+      let page = 0
+      loadMoreFeed.mockImplementation(async () => {
+        page += 1
+        return { ok: true, data: { items: <li>page {page}</li>, after: `t3_p${page}` } }
+      })
+      const { unmount } = render(
+        <InfiniteFeed base="/x" defaultSort="best" request={{ ...request, source }} />,
+      )
+      for (let index = 0; index < MAX_PAGES; index += 1) await scrollToEnd()
+      const found = screen.getByRole('navigation', { name: 'Pages' }).className
+      unmount()
+      observers.length = 0
+      return found
+    }
+    const home = await nav({ type: 'home' })
+    const pics = await nav({ type: 'subreddit', name: 'pics' })
+    expect(home.split(' ').length).toBe(2)
+    expect(pics.split(' ').length).toBe(1)
+    expect(home).toContain(pics)
   })
 
   it('keeps other URL state in the next-page link', async () => {

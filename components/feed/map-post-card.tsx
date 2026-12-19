@@ -50,6 +50,8 @@ export interface MapPostCardOptions {
    * GIF has no source. For a row that keeps its media in a closed `<details>`.
    */
   lazyMedia?: boolean
+  /** Loads a gallery's first picture at once and with high priority: the post at the top of a page. */
+  priority?: boolean
 }
 
 const ENTITIES: Record<string, string> = {
@@ -186,7 +188,7 @@ function firstImageOf(media: GalleryItem['media']): ImageSet | null {
  * The card's content: its `kind` and the props that kind takes. Media with nothing to show
  * (an animated post with no file, a removed post) falls back to a text post with no preview.
  */
-function contentOf(post: PostView, gate: boolean): Content {
+function contentOf(post: PostView, gate: boolean, priority: boolean): Content {
   const media: PostMedia = post.media
   const text = { kind: 'text', preview: previewText(post.body) } as const
 
@@ -232,6 +234,7 @@ function contentOf(post: PostView, gate: boolean): Content {
                 slideOf(item, index, media.items.length, post, gate),
               )}
               label={post.title}
+              priority={priority}
             />
           ),
         },
@@ -304,14 +307,14 @@ function crosspostOf(post: PostView, now: number): DesignCardProps['crosspost'] 
  */
 export function mapPostCard(
   post: PostView,
-  { blurNsfw, lazyMedia = false, now, slots = {} }: MapPostCardOptions,
+  { blurNsfw, lazyMedia = false, now, priority = false, slots = {} }: MapPostCardOptions,
 ) {
   const { flags } = post
   const gate = flags.spoiler || (flags.nsfw && blurNsfw)
   const vote = post.likes === 1 ? 'up' : post.likes === -1 ? 'down' : 'none'
 
   return {
-    ...contentOf(post, gate || lazyMedia),
+    ...contentOf(post, gate || lazyMedia, priority),
     archived: flags.archived,
     commentCount: designCount(post.numComments),
     commentLabel: designPlural(post.numComments, 'comment'),

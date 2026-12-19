@@ -26,16 +26,20 @@
   }
 
   .main {
+    /* Read by the Home feed, whose cards run to the screen's edge (home-feed.module.css). */
+    --main-pad-inline: var(--space-3);
+
     inline-size: min(100%, 48rem);
     min-inline-size: 0;
     margin-inline: auto;
-    padding: var(--space-4) var(--space-3) calc(var(--space-7) + var(--bottom-tabs-space, 0px));
+    padding: var(--space-4) var(--main-pad-inline)
+      calc(var(--space-7) + var(--bottom-tabs-space, 0px));
 
     /* A post over the page scrolls sideways on this timeline (post-stack.module.css). */
     timeline-scope: --post-stack;
 
     @media (width >= 40rem) {
-      padding-inline: var(--space-5);
+      --main-pad-inline: var(--space-5);
     }
   }
 

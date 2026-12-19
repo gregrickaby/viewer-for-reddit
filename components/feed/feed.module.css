@@ -153,13 +153,9 @@
     }
   }
 
-  /* The infinite-scroll sentinel: it keeps a little height so it can come into view. */
-  .more {
-    display: grid;
-    place-items: center;
-    min-block-size: 3rem;
-    color: var(--text-3);
-    font-size: var(--step-minus-1);
+  /* The infinite-scroll sentinel holds focus after Try again; it isn't a control. */
+  .sentinel {
+    outline: none;
   }
 
   .end {

@@ -38,7 +38,11 @@ vi.mock('next/navigation', async (importOriginal) => ({
 }))
 vi.mock('@/app/actions/auth', () => ({ signOut: vi.fn() }))
 vi.mock('@/app/actions/things', () => ({ vote: vi.fn(), setSaved: vi.fn() }))
-vi.mock('@/app/actions/settings', () => ({ setTheme: vi.fn(), setBlurNsfw: vi.fn() }))
+vi.mock('@/app/actions/settings', () => ({
+  setFeedView: vi.fn(),
+  setTheme: vi.fn(),
+  setBlurNsfw: vi.fn(),
+}))
 
 const { default: HomePage, metadata: homeMetadata } = await import('@/app/(app)/home/page')
 const subredditPage = await import('@/app/(app)/r/[subreddit]/page')
@@ -66,7 +70,7 @@ describe('feed pages', () => {
     const out = await renderServer(
       <HomePage params={Promise.resolve({})} searchParams={searchParams} />,
     )
-    expect(out).toContain('<h1 class="title">Home</h1>')
+    expect(out).toContain('<h1 class="visually-hidden">Home</h1>')
     expect(out).toContain('<article')
   })
 

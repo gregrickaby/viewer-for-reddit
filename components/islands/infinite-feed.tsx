@@ -5,11 +5,13 @@ import Link from 'next/link'
 import { Fragment, startTransition, useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { loadMoreFeed } from '@/app/actions/feed'
+import { Button } from '@/components/design/button'
+import { FeedMore } from '@/components/design/feed-more'
 import styles from '@/components/feed/feed.module.css'
+import home from '@/components/feed/home-posts.module.css'
 import { LinkPendingHint } from '@/components/islands/link-pending-hint'
 import { useFeedSpot } from '@/components/islands/use-feed-spot'
 import rows from '@/components/subreddit/subreddit-row.module.css'
-import { Button } from '@/components/ui/button'
 import { listKind, type MoreFeedRequest } from '@/lib/feed-more'
 import { afterHref, PAGE_SIZE, type FeedSort, type HrefQuery } from '@/lib/url-state'
 
@@ -97,7 +99,13 @@ export function InfiniteFeed({ request, base, defaultSort, extra }: Props) {
         </ul>
       ) : (
         <ol
-          className={kind === 'posts' ? `${styles.items} ${styles.posts}` : styles.items}
+          className={
+            request.source.type === 'home'
+              ? home.appended
+              : kind === 'posts'
+                ? `${styles.items} ${styles.posts}`
+                : styles.items
+          }
           ref={list}
           role="list"
         >
@@ -105,7 +113,14 @@ export function InfiniteFeed({ request, base, defaultSort, extra }: Props) {
         </ol>
       )}
       {cursor && full ? (
-        <nav aria-label="Pages" className={styles.pagination}>
+        <nav
+          aria-label="Pages"
+          className={
+            request.source.type === 'home'
+              ? `${styles.pagination} ${home.pages}`
+              : styles.pagination
+          }
+        >
           <span />
           <Link
             className={styles.pageLink}
@@ -119,19 +134,25 @@ export function InfiniteFeed({ request, base, defaultSort, extra }: Props) {
           </Link>
         </nav>
       ) : cursor ? (
-        <div className={styles.more} ref={sentinel}>
-          {status === 'loading' ? <p role="status">Loading more…</p> : null}
-          {status === 'error' ? (
-            <p role="alert">
-              Couldn&apos;t load more.{' '}
-              <Button onClick={() => setStatus('idle')} size="sm" variant="secondary">
+        // Focusable so Try again, which unmounts with the error, leaves focus in the feed.
+        <div className={styles.sentinel} ref={sentinel} tabIndex={-1}>
+          <FeedMore
+            action={
+              <Button
+                onClick={() => {
+                  sentinel.current?.focus({ preventScroll: true })
+                  setStatus('idle')
+                }}
+                size="lg"
+              >
                 Try again
               </Button>
-            </p>
-          ) : null}
+            }
+            state={status}
+          />
         </div>
       ) : (
-        <p className={styles.end}>You&apos;ve reached the end.</p>
+        <FeedMore state="end" />
       )}
     </>
   )
