@@ -11,19 +11,6 @@
       max(0px, calc(env(safe-area-inset-right) - var(--space-4)));
   }
 
-  /* The gear and the avatar button before they stream in, the same size so nothing moves. */
-  .settingsHolder {
-    display: block;
-    inline-size: 40px;
-    block-size: 40px;
-  }
-
-  .accountHolder {
-    display: block;
-    inline-size: 32px;
-    block-size: 32px;
-  }
-
   .toolbar {
     display: flex;
     justify-content: flex-start;

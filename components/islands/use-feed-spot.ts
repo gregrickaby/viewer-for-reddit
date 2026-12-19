@@ -73,8 +73,9 @@ function isDocumentLoad() {
   return loaded.pathname + loaded.search === currentPath()
 }
 
+/** Where the header ends on screen: 0 once it has scrolled away, as it does on a phone. */
 function headerBottom() {
-  return document.querySelector('header')?.getBoundingClientRect().bottom ?? 0
+  return Math.max(0, document.querySelector('header')?.getBoundingClientRect().bottom ?? 0)
 }
 
 /** The appended post just below the sticky header, found by hit testing. */

@@ -148,8 +148,6 @@ test.describe('communities', () => {
     await expect
       .poll(async () => (await mock.state()).subscribed)
       .toContain(name.slice(2).toLowerCase())
-    await expect(
-      page.getByRole('navigation', { name: 'Communities' }).getByRole('link', { name }),
-    ).toBeVisible()
+    await expect(page.locator('#app-sidebar').getByRole('link', { name })).toBeVisible()
   })
 })

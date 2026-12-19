@@ -21,6 +21,10 @@ export interface NavRow {
   color?: string | null
   /** Whether the row is the page being shown. */
   current?: boolean
+  /** A plain link the browser follows by loading the page in full, not the client router. */
+  plain?: boolean
+  /** With `plain`: opens in a new tab. */
+  newTab?: boolean
 }
 
 /** A titled group of sidebar rows that folds. */
@@ -57,17 +61,34 @@ function RowMedia({ color, icon, src }: Pick<NavRow, 'color' | 'icon' | 'src'>) 
 
 function Row({ row }: { row: NavRow }) {
   const className = row.current ? `${styles.row} ${styles.current}` : styles.row
+  const content = (
+    <>
+      <RowMedia color={row.color} icon={row.icon} src={row.src} />
+      <span className={styles.label}>{row.label}</span>
+    </>
+  )
   return (
     <li className={styles.item}>
-      <Link
-        aria-current={row.current ? 'page' : undefined}
-        className={className}
-        href={row.href as Route}
-        prefetch={row.current ? false : undefined}
-      >
-        <RowMedia color={row.color} icon={row.icon} src={row.src} />
-        <span className={styles.label}>{row.label}</span>
-      </Link>
+      {row.plain ? (
+        <a
+          aria-current={row.current ? 'page' : undefined}
+          className={className}
+          href={row.href}
+          rel={row.newTab ? 'noopener noreferrer' : undefined}
+          target={row.newTab ? '_blank' : undefined}
+        >
+          {content}
+        </a>
+      ) : (
+        <Link
+          aria-current={row.current ? 'page' : undefined}
+          className={className}
+          href={row.href as Route}
+          prefetch={row.current ? false : undefined}
+        >
+          {content}
+        </Link>
+      )}
     </li>
   )
 }

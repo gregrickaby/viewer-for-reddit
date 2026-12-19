@@ -10,7 +10,9 @@
 
   .button {
     position: fixed;
-    inset-block-end: max(var(--space-4), env(safe-area-inset-bottom));
+    inset-block-end: calc(
+      max(var(--space-4), env(safe-area-inset-bottom)) + var(--bottom-tabs-space, 0px)
+    );
     inset-inline-end: max(var(--space-4), env(safe-area-inset-right));
     z-index: var(--z-sticky);
     display: grid;

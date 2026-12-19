@@ -1,9 +1,11 @@
 'use client'
 
+import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState, type FocusEvent, type MouseEvent } from 'react'
 import { flushSync } from 'react-dom'
 
 import { BottomTabs, type BottomTab } from '@/components/design/bottom-tabs'
+import { currentHref } from '@/lib/nav-current'
 import { scrollRoot } from '@/lib/scroll-root'
 import { scrollToTop } from '@/lib/scroll-to-top'
 
@@ -18,8 +20,21 @@ const SHRINK_AFTER = 64
  * while the reader scrolls up and shrinks again after they scroll 64px down from the highest point
  * they reached. It never shrinks around keyboard focus. Back at the top it is the full bar again.
  * Server-rendered, it is the full bar with every tab a link.
+ *
+ * The tab for the page being shown is read from the address in the browser, so it follows client
+ * navigations; the tabs' own `current` flags stand until the address is known. `path` stands in
+ * for the address.
  */
-export function BottomBar({ tabs }: { tabs: BottomTab[] }) {
+export function BottomBar({ path, tabs: given }: { path?: string; tabs: BottomTab[] }) {
+  const pathname = usePathname()
+  const address = path ?? pathname
+  const here = address
+    ? currentHref(
+        address,
+        given.map((tab) => tab.href),
+      )
+    : null
+  const tabs = address ? given.map((tab) => ({ ...tab, current: tab.href === here })) : given
   const [shrunk, setShrunk] = useState(false)
   const [past, setPast] = useState(false)
   const sentinel = useRef<HTMLSpanElement>(null)

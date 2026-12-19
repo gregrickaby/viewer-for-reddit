@@ -5,48 +5,63 @@ import { signOut } from '@/app/actions/auth'
 import { AccountMenu } from '@/components/design/account-menu'
 import { MenuItem } from '@/components/design/menu'
 import { QuickSettingsMenu } from '@/components/design/quick-settings-menu'
+import { SearchBox } from '@/components/design/search-box'
 import { SidebarButton } from '@/components/design/sidebar'
 import { SiteHeader } from '@/components/design/site-header'
-import { DesignSearch } from '@/components/islands/design-search'
 import { SettingSwitch } from '@/components/islands/setting-switch'
+import { SiteSearch } from '@/components/islands/site-search'
 import { ThemeToggle } from '@/components/islands/theme-toggle'
 import { getUsername } from '@/lib/auth/session'
 import { getSettings } from '@/lib/settings'
 import { SITE } from '@/lib/site'
 
-import { getDesignAvatar } from './design-me'
-import styles from './design.module.css'
+import styles from './app-header.module.css'
+import { SIDEBAR_ID } from './app-sidebar'
+import { getMyAvatar } from './my-avatar'
 
 /**
- * The redesign's header. The name and the search box show at once; the gear reads the settings
- * cookies and the account button reads the session, so each streams in behind a placeholder of
- * its own size.
+ * The bar at the top of every signed-in page. The name and the search box show at once; the gear
+ * reads the settings cookies and the account button reads the session, so each streams in behind
+ * a placeholder of its own size. The search box reads the page's address, so it sits behind a
+ * boundary too, with the plain box until then.
  */
-export function DesignHeader() {
+export function AppHeader({
+  brandHref = '/home',
+  sidebarId = SIDEBAR_ID,
+}: {
+  /** Where the name goes. */
+  brandHref?: '/' | '/home'
+  /** The id of the sidebar the Menu button opens. */
+  sidebarId?: string
+}) {
   return (
     <SiteHeader
       account={
         <Suspense fallback={<span aria-hidden="true" className={styles.accountHolder} />}>
-          <DesignAccount />
+          <Account />
         </Suspense>
       }
-      brand={<Link href="/">{SITE.name}</Link>}
-      menu={<SidebarButton id="design-sidebar" />}
-      search={<DesignSearch />}
+      brand={<Link href={brandHref}>{SITE.name}</Link>}
+      menu={<SidebarButton id={sidebarId} />}
+      search={
+        <Suspense fallback={<SearchBox action="/search" />}>
+          <SiteSearch />
+        </Suspense>
+      }
       settings={
         <Suspense fallback={<span aria-hidden="true" className={styles.settingsHolder} />}>
-          <DesignSettings />
+          <Settings />
         </Suspense>
       }
     />
   )
 }
 
-/** Dark mode and Blur NSFW media: the controls the live app's gear uses. */
-async function DesignSettings() {
+/** Dark mode and Blur NSFW media. */
+async function Settings() {
   const settings = await getSettings()
   return (
-    <QuickSettingsMenu id="design-settings">
+    <QuickSettingsMenu id="app-settings">
       <ThemeToggle theme={settings.theme} />
       <SettingSwitch
         checked={settings.blurNsfw}
@@ -57,15 +72,15 @@ async function DesignSettings() {
   )
 }
 
-/** The signed-in person's menu, as the live header reads it: the session, then `getMe()`. */
-async function DesignAccount() {
+/** The signed-in person's menu: the session, then `getMe()` for the picture. */
+async function Account() {
   const username = await getUsername()
   if (!username) return null
-  const icon = await getDesignAvatar()
+  const icon = await getMyAvatar()
   return (
     <AccountMenu
       avatarSrc={icon}
-      id="design-account"
+      id="app-account"
       name={username}
       profileHref={`/user/${username}`}
       savedHref="/saved"

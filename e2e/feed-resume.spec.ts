@@ -13,7 +13,7 @@ const posts = (page: Page) => page.locator('main li[data-fullname]')
 /** The feed post just below the sticky header, found the way a tap would find it. */
 function topPost(page: Page) {
   return page.evaluate(() => {
-    const header = document.querySelector('header')!.getBoundingClientRect().bottom
+    const header = Math.max(0, document.querySelector('header')!.getBoundingClientRect().bottom)
     return (
       document
         .elementFromPoint(window.innerWidth / 2, header + 8)
@@ -65,7 +65,10 @@ test.describe('reloading the feed @webkit', () => {
     await expect
       .poll(() =>
         page.evaluate((fullname) => {
-          const header = document.querySelector('header')!.getBoundingClientRect().bottom
+          const header = Math.max(
+            0,
+            document.querySelector('header')!.getBoundingClientRect().bottom,
+          )
           const top = document
             .querySelector(`li[data-fullname="${fullname}"]`)!
             .getBoundingClientRect().top

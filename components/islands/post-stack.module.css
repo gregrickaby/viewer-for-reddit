@@ -6,7 +6,7 @@
    */
   .stack {
     position: fixed;
-    inset: var(--header-height) 0 0;
+    inset: var(--header-pinned) 0 0;
     z-index: calc(var(--z-sticky) - 1);
     display: grid;
     grid-template-rows: 100%;
@@ -22,7 +22,7 @@
       display: none;
     }
 
-    @media (width >= 64rem) {
+    @media (width >= 1200px) {
       inset-inline-start: var(--sidebar-width);
     }
 
@@ -57,7 +57,8 @@
   .content {
     position: relative;
     block-size: 100%;
-    padding: var(--space-4) max(var(--space-3), (100% - 48rem) / 2 + var(--space-3)) var(--space-7);
+    padding: var(--space-4) max(var(--space-3), (100% - 48rem) / 2 + var(--space-3))
+      calc(var(--space-7) + var(--bottom-tabs-space, 0px));
     overflow: hidden auto;
     overscroll-behavior-y: contain;
     background: var(--surface-page);

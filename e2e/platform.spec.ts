@@ -22,7 +22,7 @@ test.describe('without JavaScript @nojs', () => {
     void mock
     await signIn(page)
     await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible()
-    await expect(page.getByRole('navigation', { name: 'Feeds' })).toBeVisible()
+    await expect(page.locator('#app-sidebar').getByRole('link', { name: 'Popular' })).toBeVisible()
     await expect(page.getByRole('search')).toBeVisible()
   })
 })
@@ -74,9 +74,7 @@ test.describe('instant navigation', () => {
   test('a feed link paints the prefetched shell before Reddit data arrives', async ({
     signedIn: page,
   }) => {
-    const link = page
-      .getByRole('navigation', { name: 'Feeds' })
-      .getByRole('link', { name: 'Popular' })
+    const link = page.locator('#app-sidebar').getByRole('link', { name: 'Popular' })
     // Sign-in returns while /home is still streaming and the router is still prefetching
     // /r/popular. Let both finish, or the click can be answered by a full payload instead
     // of the prefetched shell, and there is no skeleton left to see.
@@ -95,30 +93,40 @@ test.describe('instant navigation', () => {
 })
 
 test.describe('header', () => {
-  for (const { width, wordmark } of [
-    { width: 390, wordmark: false },
-    { width: 1280, wordmark: true },
+  for (const { width, name, menu } of [
+    { width: 390, name: true, menu: false },
+    { width: 800, name: false, menu: true },
+    { width: 1280, name: true, menu: false },
   ]) {
-    test(`at ${width}px the logo is centred and the name is ${wordmark ? 'shown' : 'hidden'}`, async ({
+    test(`at ${width}px the name is ${name ? 'shown' : 'hidden'} and the sidebar button is ${menu ? 'shown' : 'hidden'}`, async ({
       signedIn: page,
     }) => {
       await page.setViewportSize({ width, height: 800 })
-      await expect(page.getByRole('button', { name: /^Account menu/ })).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Open account menu' })).toBeVisible()
       const header = page.locator('header').first()
       // The search box keeps a usable width, even on a phone.
-      const search = await page.getByRole('searchbox', { name: 'Search Reddit' }).boundingBox()
+      const search = await page.getByRole('combobox', { name: 'Search Reddit' }).boundingBox()
       expect(search!.width).toBeGreaterThanOrEqual(150)
-      const logo = page.getByRole('link', { name: 'Reddit Viewer home' }).locator('img')
-      const [bar, mark] = await Promise.all([header.boundingBox(), logo.boundingBox()])
-      // The logo sits inside the search bar, at its left edge.
-      expect(mark!.x).toBeGreaterThanOrEqual(search!.x)
-      expect(mark!.x + mark!.width).toBeLessThan(search!.x + 60)
-      const offset = mark!.y + mark!.height / 2 - (bar!.y + bar!.height / 2)
-      expect(Math.abs(offset)).toBeLessThanOrEqual(1)
-      const name = header.getByText('Reddit Viewer', { exact: true })
-      await (wordmark ? expect(name).toBeVisible() : expect(name).toBeHidden())
+      const home = header.getByRole('link', { name: 'Reddit Viewer', exact: true })
+      await (name ? expect(home).toBeVisible() : expect(home).toBeHidden())
+      const button = header.getByRole('button', { name: 'Menu', exact: true })
+      await (menu ? expect(button).toBeVisible() : expect(button).toBeHidden())
       if (process.env.HEADER_SHOTS)
         await header.screenshot({ path: `${process.env.HEADER_SHOTS}/header-${width}.png` })
     })
   }
+})
+
+test.describe('on a phone @webkit', () => {
+  test('the Communities tab leads to Popular, which the sidebar would otherwise hold @webkit', async ({
+    signedIn: page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 800 })
+    await page.getByRole('link', { name: 'Communities', exact: true }).click()
+    await page.waitForURL('**/subreddits')
+    const more = page.getByRole('navigation', { name: 'More pages' })
+    await expect(more).toBeVisible()
+    await more.getByRole('link', { name: 'Popular', exact: true }).click()
+    await expect(page).toHaveURL(/\/r\/popular$/)
+  })
 })

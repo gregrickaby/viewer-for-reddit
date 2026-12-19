@@ -94,10 +94,7 @@ test.describe('active threads', () => {
   test('lists busy recent threads from the sidebar, and leaves out old ones', async ({
     signedIn: page,
   }) => {
-    await page
-      .getByRole('navigation', { name: 'Feeds' })
-      .getByRole('link', { name: 'Active' })
-      .click()
+    await page.locator('#app-sidebar').getByRole('link', { name: 'Active threads' }).click()
     await page.waitForURL('**/active')
     await expect(page.getByRole('heading', { level: 1, name: 'Active threads' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Game Thread: Pics @ Memes' })).toBeVisible()

@@ -26,7 +26,7 @@ test.describe('sign in and out', () => {
   })
 
   test('signing out ends the session', async ({ signedIn: page }) => {
-    await page.getByRole('button', { name: /Account menu/ }).click()
+    await page.getByRole('button', { name: 'Open account menu' }).click()
     await page.getByRole('button', { name: 'Sign out' }).click()
     await page.waitForURL((url) => url.pathname === '/')
     await page.goto('/home')

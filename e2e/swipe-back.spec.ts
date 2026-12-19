@@ -125,3 +125,48 @@ test.describe('swiping back from a post on a touch screen', () => {
     await expect(strip(page)).toHaveCount(0)
   })
 })
+
+test.describe('an opened post beside the header and the bottom tabs, at 390px', () => {
+  test.beforeEach(async ({ signedIn: page }) => {
+    await page.setViewportSize({ width: 390, height: 800 })
+  })
+
+  test('starts below the header, and stays below it while the post scrolls', async ({
+    signedIn: page,
+  }) => {
+    await openPostMidFeed(page)
+    const header = await page.locator('header').first().boundingBox()
+    const top = async () => (await strip(page).boundingBox())!.y
+    // The header is held at the top while a post is open, so it ends where the post starts.
+    expect(header!.y).toBeGreaterThanOrEqual(0)
+    expect(await top()).toBeGreaterThanOrEqual(header!.y + header!.height - 1)
+    await strip(page)
+      .locator('[data-scroll-root]')
+      .evaluate((el) => el.scrollTo(0, el.scrollHeight / 2))
+    expect(await top()).toBeGreaterThanOrEqual(header!.y + header!.height - 1)
+    const held = await page.locator('header').first().boundingBox()
+    expect(held!.y).toBeGreaterThanOrEqual(0)
+    expect(held!.y + held!.height).toBeLessThanOrEqual((await top()) + 1)
+  })
+
+  test('ends clear of the bottom tabs, scrolled to the end of the post', async ({
+    signedIn: page,
+  }) => {
+    // Opened from the feed, the post scrolls in its own strip; a direct load scrolls the window.
+    await openPostMidFeed(page)
+    const root = strip(page).locator('[data-scroll-root]')
+    await root.evaluate((el) => el.scrollTo(0, el.scrollHeight))
+    await expect
+      .poll(() => root.evaluate((el) => el.scrollTop + el.clientHeight >= el.scrollHeight - 1))
+      .toBe(true)
+    const tabs = await page
+      .locator('nav[aria-label="Main"]')
+      .filter({ has: page.locator('a[href="/saved"]') })
+      .boundingBox()
+    const last = await root.evaluate((el) => {
+      const parts = [...el.children].filter((child) => !child.hasAttribute('data-scroll-to-top'))
+      return parts.at(-1)!.getBoundingClientRect().bottom
+    })
+    expect(last).toBeLessThanOrEqual(tabs!.y + 1)
+  })
+})

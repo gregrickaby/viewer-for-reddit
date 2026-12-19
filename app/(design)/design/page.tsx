@@ -12,6 +12,9 @@ import { DesignSave } from '@/components/islands/design-save'
 import { DesignViewMenu } from '@/components/islands/design-view-menu'
 import { DesignVote } from '@/components/islands/design-vote'
 import { FeedError } from '@/components/islands/feed-error'
+import { AppBottomBar } from '@/components/shell/app-bottom-bar'
+import { AppHeader } from '@/components/shell/app-header'
+import { AppSidebar } from '@/components/shell/app-sidebar'
 import { SORT_LABELS, TIME_RANGE_LABELS } from '@/lib/design-sorts'
 import { handleReadError } from '@/lib/reddit/read-errors'
 import { getFeed } from '@/lib/reddit/reads'
@@ -30,9 +33,6 @@ import {
 } from '@/lib/url-state'
 import type { Page, PostView } from '@/lib/view-models'
 
-import { DesignBottomBar } from './design-bottom-bar'
-import { DesignHeader } from './design-header'
-import { DesignSidebar } from './design-sidebar'
 import styles from './design.module.css'
 import { requireDevelopment } from './dev-only'
 
@@ -40,6 +40,7 @@ import { requireDevelopment } from './dev-only'
 export const viewport: Viewport = { viewportFit: 'cover' }
 
 const BASE = '/design'
+const SIDEBAR_ID = 'design-sidebar'
 const DEFAULT_SORT = HOME_SORTS[0]
 
 /**
@@ -50,9 +51,9 @@ export default function DesignPage({ searchParams }: PageProps<'/design'>) {
   requireDevelopment()
   return (
     <>
-      <DesignHeader />
+      <AppHeader brandHref="/" sidebarId={SIDEBAR_ID} />
       <div className={styles.layout}>
-        <DesignSidebar />
+        <AppSidebar id={SIDEBAR_ID} path="/home" />
         <div className={styles.page}>
           <FeedError title="Couldn't load your home feed">
             <Suspense fallback={<FeedSkeleton />}>
@@ -61,7 +62,7 @@ export default function DesignPage({ searchParams }: PageProps<'/design'>) {
           </FeedError>
         </div>
       </div>
-      <DesignBottomBar />
+      <AppBottomBar path="/home" />
     </>
   )
 }

@@ -8,8 +8,13 @@ import type { ActionResult } from '@/lib/actions/result'
 type Result = ActionResult<SearchSuggestion[]>
 const suggestCommunities = vi.fn<(input: unknown) => Promise<Result>>()
 vi.mock('@/app/actions/search', () => ({ suggestCommunities }))
+const nav = { pathname: '/home', params: new URLSearchParams() }
+vi.mock('next/navigation', () => ({
+  usePathname: () => nav.pathname,
+  useSearchParams: () => nav.params,
+}))
 
-const { DesignSearch } = await import('@/components/islands/design-search')
+const { SiteSearch } = await import('@/components/islands/site-search')
 
 const row = (name: string): SearchSuggestion => ({ href: `/r/${name}`, name, detail: null })
 const answer = (...names: string[]): Result => ({ ok: true, data: names.map(row) })
@@ -34,6 +39,8 @@ async function wait(ms: number) {
 }
 
 beforeEach(() => {
+  nav.pathname = '/home'
+  nav.params = new URLSearchParams()
   vi.useFakeTimers()
   suggestCommunities.mockReset()
   suggestCommunities.mockResolvedValue(answer('pics'))
@@ -43,15 +50,40 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-describe('DesignSearch', () => {
+describe('SiteSearch', () => {
   it('is the search box, posting to /search', () => {
-    const { container } = render(<DesignSearch />)
+    const { container } = render(<SiteSearch />)
     expect(container.querySelector('form')?.getAttribute('action')).toBe('/search')
     expect(field()).toBeTruthy()
   })
 
+  it('is empty away from the results page, whatever the address says', () => {
+    nav.params = new URLSearchParams('q=pics&tab=people')
+    const { container } = render(<SiteSearch />)
+    expect((field() as HTMLInputElement).value).toBe('')
+    expect(container.querySelector('input[name="tab"]')).toBeNull()
+  })
+
+  it('shows the query on the results page and keeps a tab other than the first', () => {
+    nav.pathname = '/search'
+    nav.params = new URLSearchParams('q=typescript&tab=posts')
+    const { container } = render(<SiteSearch />)
+    expect((field() as HTMLInputElement).value).toBe('typescript')
+    expect(container.querySelector<HTMLInputElement>('input[name="tab"]')?.value).toBe('posts')
+  })
+
+  it('sends no tab for the first one, and replaces typed text when the query changes', () => {
+    nav.pathname = '/search'
+    nav.params = new URLSearchParams('q=one&tab=communities')
+    const { container, rerender } = render(<SiteSearch />)
+    expect(container.querySelector('input[name="tab"]')).toBeNull()
+    nav.params = new URLSearchParams('q=two')
+    rerender(<SiteSearch />)
+    expect((field() as HTMLInputElement).value).toBe('two')
+  })
+
   it('asks once, 300ms after the last keystroke', async () => {
-    render(<DesignSearch />)
+    render(<SiteSearch />)
     await type('p')
     await wait(200)
     await type('pi')
@@ -65,7 +97,7 @@ describe('DesignSearch', () => {
 
   it('shows no answer before the first one arrives', async () => {
     suggestCommunities.mockReturnValue(new Promise(() => {}))
-    render(<DesignSearch />)
+    render(<SiteSearch />)
     await type('pi')
     await wait(300)
     expect(screen.queryAllByRole('option')).toHaveLength(1)
@@ -73,7 +105,7 @@ describe('DesignSearch', () => {
   })
 
   it('keeps the last list while a newer answer is on its way', async () => {
-    render(<DesignSearch />)
+    render(<SiteSearch />)
     await type('pi')
     await wait(300)
     suggestCommunities.mockReturnValue(new Promise(() => {}))
@@ -85,7 +117,7 @@ describe('DesignSearch', () => {
   it('drops an answer that is not for the newest text', async () => {
     let first!: (result: Result) => void
     suggestCommunities.mockImplementationOnce(() => new Promise<Result>((r) => (first = r)))
-    render(<DesignSearch />)
+    render(<SiteSearch />)
     await type('pi')
     await wait(300)
     suggestCommunities.mockResolvedValueOnce(answer('newer'))
@@ -99,7 +131,7 @@ describe('DesignSearch', () => {
   it('drops an answer that arrives after the text was cleared', async () => {
     let late!: (result: Result) => void
     suggestCommunities.mockImplementationOnce(() => new Promise<Result>((r) => (late = r)))
-    render(<DesignSearch />)
+    render(<SiteSearch />)
     await type('pi')
     await wait(300)
     await type('')
@@ -109,7 +141,7 @@ describe('DesignSearch', () => {
   })
 
   it('asks nothing for empty or blank text, and cancels a waiting ask', async () => {
-    render(<DesignSearch />)
+    render(<SiteSearch />)
     await type('pi')
     await wait(200)
     await type('')
@@ -120,7 +152,7 @@ describe('DesignSearch', () => {
   })
 
   it('goes back to no answer when cleared', async () => {
-    render(<DesignSearch />)
+    render(<SiteSearch />)
     await type('pi')
     await wait(300)
     await type('')
@@ -130,7 +162,7 @@ describe('DesignSearch', () => {
   })
 
   it('does not ask again for the same trimmed text', async () => {
-    render(<DesignSearch />)
+    render(<SiteSearch />)
     await type('pi')
     await wait(300)
     await type('pi ')
@@ -141,7 +173,7 @@ describe('DesignSearch', () => {
   })
 
   it('asks again once the text differs', async () => {
-    render(<DesignSearch />)
+    render(<SiteSearch />)
     await type('pi')
     await wait(300)
     await type('pic')
@@ -150,7 +182,7 @@ describe('DesignSearch', () => {
   })
 
   it('goes back to no answer when an ask for the newest text fails, and asks again for it', async () => {
-    render(<DesignSearch />)
+    render(<SiteSearch />)
     await type('pi')
     await wait(300)
     suggestCommunities.mockResolvedValue(failure)
@@ -166,7 +198,7 @@ describe('DesignSearch', () => {
 
   it('treats a rejected promise as no answer', async () => {
     suggestCommunities.mockRejectedValue(new Error('network'))
-    render(<DesignSearch />)
+    render(<SiteSearch />)
     await type('zzz')
     await wait(300)
     expect(screen.getByRole('status').textContent).toBe('')
@@ -180,7 +212,7 @@ describe('DesignSearch', () => {
   it('changes nothing when an ask for older text fails', async () => {
     let first!: (result: Result) => void
     suggestCommunities.mockImplementationOnce(() => new Promise<Result>((r) => (first = r)))
-    render(<DesignSearch />)
+    render(<SiteSearch />)
     await type('pi')
     await wait(300)
     suggestCommunities.mockResolvedValueOnce(answer('newer'))
@@ -201,7 +233,7 @@ describe('DesignSearch', () => {
             reject = no
           }),
       )
-      const view = render(<DesignSearch />)
+      const view = render(<SiteSearch />)
       await type('a')
       await wait(300)
       expect(suggestCommunities).toHaveBeenCalledTimes(1)
@@ -261,7 +293,7 @@ describe('DesignSearch', () => {
   })
 
   it('asks nothing after unmount', async () => {
-    const { unmount } = render(<DesignSearch />)
+    const { unmount } = render(<SiteSearch />)
     await type('pi')
     await wait(100)
     unmount()

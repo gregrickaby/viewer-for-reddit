@@ -1,0 +1,7 @@
+@layer components {
+  .phone {
+    @media (width >= 768px) {
+      display: none;
+    }
+  }
+}

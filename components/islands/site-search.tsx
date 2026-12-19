@@ -1,19 +1,26 @@
 'use client'
 
+import { usePathname, useSearchParams } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 
 import { suggestCommunities } from '@/app/actions/search'
 import { SearchBox, type SearchSuggestion } from '@/components/design/search-box'
+import { parseText, pick, SEARCH_TABS } from '@/lib/url-state'
 
 const DELAY = 300
 
 /**
- * The redesign's search box with communities under it. It asks the server once the typing
+ * The site's search box with communities under it. On the results page it shows the query and
+ * keeps the tab, so searching again stays where you were; elsewhere it is empty. It asks the server once the typing
  * pauses, one ask at a time: text typed while an ask is out waits, and only the newest is sent
  * when it settles. The last list stays while a newer answer is on its way; when an ask for the
  * newest text fails the list goes back to "no answer", so typing and searching always work.
  */
-export function DesignSearch() {
+export function SiteSearch() {
+  const searching = usePathname() === '/search'
+  const params = useSearchParams()
+  const q = searching ? parseText(params?.get('q') ?? undefined) : ''
+  const tab = searching ? pick(SEARCH_TABS, params?.get('tab') ?? undefined) : 'communities'
   const [suggestions, setSuggestions] = useState<SearchSuggestion[] | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const newest = useRef('')
@@ -68,5 +75,16 @@ export function DesignSearch() {
     }, DELAY)
   }
 
-  return <SearchBox action="/search" onQueryChange={change} suggestions={suggestions} />
+  return (
+    <SearchBox
+      action="/search"
+      defaultValue={q}
+      // A new search from elsewhere replaces what was typed.
+      key={q}
+      onQueryChange={change}
+      suggestions={suggestions}
+    >
+      {tab === 'communities' ? null : <input name="tab" type="hidden" value={tab} />}
+    </SearchBox>
+  )
 }

@@ -1,221 +1,35 @@
 @layer components {
   .shell {
-    --header-height: 3.5rem;
-    --sidebar-width: 16rem;
+    --sidebar-width: 272px;
+
+    /* What sticks to the top of the window: nothing on a phone, where the header scrolls away. */
+    --header-height: 0px;
+
+    /* What the header covers when it is held at the top: the bar and the search row on a phone. */
+    --header-pinned: calc(104px + env(safe-area-inset-top, 0px));
 
     min-block-size: 100dvh;
-    display: grid;
-    grid-template: 'header' var(--header-height) 'main' 1fr / minmax(0, 1fr);
 
-    @media (width >= 64rem) {
-      grid-template:
-        'header header' var(--header-height)
-        'sidebar main' 1fr / var(--sidebar-width) minmax(0, 1fr);
+    @media (width >= 768px) {
+      --header-height: calc(57px + env(safe-area-inset-top, 0px));
+      --header-pinned: var(--header-height);
     }
   }
 
-  .header {
-    grid-area: header;
-    position: sticky;
-    inset-block-start: 0;
-    z-index: var(--z-sticky);
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    padding-inline: var(--space-3);
-    border-block-end: var(--border-width) solid var(--border);
-    background: color-mix(in srgb, var(--surface-card) 88%, transparent);
-    backdrop-filter: blur(12px);
-    view-transition-name: site-header;
-
-    /* Phones re-blur everything under the header on every scroll frame: go solid there. */
-    @media (pointer: coarse) {
-      background: var(--surface-card);
-      backdrop-filter: none;
-    }
-
-    /*
-     * Beside the sidebar the header uses the page's own columns, so the search bar
-     * starts where the content below it starts.
-     */
-    @media (width >= 64rem) {
+  /* The sidebar is a column from 1200px; below that it opens from the header's Menu button. */
+  .body {
+    @media (width >= 1200px) {
       display: grid;
       grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
-      gap: 0;
-      padding-inline: 0;
-    }
-  }
-
-  .actions {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-
-    @media (width >= 64rem) {
-      grid-area: 1 / 2;
-      justify-self: end;
-      padding-inline-end: var(--space-3);
-    }
-  }
-
-  .menuButton {
-    display: grid;
-    place-items: center;
-    inline-size: 2.5rem;
-    block-size: 2.5rem;
-    padding: 0;
-    border: 0;
-    border-radius: var(--radius-pill);
-    background: transparent;
-    color: var(--text-1);
-    cursor: pointer;
-
-    & svg {
-      stroke: currentcolor;
-      stroke-width: 1.8;
-      stroke-linecap: round;
-    }
-
-    &:hover {
-      background: var(--surface-hover);
-    }
-
-    @media (width >= 64rem) {
-      display: none;
-    }
-  }
-
-  .brand {
-    /* Flex, not inline: an inline link sits on a text line and pushes the logo off centre. */
-    flex: none;
-    display: flex;
-    align-items: center;
-    color: inherit;
-
-    &:hover {
-      text-decoration: none;
-    }
-
-    @media (width >= 64rem) {
-      grid-area: 1 / 1;
-      padding-inline-start: var(--space-3);
-    }
-  }
-
-  .search {
-    flex: 1;
-    display: flex;
-    justify-content: center;
-    min-inline-size: 0;
-
-    /* The same width and padding as `.main`, with the bar at its left edge. */
-    @media (width >= 64rem) {
-      grid-area: 1 / 2;
-      inline-size: min(100%, 48rem);
-      margin-inline: auto;
-      padding-inline: var(--space-5);
-      justify-content: flex-start;
-    }
-  }
-
-  /* The logo sits inside the bar, like reddit.com; it links home. */
-  .field {
-    position: relative;
-    inline-size: min(100%, 32rem);
-  }
-
-  .searchLogo {
-    position: absolute;
-    inset-block: 0;
-    inset-inline-start: 0.6875rem;
-    display: flex;
-    align-items: center;
-  }
-
-  .searchInput {
-    inline-size: 100%;
-    min-block-size: 2.5rem;
-
-    /* Room for the logo on the left. */
-    padding-inline: 3rem var(--space-2);
-    border: var(--border-width) solid var(--border-strong);
-    border-radius: var(--radius-pill);
-    background: var(--surface-sunken);
-    color: var(--text-1);
-    font: inherit;
-    font-size: var(--step-minus-1);
-
-    /* The prompt is centred, as on reddit.com; typed text starts at the left. */
-    &:placeholder-shown {
-      text-align: center;
-    }
-
-    &::placeholder {
-      color: var(--text-3);
-    }
-  }
-
-  /*
-   * One sidebar, two modes: a popover drawer below 64rem (hidden until opened,
-   * light-dismissed natively) and a sticky column above, where it's always shown.
-   */
-  .sidebar {
-    /* No `display` here: the UA's `[popover]:not(:popover-open) { display: none }` must win on narrow screens. */
-    align-content: start;
-    gap: var(--space-3);
-    overflow-y: auto;
-    padding: var(--space-3);
-    background: var(--surface-page);
-    color: var(--text-1);
-    view-transition-name: sidebar;
-
-    &:popover-open {
-      display: grid;
-      position: fixed;
-      inset: 0 auto 0 0;
-      inline-size: min(20rem, 85vw);
-      block-size: 100dvh;
-      max-block-size: none;
-      margin: 0;
-      border: 0;
-      border-inline-end: var(--border-width) solid var(--border);
-      box-shadow: var(--shadow-2);
-      transition:
-        translate var(--duration-enter) var(--ease-out),
-        overlay var(--duration-enter) allow-discrete,
-        display var(--duration-enter) allow-discrete;
-      translate: 0 0;
-
-      @starting-style {
-        translate: -100% 0;
-      }
-    }
-
-    &::backdrop {
-      background: color-mix(in srgb, var(--text-1) 30%, transparent);
-    }
-
-    /* Always shown: override the UA popover styles (display, position, inset, margin, size). */
-    @media (width >= 64rem) {
-      grid-area: sidebar;
-      position: sticky;
-      inset: var(--header-height) auto auto;
-      display: grid;
-      inline-size: auto;
-      block-size: calc(100dvh - var(--header-height));
-      margin: 0;
-      border: 0;
-      border-inline-end: var(--border-width) solid var(--border);
-      box-shadow: none;
-      translate: none;
+      align-items: start;
     }
   }
 
   .main {
-    grid-area: main;
     inline-size: min(100%, 48rem);
+    min-inline-size: 0;
     margin-inline: auto;
-    padding: var(--space-4) var(--space-3) var(--space-7);
+    padding: var(--space-4) var(--space-3) calc(var(--space-7) + var(--bottom-tabs-space, 0px));
 
     /* A post over the page scrolls sideways on this timeline (post-stack.module.css). */
     timeline-scope: --post-stack;
@@ -234,8 +48,20 @@
 
   /* A post over the page has its own button for its own scroll (post-stack.tsx). */
   @media (pointer: coarse) {
-    .shell:has(> .main > [data-post-stack]) > [data-scroll-to-top] {
+    .shell:has(> .body > .main > [data-post-stack]) > [data-scroll-to-top] {
       display: none;
+    }
+  }
+
+  /*
+   * A post opens below the header, so on a phone, where the header otherwise scrolls away, it
+   * stays at the top for as long as a post is open.
+   */
+  @media (pointer: coarse) and (width < 768px) {
+    .shell:has(> .body > .main > [data-post-stack]) > :first-child {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: var(--z-sticky);
     }
   }
 
