@@ -1,0 +1,226 @@
+@layer components {
+  .root {
+    display: flow-root;
+
+    --icon-box: 48px;
+    --banner-radius: 0;
+    --banner-top: 0;
+
+    @media (width >= 768px) {
+      --icon-box: 88px;
+      --banner-radius: var(--radius-2);
+      --banner-top: var(--space-2);
+    }
+  }
+
+  .banner {
+    block-size: 64px;
+    margin-block-start: var(--banner-top);
+    border-radius: var(--banner-radius);
+    background-color: var(--action-fill);
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: cover;
+  }
+
+  /* Phone: the icon and name in one row, the actions in a row under them. */
+  .identity {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      'icon info'
+      'actions actions';
+    align-items: end;
+    column-gap: var(--space-2);
+    margin-block-start: var(--space-2);
+    padding-inline: var(--space-4);
+
+    /* From 768px the icon overlaps the banner by 36px and the actions move to the right. */
+    @media (width >= 768px) {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      grid-template-areas: 'icon info actions';
+      margin-block-start: -36px;
+    }
+  }
+
+  .icon {
+    display: flex;
+    grid-area: icon;
+    align-self: start;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    inline-size: var(--icon-box);
+    block-size: var(--icon-box);
+    overflow: hidden;
+    border: 4px solid var(--surface-page);
+    border-radius: var(--radius-pill);
+    background: var(--surface-page);
+    color: var(--text-1);
+
+    & > svg {
+      flex: none;
+      inline-size: 100%;
+      block-size: 100%;
+    }
+
+    /* Forced colors drops the ring's page color, so its edge comes back. */
+    @media (forced-colors: active) {
+      border-color: CanvasText;
+    }
+  }
+
+  .picture {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    border-radius: inherit;
+    object-fit: cover;
+  }
+
+  .info {
+    grid-area: info;
+    min-inline-size: 0;
+  }
+
+  .name {
+    margin: 0;
+    color: var(--text-1);
+    font: 700 18px/24px var(--font-ui);
+    overflow-wrap: anywhere;
+
+    @media (width >= 768px) {
+      font: 700 32px/36px var(--font-ui);
+    }
+  }
+
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--space-2);
+    margin: 0;
+    color: var(--text-2);
+    font: 400 12px/16px var(--font-ui);
+  }
+
+  .nsfw {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    color: var(--mark-nsfw);
+  }
+
+  .actions {
+    display: flex;
+    grid-area: actions;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    margin-block-start: var(--space-2);
+
+    @media (width >= 768px) {
+      flex-wrap: nowrap;
+      margin-block-start: 0;
+    }
+  }
+
+  .description {
+    margin-block-start: var(--space-2);
+    padding-inline: var(--space-4);
+    color: var(--text-body);
+    font: 400 14px/20px var(--font-ui);
+    overflow-wrap: anywhere;
+  }
+
+  /* The placeholder: the same boxes as the header, drawn as shapes. */
+  .shape {
+    display: block;
+    flex: none;
+    border-radius: var(--radius-pill);
+    background-color: var(--skeleton-fill);
+    background-image: var(--skeleton-shine);
+    background-size: 200% 100%;
+  }
+
+  .skeletonBanner {
+    border-radius: var(--banner-radius);
+  }
+
+  /* The ring stays the page color around the placeholder circle. */
+  .skeletonIcon {
+    background-clip: padding-box;
+  }
+
+  .skeletonName {
+    inline-size: 160px;
+    max-inline-size: 100%;
+    block-size: 18px;
+    margin-block: 3px;
+
+    @media (width >= 768px) {
+      block-size: 24px;
+      margin-block: 6px;
+    }
+  }
+
+  .skeletonMeta {
+    inline-size: 96px;
+    block-size: 12px;
+    margin-block: 2px;
+  }
+
+  .skeletonPill {
+    inline-size: 72px;
+    block-size: 40px;
+
+    & + & {
+      inline-size: 96px;
+    }
+  }
+
+  /*
+   * One band sweeps across the shapes: it is fixed to the window, so where the browser honors
+   * that, each shape shows the part of the band that crosses its own box and they move in step.
+   * iOS Safari treats a fixed background as scroll, so there each shape runs its own band. The
+   * resting position is off screen, so a browser or tool that stops the animation shows the
+   * still look.
+   */
+  @media (prefers-reduced-motion: no-preference) {
+    .shape {
+      background-image: var(--skeleton-band), var(--skeleton-shine);
+      background-attachment: fixed, scroll;
+      background-repeat: no-repeat;
+      background-size:
+        100vw 100%,
+        200% 100%;
+      background-position:
+        -100vw 0,
+        0 0;
+      animation: sweep 1.5s linear infinite;
+    }
+  }
+
+  @keyframes sweep {
+    from {
+      background-position:
+        -100vw 0,
+        0 0;
+    }
+
+    to {
+      background-position:
+        100vw 0,
+        0 0;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .shape {
+      forced-color-adjust: none;
+      background: GrayText;
+      animation: none;
+    }
+  }
+}

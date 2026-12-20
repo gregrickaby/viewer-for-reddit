@@ -69,6 +69,7 @@ export const LEVEL_ORDER: Record<string, Order> = {
     'Comment',
     'Gallery',
     'Video player',
+    'Community header',
     'Site header',
     'Sidebar',
     'Bottom tabs',

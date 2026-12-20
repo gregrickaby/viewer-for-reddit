@@ -5,9 +5,11 @@ import styles from './button.module.css'
 interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className'> {
   /**
    * Black (near-white in dark) for the one main action on a screen and for Join in a post's
-   * header, gray for everything else.
+   * header, gray for everything else. Use `outlined` for a state that is already on, such as
+   * Joined, and for the quiet actions that sit beside a filled button in a community's header.
+   * Everywhere else the quiet button is `secondary`.
    */
-  variant?: 'primary' | 'secondary'
+  variant?: 'primary' | 'secondary' | 'outlined'
   /**
    * `xs` is the 24px button for a post's header, such as Join. `sm` is 32px with 12px type, for
    * a retry inside a message. `lg` is 48px with 14px type, for a retry under a feed.

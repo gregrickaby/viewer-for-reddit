@@ -58,6 +58,91 @@ export const Secondary = meta.story({
 })
 
 /**
+ * A clear button with a 1px border, as reddit.com draws Joined and the actions beside it.
+ * Hover and pressed use the gray hover fill, the same as `secondary`; reddit.com's own weren't
+ * measured.
+ *
+ * @summary a clear button with a thin border
+ */
+export const Outlined = meta.story({
+  args: { children: 'Joined', variant: 'outlined' },
+  play: async ({ canvas }) => {
+    const button = canvas.getByRole('button', { name: 'Joined' })
+    const style = getComputedStyle(button)
+    await expect(style.backgroundColor).toBe('rgba(0, 0, 0, 0)')
+    await expect(style.borderTopWidth).toBe('1px')
+    await expect(style.borderTopColor).toBe(
+      byTheme('rgba(0, 0, 0, 0.498)', 'rgba(255, 255, 255, 0.498)'),
+    )
+    await expect(style.color).toBe(byTheme('rgb(24, 28, 31)', 'rgb(219, 228, 233)'))
+    await expect(style.fontWeight).toBe('600')
+    await expect(style.fontSize).toBe('14px')
+    await expect(boxOf(button).height).toBe(40)
+    await expectTapArea(button)
+  },
+})
+
+/**
+ * The outlined look at all four sizes: the 1px border shows at every size,
+ * and each size keeps its own height.
+ *
+ * @summary outlined buttons at every size
+ */
+export const OutlinedSizes = meta.story({
+  name: 'Outlined sizes',
+  tags: ['!manifest'],
+  render: () => (
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
+      <Button variant="outlined">Default</Button>
+      <Button size="xs" variant="outlined">
+        Extra small
+      </Button>
+      <Button size="sm" variant="outlined">
+        Small
+      </Button>
+      <Button size="lg" variant="outlined">
+        Large
+      </Button>
+    </div>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const heights = { Default: 40, 'Extra small': 24, Small: 32, Large: 48 }
+    for (const [name, height] of Object.entries(heights)) {
+      const button = canvas.getByRole('button', { name })
+      const style = getComputedStyle(button)
+      await expect(style.borderTopWidth).toBe('1px')
+      await expect(style.borderTopColor).toBe(
+        byTheme('rgba(0, 0, 0, 0.498)', 'rgba(255, 255, 255, 0.498)'),
+      )
+      await expect(style.backgroundColor).toBe('rgba(0, 0, 0, 0)')
+      await expect(boxOf(button).height).toBe(height)
+      await expectTapArea(button)
+    }
+    await expectApprovedLook(canvasElement, 'button-outlined-sizes', { forcedStates: false })
+  },
+})
+
+/**
+ * A disabled outlined button swaps the strong border for the disabled text color.
+ *
+ * @summary a disabled outlined button
+ */
+export const OutlinedDisabled = meta.story({
+  name: 'Outlined, disabled',
+  args: { children: 'Joined', disabled: true, variant: 'outlined' },
+  play: async ({ canvas, canvasElement }) => {
+    const button = canvas.getByRole('button', { name: 'Joined' })
+    const style = getComputedStyle(button)
+    await expect(button).toBeDisabled()
+    await expect(style.borderTopColor).toBe(
+      byTheme('rgba(0, 0, 0, 0.247)', 'rgba(255, 255, 255, 0.247)'),
+    )
+    await expect(style.color).toBe(byTheme('rgba(0, 0, 0, 0.247)', 'rgba(255, 255, 255, 0.247)'))
+    await expectApprovedLook(canvasElement, 'button-outlined-disabled', { forcedStates: false })
+  },
+})
+
+/**
  * A button that can't be used right now. The browser blocks the click and keyboard focus.
  *
  * @summary a button that can't be used right now

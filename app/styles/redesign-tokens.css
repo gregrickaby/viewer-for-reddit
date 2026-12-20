@@ -26,6 +26,7 @@
     --primary-fill-hover: light-dark(#21272a, #fff);
     --primary-contrast: light-dark(#fff, #000);
     --action-contrast: light-dark(#000, #fff);
+    --action-outline: light-dark(#0000007f, #ffffff7f);
     --action-fill: light-dark(#e5ebee, #2a3236);
     --action-fill-hover: light-dark(#dbe4e9, #333d42);
     --fill-selected: light-dark(#c9d7de, #3d494e);
