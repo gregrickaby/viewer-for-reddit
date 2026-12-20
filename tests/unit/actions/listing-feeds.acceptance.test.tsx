@@ -102,9 +102,16 @@ describe('loadMoreFeed for a multi', () => {
   })
 })
 
-describe.each(['reactjs', 'reactjs+webdev'])('loadMoreFeed for r/%s', (name) => {
+describe('loadMoreFeed for r/reactjs', () => {
+  it('shows the posts as the new cards', async () => {
+    getFeed.mockResolvedValue(listing)
+    expectNewCards(await nextPage({ type: 'subreddit', name: 'reactjs' }))
+  })
+})
+
+describe('loadMoreFeed for r/reactjs+webdev', () => {
   it('still draws each post as the old card', async () => {
     getFeed.mockResolvedValue(listing)
-    expectOldCards(await nextPage({ type: 'subreddit', name }))
+    expectOldCards(await nextPage({ type: 'subreddit', name: 'reactjs+webdev' }))
   })
 })

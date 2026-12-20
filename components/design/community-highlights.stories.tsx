@@ -287,6 +287,25 @@ export const Hidden = meta.story({
 })
 
 /**
+ * A post whose score is hidden has no `votes`: the counts line shows only the comments, with no
+ * dot before it.
+ *
+ * @summary a pinned post with a hidden score
+ */
+export const HiddenScore = meta.story({
+  name: 'Hidden score',
+  args: { items: [{ ...RELEASE, votes: undefined }] },
+  play: async ({ canvas, canvasElement }) => {
+    await expectPicturesLoaded(canvasElement)
+    const [card] = cards(canvasElement)
+    await expect(card!.textContent).toContain('24 comments')
+    await expect(card!.textContent).not.toContain('vote')
+    await expect(card!.textContent).not.toContain('•')
+    await expect(canvas.getByRole('link')).toHaveAttribute('href', RELEASE.href)
+  },
+})
+
+/**
  * The heading row folds the row of cards. It is a `<details>`, so it works without JavaScript.
  * This story shows it folded, with the chevron pointing down.
  *

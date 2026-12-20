@@ -267,11 +267,6 @@ type PostCardContentProps =
 
 export type PostCardProps = PostCardBaseProps & PostCardWhoProps & PostCardContentProps
 
-/** A card under its community, as the compact card and Home draw it. */
-export type CommunityPostCardProps = PostCardBaseProps &
-  Extract<PostCardWhoProps, { community: PostCardCommunity }> &
-  PostCardContentProps
-
 /** The props of the kinds that show media in a box: what `PostMedia` draws. */
 export type PostMediaProps = Extract<
   PostCardContentProps,
@@ -299,17 +294,18 @@ export function Status({
   )
 }
 
-/** The author's 24px picture and `u/name`: a link to the profile, or plain text for a deleted account. */
-function Byline({ author }: { author: PostCardAuthor }) {
+/** The author's round picture (24px, 16px in a compact row) and `u/name`: a link to the profile, or plain text for a deleted account. */
+export function Byline({ author, size = 24 }: { author: PostCardAuthor; size?: 16 | 24 }) {
   const content = (
     <>
-      <Avatar size={24} src={author.src} />
+      <Avatar size={size} src={author.src} />
       <span className={styles.authorName}>u/{author.name}</span>
     </>
   )
+  const className = size === 16 ? `${styles.author} ${styles.authorSmall}` : styles.author
   return author.href ? (
     <Link
-      className={styles.author}
+      className={className}
       href={author.href as Route}
       interestfor={author.interestFor}
       transitionTypes={['nav-forward']}
@@ -317,7 +313,7 @@ function Byline({ author }: { author: PostCardAuthor }) {
       {content}
     </Link>
   ) : (
-    <span className={styles.author}>{content}</span>
+    <span className={className}>{content}</span>
   )
 }
 

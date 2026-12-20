@@ -2,6 +2,7 @@ import type { Route } from 'next'
 import Link from 'next/link'
 import { useId } from 'react'
 
+import { Button } from '@/components/design/button'
 import { MembershipToggle } from '@/components/islands/membership-toggle'
 import type { MultiView } from '@/lib/view-models'
 
@@ -16,10 +17,13 @@ export function AddToMultiMenu({
   member,
   label,
   multis,
+  design = false,
 }: {
   member: string
   label: string
   multis: MultiView[]
+  /** Draws the trigger as the redesign's outlined button. Today's look without it. */
+  design?: boolean
 }) {
   const id = useId()
   const editable = multis.filter((multi) => multi.canEdit)
@@ -27,14 +31,20 @@ export function AddToMultiMenu({
 
   return (
     <div className={styles.root}>
-      <button
-        aria-label={`Add ${label} to a multireddit`}
-        className={styles.trigger}
-        popoverTarget={id}
-        type="button"
-      >
-        + Multi <span aria-hidden="true">▾</span>
-      </button>
+      {design ? (
+        <Button aria-label={`Add ${label} to a multireddit`} popoverTarget={id} variant="outlined">
+          + Multi
+        </Button>
+      ) : (
+        <button
+          aria-label={`Add ${label} to a multireddit`}
+          className={styles.trigger}
+          popoverTarget={id}
+          type="button"
+        >
+          + Multi <span aria-hidden="true">▾</span>
+        </button>
+      )}
       <div className={styles.menu} id={id} popover="auto">
         <p className={styles.heading}>Add {label} to…</p>
         {editable.length > 0 ? (

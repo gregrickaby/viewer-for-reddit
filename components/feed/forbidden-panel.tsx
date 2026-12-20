@@ -1,6 +1,5 @@
+import { EmptyState } from '@/components/design/empty-state'
 import type { ForbiddenReason } from '@/lib/reddit/errors'
-
-import styles from './feed.module.css'
 
 const COPY: Record<ForbiddenReason, { title: string; detail: string }> = {
   private: {
@@ -28,10 +27,5 @@ const COPY: Record<ForbiddenReason, { title: string; detail: string }> = {
 /** An inline page state for a 403 from Reddit. */
 export function ForbiddenPanel({ reason }: { reason: ForbiddenReason }) {
   const { title, detail } = COPY[reason]
-  return (
-    <div className={styles.notice}>
-      <p className={styles.noticeTitle}>{title}</p>
-      <p>{detail}</p>
-    </div>
-  )
+  return <EmptyState title={title}>{detail}</EmptyState>
 }

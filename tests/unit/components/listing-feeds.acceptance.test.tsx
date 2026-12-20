@@ -213,7 +213,7 @@ describe('/user/alice/m/one', () => {
 })
 
 describe('/r/reactjs', () => {
-  it('still shows the posts as the old cards', async () => {
+  it('shows the posts as the new cards', async () => {
     const out = await show(
       <SubredditPage
         params={Promise.resolve({ subreddit: 'reactjs' })}
@@ -221,9 +221,10 @@ describe('/r/reactjs', () => {
       />,
     )
 
-    expect(hasOldCards(out)).toBe(true)
-    expect(named(out, 'Share')).toBe(0)
-    expect(named(out, 'More')).toBe(0)
+    for (const post of posts) expect(out).toContain(post.title)
+    expect(hasOldCards(out)).toBe(false)
+    expect(named(out, 'Share')).toBe(posts.length)
+    expect(named(out, 'More')).toBe(posts.length)
     expect(out).toMatch(/<h1[^>]*>\s*r\/reactjs\s*<\/h1>/)
   })
 })

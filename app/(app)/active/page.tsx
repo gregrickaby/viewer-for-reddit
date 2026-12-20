@@ -3,7 +3,7 @@ import { Suspense } from 'react'
 
 import styles from '@/app/(app)/feed-page.module.css'
 import { ActiveSection } from '@/components/feed/active-section'
-import { FeedSkeleton } from '@/components/feed/feed-section'
+import { FeedSkeleton } from '@/components/feed/feed-skeleton'
 import { SectionError } from '@/components/islands/section-error'
 import { PageTransition, Reveal, SkeletonExit } from '@/components/motion/transitions'
 import { BackLink } from '@/components/ui/back-link'

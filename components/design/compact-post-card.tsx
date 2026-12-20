@@ -8,10 +8,11 @@ import { Community } from '@/components/design/community'
 import { Icon } from '@/components/design/icon'
 import {
   BlurredCover,
+  Byline,
   PostMedia,
   Status,
   coverLabel,
-  type CommunityPostCardProps,
+  type PostCardProps,
 } from '@/components/design/post-card'
 
 import styles from './compact-post-card.module.css'
@@ -43,7 +44,7 @@ interface CompactExtras {
   expanded?: boolean
 }
 
-export type CompactPostCardProps = CommunityPostCardProps & CompactExtras
+export type CompactPostCardProps = PostCardProps & CompactExtras
 
 function hostOf(url: string): string {
   return URL.parse(url)?.hostname.replace(/^www\./, '') || url
@@ -60,7 +61,7 @@ function Badge({ children }: { children: ReactNode }) {
 
 /**
  * A feed post as reddit.com's compact view draws it: a small picture at the edge (the left from
- * 768px, the right under it), the community line, the title and an action row of the vote, the
+ * 768px, the right under it), the community line (or the author's, on a community's own page), the title and an action row of the vote, the
  * comments, Save and Share, with the "..." at the end. It takes the post card's props and slots,
  * so a feed can switch between the two. It has no state and no handlers.
  *
@@ -76,6 +77,7 @@ function Badge({ children }: { children: ReactNode }) {
 export function CompactPostCard(props: CompactPostCardProps) {
   const {
     archived = false,
+    author,
     commentCount,
     commentLabel,
     community,
@@ -192,15 +194,19 @@ export function CompactPostCard(props: CompactPostCardProps) {
   return (
     <article aria-labelledby={titleId} className={styles.card}>
       <header className={styles.header}>
-        <Community
-          color={community.color}
-          href={community.href}
-          interestFor={community.interestFor}
-          name={community.name}
-          size={16}
-          src={community.src}
-          transitionTypes={['nav-forward']}
-        />
+        {author ? (
+          <Byline author={author} size={16} />
+        ) : (
+          <Community
+            color={community.color}
+            href={community.href}
+            interestFor={community.interestFor}
+            name={community.name}
+            size={16}
+            src={community.src}
+            transitionTypes={['nav-forward']}
+          />
+        )}
         <span aria-hidden="true" className={styles.dot}>
           •
         </span>

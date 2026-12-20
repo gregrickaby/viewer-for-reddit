@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from 'react'
 
+import type { CommunityHighlight } from '@/components/design/community-highlights'
 import { EmbedPreview } from '@/components/design/embed-preview'
 import { Gallery, type GalleryItem as DesignGalleryItem } from '@/components/design/gallery'
 import { GifMedia } from '@/components/design/gif-media'
@@ -51,6 +52,11 @@ export interface MapPostCardOptions {
    * GIF has no source. For a row that keeps its media in a closed `<details>`.
    */
   lazyMedia?: boolean
+  /**
+   * Who the header names: the post's community (the default), or its author, on a community's
+   * own page. An author has no picture, so no avatar is requested.
+   */
+  byline?: 'community' | 'author'
   /** Loads a gallery's first picture at once and with high priority: the post at the top of a page. */
   priority?: boolean
 }
@@ -301,6 +307,28 @@ function crosspostOf(post: PostView, now: number): DesignCardProps['crosspost'] 
   }
 }
 
+/** The header's subject: the community, or the author with a hover card and no link when deleted. */
+function whoOf(post: PostView, byline: 'community' | 'author') {
+  if (byline === 'author') {
+    return {
+      author: {
+        href: post.author ? `/user/${post.author}` : null,
+        interestFor: HOVER_CARD_ID,
+        name: post.author ?? '[deleted]',
+      },
+    }
+  }
+  return {
+    community: {
+      color: post.communityColor,
+      href: `/r/${post.subreddit}`,
+      interestFor: HOVER_CARD_ID,
+      name: post.subreddit,
+      src: post.communityIcon,
+    },
+  }
+}
+
 /**
  * The design card's props for a post. Today's card decides the details, and this keeps them:
  * the title opens the post, a spoiler (or NSFW with blurring on) is covered, and a hidden score
@@ -308,7 +336,14 @@ function crosspostOf(post: PostView, now: number): DesignCardProps['crosspost'] 
  */
 export function mapPostCard(
   post: PostView,
-  { blurNsfw, lazyMedia = false, now, priority = false, slots = {} }: MapPostCardOptions,
+  {
+    blurNsfw,
+    byline = 'community',
+    lazyMedia = false,
+    now,
+    priority = false,
+    slots = {},
+  }: MapPostCardOptions,
 ) {
   const { flags } = post
   const gate = flags.spoiler || (flags.nsfw && blurNsfw)
@@ -319,13 +354,7 @@ export function mapPostCard(
     archived: flags.archived,
     commentCount: designCount(post.numComments),
     commentLabel: designPlural(post.numComments, 'comment'),
-    community: {
-      color: post.communityColor,
-      href: `/r/${post.subreddit}`,
-      interestFor: HOVER_CARD_ID,
-      name: post.subreddit,
-      src: post.communityIcon,
-    },
+    ...whoOf(post, byline),
     crosspost: crosspostOf(post, now),
     dateTime: isoTime(post.createdUtc),
     distinguished: post.distinguished,
@@ -415,5 +444,20 @@ function stillOf(media: PostMedia): ImageSet | null {
     }
     default:
       return null
+  }
+}
+
+/** A pinned post as the community highlights show it: its small picture and counts, and its author as text with no picture. */
+export function mapHighlight(post: PostView): CommunityHighlight {
+  return {
+    author: { name: post.author ?? '[deleted]' },
+    comments: post.numComments,
+    href: post.permalink,
+    id: post.id,
+    nsfw: post.flags.nsfw,
+    spoiler: post.flags.spoiler,
+    thumbnail: post.removal === null ? (thumbOf(stillOf(post.media))?.src ?? null) : null,
+    title: post.title,
+    votes: post.hideScore ? undefined : post.score,
   }
 }

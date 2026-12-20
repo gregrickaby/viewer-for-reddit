@@ -15,8 +15,8 @@ export interface CommunityHighlight {
   title: string
   /** Where the post opens, such as `/r/reactjs/comments/abc/title`. */
   href: string
-  /** The post's score. */
-  votes: number
+  /** The post's score. Leave it out when the score is hidden: only the comments show. */
+  votes?: number
   /** The post's comment count. */
   comments: number
   /** The post's small picture, already passed through `safeMediaUrl()`, or null for none. */
@@ -79,9 +79,13 @@ export function CommunityHighlights({ folded = false, items }: CommunityHighligh
                 <div className={styles.text}>
                   <h3 className={styles.title}>{item.title}</h3>
                   <div className={styles.counts}>
-                    {plural(item.votes, 'vote')}
-                    <span aria-hidden="true"> • </span>
-                    <span className="visually-hidden">, </span>
+                    {item.votes === undefined ? null : (
+                      <>
+                        {plural(item.votes, 'vote')}
+                        <span aria-hidden="true"> • </span>
+                        <span className="visually-hidden">, </span>
+                      </>
+                    )}
                     {plural(item.comments, 'comment')}
                   </div>
                   <div className={styles.author}>

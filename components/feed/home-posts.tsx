@@ -50,7 +50,7 @@ function unique(posts: PostView[]): PostView[] {
 /**
  * The `<li>`s of the Home feed: the first page and each page the infinite feed appends. Each
  * carries `data-fullname`, which is how `useFeedSpot` finds the post at the top of the screen.
- * `eagerFirst` loads the first post's gallery picture at once; only the first page asks for it.
+ * `byline` says whether a card names its community or its author. `eagerFirst` loads the first post's gallery picture at once; only the first page asks for it.
  */
 export function HomePosts({
   posts,
@@ -58,15 +58,18 @@ export function HomePosts({
   blurNsfw,
   now,
   eagerFirst = false,
+  byline = 'community',
 }: {
   posts: PostView[]
   view: FeedView
   blurNsfw: boolean
   now: number
   eagerFirst?: boolean
+  /** Names the author in place of the community, for a community's own feed. */
+  byline?: 'community' | 'author'
 }) {
   return unique(posts).map((post, index) => {
-    const options = { blurNsfw, now, slots: slotsOf(post) }
+    const options = { blurNsfw, byline, now, slots: slotsOf(post) }
     return (
       <li className={styles.item} data-fullname={post.fullname} key={post.id}>
         <PostCardHost fullname={post.fullname} id={post.id}>

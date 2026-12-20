@@ -15,6 +15,13 @@
       max(0px, calc(env(safe-area-inset-right) - var(--space-4)));
   }
 
+  /* A line above the heading that has no padding of its own. Below 620px the column runs to the screen's edge (the shell has no sidebar until 1200px, and the main column is 768px at most), so it takes the cards' 16px and lines up with the text under it. */
+  .back {
+    @media (width < 620px) {
+      padding-inline: var(--space-4);
+    }
+  }
+
   .heading {
     display: grid;
     padding-inline: var(--space-4);
@@ -58,6 +65,14 @@
   /* The cards are direct siblings, so the card's own hairline and spacing between them hold. */
   .feed {
     display: block;
+  }
+
+  /* The rule under a community's highlights: 1px, with 8px above and below. */
+  .divider {
+    margin-block: var(--space-2);
+    margin-inline: 0;
+    border: 0;
+    border-block-start: 1px solid var(--border);
   }
 
   .pages {

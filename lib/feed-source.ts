@@ -9,10 +9,18 @@ export function isPseudoSubreddit(name: string): boolean {
 
 /**
  * Whether a feed is drawn as the Home feed: its sort and View menus, cards and states. Home,
- * Popular, All and every multi are; a real community, or several joined with `+`, is not.
- * The first page and each page after it both ask, so they can't disagree.
+ * Popular, All, every multi and every single community are; several communities joined with
+ * `+` are not. The first page and each page after it both ask, so they can't disagree.
  */
 export function usesListingFeed(source: FeedSource): boolean {
-  if (source.type === 'subreddit') return isPseudoSubreddit(source.name)
-  return true
+  return source.type !== 'subreddit' || !source.name.includes('+')
+}
+
+/**
+ * Whether a feed is one community's own page, where the community is already known: its cards
+ * name the author, and nothing asks Reddit for each post's community. The first page and each
+ * page after it both ask, so they can't disagree.
+ */
+export function isCommunityFeed(source: FeedSource): boolean {
+  return usesListingFeed(source) && source.type === 'subreddit' && !isPseudoSubreddit(source.name)
 }

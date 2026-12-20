@@ -1,5 +1,6 @@
 import { Suspense, type ReactNode } from 'react'
 
+import { CommunityHighlights } from '@/components/design/community-highlights'
 import { SortMenu, type SortOption } from '@/components/design/dropdown-menu'
 import { EmptyState } from '@/components/design/empty-state'
 import { FeedMore } from '@/components/design/feed-more'
@@ -8,7 +9,9 @@ import { DesignViewMenu } from '@/components/islands/design-view-menu'
 import { FeedError } from '@/components/islands/feed-error'
 import { InfiniteFeed } from '@/components/islands/infinite-feed'
 import { ContentReveal } from '@/components/motion/transitions'
+import { BackLink } from '@/components/ui/back-link'
 import { SORT_LABELS, TIME_RANGE_LABELS } from '@/lib/design-sorts'
+import { isCommunityFeed } from '@/lib/feed-source'
 import { handleReadError } from '@/lib/reddit/read-errors'
 import { getFeed, type FeedSource } from '@/lib/reddit/reads'
 import { requestTime } from '@/lib/request-time'
@@ -32,6 +35,7 @@ import { ForbiddenPanel } from './forbidden-panel'
 import { HomePosts } from './home-posts'
 import posts from './home-posts.module.css'
 import styles from './listing-feed.module.css'
+import { mapHighlight } from './map-post-card'
 
 export interface ListingFeedProps {
   /** Which feed to read, and the one `loadMoreFeed` reads the later pages of. */
@@ -47,6 +51,15 @@ export interface ListingFeedProps {
   idPrefix: string
   /** The page's heading, drawn above the feed. */
   header?: ReactNode
+}
+
+/** The back link of a page drawn in this column, lined up with the text under it on a narrow screen. */
+export function ListingBackLink({ children, href }: { children: string; href: string }) {
+  return (
+    <div className={styles.back}>
+      <BackLink href={href}>{children}</BackLink>
+    </div>
+  )
 }
 
 /** A visible page heading, with who the page belongs to under it when someone else's. */
@@ -164,6 +177,22 @@ async function ListingFeedBody({
   )
 }
 
+/**
+ * A community's highlights over its posts, with the rule between them, as one block of the page:
+ * the rule's own 8px margins are the whole space around it, which the page's 16px row gap would
+ * otherwise add to.
+ */
+function PinnedAbove({ children, row }: { children: ReactNode; row: ReactNode }) {
+  if (!row) return children
+  return (
+    <div>
+      {row}
+      <hr className={styles.divider} />
+      {children}
+    </div>
+  )
+}
+
 async function ListingFeedPosts({
   base,
   blurNsfw,
@@ -177,16 +206,28 @@ async function ListingFeedPosts({
   query: FeedQuery
 }) {
   const defaultSort = sorts[0]!
+  // A community's own page names each post's author, so it doesn't ask for the community's look.
+  const own = isCommunityFeed(source)
   let page: Page<PostView>
   try {
-    page = await getFeed(source, query, { communityDetail: true })
+    page = await getFeed(source, query, { communityDetail: !own })
   } catch (error) {
     return <ForbiddenPanel reason={handleReadError(error)} />
   }
   const now = await requestTime()
 
-  const first = page.items[0]?.fullname
+  // Pinned posts of a community's first page are shown as its highlights, not again in the feed.
+  // Later pages keep theirs as cards, so no post is lost or shown twice.
+  const pinned =
+    own && !query.after && !query.before ? page.items.filter((post) => post.flags.stickied) : []
+  const items = pinned.length > 0 ? page.items.filter((post) => !post.flags.stickied) : page.items
+
+  const row = pinned.length > 0 ? <CommunityHighlights items={pinned.map(mapHighlight)} /> : null
+  const first = items[0]?.fullname
   const empty = first === undefined
+
+  // Only pinned posts and no next page: the highlights are the whole feed.
+  if (empty && !page.after && row) return row
 
   if (empty && !page.after) {
     // Nothing on this page to anchor a cursor to, so Previous goes back to the first page.
@@ -245,40 +286,43 @@ async function ListingFeedPosts({
 
   return (
     <>
-      <section aria-label="Posts" className={styles.feed}>
-        {empty ? null : (
-          <ContentReveal contentKey={feedKey(query)}>
-            <ol className={posts.list} role="list">
-              <HomePosts
-                blurNsfw={blurNsfw}
-                eagerFirst
-                now={now}
-                posts={page.items}
-                view={feedView}
-              />
-            </ol>
-          </ContentReveal>
-        )}
-        {page.after ? (
-          <InfiniteFeed
-            // Appended pages are rendered once and held in client state, so a changed blur or
-            // view setting has to restart them.
-            base={base}
-            defaultSort={defaultSort}
-            key={`${feedKey(query)}:${blurNsfw}:${feedView}`}
-            request={{
-              source,
-              sort: query.sort,
-              t: query.t,
-              after: page.after,
-              count: pageOffset(query) + PAGE_SIZE,
-              showSubreddit: true,
-            }}
-          />
-        ) : (
-          <FeedMore state="end" />
-        )}
-      </section>
+      <PinnedAbove row={row}>
+        <section aria-label="Posts" className={styles.feed}>
+          {empty ? null : (
+            <ContentReveal contentKey={feedKey(query)}>
+              <ol className={posts.list} role="list">
+                <HomePosts
+                  blurNsfw={blurNsfw}
+                  byline={own ? 'author' : 'community'}
+                  eagerFirst
+                  now={now}
+                  posts={items}
+                  view={feedView}
+                />
+              </ol>
+            </ContentReveal>
+          )}
+          {page.after ? (
+            <InfiniteFeed
+              // Appended pages are rendered once and held in client state, so a changed blur or
+              // view setting has to restart them.
+              base={base}
+              defaultSort={defaultSort}
+              key={`${feedKey(query)}:${blurNsfw}:${feedView}`}
+              request={{
+                source,
+                sort: query.sort,
+                t: query.t,
+                after: page.after,
+                count: pageOffset(query) + PAGE_SIZE,
+                showSubreddit: !own,
+              }}
+            />
+          ) : (
+            <FeedMore state="end" />
+          )}
+        </section>
+      </PinnedAbove>
       {showPrevious ? nav : page.after ? <noscript>{nav}</noscript> : null}
     </>
   )

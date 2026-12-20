@@ -3,6 +3,7 @@
 import { useId, useOptimistic, useState } from 'react'
 
 import { setSubscription } from '@/app/actions/subscriptions'
+import { Button as DesignButton } from '@/components/design/button'
 import { Button } from '@/components/ui/button'
 
 import styles from './subscribe-button.module.css'
@@ -15,6 +16,8 @@ export interface SubscribeButtonProps {
   subscribed: boolean
   /** On the manage page, leaving asks first. */
   confirmLeave?: boolean
+  /** Draws the button as the redesign's: Join filled, Joined outlined. Today's look without it. */
+  design?: boolean
 }
 
 /**
@@ -26,6 +29,7 @@ export function SubscribeButton({
   kind,
   subscribed,
   confirmLeave = false,
+  design = false,
 }: SubscribeButtonProps) {
   const [confirmed, setConfirmed] = useState(subscribed)
   const [view, setView] = useOptimistic(confirmed)
@@ -59,13 +63,19 @@ export function SubscribeButton({
       <input name="subscribe" type="hidden" value={String(!view)} />
       {view && confirmLeave ? (
         <>
-          <button
-            className={`${styles.button} ${styles.on}`}
-            popoverTarget={confirmId}
-            type="button"
-          >
-            {on}
-          </button>
+          {design ? (
+            <DesignButton popoverTarget={confirmId} variant="outlined">
+              {on}
+            </DesignButton>
+          ) : (
+            <button
+              className={`${styles.button} ${styles.on}`}
+              popoverTarget={confirmId}
+              type="button"
+            >
+              {on}
+            </button>
+          )}
           <div
             aria-label={`Leave ${label}`}
             className={styles.confirm}
@@ -91,6 +101,16 @@ export function SubscribeButton({
             </div>
           </div>
         </>
+      ) : design ? (
+        <DesignButton
+          aria-busy={isPending}
+          aria-label={`${view ? on : off} ${label}`}
+          aria-pressed={view}
+          type="submit"
+          variant={view ? 'outlined' : 'primary'}
+        >
+          {view ? on : off}
+        </DesignButton>
       ) : (
         <button
           aria-busy={isPending}

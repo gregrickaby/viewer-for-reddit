@@ -62,6 +62,7 @@ describe('loadMoreFeed', () => {
     expect(getFeed).toHaveBeenCalledWith(
       { type: 'subreddit', name: 'pics' },
       { sort: 'hot', t: 'week', after: 't3_a', before: null, count: 25 },
+      { communityDetail: false },
     )
     if (!result.ok) throw new Error('expected success')
     expect(result.data.after).toBe('t3_b')

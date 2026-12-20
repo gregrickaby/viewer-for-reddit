@@ -80,10 +80,27 @@ test.describe('community header', () => {
       header.locator('> div').first().boundingBox(),
       title.boundingBox(),
     ])
-    // The name gets a row to itself: under the banner, and most of the card wide.
+    // The icon and the name share a row under the banner, and the name has most of the width left.
     expect(name!.y).toBeGreaterThanOrEqual(banner!.y + banner!.height)
     expect(name!.width).toBeGreaterThan(root!.width * 0.4)
     await expect(header.getByRole('button', { name: /Join|Joined/ })).toBeVisible()
+  })
+
+  test('shows the sort row under the header, and cards that name the author', async ({
+    signedIn: page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto('/r/pics')
+    const header = page.locator('main header').first()
+    const sort = page.getByRole('button', { name: /^Sort by:/ })
+    await expect(sort).toBeVisible()
+    const [headerBox, sortBox] = await Promise.all([header.boundingBox(), sort.boundingBox()])
+    expect(sortBox!.y).toBeGreaterThanOrEqual(headerBox!.y + headerBox!.height)
+
+    const card = page.locator('main article').first()
+    await expect(card).toBeVisible()
+    await expect(card.locator('header a[href^="/user/"]')).toBeVisible()
+    await expect(card.locator('header a[href^="/r/"]')).toHaveCount(0)
   })
 
   test('puts the icon, name, and buttons in one row on a wide screen', async ({

@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { Suspense } from 'react'
 
 import styles from '@/app/(app)/feed-page.module.css'
-import { FeedSkeleton } from '@/components/feed/feed-section'
+import { FeedSkeleton } from '@/components/feed/feed-skeleton'
 import feed from '@/components/feed/feed.module.css'
 import { ForbiddenPanel } from '@/components/feed/forbidden-panel'
 import { firstFullname, ItemList } from '@/components/feed/item-list'

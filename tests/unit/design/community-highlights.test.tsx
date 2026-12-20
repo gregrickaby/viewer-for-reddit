@@ -74,4 +74,13 @@ describe('community highlights', () => {
       unmount()
     }
   })
+
+  it('shows only the comment count, with no dot before it, when the score is hidden', () => {
+    const { container } = render(
+      <CommunityHighlights items={[{ ...item, comments: 3, votes: undefined }]} />,
+    )
+    const counts = container.querySelector('[class*="counts"]')!
+    expect(counts.textContent).toBe('3 comments')
+    expect(container.textContent).not.toContain('vote')
+  })
 })

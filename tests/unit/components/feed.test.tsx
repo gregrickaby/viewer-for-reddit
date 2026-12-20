@@ -1,7 +1,5 @@
-import { isValidElement, type ReactElement, type ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { FeedSort } from '@/lib/url-state'
 import type { Page, PostView } from '@/lib/view-models'
 import { renderServer } from '@/tests/helpers/render-server'
 import { html, postView, subredditView } from '@/tests/helpers/views'
@@ -23,6 +21,7 @@ const getSubreddit = vi.fn(async (name: string) => {
 const getMyMultis = vi.fn(async (): Promise<unknown[]> => [])
 vi.mock('@/lib/reddit/reads', () => ({ getFeed, getSubreddit, getMyMultis }))
 vi.mock('@/app/actions/multis', () => ({ setMembership: vi.fn() }))
+vi.mock('@/app/actions/settings', () => ({ setFeedView: vi.fn() }))
 vi.mock('@/app/actions/subscriptions', () => ({ setSubscription: vi.fn() }))
 vi.mock('@/lib/settings', () => ({
   getSettings: vi.fn(async () => ({ theme: 'system', blurNsfw: state.blurNsfw })),
@@ -51,13 +50,11 @@ vi.mock('next/navigation', () => ({
 }))
 
 const { PostCard, PostCardSkeleton } = await import('@/components/feed/post-card')
-const { FeedSection, FeedSkeleton } = await import('@/components/feed/feed-section')
-const { InfiniteFeed } = await import('@/components/islands/infinite-feed')
+const { FeedSkeleton } = await import('@/components/feed/feed-skeleton')
 const { SubredditHeader, SubredditHeaderSkeleton } =
   await import('@/components/subreddit/subreddit-header')
 const { ForbiddenPanel } = await import('@/components/feed/forbidden-panel')
 const errors = await import('@/lib/reddit/errors')
-const { HOME_SORTS, LISTING_SORTS } = await import('@/lib/url-state')
 
 const now = 1_700_000_000_000 + 3 * 3600_000
 const card = (post: PostView, blurNsfw = true, showSubreddit = true) =>
@@ -238,105 +235,7 @@ describe('PostCard', () => {
   })
 })
 
-describe('FeedSection', () => {
-  const section = (
-    params: Record<string, string>,
-    sorts: readonly FeedSort[] = HOME_SORTS,
-    base = '/home',
-  ) =>
-    renderServer(
-      <FeedSection
-        base={base}
-        searchParams={Promise.resolve(params)}
-        sorts={sorts}
-        source={{ type: 'home' }}
-      />,
-    )
-
-  it('lists posts with tabs and a Next link', async () => {
-    state.page = {
-      items: [postView(), postView({ id: 'def', fullname: 't3_def' })],
-      after: 't3_def',
-      before: null,
-    }
-    const out = await section({})
-    expect(getFeed).toHaveBeenLastCalledWith(
-      { type: 'home' },
-      expect.objectContaining({ sort: 'best' }),
-    )
-    expect(out.match(/<article/g)).toHaveLength(2)
-    // A reload restores to the post at the top of the screen by its fullname.
-    expect(out).toMatch(/<li [^>]*data-fullname="t3_def"/)
-    expect(out).toContain('aria-current="page"')
-    expect(out).toContain('href="/home?after=t3_def&amp;count=25"')
-    expect(out).not.toContain('rel="prev"')
-    // The island loads the next page; the link is only for readers without JavaScript.
-    expect(out).toContain('<noscript><nav')
-  })
-
-  it('restarts the infinite feed when the blur setting changes', async () => {
-    const infiniteKey = (node: ReactNode): string | null => {
-      if (!isValidElement<{ children?: ReactNode }>(node)) {
-        return Array.isArray(node) ? (node.map(infiniteKey).find(Boolean) ?? null) : null
-      }
-      if (node.type === InfiniteFeed) return String((node as ReactElement).key)
-      return infiniteKey(node.props.children)
-    }
-    state.page = { items: [postView()], after: 't3_x', before: null }
-    const props = {
-      source: { type: 'home' },
-      base: '/home',
-      sorts: HOME_SORTS,
-      searchParams: Promise.resolve({}),
-    } as const
-    state.blurNsfw = true
-    const blurred = infiniteKey(await FeedSection(props))
-    state.blurNsfw = false
-    const revealed = infiniteKey(await FeedSection(props))
-    expect(blurred).toBeTruthy()
-    expect(revealed).toBeTruthy()
-    expect(blurred).not.toBe(revealed)
-  })
-
-  it('keeps Previous in view and puts only Next behind noscript', async () => {
-    state.page = { items: [postView()], after: 't3_x', before: 't3_abc' }
-    const out = await section({ after: 't3_x', count: '50' })
-    expect(out).toContain('rel="prev"')
-    expect(out).toContain('<noscript><a')
-    expect(out).not.toContain('<noscript><nav')
-  })
-
-  it('offers Previous past the first page and ends when there is no cursor', async () => {
-    state.page = { items: [postView()], after: null, before: 't3_abc' }
-    const out = await section({ after: 't3_x', count: '50' })
-    expect(out).toContain('href="/home?before=t3_abc&amp;count=51"')
-    expect(out).not.toContain('rel="next"')
-  })
-
-  it('says when the end is reached, and when there is nothing at all', async () => {
-    state.page = { items: [postView()], after: null, before: null }
-    expect(await section({})).toContain('You&#x27;ve reached the end.')
-    state.page = { items: [], after: null, before: null }
-    const empty = await section({})
-    expect(empty).toContain('Nothing here yet')
-    // A reload restoring to a cursor that left the listing falls back on this marker.
-    expect(empty).toMatch(/<div [^>]*data-feed-empty/)
-    expect(empty).not.toContain('reached the end')
-  })
-
-  it('shows the time-range menu for Top', async () => {
-    state.page = { items: [postView()], after: null, before: null }
-    const out = await section({ sort: 'top', t: 'week' }, LISTING_SORTS, '/r/pics')
-    expect(out).toContain('This week<span aria-hidden="true">▾</span>')
-    expect(out).toContain('popover="auto"')
-    expect(out).toContain('href="/r/pics?sort=top&amp;t=all"')
-  })
-
-  it('shows why a community is off limits', async () => {
-    state.feedError = new errors.RedditForbiddenError('quarantined')
-    expect(await section({})).toContain('This community is quarantined')
-  })
-
+describe('FeedSkeleton', () => {
   it('has a busy skeleton', async () => {
     const out = await renderServer(<FeedSkeleton />)
     expect(out).toContain('aria-busy="true"')
@@ -345,23 +244,34 @@ describe('FeedSection', () => {
 })
 
 describe('ForbiddenPanel', () => {
-  it.each(['private', 'banned', 'gold_only', 'unknown'] as const)('explains %s', async (reason) => {
-    expect(await renderServer(<ForbiddenPanel reason={reason} />)).toContain('class="noticeTitle"')
+  it.each([
+    ['private', 'This community is private', 'Only approved members can see its posts.'],
+    ['quarantined', 'This community is quarantined', 'Reddit requires opting in'],
+    ['banned', 'This community was banned', 'Reddit has banned it'],
+    ['gold_only', 'This community is for Reddit Premium members', 'Reddit only shows it'],
+    ['unknown', 'Reddit won&#x27;t show this', 'Reddit refused access to this page.'],
+  ] as const)('explains %s as a message with a heading', async (reason, title, detail) => {
+    const out = await renderServer(<ForbiddenPanel reason={reason} />)
+    expect(out).toMatch(new RegExp(`<h2[^>]*>${title}</h2>`))
+    expect(out).toContain(detail)
   })
 })
 
 describe('SubredditHeader', () => {
   const header = (name: string) =>
-    renderServer(<SubredditHeader params={Promise.resolve({ subreddit: name })} />)
+    renderServer(<SubredditHeader params={Promise.resolve({ subreddit: name })} />).then((out) =>
+      out.replaceAll('<!-- -->', ''),
+    )
 
   it('shows the banner, icon, name, and members', async () => {
     const out = await header('pics')
     expect(out).toContain(
       'background-image:url(&quot;https://styles.redditmedia.com/banner.png&quot;)',
     )
-    expect(out).toContain('<h1 class="title">r/<!-- -->pics</h1>')
-    expect(out).toContain('33.5m<!-- --> members')
+    expect(out).toMatch(/<h1[^>]*>r\/pics<\/h1>/)
+    expect(out).toContain('33.5m')
     expect(out).toContain('<p>Pictures</p>')
+    expect(out).toMatch(/<img [^>]*src="[^"]*icon/)
   })
 
   it('falls back when the community has no icon, banner, or stats', async () => {
@@ -377,8 +287,8 @@ describe('SubredditHeader', () => {
       }),
     )
     const out = await header('bare')
-    expect(out).toContain('class="iconFallback"')
     expect(out).not.toContain('background-image')
+    expect(out).not.toContain('<img')
     expect(out).not.toContain('members')
     expect(out).toContain('NSFW')
   })
@@ -387,13 +297,23 @@ describe('SubredditHeader', () => {
     expect(await header('pics')).toContain('aria-label="Add r/pics to a multireddit"')
     getMyMultis.mockRejectedValueOnce(new Error('rate limited'))
     const out = await header('pics')
-    expect(out).toContain('<h1 class="title">r/<!-- -->pics</h1>')
+    expect(out).toMatch(/<h1[^>]*>r\/pics<\/h1>/)
     expect(out).not.toContain('to a multireddit')
+  })
+
+  it('offers Join in the redesign look, and Joined outlined', async () => {
+    getSubreddit.mockResolvedValueOnce(subredditView({ name: 'pics', subscribed: false }))
+    const join = await header('pics')
+    expect(join).toMatch(/<button[^>]*aria-label="Join r\/pics"[^>]*>Join<\/button>/)
+    getSubreddit.mockResolvedValueOnce(subredditView({ name: 'pics', subscribed: true }))
+    const joined = await header('pics')
+    expect(joined).toMatch(/<button[^>]*aria-label="Joined r\/pics"[^>]*>Joined<\/button>/)
+    expect(joined).toMatch(/<button class="button outlined"/)
   })
 
   it('names a forbidden community and 404s a missing one', async () => {
     state.subredditError = new errors.RedditForbiddenError('private')
-    expect(await header('secret')).toContain('<h1 class="title">r/secret</h1>')
+    expect(await header('secret')).toMatch(/<h1[^>]*>r\/secret<\/h1>/)
     state.subredditError = new errors.RedditNotFoundError()
     await expect(header('gone')).rejects.toThrow('NEXT_NOT_FOUND')
   })

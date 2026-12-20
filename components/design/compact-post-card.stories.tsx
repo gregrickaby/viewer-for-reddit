@@ -267,6 +267,38 @@ export const TextPost = meta.story({
 })
 
 /**
+ * On a community's own page the row names its author in place of the community: the author's
+ * 16px round picture (the person icon when there is no picture) and `u/name`, linked to the
+ * profile. Pass `author` instead of `community`; the types allow only one.
+ *
+ * @summary a compact post that names its author in place of the community
+ */
+export const AuthorPost = meta.story({
+  name: 'Author',
+  args: {
+    ...base,
+    community: undefined,
+    author: { href: '/user/fernfan', name: 'fernfan' },
+    kind: 'text',
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const header = canvasElement.querySelector('header')!
+    const link = canvas.getByRole('link', { name: 'u/fernfan' })
+    await expect(link).toHaveAttribute('href', '/user/fernfan')
+    await expect(header.contains(link)).toBe(true)
+    await expect(header.textContent).not.toContain('r/')
+    await expect(boxOf(link).height).toBe(24)
+    await expect(boxOf(link.querySelector('svg, img')!.parentElement!)).toEqual({
+      width: 16,
+      height: 16,
+    })
+    await expect(canvasElement.querySelector('header img')).toBeNull()
+    await expectActions(canvas)
+    await expectApprovedLook(canvasElement, 'compact-card-author', { forcedStates: false })
+  },
+})
+
+/**
  * An NSFW post. The mark sits under the title, and the picture is a blurred copy under a dark
  * scrim, never the sharp file. The picture in the disclosure stays behind its own cover.
  *
