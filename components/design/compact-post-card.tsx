@@ -11,7 +11,7 @@ import {
   PostMedia,
   Status,
   coverLabel,
-  type PostCardProps,
+  type CommunityPostCardProps,
 } from '@/components/design/post-card'
 
 import styles from './compact-post-card.module.css'
@@ -43,7 +43,7 @@ interface CompactExtras {
   expanded?: boolean
 }
 
-export type CompactPostCardProps = PostCardProps & CompactExtras
+export type CompactPostCardProps = CommunityPostCardProps & CompactExtras
 
 function hostOf(url: string): string {
   return URL.parse(url)?.hostname.replace(/^www\./, '') || url

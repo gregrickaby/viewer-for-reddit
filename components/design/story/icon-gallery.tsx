@@ -23,6 +23,7 @@ const USES: Record<IconName, string> = {
   all: 'All posts, in the sidebar',
   popular: 'Popular posts, in the sidebar',
   'mod-filled': 'Post distinguished by a moderator',
+  pin: 'The Community highlights heading',
   'pin-filled': 'A pinned (stickied) post',
   spoiler: 'The spoiler mark on a post',
   trash: 'The removed and deleted post notice',

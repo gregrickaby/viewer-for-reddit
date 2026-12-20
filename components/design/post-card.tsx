@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 
 import { Action } from '@/components/design/action'
 import { DistinguishedMark, Flair, type FlairProps } from '@/components/design/author-marks'
+import { Avatar } from '@/components/design/avatar'
 import { Community } from '@/components/design/community'
 import { Icon } from '@/components/design/icon'
 import { Notice } from '@/components/design/notice'
@@ -21,15 +22,6 @@ interface PostCardBaseProps {
   title: string
   /** Where the post opens, such as `/r/PlantClinic/comments/abc/title`. */
   href: string
-  /** The community the post is in. */
-  community: {
-    href: string
-    name: string
-    src?: string | null
-    color?: string | null
-    /** The id of a popover the link opens on hover or focus. */
-    interestFor?: string
-  }
   /** How long ago the post was made, as it reads on screen, such as `3 hr. ago`. */
   time: string
   /** The exact time, as an ISO date, for the `<time>` element. */
@@ -129,6 +121,44 @@ interface PostCardBaseProps {
     comments: string
   } | null
 }
+
+/** The community a post is shown under: its picture and name, linked. */
+interface PostCardCommunity {
+  href: string
+  name: string
+  src?: string | null
+  color?: string | null
+  /** The id of a popover the link opens on hover or focus. */
+  interestFor?: string
+}
+
+/** The post's author, shown in place of the community on the community's own page. */
+interface PostCardAuthor {
+  /** The profile, such as `/user/fernfan`. Null for a deleted account: the name is then plain text. */
+  href: string | null
+  /** The name without `u/`. */
+  name: string
+  /** The author's picture. Without one, the Avatar's person icon shows. */
+  src?: string | null
+  /** The id of a popover the link opens on hover or focus. */
+  interestFor?: string
+}
+
+/**
+ * Who the header names: the post's community (Home and other mixed feeds), or its author (a
+ * community's own page, where the community is already known). Exactly one.
+ */
+type PostCardWhoProps =
+  | {
+      /** The community the post is in. */
+      community: PostCardCommunity
+      author?: never
+    }
+  | {
+      community?: never
+      /** The post's author: a 24px round picture and `u/name` in place of the community. */
+      author: PostCardAuthor
+    }
 
 type PostCardContentProps =
   | {
@@ -235,7 +265,12 @@ type PostCardContentProps =
       thumbnailBlurred?: string
     }
 
-export type PostCardProps = PostCardBaseProps & PostCardContentProps
+export type PostCardProps = PostCardBaseProps & PostCardWhoProps & PostCardContentProps
+
+/** A card under its community, as the compact card and Home draw it. */
+export type CommunityPostCardProps = PostCardBaseProps &
+  Extract<PostCardWhoProps, { community: PostCardCommunity }> &
+  PostCardContentProps
 
 /** The props of the kinds that show media in a box: what `PostMedia` draws. */
 export type PostMediaProps = Extract<
@@ -261,6 +296,28 @@ export function Status({
     >
       <Icon name={icon} size={12} />
     </span>
+  )
+}
+
+/** The author's 24px picture and `u/name`: a link to the profile, or plain text for a deleted account. */
+function Byline({ author }: { author: PostCardAuthor }) {
+  const content = (
+    <>
+      <Avatar size={24} src={author.src} />
+      <span className={styles.authorName}>u/{author.name}</span>
+    </>
+  )
+  return author.href ? (
+    <Link
+      className={styles.author}
+      href={author.href as Route}
+      interestfor={author.interestFor}
+      transitionTypes={['nav-forward']}
+    >
+      {content}
+    </Link>
+  ) : (
+    <span className={styles.author}>{content}</span>
   )
 }
 
@@ -426,6 +483,7 @@ export function PostCard(props: PostCardProps) {
     crosspost,
     dateTime,
     archived = false,
+    author,
     distinguished = null,
     flair,
     href,
@@ -511,14 +569,18 @@ export function PostCard(props: PostCardProps) {
     <article aria-labelledby={titleId} className={styles.card}>
       <header className={`${styles.header} ${crowded ? styles.crowded : ''}`}>
         <div className={styles.who}>
-          <Community
-            color={community.color}
-            href={community.href}
-            interestFor={community.interestFor}
-            name={community.name}
-            src={community.src}
-            transitionTypes={['nav-forward']}
-          />
+          {author ? (
+            <Byline author={author} />
+          ) : (
+            <Community
+              color={community.color}
+              href={community.href}
+              interestFor={community.interestFor}
+              name={community.name}
+              src={community.src}
+              transitionTypes={['nav-forward']}
+            />
+          )}
           <span aria-hidden="true" className={styles.dot}>
             •
           </span>

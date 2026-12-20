@@ -81,6 +81,47 @@
     }
   }
 
+  /* The author's picture and name in the community's place: the same row, 6px apart, above the card's link. */
+  .author {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    min-width: 0;
+    gap: 6px;
+    height: 32px;
+    color: var(--text-plain);
+    font: var(--type-community);
+    text-decoration: none;
+    white-space: nowrap;
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+      border-radius: var(--radius-pill);
+    }
+
+    & > :first-child {
+      flex: none;
+    }
+  }
+
+  .authorName {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* A 44px tap area on touch screens, with no change to the 32px link. */
+  @media (pointer: coarse) {
+    a.author::after {
+      content: '';
+      position: absolute;
+      inset-block: -6px;
+      inset-inline: 0;
+    }
+  }
+
   .dot {
     margin-inline-start: var(--space-1);
     color: var(--text-2);
