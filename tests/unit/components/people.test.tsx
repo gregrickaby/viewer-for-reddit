@@ -96,9 +96,10 @@ vi.mock('@/components/islands/translate-button', () => ({
 }))
 vi.mock('@/lib/auth/session', () => ({ getUsername: vi.fn(async () => state.viewer) }))
 vi.mock('@/lib/settings', () => ({
-  getSettings: vi.fn(async () => ({ theme: 'system', blurNsfw: true })),
+  getSettings: vi.fn(async () => ({ theme: 'system', blurNsfw: true, feedView: 'card' })),
 }))
 vi.mock('@/lib/request-time', () => ({ requestTime: vi.fn(async () => 1_700_003_600_000) }))
+vi.mock('@/app/actions/settings', () => ({ setFeedView: vi.fn() }))
 vi.mock('@/app/actions/things', () => ({ vote: vi.fn(), setSaved: vi.fn() }))
 vi.mock('@/app/actions/subscriptions', () => ({ setSubscription: vi.fn() }))
 vi.mock('next/navigation', () => ({
