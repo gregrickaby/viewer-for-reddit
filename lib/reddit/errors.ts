@@ -64,7 +64,7 @@ export class RedditApiError extends RedditError {
 
 /** An API path safe to log: no query, and no username in `/user/<name>` or `u_<name>`. */
 export function redactEndpoint(endpoint: string): string {
-  return endpoint.replace(/\?.*$/, '').replace(/(\/user\/|(?<=[/+])u_)[\w-]+/g, '$1:name')
+  return endpoint.replace(/\?.*$/, '').replace(/(\/user\/|(?<=[/+])u_)[\w-]+/gi, '$1:name')
 }
 
 /** An envelope (not an individual listing item) failed validation. */

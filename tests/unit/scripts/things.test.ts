@@ -8,7 +8,6 @@ import {
   extractThings,
   prepare,
   selectSamples,
-  shapeFeatures,
   walk,
   type Json,
   type JsonObject,
@@ -72,25 +71,6 @@ describe('walk', () => {
   })
 })
 
-describe('shapeFeatures', () => {
-  it('records types, absent fields, array items, and collapses id-keyed maps', () => {
-    const a = { id: 'a', edited: false, tags: ['x'], gildings: { gid_1: 1 } }
-    const b = { id: 'b', edited: 12.5, extra: null, gildings: { gid_2: 2 } }
-    const features = shapeFeatures(a, [a, b])
-    expect(features).toContain('$.edited:boolean')
-    expect(features).toContain('$.tags[]:string')
-    expect(features).toContain('$.extra:absent')
-    expect(features).toContain('$.gildings.*:number')
-    expect([...features].some((f) => f.includes('gid_1'))).toBe(false)
-  })
-
-  it('stops descending past the maximum depth', () => {
-    const deep: JsonObject = { a: { b: { c: { d: { e: { f: { g: { h: 1 } } } } } } } }
-    const features = shapeFeatures(deep, [deep])
-    expect([...features].some((f) => f.includes('.h'))).toBe(false)
-  })
-})
-
 describe('selectSamples', () => {
   it('keeps the baseline, then only samples that add a shape feature', () => {
     const samples = [
@@ -103,6 +83,24 @@ describe('selectSamples', () => {
     ]
     const { selected } = selectSamples(samples, { baseline: 2 })
     expect(selected.map((s) => s.id)).toEqual(['1', '2', '4', '6'])
+  })
+
+  it.each([
+    ['a new type', { edited: false }, { edited: 12.5 }],
+    ['a field that comes or goes', {}, { extra: null }],
+    ['a new array item type', { tags: ['x'] }, { tags: [1] }],
+  ])('keeps a sample with %s', (_, first, second) => {
+    const { selected } = selectSamples([link('1', first), link('2', second)], { baseline: 1 })
+    expect(selected.map((s) => s.id)).toEqual(['1', '2'])
+  })
+
+  it('collapses id-keyed maps and stops descending past the maximum depth', () => {
+    const deep = (h: Json) => ({ a: { b: { c: { d: { e: { f: { g: { h } } } } } } } })
+    const samples = [
+      link('1', { gildings: { gid_1: 1 }, ...deep(1) }),
+      link('2', { gildings: { gid_2: 2 }, ...deep('two') }),
+    ]
+    expect(selectSamples(samples, { baseline: 1 }).selected.map((s) => s.id)).toEqual(['1'])
   })
 
   it('never exceeds the cap', () => {

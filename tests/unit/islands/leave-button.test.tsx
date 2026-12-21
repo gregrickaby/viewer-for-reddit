@@ -14,7 +14,7 @@ const toast = vi.fn()
 vi.mock('@/lib/toasts', () => ({ toast }))
 vi.mock('@/app/actions/subscriptions', () => ({ setSubscription }))
 
-const { LeaveButton } = await import('@/components/subscriptions/leave-button')
+const { LeaveButton } = await import('@/components/islands/leave-button')
 
 beforeEach(() => {
   setSubscription.mockClear()

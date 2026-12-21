@@ -7,13 +7,7 @@
 
     /* Orangered scale — Reddit brand #ff4500 at step 6 */
     --orangered-0: #ffeee4;
-    --orangered-1: #ffdbcd;
-    --orangered-2: #ffb69b;
-    --orangered-3: #ff8e64;
-    --orangered-4: #fe6d37;
-    --orangered-5: #fe5719;
     --orangered-6: #ff4500;
-    --orangered-7: #e43c00;
     --orangered-8: #cb3400;
     --orangered-9: #b22900;
 
@@ -45,15 +39,12 @@
     --focus-ring: light-dark(#0079d3, #4fbcff);
     --danger: light-dark(#c4122f, #ff585b);
     --success: light-dark(#0f7b3f, #3ddc84);
-    --nsfw: light-dark(#c4122f, #ff585b);
-    --spoiler: light-dark(#5c5f66, #a6a7ab);
 
     /* Badge fills carry white text, so they stay dark enough in both themes */
     --badge-nsfw: #c4122f;
     --badge-spoiler: #5c5f66;
 
     /* Text on a light-colored surface we don't control (Reddit flair colors) */
-    --text-on-light: #1c1c1c;
 
     /* Type */
     --font-sans:
@@ -85,7 +76,6 @@
     --radius-3: 16px;
     --radius-pill: 999px;
     --border-width: 1px;
-    --shadow-1: 0 1px 2px color-mix(in srgb, #000 12%, transparent);
     --shadow-2: 0 8px 24px color-mix(in srgb, #000 20%, transparent);
 
     /* Layers */

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { Page, PostView } from '@/lib/view-models'
 import { renderServer } from '@/tests/helpers/render-server'
-import { html, postView, subredditView } from '@/tests/helpers/views'
+import { subredditView } from '@/tests/helpers/views'
 
 const state = {
   page: { items: [] as PostView[], after: null as string | null, before: null as string | null },
@@ -32,16 +32,6 @@ vi.mock('@/lib/request-time', () => ({
   requestTime: vi.fn(async () => 1_700_000_000_000 + 3 * 3600_000),
 }))
 vi.mock('@/app/actions/things', () => ({ vote: vi.fn(), setSaved: vi.fn() }))
-vi.mock('@/components/islands/copy-markdown', () => ({
-  CopyMarkdown: ({ fullname, post }: { fullname: string; post: string | null }) => (
-    <i data-copy={fullname} data-post={post ?? 'none'} />
-  ),
-}))
-vi.mock('@/components/islands/translate-button', () => ({
-  TranslateButton: ({ fullname, iconOnly }: { fullname: string; iconOnly?: boolean }) => (
-    <i data-icon-only={iconOnly ? '' : undefined} data-translate-for={fullname} />
-  ),
-}))
 vi.mock('next/navigation', () => ({
   redirect: vi.fn(),
   notFound: vi.fn(() => {
@@ -51,16 +41,11 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: vi.fn() }),
 }))
 
-const { PostCard, PostCardSkeleton } = await import('@/components/feed/post-card')
-const { FeedSkeleton } = await import('@/components/feed/feed-skeleton')
+const { PostCardSkeleton } = await import('@/components/feed/post-card')
 const { SubredditHeader, SubredditHeaderSkeleton } =
   await import('@/components/subreddit/subreddit-header')
 const { ForbiddenPanel } = await import('@/components/feed/forbidden-panel')
 const errors = await import('@/lib/reddit/errors')
-
-const now = 1_700_000_000_000 + 3 * 3600_000
-const card = (post: PostView, blurNsfw = true, showSubreddit = true) =>
-  renderServer(<PostCard blurNsfw={blurNsfw} now={now} post={post} showSubreddit={showSubreddit} />)
 
 beforeEach(() => {
   state.page = { items: [], after: null, before: null }
@@ -69,179 +54,9 @@ beforeEach(() => {
   state.blurNsfw = true
 })
 
-describe('PostCard', () => {
-  it('points the subreddit and author links at the hover card', async () => {
-    const out = await card(postView())
-    expect(out).toMatch(/<a (?=[^>]*interestfor="hover-card")(?=[^>]*href="\/r\/pics")/)
-    expect(out).toMatch(/<a (?=[^>]*interestfor="hover-card")(?=[^>]*href="\/user\/spez")/)
-  })
-
-  it('shows the essentials with forward links', async () => {
-    const out = await card(postView())
-    expect(out).toContain('href="/r/pics"')
-    expect(out).toContain('href="/user/spez"')
-    expect(out).toContain('>3h</time>')
-    expect(out).toContain('title="Nov 14, 2023, 10:13 PM UTC"')
-    expect(out).toContain('href="/r/pics/comments/abc/a_post"')
-    expect(out).toContain('12<span class="narrowHidden"> comments</span>')
-    expect(out).toContain('href="https://www.reddit.com/r/pics/comments/abc/a_post"')
-    expect(out).toContain('aria-label="Upvote post, score 1,234"')
-    expect(out).toContain('>1.2k</span>')
-  })
-
-  it('omits the subreddit on its own page and handles deleted authors', async () => {
-    const out = await card(postView({ author: null }), true, false)
-    expect(out).not.toContain('href="/r/pics"')
-    expect(out).toContain('[deleted]')
-  })
-
-  it('shows badges, flair colors, and status', async () => {
-    const out = await card(
-      postView({
-        distinguished: 'admin',
-        flags: { nsfw: true, spoiler: true, stickied: true, locked: true, archived: false },
-        flair: {
-          text: 'Meta',
-          parts: [{ kind: 'text', text: 'Meta' }],
-          backgroundColor: '#ff4500',
-          textColor: 'light',
-        },
-      }),
-    )
-    for (const text of ['Admin', 'Pinned', 'Locked', 'NSFW', 'Spoiler', 'Comments locked'])
-      expect(out).toContain(text)
-    expect(out).toContain('data-text="light" style="background-color:#ff4500"')
-    const plain = await card(
-      postView({
-        distinguished: 'moderator',
-        flair: {
-          text: 'Tip',
-          parts: [{ kind: 'text', text: 'Tip' }],
-          backgroundColor: null,
-          textColor: 'dark',
-        },
-        flags: { nsfw: false, spoiler: false, stickied: false, locked: false, archived: true },
-      }),
-    )
-    expect(plain).toContain('>Mod<')
-    expect(plain).toContain('<span class="flair">Tip</span>')
-    const emoji = await card(
-      postView({
-        flair: {
-          text: 'Funny:lul:',
-          parts: [
-            { kind: 'text', text: 'Funny' },
-            { kind: 'emoji', name: 'lul', src: 'https://emoji.redditmedia.com/a/lul' },
-          ],
-          backgroundColor: null,
-          textColor: 'dark',
-        },
-      }),
-    )
-    expect(emoji).toMatch(
-      /Funny<img [^>]*class="emoji"[^>]*src="https:\/\/emoji\.redditmedia\.com\/a\/lul"/,
-    )
-    expect(emoji).toContain('alt="lul"')
-    expect(emoji).not.toContain(':lul:')
-    expect(plain).toContain('Archived')
-    expect(plain).toMatch(/<button[^>]*disabled/)
-  })
-
-  it('blurs NSFW media only when the setting is on, and spoilers always', async () => {
-    const media = {
-      type: 'image' as const,
-      image: { src: 'https://i.redd.it/a.jpg', srcSet: '', width: 1, height: 1, blurred: null },
-    }
-    const nsfw = postView({
-      media,
-      flags: { nsfw: true, spoiler: false, stickied: false, locked: false, archived: false },
-    })
-    expect(await card(nsfw, true)).toContain('<details class="reveal">')
-    expect(await card(nsfw, false)).not.toContain('<details class="reveal">')
-    const spoiler = postView({
-      media,
-      flags: { nsfw: false, spoiler: true, stickied: false, locked: false, archived: false },
-    })
-    expect(await card(spoiler, false)).toContain('<details class="reveal">')
-  })
-
-  it('puts self text with inline media behind the same reveal', async () => {
-    const inline = html(
-      '<p><span data-inline-media><a href="https://i.redd.it/a.jpg"><img src="https://i.redd.it/a.jpg"></a></span></p>',
-    )
-    const flags = { nsfw: true, spoiler: false, stickied: false, locked: false, archived: false }
-    const hidden = await card(postView({ media: { type: 'none' }, body: inline, flags }))
-    expect(hidden).toMatch(/<details class="reveal">.*<img src="https:\/\/i\.redd\.it\/a\.jpg">/)
-    expect(
-      await card(postView({ media: { type: 'none' }, body: inline, flags }), false),
-    ).not.toContain('<details class="reveal">')
-    // Plain text isn't media: it stays readable.
-    const text = await card(postView({ media: { type: 'none' }, body: html('<p>Hi</p>'), flags }))
-    expect(text).not.toContain('<details class="reveal">')
-  })
-
-  it('clamps long self text behind "Read more" and shows short text whole', async () => {
-    const long = await card(postView({ body: html(`<p>${'word '.repeat(300)}</p>`) }))
-    expect(long).toContain('<summary>Read more</summary>')
-    const short = await card(postView({ body: html('<p>Short</p>') }))
-    expect(short).toContain('<p>Short</p>')
-    expect(short).not.toContain('Read more')
-  })
-
-  it('credits crossposts and explains removals', async () => {
-    const out = await card(
-      postView({
-        crosspostFrom: { subreddit: 'aww', author: 'x', permalink: '/r/aww/comments/zz/t' },
-        removal: 'deleted',
-      }),
-    )
-    expect(out).toContain('Crossposted from<!-- --> <a href="/r/aww/comments/zz/t"')
-    expect(out).toContain('Deleted by its author.')
-    expect(await card(postView({ removal: 'removed' }))).toContain('Removed.')
-  })
-
-  it('offers copy as Markdown unless the post is gone', async () => {
-    expect(await card(postView({ fullname: 't3_xyz' }))).toContain(
-      '<i data-copy="t3_xyz" data-post="none"></i>',
-    )
-    expect(await card(postView({ removal: 'removed' }))).not.toContain('data-copy')
-    expect(await card(postView({ removal: 'deleted' }))).not.toContain('data-copy')
-  })
-
-  it('offers translation on the post page only, for the title and full body', async () => {
-    const post = postView({ fullname: 't3_xyz', body: html('<p>Hola a todos</p>') })
-    const detail = await renderServer(
-      <PostCard blurNsfw now={now} post={post} showSubreddit={false} variant="detail" />,
-    )
-    expect(detail).toContain('<i data-icon-only="" data-translate-for="t3_xyz"></i>')
-    expect(detail).toMatch(/<h1 [^>]*data-translate=""/)
-    expect(detail).toMatch(/<div [^>]*data-translate=""><p>Hola a todos<\/p>/)
-
-    const feed = await card(post)
-    expect(feed).not.toContain('data-translate')
-
-    const removed = await renderServer(
-      <PostCard
-        blurNsfw
-        now={now}
-        post={postView({ removal: 'removed' })}
-        showSubreddit={false}
-        variant="detail"
-      />,
-    )
-    expect(removed).not.toContain('data-translate-for')
-  })
-
-  it('has a matching skeleton', async () => {
+describe('PostCardSkeleton', () => {
+  it('is hidden from screen readers', async () => {
     expect(await renderServer(<PostCardSkeleton />)).toContain('aria-hidden="true"')
-  })
-})
-
-describe('FeedSkeleton', () => {
-  it('has a busy skeleton', async () => {
-    const out = await renderServer(<FeedSkeleton />)
-    expect(out).toContain('aria-busy="true"')
-    expect(out).toContain('Loading posts…')
   })
 })
 

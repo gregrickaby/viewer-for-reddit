@@ -21,11 +21,6 @@ vi.mock('@/lib/settings', () => ({
 }))
 vi.mock('@/lib/request-time', () => ({ requestTime: vi.fn(async () => 1_700_003_600_000) }))
 vi.mock('@/app/actions/things', () => ({ vote: vi.fn(), setSaved: vi.fn() }))
-vi.mock('@/components/islands/copy-markdown', () => ({
-  CopyMarkdown: ({ fullname, post }: { fullname: string; post: string | null }) => (
-    <i data-copy={fullname} data-post={post ?? 'none'} />
-  ),
-}))
 vi.mock('@/components/islands/translate-button', () => ({
   TranslateButton: ({ fullname, iconOnly }: { fullname: string; iconOnly?: boolean }) => (
     <i data-icon-only={iconOnly ? '' : undefined} data-translate-for={fullname} />

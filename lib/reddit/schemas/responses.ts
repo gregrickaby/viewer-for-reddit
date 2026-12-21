@@ -31,5 +31,3 @@ export const MultiListResponse = z.array(z.unknown())
 
 /** Vote, save, subscribe, and similar writes return `{}`. */
 export const EmptyResponse = z.object({}).loose()
-
-export type RedditFormError = z.infer<typeof FormError>

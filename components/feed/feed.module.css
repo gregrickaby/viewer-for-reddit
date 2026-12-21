@@ -1,18 +1,4 @@
 @layer components {
-  .feed {
-    display: grid;
-    gap: var(--space-3);
-  }
-
-  /* Same-route navigation (sort, page) keeps the old list visible but dimmed. */
-  .list {
-    transition: opacity var(--duration-exit) var(--ease-out);
-  }
-
-  .feed:has([data-pending]) .list {
-    opacity: 0.6;
-  }
-
   .items {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -26,40 +12,6 @@
   /* Posts are rows split by a hairline, like reddit.com; the card inside lifts on hover. */
   .posts {
     gap: 0;
-  }
-
-  .post {
-    padding-block: var(--space-1);
-    border-block-end: var(--border-width) solid var(--border);
-
-    /* A restored reload scrolls a post into view below the sticky header. */
-    scroll-margin-block-start: var(--header-height, 3.5rem);
-
-    /* Each post keeps its layout and paint to itself, WebKit included; the skipping below implies it. */
-    contain: layout paint;
-  }
-
-  /*
-   * A long feed holds up to 200 posts, so the browser skips layout and paint for
-   * those off screen. Until a post first renders it holds a typical post's height;
-   * `auto` keeps its real height after that, so scrolling back up doesn't jump.
-   * WebKit is left out: in a skipped post it loads lazy images and attaches
-   * players only once they're on screen. `hanging-punctuation` stands in for
-   * WebKit because no other engine has it; once one ships it, that engine loses
-   * this too, and `npx tsx e2e/feed-scroll.ts perf` fails in Chromium.
-   */
-  @supports not (hanging-punctuation: first) {
-    .post {
-      content-visibility: auto;
-      contain-intrinsic-block-size: auto 40rem;
-    }
-  }
-
-  .toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
   }
 
   .pagination {
@@ -106,12 +58,5 @@
     color: var(--text-1);
     font-size: var(--step-1);
     font-weight: 700;
-  }
-
-  .tabsSkeleton {
-    display: block;
-    inline-size: 18rem;
-    block-size: 2rem;
-    border-radius: var(--radius-pill);
   }
 }

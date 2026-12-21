@@ -1,5 +1,5 @@
 import { FormattedText } from '@/components/design/formatted-text'
-import { MediaReveal, type RevealReason } from '@/components/media/post-media'
+import { MediaReveal, type RevealReason } from '@/components/media/media-reveal'
 import { RedditHtml } from '@/components/reddit-html'
 import { hasInlineMedia } from '@/lib/media/inline'
 import type { PostView, SafeHtml } from '@/lib/view-models'
@@ -27,11 +27,5 @@ export function PostBodyText({ html, reveal }: { html: SafeHtml; reveal: RevealR
       <RedditHtml html={html} translatable />
     </FormattedText>
   )
-  return reveal && hasInlineMedia(html) ? (
-    <MediaReveal blurred={null} reason={reveal}>
-      {text}
-    </MediaReveal>
-  ) : (
-    text
-  )
+  return reveal && hasInlineMedia(html) ? <MediaReveal reason={reveal}>{text}</MediaReveal> : text
 }

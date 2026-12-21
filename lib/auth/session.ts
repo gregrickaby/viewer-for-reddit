@@ -44,20 +44,6 @@ const readSession = cache(async () => {
   return { access: usable ? access : null, refresh }
 })
 
-/**
- * The Data Access Layer's view of the session. The proxy refreshes tokens before
- * the request reaches here. Returns null if there is no usable session.
- */
-export async function getAuth(): Promise<Auth | null> {
-  const { access, refresh } = await readSession()
-  if (!access || !refresh) return null
-  return {
-    accessToken: access.accessToken,
-    username: refresh.username,
-    scopes: scopesOf(refresh.scope),
-  }
-}
-
 /** The signed-in username without requiring a live access token. */
 export async function getUsername(): Promise<string | null> {
   return (await readSession()).refresh?.username ?? null

@@ -12,7 +12,6 @@ import styles from '@/components/feed/feed.module.css'
 import home from '@/components/feed/home-posts.module.css'
 import { LinkPendingHint } from '@/components/islands/link-pending-hint'
 import { useFeedSpot } from '@/components/islands/use-feed-spot'
-import rows from '@/components/subreddit/subreddit-row.module.css'
 import { listKind, type MoreFeedRequest } from '@/lib/feed-more'
 import { afterHref, PAGE_SIZE, type FeedSort, type HrefQuery } from '@/lib/url-state'
 
@@ -95,12 +94,7 @@ export function InfiniteFeed({ request, base, defaultSort, extra }: Props) {
   return (
     <>
       {pages.length === 0 ? null : kind === 'rows' ? (
-        <ul
-          className={
-            request.source.type === 'search' ? results.list : `${rows.list} ${rows.continued}`
-          }
-          role="list"
-        >
+        <ul className={results.list} role="list">
           {appended}
         </ul>
       ) : (

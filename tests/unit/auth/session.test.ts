@@ -9,8 +9,7 @@ vi.mock('next/cache', () => ({ io: vi.fn(async () => {}) }))
 
 const { ACCESS_COOKIE, REFRESH_COOKIE, sealAccess, sealRefresh } =
   await import('@/lib/auth/cookies')
-const { SessionUnavailableError, getAuth, getUsername, requireAuth } =
-  await import('@/lib/auth/session')
+const { SessionUnavailableError, getUsername, requireAuth } = await import('@/lib/auth/session')
 
 async function signIn({
   accessValid,
@@ -41,24 +40,6 @@ beforeEach(() => {
   jar.current = fakeCookieJar()
 })
 
-describe('getAuth', () => {
-  it('lists the permissions the sign-in was granted', async () => {
-    await signIn({ accessValid: true, scope: 'identity  read report' })
-    expect((await getAuth())?.scopes).toEqual(['identity', 'read', 'report'])
-  })
-
-  it('returns the token and username for a live session', async () => {
-    await signIn({ accessValid: true })
-    expect(await getAuth()).toEqual({ accessToken: 'at', username: 'spez', scopes: ['read'] })
-  })
-
-  it('returns null when signed out or the access token is unusable', async () => {
-    expect(await getAuth()).toBeNull()
-    await signIn({ accessValid: false })
-    expect(await getAuth()).toBeNull()
-  })
-})
-
 describe('getUsername', () => {
   it('needs only the refresh cookie', async () => {
     await signIn({ accessValid: 'missing' })
@@ -78,6 +59,16 @@ describe('requireAuth', () => {
       username: 'spez',
       scopes: ['read'],
     })
+  })
+
+  it('lists the permissions the sign-in was granted', async () => {
+    await signIn({ accessValid: true, scope: 'identity  read report' })
+    expect((await requireAuth()).scopes).toEqual(['identity', 'read', 'report'])
+  })
+
+  it('throws a retryable error for an expired access token', async () => {
+    await signIn({ accessValid: false })
+    await expect(requireAuth()).rejects.toBeInstanceOf(SessionUnavailableError)
   })
 
   it('signs out when there is no session at all', async () => {

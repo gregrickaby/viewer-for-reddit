@@ -286,12 +286,6 @@ type PostCardContentProps =
 
 export type PostCardProps = PostCardBaseProps & PostCardWhoProps & PostCardContentProps
 
-/** The props of the kinds that show media in a box: what `PostMedia` draws. */
-export type PostMediaProps = Extract<
-  PostCardContentProps,
-  { kind: 'image' | 'gallery' | 'embed' | 'gif' | 'video' }
->
-
 /** A 12px status icon with 4px beside it, named by text and not by color. */
 export function Status({
   icon,

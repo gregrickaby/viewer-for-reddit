@@ -20,7 +20,7 @@ import { LiveBody, LiveComments, LiveCount, LiveThread } from '@/components/isla
 import { PostCardHost } from '@/components/islands/post-card-host'
 import { ThreadSummary } from '@/components/islands/thread-summary'
 import { TranslateButton } from '@/components/islands/translate-button'
-import type { RevealReason } from '@/components/media/post-media'
+import type { RevealReason } from '@/components/media/media-reveal'
 import { ContentReveal } from '@/components/motion/transitions'
 import { getUsername } from '@/lib/auth/session'
 import { getThread } from '@/lib/reddit/thread'

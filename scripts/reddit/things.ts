@@ -117,15 +117,6 @@ function features(value: Json, at: string, union: KeyUnion, out: Set<string>, de
   }
 }
 
-/** Shape features of one sample relative to every sample of its kind (exported for tests). */
-export function shapeFeatures(sample: JsonObject, all: JsonObject[]): Set<string> {
-  const union: KeyUnion = new Map()
-  for (const item of all) collectKeys(item, '$', union)
-  const out = new Set<string>()
-  features(sample, '$', union, out)
-  return out
-}
-
 export interface Selection {
   selected: JsonObject[]
   features: number

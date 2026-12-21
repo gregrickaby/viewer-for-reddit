@@ -27,7 +27,7 @@ export function aspectOf(link: RedditLink, fallback = 16 / 9): number {
 export type EmbedOptions = Pick<EmbedView, 'provider' | 'iframeSrc'> &
   Partial<Pick<EmbedView, 'aspectRatio' | 'height' | 'allow'>> & { poster?: ImageSet | null }
 
-/** A click-to-load embed for a post (rendered by `EmbedFacade`). */
+/** A click-to-load embed for a post (rendered by `EmbedPreview`). */
 export function embed(link: RedditLink, options: EmbedOptions): PostMedia {
   return {
     type: 'embed',

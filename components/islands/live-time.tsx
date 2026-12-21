@@ -2,8 +2,6 @@
 
 import { useState, useSyncExternalStore } from 'react'
 
-import { absoluteTime, isoTime, timeAgo } from '@/lib/format'
-
 export const TICK_MS = 30_000
 /** Timestamps updated per task, so a thread with hundreds doesn't block input. */
 export const CHUNK = 50
@@ -60,14 +58,4 @@ export function useLiveNow(now: number): number {
   // The clock, not `ticks`, which stands still while no timestamp is mounted or the tab is hidden.
   const [mountedAt] = useState(clockTicks)
   return now + Math.max(0, current - mountedAt) * TICK_MS
-}
-
-/** A relative time that keeps counting after the server rendered it. `now` is the render time. */
-export function LiveTime({ utc, now }: { utc: number; now: number }) {
-  const live = useLiveNow(now)
-  return (
-    <time dateTime={isoTime(utc)} title={absoluteTime(utc)}>
-      {timeAgo(utc, live)}
-    </time>
-  )
 }

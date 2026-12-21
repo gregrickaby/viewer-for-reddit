@@ -83,7 +83,6 @@ const pairs: Array<[foreground: string, background: string, minimum: number]> = 
   ['--downvote', '--surface-card', TEXT],
   ['--danger', '--surface-card', TEXT],
   ['--success', '--surface-card', UI],
-  ['--nsfw', '--surface-card', TEXT],
   ['--accent-contrast', '--badge-nsfw', TEXT],
   ['--accent-contrast', '--badge-spoiler', TEXT],
   ['--text-1', '--surface-hover', TEXT],

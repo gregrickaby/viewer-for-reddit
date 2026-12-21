@@ -8,7 +8,6 @@ import {
   OembedSchema,
   PreviewSchema,
   RedditVideoSchema,
-  SourceSchema,
   VariantsSchema,
 } from './generated'
 
@@ -17,8 +16,6 @@ import {
  * detection, so each one is loosened to what Reddit
  * may omit rather than what our samples happened to contain.
  */
-
-export const ImageSource = SourceSchema
 
 export const PreviewImage = ImageSchema.pick({ source: true, resolutions: true }).extend({
   // gif, mp4, obfuscated (pre-blurred), nsfw (pre-blurred)

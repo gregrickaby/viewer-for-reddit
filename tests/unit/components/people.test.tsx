@@ -84,11 +84,6 @@ vi.mock('@/lib/reddit/reads', () => ({
   }),
 }))
 vi.mock('@/app/actions/multis', () => ({ setMembership: vi.fn() }))
-vi.mock('@/components/islands/copy-markdown', () => ({
-  CopyMarkdown: ({ fullname, post }: { fullname: string; post: string | null }) => (
-    <i data-copy={fullname} data-post={post ?? 'none'} />
-  ),
-}))
 vi.mock('@/components/islands/translate-button', () => ({
   TranslateButton: ({ fullname, iconOnly }: { fullname: string; iconOnly?: boolean }) => (
     <i data-icon-only={iconOnly ? '' : undefined} data-translate-for={fullname} />
@@ -112,9 +107,6 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: vi.fn() }),
 }))
 
-const { Tabs } = await import('@/components/ui/tabs')
-const { SubredditRows, SubredditRowsSkeleton } =
-  await import('@/components/subreddit/subreddit-row')
 const savedPage = await import('@/app/(app)/saved/page')
 const profilePage = await import('@/app/(app)/user/[username]/page')
 const subscriptionsPage = await import('@/app/(app)/subreddits/page')
@@ -147,53 +139,6 @@ beforeEach(() => {
   state.search = { items: [], after: null, before: null }
   state.viewer = 'spez'
   state.multisError = false
-})
-
-describe('Tabs', () => {
-  it('marks the current tab', async () => {
-    const out = await renderServer(
-      <Tabs
-        label="Kinds"
-        tabs={[
-          { href: '/a', label: 'A', current: true },
-          { href: '/b', label: 'B', current: false },
-        ]}
-      />,
-    )
-    expect(out).toContain('aria-label="Kinds"')
-    expect(out).toMatch(/<a aria-current="page"[^>]*href="\/a"/)
-  })
-})
-
-describe('SubredditRows', () => {
-  it('lists communities and people with their buttons', async () => {
-    const out = await renderServer(
-      <SubredditRows
-        confirmLeave
-        items={[
-          subredditView({ title: 'Reddit Pics' }),
-          subredditView({
-            name: 'spez',
-            fullname: 't5_u',
-            href: '/user/spez',
-            kind: 'user',
-            icon: null,
-            subscribers: null,
-            nsfw: true,
-          }),
-        ]}
-        showDescription
-      />,
-    )
-    expect(out).toContain('r/<!-- -->pics')
-    expect(out).toContain('33.5m<!-- --> members')
-    expect(out).toContain('Reddit Pics')
-    expect(out).toContain('<p>Pictures</p>')
-    expect(out).toContain('u/<!-- -->spez')
-    expect(out).toContain('Leave<!-- --> <!-- -->r/pics<!-- -->?')
-    expect(out).toContain('Unfollow<!-- --> <!-- -->u/spez<!-- -->?')
-    expect(await renderServer(<SubredditRowsSkeleton />)).toContain('aria-busy="true"')
-  })
 })
 
 describe('/saved', () => {

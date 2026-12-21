@@ -31,7 +31,7 @@ function pinSize(video: HTMLVideoElement): boolean {
 /**
  * Inline GIF loops in Reddit HTML are plain `<video autoplay>` markup, so they
  * animate without JavaScript. Once hydrated, this hands the loops in the block
- * just before it to the player registry, like `AutoplayVideo`: each plays while
+ * just before it to the player registry: each plays while
  * visible and unloads once it is far away, so a thread full of GIFs doesn't hold
  * a decoder for every one. A loop unloads only once its size is pinned, so its box
  * never changes. Under reduced motion they wait for their controls instead

@@ -46,3 +46,15 @@ describe('PostBodyText', () => {
     expect(out).toContain('<details')
   })
 })
+
+describe('the reveal label', () => {
+  it.each([
+    ['nsfw', 'NSFW'],
+    ['spoiler', 'Spoiler'],
+  ] as const)('names a %s reveal', async (reveal, label) => {
+    const out = await renderServer(
+      <PostBodyText html={html('<p><span data-inline-media></span></p>')} reveal={reveal} />,
+    )
+    expect(out).toContain(`>${label}</span>Show`)
+  })
+})

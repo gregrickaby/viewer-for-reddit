@@ -1,4 +1,4 @@
-/* oxlint-disable nextjs/no-img-element -- a Reddit-hosted icon; see components/media/post-media.tsx */
+/* oxlint-disable nextjs/no-img-element -- a Reddit-hosted icon; see components/media/media-reveal.tsx */
 
 import { absoluteTime, compactNumber, plural, timeAgo } from '@/lib/format'
 import type { HoverCardData } from '@/lib/reddit/cards'

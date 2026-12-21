@@ -1,20 +1,4 @@
 @layer components {
-  .breadcrumb {
-    font-size: var(--step-minus-1);
-    font-weight: 700;
-  }
-
-  .header {
-    display: grid;
-    gap: var(--space-2);
-  }
-
-  .title {
-    font-size: var(--step-2);
-    font-weight: 700;
-    overflow-wrap: anywhere;
-  }
-
   .status {
     display: flex;
     align-items: center;
@@ -76,22 +60,9 @@
     font-size: var(--step-minus-1);
   }
 
-  .resources {
-    color: var(--text-2);
-    font-size: var(--step-minus-1);
-  }
-
   .watch {
     display: grid;
     gap: var(--space-3);
-  }
-
-  .waiting {
-    position: sticky;
-    inset-block-start: calc(var(--header-height, 3.5rem) + var(--space-2));
-    z-index: 1;
-    display: flex;
-    justify-content: center;
   }
 
   .updates {
@@ -100,73 +71,5 @@
     margin: 0;
     padding: 0;
     list-style: none;
-  }
-
-  .update {
-    display: grid;
-    gap: var(--space-2);
-    padding: var(--space-3) var(--space-4);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-2);
-    background: var(--surface-card);
-
-    &[data-stricken] {
-      color: var(--text-3);
-      text-decoration: line-through;
-    }
-  }
-
-  .trimmed {
-    padding-block: var(--space-2);
-    color: var(--text-3);
-    font-size: var(--step-minus-1);
-    text-align: center;
-  }
-
-  .meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    color: var(--text-3);
-    font-size: var(--step-minus-1);
-
-    & a {
-      color: var(--text-2);
-    }
-  }
-
-  .more {
-    display: grid;
-    justify-items: center;
-    gap: var(--space-2);
-  }
-
-  .end {
-    color: var(--text-3);
-    font-size: var(--step-minus-1);
-    text-align: center;
-  }
-
-  .nav {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-3);
-    font-weight: 700;
-  }
-
-  .skeleton {
-    display: grid;
-    gap: var(--space-3);
-  }
-
-  .titleSkeleton {
-    block-size: 2rem;
-    inline-size: 70%;
-    border-radius: var(--radius-2);
-  }
-
-  .updateSkeleton {
-    block-size: 5rem;
-    border-radius: var(--radius-2);
   }
 }

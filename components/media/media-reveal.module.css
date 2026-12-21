@@ -1,0 +1,63 @@
+@layer components {
+  /* NSFW / spoiler reveal */
+  .reveal {
+    border-radius: var(--radius-2);
+    overflow: hidden;
+  }
+
+  .revealSummary {
+    position: relative;
+    display: grid;
+    place-items: center;
+    max-block-size: 60vh;
+    overflow: hidden;
+    border-radius: var(--radius-2);
+    background: var(--surface-sunken);
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+  }
+
+  .reveal[open] > .revealSummary {
+    display: none;
+  }
+
+  .placeholder {
+    display: block;
+    inline-size: 100%;
+    aspect-ratio: 16 / 9;
+  }
+
+  .revealLabel {
+    position: absolute;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-pill);
+    background: var(--surface-card);
+    box-shadow: var(--shadow-2);
+    color: var(--text-1);
+    font-weight: 700;
+  }
+
+  .nsfw,
+  .spoiler {
+    padding: 0.1em 0.5em;
+    border-radius: var(--radius-1);
+    color: var(--accent-contrast);
+    font-size: var(--step-minus-2);
+    letter-spacing: 0.04em;
+  }
+
+  .nsfw {
+    background: var(--badge-nsfw);
+  }
+
+  .spoiler {
+    background: var(--badge-spoiler);
+  }
+}

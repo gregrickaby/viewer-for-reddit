@@ -11,7 +11,7 @@ const config: Config = {
       '^[a-z][a-zA-Z0-9]*$',
       { message: 'Use camelCase class names in CSS Modules.' },
     ],
-    // Colors come from tokens (app/styles/tokens.css) only.
+    // Colors come from tokens (app/styles/tokens.css and redesign-tokens.css) only.
     'color-no-hex': true,
     'color-named': 'never',
     'declaration-no-important': true,
@@ -25,15 +25,6 @@ const config: Config = {
       // Global styles may target Reddit's own markup classes and state attributes.
       files: ['app/styles/*.css'],
       rules: { 'selector-class-pattern': null },
-    },
-    {
-      // CSS Carousel is newer than Stylelint's selector lists:
-      // `::scroll-button(left|right)` arguments and `:target-current` are spec syntax.
-      files: ['components/media/gallery.module.css'],
-      rules: {
-        'selector-type-no-unknown': [true, { ignoreTypes: ['left', 'right'] }],
-        'selector-pseudo-class-no-unknown': [true, { ignorePseudoClasses: ['target-current'] }],
-      },
     },
     {
       // `:global` keeps Reddit's own markup classes unhashed inside a CSS Module.
