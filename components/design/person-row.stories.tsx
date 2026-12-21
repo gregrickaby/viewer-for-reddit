@@ -4,7 +4,7 @@ import { expect, waitFor } from 'storybook/test'
 import preview from '@/.storybook/preview'
 import { Button } from '@/components/design/button'
 import { PersonRow } from '@/components/design/person-row'
-import { boxOf, byTheme } from '@/components/design/story/play'
+import { boxOf, byTheme, expectApprovedLook } from '@/components/design/story/play'
 import { sampleAvatar } from '@/components/design/story/sample-media'
 
 const TEXT_1 = ['rgb(24, 28, 31)', 'rgb(238, 241, 243)'] as const
@@ -56,6 +56,7 @@ export const Normal = meta.story({
       '/user/fernfan',
     )
     await expect(canvasElement.querySelector('button')).toBeNull()
+    await expectApprovedLook(canvasElement, 'person-row-normal', { forcedStates: false })
   },
 })
 
@@ -63,8 +64,12 @@ export const Normal = meta.story({
 export const WithFollow = meta.story({
   name: 'With Follow',
   args: { follow: <Button size="sm">Follow</Button> },
-  play: async ({ canvas }) => {
+  play: async ({ canvas, canvasElement }) => {
+    for (const picture of canvasElement.querySelectorAll('img')) {
+      await waitFor(() => expect(picture.complete && picture.naturalWidth > 0).toBe(true))
+    }
     await expect(boxOf(canvas.getByRole('button', { name: 'Follow' })).height).toBe(32)
+    await expectApprovedLook(canvasElement, 'person-row-with-follow', { forcedStates: false })
   },
 })
 
@@ -74,6 +79,7 @@ export const Bare = meta.story({
   play: async ({ canvasElement }) => {
     await expect(canvasElement.querySelector('img')).toBeNull()
     await expect(canvasElement.querySelectorAll('p')).toHaveLength(0)
+    await expectApprovedLook(canvasElement, 'person-row-bare', { forcedStates: false })
   },
 })
 
@@ -90,9 +96,13 @@ export const LongName = meta.story({
     </Rows>
   ),
   play: async ({ canvas, canvasElement }) => {
+    for (const picture of canvasElement.querySelectorAll('img')) {
+      await waitFor(() => expect(picture.complete && picture.naturalWidth > 0).toBe(true))
+    }
     const row = canvasElement.querySelector('li')!
     await expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth)
     await expect(canvas.getByRole('button', { name: 'Follow' })).toBeVisible()
+    await expectApprovedLook(canvasElement, 'person-row-long-name', { forcedStates: false })
   },
 })
 
@@ -106,6 +116,10 @@ export const InPanel = meta.story({
     </Rows>
   ),
   play: async ({ canvasElement }) => {
+    for (const picture of canvasElement.querySelectorAll('img')) {
+      await waitFor(() => expect(picture.complete && picture.naturalWidth > 0).toBe(true))
+    }
     await expect(canvasElement.querySelector('li')).toHaveAttribute('data-panel')
+    await expectApprovedLook(canvasElement, 'person-row-in-panel', { forcedStates: false })
   },
 })

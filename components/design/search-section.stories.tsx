@@ -1,4 +1,4 @@
-import { expect } from 'storybook/test'
+import { expect, waitFor } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { Button } from '@/components/design/button'
@@ -6,7 +6,7 @@ import { CommunityRow } from '@/components/design/community-row'
 import { PersonRow } from '@/components/design/person-row'
 import { SearchPost } from '@/components/design/search-post'
 import { SearchSection } from '@/components/design/search-section'
-import { boxOf, byTheme } from '@/components/design/story/play'
+import { boxOf, byTheme, expectApprovedLook } from '@/components/design/story/play'
 import { sampleAvatar, sampleThumbnail } from '@/components/design/story/sample-media'
 
 const meta = preview.meta({
@@ -67,6 +67,9 @@ const TEXT_BODY = ['rgb(51, 61, 66)', 'rgb(183, 202, 212)'] as const
 export const Communities = meta.story({
   args: { children: communities },
   play: async ({ canvas, canvasElement }) => {
+    for (const picture of canvasElement.querySelectorAll('img')) {
+      await waitFor(() => expect(picture.complete && picture.naturalWidth > 0).toBe(true))
+    }
     const section = canvas.getByRole('region', { name: 'Communities' })
     const heading = canvas.getByRole('heading', { level: 2, name: 'Communities' })
     await expect(getComputedStyle(heading).fontSize).toBe('18px')
@@ -78,15 +81,20 @@ export const Communities = meta.story({
     await expect(section.querySelectorAll('li')).toHaveLength(3)
     const line = getComputedStyle(section.querySelector('li')!, '::after')
     await expect(line.height).toBe('1px')
+    await expectApprovedLook(canvasElement, 'search-section-communities', { forcedStates: false })
   },
 })
 
 /** Posts with and without a picture. */
 export const Posts = meta.story({
   args: { children: posts, moreHref: '/search?q=fern&tab=posts', title: 'Posts' },
-  play: async ({ canvas }) => {
+  play: async ({ canvas, canvasElement }) => {
+    for (const picture of canvasElement.querySelectorAll('img')) {
+      await waitFor(() => expect(picture.complete && picture.naturalWidth > 0).toBe(true))
+    }
     await expect(canvas.getByRole('region', { name: 'Posts' })).toBeVisible()
     await expect(canvas.getAllByRole('listitem')).toHaveLength(3)
+    await expectApprovedLook(canvasElement, 'search-section-posts', { forcedStates: false })
   },
 })
 
@@ -100,9 +108,13 @@ export const People = meta.story({
     moreHref: undefined,
     title: 'People',
   },
-  play: async ({ canvas }) => {
+  play: async ({ canvas, canvasElement }) => {
+    for (const picture of canvasElement.querySelectorAll('img')) {
+      await waitFor(() => expect(picture.complete && picture.naturalWidth > 0).toBe(true))
+    }
     await expect(canvas.queryByRole('link', { name: 'See more' })).toBeNull()
     await expect(canvas.getByRole('region', { name: 'People' })).toBeVisible()
+    await expectApprovedLook(canvasElement, 'search-section-people', { forcedStates: false })
   },
 })
 
@@ -115,8 +127,12 @@ export const Narrow = meta.story({
     </div>
   ),
   play: async ({ canvas, canvasElement }) => {
+    for (const picture of canvasElement.querySelectorAll('img')) {
+      await waitFor(() => expect(picture.complete && picture.naturalWidth > 0).toBe(true))
+    }
     await expect(canvas.getByRole('link', { name: 'See more' })).toBeVisible()
     const section = canvasElement.querySelector('section')!
     await expect(section.scrollWidth).toBeLessThanOrEqual(section.clientWidth)
+    await expectApprovedLook(canvasElement, 'search-section-narrow', { forcedStates: false })
   },
 })

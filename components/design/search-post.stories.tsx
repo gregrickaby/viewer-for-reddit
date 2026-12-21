@@ -3,7 +3,7 @@ import { expect, waitFor } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { SearchPost } from '@/components/design/search-post'
-import { boxOf, byTheme } from '@/components/design/story/play'
+import { boxOf, byTheme, expectApprovedLook } from '@/components/design/story/play'
 import {
   sampleAvatar,
   sampleThumbnail,
@@ -86,6 +86,7 @@ export const WithThumbnail = meta.story({
     const link = canvas.getByRole('link', { name: /fern tips/ })
     await expect(boxOf(row).height).toBeGreaterThan(0)
     await expect(getComputedStyle(link, '::after').position).toBe('absolute')
+    await expectApprovedLook(canvasElement, 'search-post-with-thumbnail', { forcedStates: false })
   },
 })
 
@@ -94,8 +95,12 @@ export const NoThumbnail = meta.story({
   name: 'No thumbnail',
   args: { thumb: null },
   play: async ({ canvas, canvasElement }) => {
+    for (const picture of canvasElement.querySelectorAll('img')) {
+      await waitFor(() => expect(picture.complete && picture.naturalWidth > 0).toBe(true))
+    }
     await expect(canvas.getByText('5 votes · 12 comments')).toBeVisible()
     await expect(canvasElement.querySelector('[class*="thumbnail"]')).toBeNull()
+    await expectApprovedLook(canvasElement, 'search-post-no-thumbnail', { forcedStates: false })
   },
 })
 
@@ -124,6 +129,9 @@ export const NoCommunityPicture = meta.story({
   play: async ({ canvas, canvasElement }) => {
     await expect(canvas.getByRole('link', { name: 'r/gardening' })).toBeVisible()
     await expect(canvasElement.querySelector('img')).toBeNull()
+    await expectApprovedLook(canvasElement, 'search-post-no-community-picture', {
+      forcedStates: false,
+    })
   },
 })
 
@@ -147,6 +155,7 @@ export const LongText = meta.story({
     await expect(Math.round(boxOf(title).height / lineHeight)).toBe(3)
     const row = canvasElement.querySelector('li')!
     await expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth)
+    await expectApprovedLook(canvasElement, 'search-post-long-text', { forcedStates: false })
   },
 })
 
@@ -155,18 +164,26 @@ export const Nsfw = meta.story({
   name: 'NSFW',
   args: { gate: true, nsfw: true },
   play: async ({ canvas, canvasElement }) => {
+    for (const picture of canvasElement.querySelectorAll('img')) {
+      await waitFor(() => expect(picture.complete && picture.naturalWidth > 0).toBe(true))
+    }
     await expect(canvas.getByText('NSFW')).toBeVisible()
     await expect(canvasElement.querySelector('li > div:last-child img')).not.toHaveAttribute(
       'src',
       expect.stringMatching(/\/thumb-1\.jpg/),
     )
+    await expectApprovedLook(canvasElement, 'search-post-nsfw', { forcedStates: false })
   },
 })
 
 /** A spoiler post covers its thumbnail too, and says so. */
 export const Spoiler = meta.story({
   args: { gate: true, spoiler: true },
-  play: async ({ canvas }) => {
+  play: async ({ canvas, canvasElement }) => {
+    for (const picture of canvasElement.querySelectorAll('img')) {
+      await waitFor(() => expect(picture.complete && picture.naturalWidth > 0).toBe(true))
+    }
     await expect(canvas.getByText('Spoiler')).toBeVisible()
+    await expectApprovedLook(canvasElement, 'search-post-spoiler', { forcedStates: false })
   },
 })

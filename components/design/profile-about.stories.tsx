@@ -4,7 +4,7 @@ import preview from '@/.storybook/preview'
 import { Button } from '@/components/design/button'
 import { FormattedText } from '@/components/design/formatted-text'
 import { ProfileAbout } from '@/components/design/profile-about'
-import { boxOf, byTheme } from '@/components/design/story/play'
+import { boxOf, byTheme, expectApprovedLook } from '@/components/design/story/play'
 
 const meta = preview.meta({
   title: 'Organisms/Profile about',
@@ -98,6 +98,7 @@ export const Default = meta.story({
     await expect(canvas.getByText('731').getBoundingClientRect().bottom).toBeLessThanOrEqual(
       canvas.getByText('Karma').getBoundingClientRect().top + 1,
     )
+    await expectApprovedLook(canvasElement, 'profile-about-default', { forcedStates: false })
   },
 })
 
@@ -113,6 +114,7 @@ export const OwnProfile = meta.story({
     await openOnPhone(canvasElement)
     await expect(canvas.queryByRole('button', { name: 'Follow' })).toBeNull()
     await expect(drawn(canvas.getByText('Karma'))).toBe(true)
+    await expectApprovedLook(canvasElement, 'profile-about-own-profile', { forcedStates: false })
   },
 })
 
@@ -134,6 +136,7 @@ export const Minimal = meta.story({
     await openOnPhone(canvasElement)
     await expect(canvasElement.querySelector('dl')).toBeNull()
     await expect(drawn(canvas.getByRole('heading', { level: 2, name: 'fernfan' }))).toBe(true)
+    await expectApprovedLook(canvasElement, 'profile-about-minimal', { forcedStates: false })
   },
 })
 
@@ -172,6 +175,7 @@ export const LongText = meta.story({
     for (const element of details.querySelectorAll('*')) {
       await expect(element.getBoundingClientRect().right).toBeLessThanOrEqual(box.right + 0.5)
     }
+    await expectApprovedLook(canvasElement, 'profile-about-long-text', { forcedStates: false })
   },
 })
 

@@ -1,11 +1,11 @@
-import { expect } from 'storybook/test'
+import { expect, waitFor } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { Button } from '@/components/design/button'
 import { CommunityRow } from '@/components/design/community-row'
 import { PersonRow } from '@/components/design/person-row'
 import { SearchPanel, SearchPanelGroup } from '@/components/design/search-panel'
-import { boxOf, byTheme } from '@/components/design/story/play'
+import { boxOf, byTheme, expectApprovedLook } from '@/components/design/story/play'
 import { sampleAvatar } from '@/components/design/story/sample-media'
 
 const meta = preview.meta({
@@ -69,6 +69,9 @@ export const Groups = meta.story({
     ),
   },
   play: async ({ canvas, canvasElement }) => {
+    for (const picture of canvasElement.querySelectorAll('img')) {
+      await waitFor(() => expect(picture.complete && picture.naturalWidth > 0).toBe(true))
+    }
     const panel = canvasElement.querySelector('aside')!
     await expect(getComputedStyle(panel).backgroundColor).toBe(byTheme(PANEL[0], PANEL[1]))
     await expect(getComputedStyle(panel).borderRadius).toBe('16px')
@@ -80,6 +83,7 @@ export const Groups = meta.story({
     await expect(getComputedStyle(more).fontSize).toBe('12px')
     await expect(boxOf(canvas.getByRole('heading', { name: 'Communities' })).height).toBe(16)
     await expect(canvas.getAllByRole('listitem')).toHaveLength(5)
+    await expectApprovedLook(canvasElement, 'search-panel-groups', { forcedStates: false })
   },
 })
 
@@ -87,9 +91,13 @@ export const Groups = meta.story({
 export const OneGroup = meta.story({
   name: 'One group',
   args: { children: <SearchPanelGroup title="People">{people}</SearchPanelGroup> },
-  play: async ({ canvas }) => {
+  play: async ({ canvas, canvasElement }) => {
+    for (const picture of canvasElement.querySelectorAll('img')) {
+      await waitFor(() => expect(picture.complete && picture.naturalWidth > 0).toBe(true))
+    }
     await expect(canvas.queryAllByRole('link', { name: /See more/ })).toHaveLength(0)
     await expect(canvas.getByRole('region', { name: 'People' })).toBeVisible()
+    await expectApprovedLook(canvasElement, 'search-panel-one-group', { forcedStates: false })
   },
 })
 
@@ -116,5 +124,6 @@ export const Narrow = meta.story({
   play: async ({ canvasElement }) => {
     const panel = canvasElement.querySelector('aside')!
     await expect(panel.scrollWidth).toBeLessThanOrEqual(panel.clientWidth)
+    await expectApprovedLook(canvasElement, 'search-panel-narrow', { forcedStates: false })
   },
 })

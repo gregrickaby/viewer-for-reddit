@@ -4,7 +4,7 @@ import { expect, waitFor } from 'storybook/test'
 import preview from '@/.storybook/preview'
 import { Button } from '@/components/design/button'
 import { CommunityRow } from '@/components/design/community-row'
-import { boxOf, byTheme } from '@/components/design/story/play'
+import { boxOf, byTheme, expectApprovedLook } from '@/components/design/story/play'
 import { sampleAvatar } from '@/components/design/story/sample-media'
 
 const TEXT_1 = ['rgb(24, 28, 31)', 'rgb(238, 241, 243)'] as const
@@ -64,6 +64,7 @@ export const Normal = meta.story({
       'href',
       '/r/gardening',
     )
+    await expectApprovedLook(canvasElement, 'community-row-normal', { forcedStates: false })
   },
 })
 
@@ -80,9 +81,13 @@ export const JoinedNoPicture = meta.story({
     src: null,
   },
   play: async ({ canvas, canvasElement }) => {
+    for (const picture of canvasElement.querySelectorAll('img')) {
+      await waitFor(() => expect(picture.complete && picture.naturalWidth > 0).toBe(true))
+    }
     await expect(canvas.getByRole('button', { name: 'Joined' })).toBeVisible()
     await expect(canvasElement.querySelector('img')).toBeNull()
     await expect(boxOf(canvasElement.querySelector('svg')!)).toEqual({ width: 32, height: 32 })
+    await expectApprovedLook(canvasElement, 'community-row-joined', { forcedStates: false })
   },
 })
 
@@ -109,12 +114,16 @@ export const LongText = meta.story({
     </Rows>
   ),
   play: async ({ canvas, canvasElement }) => {
+    for (const picture of canvasElement.querySelectorAll('img')) {
+      await waitFor(() => expect(picture.complete && picture.naturalWidth > 0).toBe(true))
+    }
     const row = canvasElement.querySelector('li')!
     await expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth)
     await expect(canvas.getByRole('button', { name: 'Join' })).toBeVisible()
     const description = canvasElement.querySelector('p')!
     const lineHeight = parseFloat(getComputedStyle(description).lineHeight)
     await expect(Math.round(boxOf(description).height / lineHeight)).toBeLessThanOrEqual(2)
+    await expectApprovedLook(canvasElement, 'community-row-long-text', { forcedStates: false })
   },
 })
 
@@ -128,6 +137,10 @@ export const InPanel = meta.story({
     </Rows>
   ),
   play: async ({ canvasElement }) => {
+    for (const picture of canvasElement.querySelectorAll('img')) {
+      await waitFor(() => expect(picture.complete && picture.naturalWidth > 0).toBe(true))
+    }
     await expect(canvasElement.querySelector('li')).toHaveAttribute('data-panel')
+    await expectApprovedLook(canvasElement, 'community-row-in-panel', { forcedStates: false })
   },
 })

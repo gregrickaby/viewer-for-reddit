@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react'
-import { expect } from 'storybook/test'
+import { expect, waitFor } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { Action } from '@/components/design/action'
@@ -7,7 +7,13 @@ import { ActivityComment } from '@/components/design/activity-comment'
 import { CommentMenu } from '@/components/design/comment-menu'
 import { FormattedText } from '@/components/design/formatted-text'
 import { noop } from '@/components/design/story/menu-play'
-import { boxOf, byTheme, hoverWithMouse, interact } from '@/components/design/story/play'
+import {
+  boxOf,
+  byTheme,
+  expectApprovedLook,
+  hoverWithMouse,
+  interact,
+} from '@/components/design/story/play'
 import columns from '@/components/design/story/post-card-column.module.css'
 import { sampleAvatar } from '@/components/design/story/sample-media'
 import { VoteComment } from '@/components/design/vote'
@@ -90,6 +96,9 @@ async function expectNoOverflow(canvasElement: HTMLElement) {
 export const Commented = meta.story({
   name: 'Commented',
   play: async ({ canvas, canvasElement }) => {
+    for (const picture of canvasElement.querySelectorAll('img')) {
+      await waitFor(() => expect(picture.complete && picture.naturalWidth > 0).toBe(true))
+    }
     const row = canvasElement.querySelector('article')!
     await expect(getComputedStyle(row).borderRadius).toBe('16px')
     await expect(getComputedStyle(row).paddingTop).toBe('12px')
@@ -136,6 +145,7 @@ export const Commented = meta.story({
     )
     await expect(boxOf(stretch)).toEqual(boxOf(row))
     await expectNoOverflow(canvasElement)
+    await expectApprovedLook(canvasElement, 'activity-comment-commented', { forcedStates: false })
   },
 })
 
@@ -148,6 +158,9 @@ export const RepliedTo = meta.story({
   name: 'Replied to',
   args: { op: true, reply: true, replyTo: 'ivydan' },
   play: async ({ canvas, canvasElement }) => {
+    for (const picture of canvasElement.querySelectorAll('img')) {
+      await waitFor(() => expect(picture.complete && picture.naturalWidth > 0).toBe(true))
+    }
     const row = canvasElement.querySelector('article')!
     await expect(row).toHaveTextContent(/fernfan\s*OP\s*replied to ivydan/)
     await expect(canvas.getByText('OP')).toHaveAttribute('title', 'Original poster')
@@ -155,6 +168,7 @@ export const RepliedTo = meta.story({
     await expect(getComputedStyle(target).fontWeight).toBe('700')
     await expect(getComputedStyle(target).color).toBe(byTheme(...STRONG))
     await expectNoOverflow(canvasElement)
+    await expectApprovedLook(canvasElement, 'activity-comment-replied-to', { forcedStates: false })
   },
 })
 
@@ -206,12 +220,16 @@ export const LongText = meta.story({
     ),
   },
   play: async ({ canvas, canvasElement }) => {
+    for (const picture of canvasElement.querySelectorAll('img')) {
+      await waitFor(() => expect(picture.complete && picture.naturalWidth > 0).toBe(true))
+    }
     const last = canvas.getByText(/Last, don/)
     await expect(last).toBeVisible()
     const row = canvasElement.querySelector('article')!
     await expect(boxOf(row).height).toBeGreaterThan(300)
     await expect(canvas.getByText('Pick a pot one size up, not two.')).toBeVisible()
     await expectNoOverflow(canvasElement)
+    await expectApprovedLook(canvasElement, 'activity-comment-long-text', { forcedStates: false })
   },
 })
 
@@ -262,6 +280,9 @@ export const MissingParts = meta.story({
     await expect(canvas.queryByRole('button', { name: 'Reply' })).toBeNull()
     await expect(canvas.queryByRole('button', { name: 'More' })).toBeNull()
     await expect(canvas.getByRole('button', { name: /^Upvote/ })).toBeVisible()
+    await expectApprovedLook(canvasElement, 'activity-comment-missing-parts', {
+      forcedStates: false,
+    })
   },
 })
 
@@ -283,6 +304,9 @@ export const Marked = meta.story({
     vote: <VoteComment count="Vote" disabled score="hidden" vote="none" />,
   },
   play: async ({ canvas, canvasElement }) => {
+    for (const picture of canvasElement.querySelectorAll('img')) {
+      await waitFor(() => expect(picture.complete && picture.naturalWidth > 0).toBe(true))
+    }
     await expect(
       canvas.getByRole('img', { name: 'Comment distinguished by moderator' }),
     ).toBeVisible()
@@ -290,6 +314,7 @@ export const Marked = meta.story({
     await expect(canvas.getByText('Fern keeper')).toBeVisible()
     await expect(canvas.getByText('MOD')).toBeVisible()
     await expectNoOverflow(canvasElement)
+    await expectApprovedLook(canvasElement, 'activity-comment-marked', { forcedStates: false })
   },
 })
 
@@ -301,10 +326,14 @@ export const Marked = meta.story({
 export const Removed = meta.story({
   name: 'Removed',
   args: { removal: 'removed' },
-  play: async ({ canvas }) => {
+  play: async ({ canvas, canvasElement }) => {
+    for (const picture of canvasElement.querySelectorAll('img')) {
+      await waitFor(() => expect(picture.complete && picture.naturalWidth > 0).toBe(true))
+    }
     await expect(canvas.getByText('Comment removed')).toBeVisible()
     await expect(canvas.queryByRole('group', { name: 'Comment actions' })).toBeNull()
     await expect(canvas.queryByText(/same thing happen/)).toBeNull()
+    await expectApprovedLook(canvasElement, 'activity-comment-removed', { forcedStates: false })
   },
 })
 
