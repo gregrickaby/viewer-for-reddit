@@ -58,6 +58,12 @@ interface PostCardBaseProps {
   commentCount: string
   /** The comments link's accessible name. It starts with the visible count, such as `1.2K comments`. */
   commentLabel: string
+  /**
+   * The post's formatted text, in the `post` layout only: between the title (and flair) and the
+   * action row, after any media. A text post with `gate` and `spoiler` keeps it behind the same
+   * 88px cover as the preview. The page gives it as a slot, such as `FormattedText`.
+   */
+  body?: ReactNode
   /** The vote pill. */
   vote: ReactNode
   /**
@@ -530,6 +536,7 @@ export function PostCard(props: PostCardProps) {
     dateTime,
     archived = false,
     author,
+    body,
     distinguished = null,
     flair,
     href,
@@ -758,6 +765,12 @@ export function PostCard(props: PostCardProps) {
       ) : (
         content
       )}
+
+      {postLayout && body && !removal ? (
+        <Gate enabled={gate && spoiler && props.kind === 'text'} label={label} text>
+          <div className={styles.postBody}>{body}</div>
+        </Gate>
+      ) : null}
 
       <footer className={styles.actions} data-long={commentCount.length > 4 || undefined}>
         {vote}

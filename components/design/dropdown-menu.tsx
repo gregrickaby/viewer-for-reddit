@@ -63,6 +63,8 @@ export interface SortOption<Value extends string = string> {
   href: string
   /** The row's icon. Give every row of a menu one, or none: mixed rows misalign their labels. */
   icon?: IconName
+  /** Goes inside the row's link, such as an island that marks it while its navigation is pending. */
+  hint?: ReactNode
 }
 
 /**
@@ -105,6 +107,7 @@ export function SortMenu<Value extends string>({
         {options.map((option) => (
           <MenuItem
             choice
+            hint={option.hint}
             href={option.href}
             icon={option.icon}
             key={option.value}
@@ -129,6 +132,7 @@ export function SortMenu<Value extends string>({
         {options.map((option) => (
           <MenuItem
             choice
+            hint={option.hint}
             href={option.href}
             icon={option.icon}
             key={option.value}

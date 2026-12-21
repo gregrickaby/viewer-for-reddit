@@ -372,6 +372,31 @@ describe('mapComment', () => {
     expect(view.permalink).toMatch(/^\/r\/[^/]+\/comments\/[a-z0-9]+\/[^/]*\/[a-z0-9]+$/)
   })
 
+  it("fits a comment's GIF within 240 by 240", () => {
+    const view = comment(
+      () => true,
+      (v) => {
+        const key = 'abc123'
+        v.body_html = `<div class="md"><p><a href="https://i.redd.it/${key}.gif">https://i.redd.it/${key}.gif</a></p></div>`
+        v.media_metadata = {
+          [key]: {
+            status: 'valid',
+            e: 'AnimatedImage',
+            m: 'image/gif',
+            id: key,
+            s: {
+              gif: `https://i.redd.it/${key}.gif`,
+              mp4: `https://preview.redd.it/${key}.mp4`,
+              x: 720,
+              y: 1280,
+            },
+          },
+        }
+      },
+    )
+    expect(view.body).toContain('width="135" height="240"')
+  })
+
   it("names the comment's post, from link_id or else the permalink", () => {
     const raw = sample('Comment', (v) => typeof v.edited === 'number')
     expect(mapComment(Comment.parse(raw)).postFullname).toBe(raw.link_id)

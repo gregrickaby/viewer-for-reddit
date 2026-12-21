@@ -124,6 +124,8 @@ interface MenuItemLinkProps extends MenuItemBaseProps {
   href: string
   /** `false` stops Next preloading the link, for a row that points at the page it is on. */
   prefetch?: false
+  /** Goes inside the row's link, such as an island that marks it while its navigation is pending. */
+  hint?: ReactNode
   action?: undefined
   fields?: undefined
   onSubmit?: undefined
@@ -220,7 +222,7 @@ export function MenuItem(props: MenuItemProps) {
   const rowClass = phoneOnly ? `${styles.row} ${styles.phoneOnly}` : styles.row
 
   if (props.href !== undefined) {
-    const { href, prefetch } = props
+    const { href, hint, prefetch } = props
     return (
       <li className={rowClass}>
         {/^https?:\/\//.test(href) ? (
@@ -241,6 +243,7 @@ export function MenuItem(props: MenuItemProps) {
             prefetch={prefetch}
           >
             {content}
+            {hint}
           </Link>
         )}
         {on && choice && <OpenFocus />}

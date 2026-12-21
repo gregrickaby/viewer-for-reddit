@@ -43,21 +43,115 @@ describe('sanitizeRedditHtml: Reddit markdown output', () => {
   it('keeps tables with alignment only from the allowlist', () => {
     const html =
       '<table><thead><tr><th align="center">a</th></tr></thead><tbody><tr><td align="evil">b</td></tr></tbody></table>'
-    expect(sanitizeRedditHtml(html)).toBe(
+    expect(sanitizeRedditHtml(html)).toContain(
       '<table><thead><tr><th align="center">a</th></tr></thead><tbody><tr><td>b</td></tr></tbody></table>',
     )
   })
 
   it('keeps code, quotes, lists, superscript and strikethrough', () => {
     const html =
-      '<pre><code>const x = 1</code></pre><blockquote><p>q</p></blockquote><ol start="3"><li>a</li></ol><p><sup>up</sup> <del>gone</del></p>'
-    expect(sanitizeRedditHtml(html)).toBe(html)
+      '<pre tabindex="0"><code>const x = 1</code></pre><blockquote><p>q</p></blockquote><ol start="3"><li>a</li></ol><p><sup>up</sup> <del>gone</del></p>'
+    expect(sanitizeRedditHtml(html.replace(' tabindex="0"', ''))).toBe(html)
   })
 
-  it('makes spoilers keyboard accessible', () => {
+  it('makes spoilers a checkbox inside a labelled bar', () => {
     expect(sanitizeRedditHtml('<p><span class="md-spoiler-text">Snape</span></p>')).toBe(
-      '<p><span class="md-spoiler-text" tabindex="0" role="button" aria-label="Spoiler, activate to reveal">Snape</span></p>',
+      '<p><label data-spoiler=""><input aria-label="Show spoiler" autocomplete="off" type="checkbox"><span>Snape</span></label></p>',
     )
+  })
+
+  it('keeps a link inside a spoiler and handles two spoilers', () => {
+    const out = sanitizeRedditHtml(
+      '<p><span class="md-spoiler-text">a <a href="/r/x">r/x</a></span> <span class="md-spoiler-text">b</span></p>',
+    )!
+    expect(out.match(/<label data-spoiler="">/g)).toHaveLength(2)
+    expect(out.match(/<\/label>/g)).toHaveLength(2)
+    expect(out).toContain('<a href="/r/x">r/x</a></span></label>')
+  })
+
+  it('never lets Reddit supply a label, input or its attributes', () => {
+    const out = sanitizeRedditHtml(
+      '<p><label data-spoiler="" onclick="x()"><input type="checkbox" checked name="n">t</label><span class="md-spoiler-text" tabindex="5" role="link" aria-label="x" onclick="y()">s</span></p>',
+    )!
+    expect(out.match(/<input/g)).toHaveLength(1)
+    expect(out).not.toMatch(/checked|name=|onclick|tabindex|role=/)
+    expect(out).toContain('aria-label="Show spoiler"')
+    expect(out).not.toContain('aria-label="x"')
+  })
+
+  it('makes code blocks keyboard scrollable, whatever Reddit sends', () => {
+    expect(sanitizeRedditHtml('<pre><code>a</code></pre>')).toBe(
+      '<pre tabindex="0"><code>a</code></pre>',
+    )
+    expect(sanitizeRedditHtml('<pre tabindex="-1" class="x" onclick="y()">a</pre>')).toBe(
+      '<pre tabindex="0">a</pre>',
+    )
+  })
+
+  it('puts each table in a keyboard scrollable, named region', () => {
+    const table =
+      '<table><thead><tr><th align="left">Item</th><th>Price</th></tr></thead><tbody><tr><td>Bark</td><td>$9</td></tr></tbody></table>'
+    expect(sanitizeRedditHtml(table)).toBe(
+      `<div data-table-scroll="" role="region" tabindex="0" aria-label="Table: Item, Price">${table}</div>`,
+    )
+  })
+
+  it('names a table with no header text just Table, and escapes the name', () => {
+    expect(sanitizeRedditHtml('<table><tbody><tr><td></td></tr></tbody></table>')).toContain(
+      'aria-label="Table"',
+    )
+    const quoted = sanitizeRedditHtml('<table><tr><th>say "hi" &amp; <b>go</b></th></tr></table>')!
+    expect(quoted).toContain('aria-label="Table: say &quot;hi&quot; &amp; go"')
+  })
+
+  it('keeps a spoilered header cell out of the table name', () => {
+    const out = sanitizeRedditHtml(
+      '<table><tr><th><span class="md-spoiler-text">secret</span></th><th>b</th></tr></table>',
+    )!
+    expect(out).toContain('aria-label="Table: spoiler, b"')
+    expect(out).toContain('<span>secret</span>')
+  })
+
+  it('keeps text after a nested spoiler out of the table name', () => {
+    const out = sanitizeRedditHtml(
+      '<table><tr><th><span class="md-spoiler-text">a <span class="md-spoiler-text">b</span> tail</span></th><th>c</th></tr></table>',
+    )!
+    expect(out).toContain('aria-label="Table: spoiler, c"')
+  })
+
+  it('names a table from its own first row, not a nested one, and cuts long names at a word', () => {
+    const nested = sanitizeRedditHtml(
+      '<table><tr><td><table><tr><th>inner</th></tr></table></td><td>outer</td></tr></table>',
+    )!
+    expect(nested).toContain('aria-label="Table: outer"')
+    const long = sanitizeRedditHtml(`<table><tr><th>${'word '.repeat(30)}</th></tr></table>`)!
+    expect(long).toMatch(/aria-label="Table: (word )*word\.\.\."/)
+    const entity = sanitizeRedditHtml(
+      `<table><tr><th>${'a'.repeat(78)}&amp;&amp;</th></tr></table>`,
+    )!
+    expect(entity).not.toMatch(/&a?m?p?\.\.\./)
+  })
+
+  it('wraps only the outer one of nested tables, and every separate table', () => {
+    const nested = sanitizeRedditHtml(
+      '<table><tr><td><table><tr><td>in</td></tr></table></td></tr></table>',
+    )!
+    expect(nested.match(/data-table-scroll/g)).toHaveLength(1)
+    const two = sanitizeRedditHtml(
+      '<table><tr><td>a</td></tr></table><p>x</p><table><tr><td>b</td></tr></table>',
+    )!
+    expect(two.match(/data-table-scroll/g)).toHaveLength(2)
+  })
+
+  it('adds no role, tabindex or aria-label that Reddit supplied', () => {
+    const out = sanitizeRedditHtml(
+      '<p role="button" tabindex="0" aria-label="x" data-table-scroll="">a</p><div role="region" tabindex="0" data-table-scroll="">b</div><table role="x" tabindex="0" aria-label="y"><tr><td>c</td></tr></table>',
+    )!
+    expect(out).not.toMatch(/<p[^>]*(role|tabindex|aria-label|data-)/)
+    expect(out.match(/tabindex="0"/g)).toHaveLength(1)
+    expect(out.match(/role="/g)).toHaveLength(1)
+    expect(out).not.toContain('aria-label="y"')
+    expect(out).not.toMatch(/<table[^>]*(role|tabindex|aria-label)/)
   })
 
   it('turns links without an href or with an unsafe one into plain text', () => {

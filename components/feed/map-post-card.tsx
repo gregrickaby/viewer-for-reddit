@@ -74,7 +74,7 @@ const ENTITIES: Record<string, string> = {
 export function previewText(html: string | null): string | undefined {
   if (!html) return undefined
   const text = html
-    .replace(/<span\b[^>]*\bmd-spoiler-text\b[^>]*>.*?<\/span>/gis, ' ')
+    .replace(/<label\b[^>]*\bdata-spoiler\b[^>]*>.*?<\/label>/gis, ' ')
     .replace(/<(br|\/p|\/li|\/h[1-6]|\/blockquote|\/pre|\/tr)\b[^>]*>/gi, ' ')
     .replace(/<[^>]*>/g, '')
     .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (match, entity: string) => {

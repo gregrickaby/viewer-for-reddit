@@ -1,17 +1,26 @@
-// New comments are rendered by `pollThreadLive` after the page loads, so their card styles
-// have to ship with the page instead.
-import '@/components/feed/comment-card.module.css'
-
-import type { Route } from 'next'
-import Link from 'next/link'
-
+import { CommentSkeleton } from '@/components/design/comment-skeleton'
+import { CommentSortRow } from '@/components/design/comment-sort-row'
+import { SingleThreadNotice } from '@/components/design/comment-thread'
+import { SortMenu, type SortOption } from '@/components/design/dropdown-menu'
+import { Icon } from '@/components/design/icon'
+import { LockedNotice } from '@/components/design/locked-notice'
+import { Notice } from '@/components/design/notice'
+import { PostCard } from '@/components/design/post-card'
 import { ForbiddenPanel } from '@/components/feed/forbidden-panel'
-import { PostCard, PostCardSkeleton } from '@/components/feed/post-card'
-import { CommentComposer } from '@/components/islands/comment-composer'
+import { mapPostCard, type PostCardSlots } from '@/components/feed/map-post-card'
+import { PostCardSkeleton } from '@/components/feed/post-card'
+import { DesignCommentBox } from '@/components/islands/design-comment-box'
+import { DesignPostMenu } from '@/components/islands/design-post-menu'
+import { DesignSave } from '@/components/islands/design-save'
+import { DesignShare } from '@/components/islands/design-share'
+import { DesignThreadBackLink } from '@/components/islands/design-thread-back-link'
+import { DesignVote } from '@/components/islands/design-vote'
 import { LinkPendingHint } from '@/components/islands/link-pending-hint'
-import { LiveComments, LiveCount, LiveThread } from '@/components/islands/live-thread'
-import { ThreadBackLink } from '@/components/islands/thread-back-link'
+import { LiveBody, LiveComments, LiveCount, LiveThread } from '@/components/islands/live-thread'
+import { PostCardHost } from '@/components/islands/post-card-host'
 import { ThreadSummary } from '@/components/islands/thread-summary'
+import { TranslateButton } from '@/components/islands/translate-button'
+import type { RevealReason } from '@/components/media/post-media'
 import { ContentReveal } from '@/components/motion/transitions'
 import { getUsername } from '@/lib/auth/session'
 import { handleReadError } from '@/lib/reddit/read-errors'
@@ -21,18 +30,85 @@ import { requestTime } from '@/lib/request-time'
 import { getSettings } from '@/lib/settings'
 import { countSummarizable } from '@/lib/thread-summary'
 import { COMMENT_SORTS, parseThreadQuery, threadSortHref, type CommentSort } from '@/lib/url-state'
-import type { ThreadView } from '@/lib/view-models'
+import type { PostView, ThreadView } from '@/lib/view-models'
 
-import { CommentTree, CommentTreeSkeleton } from './comment-tree'
+import { CommentTree } from './comment-tree'
+import { bodyReveal, PostBodyText } from './post-body'
 import styles from './thread.module.css'
 
-const SORT_LABELS: Record<CommentSort, string> = {
-  confidence: 'Best',
-  top: 'Top',
-  new: 'New',
-  controversial: 'Controversial',
-  old: 'Old',
-  qa: 'Q&A',
+const SORTS: Record<CommentSort, Pick<SortOption, 'label' | 'icon'>> = {
+  confidence: { label: 'Best', icon: 'best' },
+  top: { label: 'Top', icon: 'top' },
+  new: { label: 'New', icon: 'new' },
+  controversial: { label: 'Controversial', icon: 'controversial' },
+  old: { label: 'Old', icon: 'archive' },
+  qa: { label: 'Q&A', icon: 'author' },
+}
+
+/** The post card's controls, as the feeds wire them. */
+function slotsOf(post: PostView): PostCardSlots {
+  return {
+    more: (
+      <DesignPostMenu
+        fullname={post.fullname}
+        id={post.id}
+        permalink={post.permalink}
+        removal={post.removal}
+      />
+    ),
+    save: <DesignSave fullname={post.fullname} key={String(post.saved)} saved={post.saved} />,
+    share: (
+      <>
+        <DesignShare permalink={post.permalink} title={post.title} />
+        {post.removal ? null : <TranslateButton fullname={post.fullname} iconOnly place="post" />}
+      </>
+    ),
+    vote: (
+      <DesignVote
+        disabled={post.flags.archived}
+        fullname={post.fullname}
+        hideScore={post.hideScore}
+        key={`${post.likes}:${post.score}`}
+        likes={post.likes}
+        score={post.score}
+      />
+    ),
+  }
+}
+
+/** The post on its own page: the card, with the text it owns kept and the rest drawn under it. */
+function PostPageCard({
+  post,
+  blurNsfw,
+  now,
+  reveal,
+}: {
+  post: PostView
+  blurNsfw: boolean
+  now: number
+  reveal: RevealReason
+}) {
+  const card = mapPostCard(post, { blurNsfw, now, priority: true, slots: slotsOf(post) })
+  const props = card.kind === 'text' ? { ...card, preview: undefined } : card
+  return (
+    <PostCardHost fullname={post.fullname} id={post.id}>
+      <PostCard
+        {...props}
+        author={{
+          href: post.author ? `/user/${post.author}` : null,
+          name: post.author ?? '[deleted]',
+        }}
+        body={
+          post.body && !post.removal ? (
+            <LiveBody>
+              <PostBodyText html={post.body} reveal={reveal} />
+            </LiveBody>
+          ) : undefined
+        }
+        layout="post"
+      />
+    </PostCardHost>
+  )
 }
 
 export interface ThreadSectionProps {
@@ -67,52 +143,41 @@ export async function ThreadSection({ params, searchParams }: ThreadSectionProps
     !focusCommentId &&
     now / 1000 - post.createdUtc < WATCH_WINDOW_SECONDS
 
+  const sortOptions: SortOption<CommentSort>[] = COMMENT_SORTS.map((sort) => ({
+    ...SORTS[sort],
+    hint: <LinkPendingHint />,
+    href: threadSortHref(threadBase, sort, defaultSort),
+    value: sort,
+  }))
+  const reveal = bodyReveal(post, blurNsfw)
+
   const content = (
     <>
       <nav aria-label="Breadcrumb">
-        <ThreadBackLink className={styles.breadcrumb} postId={post.id} subreddit={post.subreddit} />
+        <DesignThreadBackLink postId={post.id} subreddit={post.subreddit} />
       </nav>
 
-      <PostCard blurNsfw={blurNsfw} now={now} post={post} showSubreddit={false} variant="detail" />
+      <PostPageCard blurNsfw={blurNsfw} now={now} post={post} reveal={reveal} />
 
-      {readOnly ? (
-        <p className={styles.banner} role="status">
-          {post.flags.archived
-            ? "This thread is archived. New comments and votes can't be posted."
-            : "Comments are locked. New comments can't be posted."}
-        </p>
+      {post.flags.locked ? (
+        <LockedNotice />
+      ) : post.flags.archived ? (
+        <Notice>
+          <Icon name="archive" size={24} />
+          This thread is archived. New comments and votes can&apos;t be posted.
+        </Notice>
       ) : null}
 
-      {focusCommentId ? (
-        <p className={styles.banner} role="status">
-          You&apos;re viewing a single comment thread.{' '}
-          <Link href={post.permalink as Route} prefetch={false} transitionTypes={['nav-back']}>
-            View all comments →
-          </Link>
-        </p>
-      ) : null}
+      {focusCommentId ? <SingleThreadNotice href={post.permalink} prefetch={false} /> : null}
 
       <section aria-labelledby="comments-heading" className={styles.comments} id="comments">
-        <div className={styles.toolbar}>
-          <h2 className={styles.heading} id="comments-heading">
-            <LiveCount initial={post.numComments} noun="comment" />
-          </h2>
-          <nav aria-label="Sort comments" className={styles.tabs}>
-            {COMMENT_SORTS.map((sort) => (
-              <Link
-                aria-current={sort === current ? 'page' : undefined}
-                className={styles.tab}
-                href={threadSortHref(threadBase, sort, defaultSort) as Route}
-                key={sort}
-                prefetch={false}
-                scroll={false}
-              >
-                {SORT_LABELS[sort]}
-                <LinkPendingHint />
-              </Link>
-            ))}
-          </nav>
-        </div>
+        <h2 className="visually-hidden" id="comments-heading">
+          <LiveCount initial={post.numComments} noun="comment" />
+        </h2>
+
+        <CommentSortRow>
+          <SortMenu current={current} id={`comment-sort-${post.id}`} options={sortOptions} />
+        </CommentSortRow>
 
         {/* A new sort or an expanded reply list changes the comments a summary read. */}
         <ThreadSummary
@@ -123,7 +188,7 @@ export async function ThreadSection({ params, searchParams }: ThreadSectionProps
         />
 
         {readOnly || !me ? null : (
-          <CommentComposer label="Comment" me={me} mode="reply" parent={post.fullname} />
+          <DesignCommentBox label="Comment" me={me} parent={post.fullname} />
         )}
 
         {watching ? <LiveComments /> : null}
@@ -153,7 +218,12 @@ export async function ThreadSection({ params, searchParams }: ThreadSectionProps
   )
 
   return watching ? (
-    <LiveThread bodyHash={bodyHashOf(post.body)} cursor={cursorFromTree(comments)} id={post.id}>
+    <LiveThread
+      bodyHash={bodyHashOf(post.body)}
+      cursor={cursorFromTree(comments)}
+      id={post.id}
+      me={me ?? ''}
+    >
       {content}
     </LiveThread>
   ) : (
@@ -166,7 +236,7 @@ export function ThreadSkeleton() {
     <div className={styles.skeleton}>
       <span aria-hidden="true" className={`skeleton ${styles.breadcrumbSkeleton}`} />
       <PostCardSkeleton />
-      <CommentTreeSkeleton />
+      <CommentSkeleton />
     </div>
   )
 }

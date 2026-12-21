@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { sanitizeRedditHtml } from '@/lib/reddit/sanitize'
 import type { CommentNode, CommentView, ThreadView } from '@/lib/view-models'
 import { renderServer } from '@/tests/helpers/render-server'
 import { html, postView } from '@/tests/helpers/views'
@@ -39,6 +40,7 @@ vi.mock('@/components/islands/thread-summary', () => ({
 vi.mock('@/app/actions/comments', () => ({
   postComment: vi.fn(),
   editComment: vi.fn(),
+  deleteComment: vi.fn(),
   deleteCommentForm: vi.fn(),
 }))
 vi.mock('next/navigation', () => ({
@@ -48,7 +50,7 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/r/pics/comments/abc/a_great_post',
 }))
 
-const { CommentTree, CommentTreeSkeleton } = await import('@/components/thread/comment-tree')
+const { CommentTree } = await import('@/components/thread/comment-tree')
 const { ThreadSection, ThreadSkeleton } = await import('@/components/thread/thread-section')
 const postPage = await import('@/app/(app)/r/[subreddit]/comments/[id]/[[...rest]]/page')
 const postOverPage =
@@ -130,15 +132,29 @@ describe('CommentTree', () => {
   it('renders a collapsible comment with its actions', async () => {
     const out = await tree([node(commentView())])
     expect(out).toMatch(/<article [^>]*id="c-c1"/)
-    expect(out).toContain('<details class="details" open="">')
-    expect(out).toContain('u/alice')
-    expect(out).toContain('>1h</time>')
+    expect(out).toContain('>alice</span>')
+    expect(out).toContain('>1 hr. ago</time>')
     expect(out).toContain('<p>Hello</p>')
     expect(out).toContain('aria-label="Upvote comment, score 42"')
     expect(out).toContain('<summary class="action">Reply</summary>')
-    expect(out).not.toContain('Edit')
-    expect(out).not.toContain('Delete')
+    expect(out).not.toContain('Edit comment')
+    expect(out).not.toContain('Delete comment')
     expect(out).toContain('href="/r/pics/comments/abc/a_post/c1"')
+  })
+
+  it('keeps spoilers, code blocks and tables out of the fold control', async () => {
+    const body = sanitizeRedditHtml(
+      '<p><span class="md-spoiler-text">x</span></p><pre>code</pre><table><tr><th>a</th></tr></table>',
+    )!
+    const out = await tree([node(commentView({ body }), [node(commentView({ id: 'c2' }))])])
+    const folds = out.indexOf('<details')
+    const summaryEnd = out.indexOf('</summary>', folds)
+    expect(folds).toBeGreaterThan(-1)
+    expect(summaryEnd).toBeGreaterThan(folds)
+    expect(out.slice(folds, summaryEnd)).not.toMatch(/data-spoiler|<pre|data-table-scroll/)
+    for (const target of ['<label data-spoiler', '<pre', '<div data-table-scroll']) {
+      expect(out.indexOf(target), target).toBeGreaterThan(summaryEnd)
+    }
   })
 
   it('shows badges, edits, collapse state, and nested replies', async () => {
@@ -165,18 +181,32 @@ describe('CommentTree', () => {
       ),
     ])
     expect(out).toContain('<details class="details">')
-    for (const text of ['OP', 'Mod', 'Admin', 'Expert', 'edited', 'Pinned'])
+    for (const text of ['OP', 'MOD', 'ADMIN', 'Expert', 'edited', 'Stickied comment'])
       expect(out).toContain(text)
     expect(out).toContain('id="c-c2"')
   })
 
   it('offers edit and a delete confirm on your own comments', async () => {
     const out = await tree([node(commentView({ mine: true, bodyMarkdown: 'Hello' }))])
-    expect(out).toContain('<summary class="action">Edit</summary>')
+    expect(out).toContain('Edit comment')
+    expect(out).toContain('id="edit-c1"')
     expect(out).toContain('>Hello</textarea>')
-    expect(out).toMatch(/popoverTarget="[^"]+" type="button">Delete<\/button>/)
-    expect(out).toContain('Delete this comment? This can&#x27;t be undone.')
-    expect(out).toContain('popoverTargetAction="hide"')
+    expect(out).toContain('Delete comment')
+    expect(out).toContain('name="thing"')
+    expect(out).toContain('value="t1_c1"')
+  })
+
+  it('still offers delete when the permalink has no post id to poll for', async () => {
+    const out = await tree([node(commentView({ mine: true, permalink: '/odd' }))])
+    expect(out).toContain('Delete')
+  })
+
+  it('offers delete without JavaScript on your own comment in a locked thread', async () => {
+    const out = await tree([node(commentView({ mine: true, bodyMarkdown: null }))], {
+      readOnly: true,
+    })
+    expect(out).toMatch(/<noscript><button[^>]*popoverTarget="delete-c1"[^>]*>Delete<\/button>/)
+    expect(out).not.toContain('id="edit-c1"')
   })
 
   it('mutes deleted and removed comments but keeps their replies', async () => {
@@ -187,8 +217,8 @@ describe('CommentTree', () => {
       node(commentView({ id: 'c3', body: null, removal: 'removed' })),
     ])
     expect(out).toContain('[deleted]')
-    expect(out).toContain('Deleted by its author.')
-    expect(out).toContain('Removed.')
+    expect(out).toContain('Comment deleted by user')
+    expect(out).toContain('Comment removed')
     expect(out).toContain('id="c-c2"')
     // Only the live reply (c2) can be answered.
     expect(out.match(/>Reply<\/summary>/g)).toHaveLength(1)
@@ -204,25 +234,27 @@ describe('CommentTree', () => {
     expect(out).toMatch(
       /<article [^>]*data-comment-author="alice" data-comment-depth="0" data-comment-score="42"/,
     )
-    expect(out).toMatch(/data-comment-author="" data-comment-depth="1"(?! data-comment-score)/)
-    expect(out).toMatch(/<article (?![^>]*data-comment-depth)[^>]*id="c-c3"/)
+    // The design comment marks a deleted author's article without an author and a hidden score as `hidden`.
+    expect(out).toMatch(/<article [^>]*data-comment-depth="1" data-comment-score="hidden"/)
+    expect(out).toMatch(
+      /<article [^>]*data-comment-depth="0" data-comment-score="42"[^>]*id="c-c3"/,
+    )
     expect(out).toContain('data-reddit-html=""')
   })
 
   it('offers copy as Markdown with the post, unless the comment is gone', async () => {
     const live = await tree([node(commentView({ fullname: 't1_c9', postFullname: 't3_zzz' }))])
-    expect(live).toContain('<i data-copy="t1_c9" data-post="t3_zzz"></i>')
+    expect(live).toContain('Copy as Markdown')
     const gone = await tree([
       node(commentView({ body: null, removal: 'deleted' })),
       node(commentView({ id: 'c3', body: null, removal: 'removed' })),
       node(commentView({ id: 'c4', postFullname: null })),
     ])
-    expect(gone).not.toContain('data-copy')
+    expect(gone).not.toContain('Copy as Markdown')
   })
 
   it('offers translation for comments with text, unless the comment is gone', async () => {
     const live = await tree([node(commentView({ fullname: 't1_c9' }))])
-    expect(live).toContain('<i data-translate-for="t1_c9"></i>')
     expect(live).toMatch(/<div [^>]*data-translate=""><p>Hello<\/p>/)
     const gone = await tree([
       node(commentView({ body: null, removal: 'deleted' })),
@@ -241,34 +273,30 @@ describe('CommentTree', () => {
   it('links "load more" in place, anchored to the parent', async () => {
     const out = await tree([node(commentView(), [more({ count: 1, children: ['x'] })])])
     expect(out).toContain('href="/r/pics/comments/abc/a_post?more=m1#c-c1"')
-    expect(out).toContain('Load <!-- -->1<!-- --> more <!-- -->reply')
+    expect(out).toContain('1 more reply')
     const top = await tree([more({ parentId: 't3_abc' })])
     expect(top).toContain('#comments"')
-    expect(top).toContain('replies')
+    expect(top).toContain('3 more replies')
   })
 
   it('continues deep threads on their own page', async () => {
     const out = await tree([node(commentView(), [more({ count: 0, children: [] })])])
     expect(out).toContain('href="/r/pics/comments/abc/a_post/c1"')
-    expect(out).toContain('Continue this thread →')
+    expect(out).toContain('Continue this thread')
   })
 
   it('falls back to continuing the thread past the expansion cap, and skips it at the top level', async () => {
     const full = parseThreadQuery({
       more: Array.from({ length: 20 }, (_, i) => `m${i}x`).join(','),
     })
-    expect(await tree([more({})], { query: full })).toContain('Continue this thread →')
-    expect(await tree([more({ parentId: 't3_abc', count: 0, children: [] })])).toBe(
-      '<ol class="tree" role="list"><li></li></ol>',
+    expect(await tree([more({})], { query: full })).toContain('Continue this thread')
+    expect(await tree([more({ parentId: 't3_abc', count: 0, children: [] })])).not.toContain(
+      'data-comment-more',
     )
   })
 
   it('highlights the focused comment', async () => {
     expect(await tree([node(commentView())], { focusCommentId: 'c1' })).toContain('data-focus=""')
-  })
-
-  it('has a skeleton', async () => {
-    expect(await renderServer(<CommentTreeSkeleton />)).toContain('Loading comments…')
   })
 })
 
@@ -288,9 +316,11 @@ describe('ThreadSection', () => {
       query: { sort: null, more: [] },
       focusCommentId: null,
     })
-    expect(out).toMatch(/<a [^>]*href="\/r\/pics"[^>]*>← r\/pics<\/a>/)
-    expect(out).toMatch(/<h1 [^>]*id="post-abc-title"/)
-    expect(out).toContain('href="#comments"')
+    expect(out).toMatch(
+      /<a [^>]*href="\/r\/pics"[^>]*aria-label="Back to r\/pics"|<a [^>]*aria-label="Back to r\/pics"[^>]*href="\/r\/pics"/,
+    )
+    expect(out).toMatch(/<h1 [^>]*id="post-title-abc"/)
+    expect(out).toContain('aria-label="12 comments"')
     expect(out).toContain('12 comments</h2>')
     expect(out).toContain('href="/r/pics/comments/abc/a_post?sort=qa"')
     expect(out).toContain('placeholder="What are your thoughts?"')
@@ -342,8 +372,9 @@ describe('ThreadSection', () => {
     state.thread = { ...state.thread!, sort: 'new', post: postView({ suggestedSort: 'new' }) }
     const out = await section(['a_post'])
     // Only New is current, and it is the one link without a sort in it.
-    expect(out.match(/aria-current="page"/g)).toHaveLength(1)
-    const current = out.match(/<a [^>]*aria-current="page"[^>]*>/)![0]
+    const sortPanel = out.slice(out.indexOf('id="comment-sort-abc"'))
+    expect(sortPanel.match(/aria-current="true"/g)).toHaveLength(1)
+    const current = sortPanel.match(/<a [^>]*aria-current="true"[^>]*>/)![0]
     expect(current).toContain('href="/r/pics/comments/abc/a_post"')
     expect(out).toContain('href="/r/pics/comments/abc/a_post?sort=confidence"')
     expect(out).toContain('href="/r/pics/comments/abc/a_post"')
@@ -359,7 +390,7 @@ describe('ThreadSection', () => {
 
   it.each([
     [{ archived: true, locked: false }, 'This thread is archived.'],
-    [{ archived: false, locked: true }, 'Comments are locked.'],
+    [{ archived: false, locked: true }, 'Locked post. New comments cannot be posted.'],
   ])('explains read-only threads and hides the composer (%o)', async (flags, text) => {
     state.thread = {
       post: postView({ flags: { nsfw: false, spoiler: false, stickied: false, ...flags } }),

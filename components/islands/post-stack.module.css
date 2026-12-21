@@ -69,6 +69,13 @@
       padding-inline: max(var(--space-5), (100% - 48rem) / 2 + var(--space-5));
     }
 
+    /* An open menu sheet locks the post's own scrolling, as base.css locks the page's. */
+    @media (width < 768px) and (pointer: coarse) {
+      &:has([data-sheet]:popover-open) {
+        overflow-y: hidden;
+      }
+    }
+
     /* `<main>` already pads the post, and the layout's button scrolls the window. */
     @media not (pointer: coarse) {
       block-size: auto;

@@ -8,13 +8,13 @@ import { backLabel, stepsBeforePost } from '@/lib/back-label'
 import { HOVER_CARD_ID, hoverCardTarget } from '@/lib/hover-card'
 
 /** The page a reader came from: its name, its address, and how many entries back it is. */
-interface Previous {
+export interface Previous {
   label: string
   href: string
   steps: number
 }
 
-function subscribe(onChange: () => void) {
+export function subscribe(onChange: () => void) {
   const navigation = window.navigation
   if (!navigation) return () => {}
   // Next pushes history entries inside an insertion effect, where React can't take an update.
@@ -30,7 +30,7 @@ function subscribe(onChange: () => void) {
  * A reload, a new tab, or a page from another site gives null. Returned as JSON,
  * so `useSyncExternalStore` sees a stable value.
  */
-function previousSnapshot(postId: string): string | null {
+export function previousSnapshot(postId: string): string | null {
   const navigation = window.navigation
   if (!navigation?.currentEntry) return null
   const entries = navigation.entries()

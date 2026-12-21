@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { datadogLogs } from '@datadog/browser-logs'
 
+import { Action } from '@/components/design/action'
 import { toast } from '@/lib/toasts'
 
 import styles from './translate-button.module.css'
@@ -210,9 +211,12 @@ const LABELS: Record<Phase, string> = {
 export function TranslateButton({
   fullname,
   iconOnly = false,
+  place,
 }: {
   fullname: string
   iconOnly?: boolean
+  /** Draws the button as the design's `Action` on a post or a comment. */
+  place?: 'post' | 'comment'
 }) {
   const ref = useRef<HTMLSpanElement>(null)
   const [source, setSource] = useState<string | null>(null)
@@ -297,7 +301,17 @@ export function TranslateButton({
 
   return (
     <span className={styles.root} ref={ref}>
-      {source ? (
+      {source && place ? (
+        <Action
+          aria-busy={busy || undefined}
+          aria-label={label}
+          disabled={busy}
+          label={label}
+          onClick={onClick}
+          place={place}
+          title={phase === 'idle' ? `Translate from ${getLanguageName(source)}` : label}
+        />
+      ) : source ? (
         <button
           aria-busy={busy || undefined}
           className={styles.button}

@@ -13,6 +13,7 @@ import {
 } from 'react'
 
 import { pollThreadLive, type LiveItem } from '@/app/actions/thread-live'
+import { ThreadMeProvider } from '@/components/islands/thread-me'
 import { POLL_MS, usePolling } from '@/components/islands/use-polling'
 import styles from '@/components/live/live.module.css'
 import { Button } from '@/components/ui/button'
@@ -72,6 +73,8 @@ interface Props {
   id: string
   cursor: Cursor
   bodyHash: string
+  /** The signed-in username, for a reply's pending item on a streamed comment. */
+  me?: string
   children: ReactNode
 }
 
@@ -80,7 +83,7 @@ interface Props {
  * (`pollThreadLive`); this island decides when to ask, and where the answer goes: new
  * comments into `LiveComments`, an edited post body into `LiveBody`.
  */
-export function LiveThread({ id, cursor, bodyHash, children }: Props) {
+export function LiveThread({ id, cursor, bodyHash, me = '', children }: Props) {
   const [comments, setComments] = useState<LiveItem[]>([])
   const [body, setBody] = useState<Watch['body']>(null)
   const [paused, setPaused] = useState(false)
@@ -158,7 +161,11 @@ export function LiveThread({ id, cursor, bodyHash, children }: Props) {
     gaveUp,
   }
 
-  return <WatchContext value={watch}>{children}</WatchContext>
+  return (
+    <WatchContext value={watch}>
+      <ThreadMeProvider me={me}>{children}</ThreadMeProvider>
+    </WatchContext>
+  )
 }
 
 /** The post's body: what the server rendered, until a poll finds it edited. */

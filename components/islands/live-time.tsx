@@ -50,14 +50,19 @@ function getTicks() {
   return ticks
 }
 
+/** The render time moved forward by the ticks since this mounted, so the first render matches the server's. */
+export function useLiveNow(now: number): number {
+  const current = useSyncExternalStore(subscribe, getTicks, () => 0)
+  const [mountedAt] = useState(getTicks)
+  return now + (current - mountedAt) * TICK_MS
+}
+
 /** A relative time that keeps counting after the server rendered it. `now` is the render time. */
 export function LiveTime({ utc, now }: { utc: number; now: number }) {
-  const current = useSyncExternalStore(subscribe, getTicks, () => 0)
-  // The tick count when this mounted, so the first render matches the server's.
-  const [mountedAt] = useState(getTicks)
+  const live = useLiveNow(now)
   return (
     <time dateTime={isoTime(utc)} title={absoluteTime(utc)}>
-      {timeAgo(utc, now + (current - mountedAt) * TICK_MS)}
+      {timeAgo(utc, live)}
     </time>
   )
 }

@@ -1,3 +1,10 @@
+// `pollThreadLive` renders new comments and an edited post body after the page loads, so the
+// components and styles it uses have to ship with the page (ADR 0002).
+import '@/components/design/comment.module.css'
+import '@/components/design/formatted-text.module.css'
+import '@/components/islands/design-comment-menu'
+import '@/components/islands/design-vote'
+
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 

@@ -78,11 +78,13 @@
       }
     }
 
-    & table {
-      display: block;
+    & [data-table-scroll] {
       overflow-x: auto;
       overscroll-behavior-x: contain;
       max-inline-size: 100%;
+    }
+
+    & table {
       border-collapse: collapse;
       font-size: var(--step-minus-1);
     }
@@ -133,18 +135,41 @@
       border-block-start: var(--border-width) solid var(--border);
     }
 
-    /* Spoilers: hidden until hovered or focused; focus-within latches a click. */
-    /* stylelint-disable-next-line selector-class-pattern -- Reddit's own class, kept by the sanitizer */
-    & :global(.md-spoiler-text) {
+    /* Spoilers (`<label data-spoiler>`): a bar over the text until its checkbox is checked.
+       `:where` keeps this the weaker rule, so FormattedText's own spoiler look wins inside it. */
+    & :where([data-spoiler]) {
+      position: relative;
       border-radius: var(--radius-1);
       background: currentcolor;
       cursor: pointer;
       transition: background-color var(--duration-exit) var(--ease-out);
 
-      &:hover,
-      &:focus,
-      &:focus-within {
-        background: var(--surface-hover);
+      & > input {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        margin: 0;
+        opacity: 0;
+        clip-path: inset(50%);
+        pointer-events: none;
+      }
+
+      & > span {
+        visibility: hidden;
+      }
+
+      &:has(> input:focus-visible) {
+        outline: 2px solid var(--focus-ring);
+        outline-offset: 2px;
+      }
+
+      &:has(> input:checked) {
+        background: transparent;
+        cursor: pointer;
+
+        & > span {
+          visibility: visible;
+        }
       }
     }
   }

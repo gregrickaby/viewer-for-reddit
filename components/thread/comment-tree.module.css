@@ -106,6 +106,13 @@
     margin-inline-start: calc(-1 * var(--space-2));
   }
 
+  .owner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
   .action {
     display: inline-flex;
     align-items: center;
@@ -129,6 +136,13 @@
       background: var(--surface-hover);
       color: var(--text-1);
       text-decoration: none;
+    }
+  }
+
+  /* With scripting on, the menu's Edit row opens the form, so its summary stays out of the way. */
+  .editSummary {
+    @media (scripting: enabled) {
+      display: none;
     }
   }
 

@@ -91,7 +91,7 @@ function pageMarkup(count: number) {
     </div>
     <div>
       <article aria-labelledby="post-abc-title"><h1 id="post-abc-title">Best pizza?</h1>
-        <div data-reddit-html=""><p>Looking for a slice. <span class="md-spoiler-text">Mario wins</span></p></div></article>
+        <div data-reddit-html=""><p>Looking for a slice. <label data-spoiler=""><input type="checkbox"><span>Mario wins</span></label></p></div></article>
       <section id="comments"><div id="island"></div><ol>${comments}
         <li><article><details open><summary>[deleted]</summary>
           <div><p>Deleted by its author.</p></div></details></article></li>

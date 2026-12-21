@@ -244,6 +244,22 @@ describe('InlineLoopMotion', () => {
     expect(video.getAttribute('src')).toBeNull()
   })
 
+  it('pins a loop the server sized to that size, so a tall one is not squashed', () => {
+    const { container } = render(
+      <>
+        <div>
+          <span data-inline-media>
+            <video autoPlay height="240" loop muted src={loop.mp4} width="135" />
+          </span>
+        </div>
+        <InlineLoopMotion />
+      </>,
+    )
+    const video = container.querySelector('video')!
+    expect(video.style.inlineSize).toBe('135px')
+    expect(video.style.aspectRatio).toBe('135 / 240')
+  })
+
   it('releases its loops when the block goes away, and picks them up again', () => {
     const { container, rerender } = render(<Activity mode="visible">{block()}</Activity>)
     const video = container.querySelector('video')!

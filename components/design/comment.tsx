@@ -24,8 +24,8 @@ interface CommentProps {
   distinguished?: 'moderator' | 'admin' | null
   /** The author's flair in this community, as a pill on its own line under the name. */
   flair?: FlairProps | null
-  /** How long ago the comment was made, as it reads on screen, such as `3 hr. ago`. */
-  time: string
+  /** How long ago the comment was made, as it reads on screen, such as `3 hr. ago`. A client island may give it as a node that keeps counting. */
+  time: ReactNode
   /** The exact time, as an ISO date, for the `<time>` element. */
   dateTime: string
   /** Where the comment's own page is, such as `/r/PlantClinic/comments/abc/title/k3x9a`. The time links to it. */
@@ -81,6 +81,8 @@ interface CommentProps {
    * date and `title` the same time as it reads on screen, shown on hover and read after "edited".
    */
   edited?: { dateTime: string; title: string } | null
+  /** Turns Next's prefetch off with `false` on the time's link, for a comment on the post it is shown on. */
+  prefetch?: false
 }
 
 interface HeaderProps extends Pick<
@@ -97,6 +99,7 @@ interface HeaderProps extends Pick<
 > {
   edited?: CommentProps['edited']
   locked?: boolean
+  prefetch?: false
   stickied?: boolean
 }
 
@@ -122,6 +125,7 @@ function CommentHeader({
   locked,
   op,
   permalink,
+  prefetch,
   stickied,
   time,
 }: HeaderProps) {
@@ -148,7 +152,7 @@ function CommentHeader({
         <span aria-hidden="true" className={styles.dot}>
           •
         </span>
-        <Link className={styles.time} href={permalink as Route}>
+        <Link className={styles.time} href={permalink as Route} prefetch={prefetch}>
           <time dateTime={dateTime}>{time}</time>
         </Link>
       </span>
@@ -306,6 +310,7 @@ export function Comment({
   more,
   op = false,
   permalink,
+  prefetch,
   collapsed = false,
   deeper,
   removal = null,
@@ -372,6 +377,7 @@ export function Comment({
         locked={removal ? false : locked}
         op={anonymous ? false : op}
         permalink={permalink}
+        prefetch={prefetch}
         stickied={removal ? false : stickied}
         time={time}
       />

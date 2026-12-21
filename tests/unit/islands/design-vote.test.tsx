@@ -147,3 +147,10 @@ describe('DesignVote', () => {
     expect(up().getAttribute('aria-pressed')).toBe('false')
   })
 })
+
+describe('DesignVote on a comment', () => {
+  it('draws the plain comment control, named for a comment', () => {
+    renderVote({ place: 'comment' })
+    expect(screen.getByRole('button', { name: /^Upvote comment/ })).toBeTruthy()
+  })
+})

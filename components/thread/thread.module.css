@@ -61,7 +61,7 @@
     transition: opacity var(--duration-exit) var(--ease-out);
   }
 
-  .comments:has(.tabs [data-pending]) .tree {
+  .comments:has([data-pending]) .tree {
     opacity: 0.6;
   }
 

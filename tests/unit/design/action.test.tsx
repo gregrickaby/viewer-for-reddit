@@ -23,6 +23,12 @@ describe('action', () => {
     expect(screen.getByRole('button', { name: '84 comments' }).textContent).toBe('84')
   })
 
+  it('draws no icon when none is given', () => {
+    const { container } = render(<Action label="Translate" place="comment" />)
+    expect(container.querySelector('svg')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Translate' }).textContent).toBe('Translate')
+  })
+
   it('hides the icon from assistive tech', () => {
     const { container } = render(<Action icon="share" label="Share" place="post" />)
     expect(container.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true')

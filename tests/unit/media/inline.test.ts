@@ -76,7 +76,7 @@ describe('inlineMedia', () => {
   it('replaces bare media links with inline media', () => {
     const html = `<p>${bare('https://i.imgur.com/zNdTy3j.gifv')}</p>`
     expect(inlineMedia(html, null)).toBe(
-      '<p><span data-inline-media><video src="https://i.imgur.com/zNdTy3j.mp4" muted loop playsinline autoplay preload="metadata"></video></span></p>',
+      '<p><span data-inline-media><video src="https://i.imgur.com/zNdTy3j.mp4" aria-label="Animated picture in the text" muted loop playsinline autoplay preload="metadata"></video></span></p>',
     )
   })
 
@@ -84,14 +84,14 @@ describe('inlineMedia', () => {
     const id = String(image.id)
     const out = inlineMedia(bare(`https://preview.redd.it/${id}.jpg`), { [id]: image })
     expect(out).toMatch(
-      /^<span data-inline-media><a href="https:\/\/preview\.redd\.it\/[^"]+" target="_blank" rel="noopener noreferrer"><img src="[^"]+" srcset="[^"]+" sizes="[^"]+" width="\d+" height="\d+" alt="" loading="lazy" decoding="async"><\/a><\/span>$/,
+      /^<span data-inline-media><a href="https:\/\/preview\.redd\.it\/[^"]+" target="_blank" rel="noopener noreferrer"><img src="[^"]+" srcset="[^"]+" sizes="[^"]+" width="\d+" height="\d+" alt="Picture in the text" loading="lazy" decoding="async"><\/a><\/span>$/,
     )
   })
 
   it('adds a poster and size to known animated uploads', () => {
     const id = String(animated.id)
     expect(inlineMedia(bare(`https://i.redd.it/${id}.gif`), { [id]: animated })).toMatch(
-      /<video src="[^"]+" poster="[^"]+" width="\d+" height="\d+" muted/,
+      /<video src="[^"]+" poster="[^"]+" width="\d+" height="\d+" aria-label="[^"]+" muted/,
     )
   })
 
@@ -119,6 +119,63 @@ describe('inlineMedia', () => {
     expect(inlineFor(`https://i.redd.it/${id}.gif`, { [id]: gifOnly })).toMatchObject({
       kind: 'image',
     })
+  })
+})
+
+describe('inlineMedia: names and sizes', () => {
+  const gif = (x: number, y: number) => {
+    const entry = { ...animated, s: { ...(animated.s as object), x, y } }
+    const id = String(animated.id)
+    return inlineMedia(bare(`https://i.redd.it/${id}.gif`), { [id]: entry }, { fitLoops: 240 })
+  }
+
+  it("names the picture that is its link's only content, and the loop", () => {
+    const out = inlineMedia(bare('https://i.redd.it/x.png'), {})
+    expect(out).toContain('<a href="https://i.redd.it/x.png"')
+    expect(out).toContain('alt="Picture in the text"')
+    expect(inlineMedia(bare('https://i.imgur.com/a.gifv'), {})).toContain(
+      'aria-label="Animated picture in the text"',
+    )
+  })
+
+  it('leaves a link with text alone, so it keeps its own name', () => {
+    const text = '<a href="https://i.redd.it/x.png" target="_blank" rel="x">the picture</a>'
+    expect(inlineMedia(`<p>${text}</p>`, {})).toBe(`<p>${text}</p>`)
+  })
+
+  it('fits a tall loop within 240 by 240 and keeps its ratio', () => {
+    expect(gif(720, 1280)).toContain('width="135" height="240"')
+  })
+
+  it('fits a wide loop', () => {
+    expect(gif(480, 270)).toContain('width="240" height="135"')
+  })
+
+  it('never rounds a very wide loop down to a zero height', () => {
+    expect(gif(4000, 4)).toContain('width="240" height="1"')
+  })
+
+  it('keeps a loop that is already small', () => {
+    expect(gif(200, 100)).toContain('width="200" height="100"')
+  })
+
+  it('leaves a loop with no size without one, and fits nothing unless asked', () => {
+    expect(inlineMedia(bare('https://i.imgur.com/a.gifv'), {}, { fitLoops: 240 })).not.toMatch(
+      /width=/,
+    )
+    const id = String(animated.id)
+    const { x, y } = animated.s as { x: number; y: number }
+    expect(inlineMedia(bare(`https://i.redd.it/${id}.gif`), { [id]: animated })).toContain(
+      `width="${x}" height="${y}"`,
+    )
+  })
+
+  it('does not resize pictures', () => {
+    const id = String(image.id)
+    const { x, y } = image.s as { x: number; y: number }
+    expect(
+      inlineMedia(bare(`https://preview.redd.it/${id}.jpg`), { [id]: image }, { fitLoops: 20 }),
+    ).toContain(`width="${x}" height="${y}"`)
   })
 })
 

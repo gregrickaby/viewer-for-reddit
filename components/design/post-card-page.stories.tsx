@@ -90,6 +90,38 @@ export const Text = meta.story({
 })
 
 /**
+ * A text post whose formatted text comes in the `body` slot: it sits under the title, above the
+ * action row, and the card draws no plain preview.
+ *
+ * @summary a post page with its formatted text in the body slot
+ */
+export const Body = meta.story({
+  name: 'Body',
+  args: {
+    ...post,
+    body: (
+      <p data-testid="post-body">
+        Our pug learned to open the back door. Here is how we got it to stop.
+      </p>
+    ),
+    kind: 'text',
+  },
+  decorators: [inColumn],
+  play: async ({ canvas, canvasElement }) => {
+    const body = canvas.getByTestId('post-body')
+    const card = canvasElement.querySelector('article')!
+    const footer = card.querySelector('footer')!
+    const heading = canvas.getByRole('heading', { level: 1 })
+    await expect(
+      heading.compareDocumentPosition(body) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    await expect(
+      body.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+  },
+})
+
+/**
  * An image post on its own page: the picture stays inset within the card and keeps its shape.
  *
  * @summary an image post on its own page

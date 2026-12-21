@@ -86,7 +86,15 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function Comment({ id = 't1_es', iconOnly = false }: { id?: string; iconOnly?: boolean }) {
+function Comment({
+  id = 't1_es',
+  iconOnly = false,
+  place,
+}: {
+  id?: string
+  iconOnly?: boolean
+  place?: 'post' | 'comment'
+}) {
   return (
     <article>
       <h1 data-translate="">Una pregunta sobre libros</h1>
@@ -100,7 +108,7 @@ function Comment({ id = 't1_es', iconOnly = false }: { id?: string; iconOnly?: b
         </pre>
       </div>
       <footer>
-        <TranslateButton fullname={id} iconOnly={iconOnly} />
+        <TranslateButton fullname={id} iconOnly={iconOnly} place={place} />
       </footer>
       <article>
         <div data-translate="">
@@ -269,6 +277,14 @@ describe('TranslateButton', () => {
     expect(screen.getByRole('button').textContent).toContain('Downloading 42%')
     await act(async () => finish())
     expect(screen.getByRole('button', { name: 'Show original' }).title).toBe('Show original')
+  })
+
+  it('shows the word Translate with no icon as a design action, even when icon-only', async () => {
+    render(<Comment iconOnly place="comment" />)
+    await nearViewport()
+    const button = screen.getByRole('button', { name: 'Translate' })
+    expect(button.textContent).toBe('Translate')
+    expect(button.querySelector('svg')).toBeNull()
   })
 
   it('starts from the original everywhere when a live update replaced part of the text', async () => {

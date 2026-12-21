@@ -541,6 +541,12 @@
   }
 
   /* A text post's cover is a block in the text's place: 88px high while closed, as tall as the text once open. */
+  .postBody {
+    padding-bottom: var(--space-1);
+    color: var(--text-body);
+    overflow-wrap: anywhere;
+  }
+
   .textGate {
     position: relative;
     inset: auto;
@@ -553,7 +559,8 @@
     }
 
     /* Find in page searches a closed details and opens it on a match, so the closed text isn't rendered. */
-    &:not([open]) > .preview {
+    &:not([open]) > .preview,
+    &:not([open]) > .postBody {
       display: none;
     }
   }

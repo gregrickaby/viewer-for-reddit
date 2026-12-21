@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { FormEventHandler, ReactNode } from 'react'
 
 import { Button } from './button'
 import styles from './comment-box.module.css'
@@ -22,6 +22,7 @@ export function CommentBox({
   label,
   maxLength,
   name = 'text',
+  onSubmit,
   placeholder = 'Join the conversation',
   submitLabel = 'Comment',
 }: {
@@ -41,6 +42,8 @@ export function CommentBox({
   maxLength?: number
   /** The field's name in the form. */
   name?: string
+  /** The form's submit handler, for a client island that runs the action itself. */
+  onSubmit?: FormEventHandler<HTMLFormElement>
   /** Shown while the field is empty. */
   placeholder?: string
   /** The submit button's label. */
@@ -48,7 +51,7 @@ export function CommentBox({
 }) {
   const errorId = error ? `${id}-error` : undefined
   return (
-    <form action={action} className={styles.form}>
+    <form action={action} className={styles.form} onSubmit={onSubmit}>
       {fields}
       <label className="visually-hidden" htmlFor={id}>
         {label}

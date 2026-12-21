@@ -1,5 +1,6 @@
 import type { Route } from 'next'
 import Link from 'next/link'
+import type { ReactNode } from 'react'
 
 import { Icon } from '@/components/design/icon'
 import { compactNumber } from '@/lib/format'
@@ -13,6 +14,10 @@ interface CommentMoreProps {
   count?: number
   /** The replies are loading. */
   pending?: boolean
+  /** Turns Next's prefetch off with `false`, for a link to the post it is shown on. */
+  prefetch?: false
+  /** Goes inside the link, such as an island that marks the link while its navigation is pending. */
+  hint?: ReactNode
 }
 
 /**
@@ -23,7 +28,13 @@ interface CommentMoreProps {
  *
  * @summary the link that loads more replies in a thread
  */
-export function CommentMore({ count = 0, href, pending = false }: CommentMoreProps) {
+export function CommentMore({
+  count = 0,
+  hint,
+  href,
+  pending = false,
+  prefetch,
+}: CommentMoreProps) {
   const text = pending
     ? 'Loading replies...'
     : count > 0
@@ -36,9 +47,11 @@ export function CommentMore({ count = 0, href, pending = false }: CommentMorePro
       data-comment-more=""
       data-pending={pending ? '' : undefined}
       href={href as Route}
+      prefetch={prefetch}
     >
       <Icon name="add-circle" size={16} />
       <span className={styles.text}>{text}</span>
+      {hint}
     </Link>
   )
 }

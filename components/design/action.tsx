@@ -9,8 +9,8 @@ import styles from './action.module.css'
 interface ActionBaseProps {
   /** Filled gray on a post, plain on a comment, a round 40px button in the site header. */
   place: 'post' | 'comment' | 'header'
-  /** Which icon to draw. */
-  icon: IconName
+  /** Which icon to draw. Leave it out for a text-only action, such as Translate. */
+  icon?: IconName
   /** Text next to the icon, such as a count or `Save`. */
   label?: string
   /**
@@ -54,7 +54,7 @@ export function Action(props: ActionProps) {
   const className = `${styles.action} ${styles[place]}`
   const content = (
     <>
-      <Icon name={icon} size={place === 'header' ? 20 : 16} />
+      {icon ? <Icon name={icon} size={place === 'header' ? 20 : 16} /> : null}
       {label ? <span>{label}</span> : null}
     </>
   )

@@ -10,14 +10,21 @@ import { registerPlayer } from './player-registry'
 const sources = new WeakMap<HTMLVideoElement, string>()
 
 /**
- * Pins a loop's box to the video's own size once known. Unloaded, a video falls back
+ * Pins a loop's box to its attributes' size, else the video's own size, once known. Unloaded, a video falls back
  * to its attributes or 300×150, and a box that changes size above the viewport makes
  * Safari, which has no scroll anchoring, jump the page.
  */
 function pinSize(video: HTMLVideoElement): boolean {
   if (!video.videoWidth || !video.videoHeight) return false
-  video.style.inlineSize = `${video.videoWidth}px`
-  video.style.aspectRatio = `${video.videoWidth} / ${video.videoHeight}`
+  // The server fits a comment's loop to its caps and writes that size as attributes, which a
+  // tall loop's own size would otherwise stretch past.
+  const width = Number(video.getAttribute('width'))
+  const height = Number(video.getAttribute('height'))
+  const fitted = width > 0 && height > 0
+  video.style.inlineSize = `${fitted ? width : video.videoWidth}px`
+  video.style.aspectRatio = fitted
+    ? `${width} / ${height}`
+    : `${video.videoWidth} / ${video.videoHeight}`
   return true
 }
 

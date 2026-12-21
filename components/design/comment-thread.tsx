@@ -39,12 +39,12 @@ export function CommentThread({ children, label }: CommentThreadProps) {
  *
  * @summary the notice for a single comment thread
  */
-export function SingleThreadNotice({ href }: { href: string }) {
+export function SingleThreadNotice({ href, prefetch }: { href: string; prefetch?: false }) {
   return (
     <Notice>
       <span>
         You&apos;re viewing a single comment thread.{' '}
-        <Link className={styles.notice} href={href as Route}>
+        <Link className={styles.notice} href={href as Route} prefetch={prefetch}>
           View all comments
         </Link>
       </span>

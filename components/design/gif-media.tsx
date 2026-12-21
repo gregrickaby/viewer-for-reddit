@@ -1,7 +1,7 @@
 'use client'
 
 /* oxlint-disable nextjs/no-img-element -- Reddit serves the GIF and its still from its own host */
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
 import { useReducedMotion } from '@/lib/use-reduced-motion'
 
@@ -98,7 +98,13 @@ export function GifMedia({
   if (live && !near) setLive(false)
   const wanted = choice ?? !reduced
   const playing = wanted && visible && near
-  const showsPause = wanted && !halted
+  // The server and the first client render can't know whether the clip will play, so they read "Play"; the control reads "Pause" once the page has hydrated and the clip is wanted.
+  const hydrated = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  )
+  const showsPause = hydrated && wanted && !halted
 
   useEffect(() => {
     const element = boxRef.current

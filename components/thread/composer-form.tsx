@@ -1,19 +1,15 @@
 import { editComment, postComment } from '@/app/actions/comments'
+import { CommentBox } from '@/components/design/comment-box'
 import type { CommentComposerProps } from '@/components/islands/comment-composer'
 import styles from '@/components/islands/comment-composer.module.css'
-import {
-  COMMENT_MAX_CHARS,
-  EDIT_HINT,
-  placeholderFor,
-  REPLY_HINT,
-} from '@/components/islands/composer-copy'
+import { COMMENT_MAX_CHARS, EDIT_HINT, placeholderFor } from '@/components/islands/composer-copy'
 import { Button } from '@/components/ui/button'
 import { formAction } from '@/lib/actions/form-action'
 
 /**
- * The composer's markup as a Server Component: what a closed `ComposerDetails`
- * holds, so a thread doesn't hydrate a composer for every comment. It posts
- * without JavaScript, like the island it stands in for.
+ * The composer's markup as a Server Component, so a thread doesn't hydrate a composer for
+ * every comment. A reply is the design `CommentBox`; an edit is a textarea with its own bar.
+ * Both post to a Server Action without JavaScript.
  */
 export function ComposerForm(props: CommentComposerProps) {
   if (props.mode === 'edit') {
@@ -43,28 +39,14 @@ export function ComposerForm(props: CommentComposerProps) {
   }
 
   return (
-    <div className={styles.root}>
-      <form action={formAction(postComment)} className={styles.form}>
-        <input name="parent" type="hidden" value={props.parent} />
-        <label className="visually-hidden" htmlFor={`text-${props.parent}`}>
-          {props.label}
-        </label>
-        <textarea
-          className={styles.text}
-          id={`text-${props.parent}`}
-          maxLength={COMMENT_MAX_CHARS}
-          name="text"
-          placeholder={placeholderFor(props.parent)}
-          required
-          rows={3}
-        />
-        <div className={styles.bar}>
-          <span className={styles.hint}>{REPLY_HINT}</span>
-          <Button size="sm" type="submit">
-            {props.label}
-          </Button>
-        </div>
-      </form>
-    </div>
+    <CommentBox
+      action={formAction(postComment)}
+      fields={<input name="parent" type="hidden" value={props.parent} />}
+      id={`text-${props.parent}`}
+      label={props.label}
+      maxLength={COMMENT_MAX_CHARS}
+      placeholder={placeholderFor(props.parent)}
+      submitLabel={props.label}
+    />
   )
 }

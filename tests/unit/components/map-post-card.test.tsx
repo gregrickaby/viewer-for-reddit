@@ -62,7 +62,9 @@ describe('previewText', () => {
   it('leaves inline spoilers out, as the live card hides them', () => {
     expect(
       previewText(
-        html('<p>The butler <span class="md-spoiler-text" tabindex="0">did it</span> again</p>'),
+        html(
+          '<p>The butler <label data-spoiler=""><input type="checkbox"><span>did it</span></label> again</p>',
+        ),
       ),
     ).toBe('The butler again')
   })

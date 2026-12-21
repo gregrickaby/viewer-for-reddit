@@ -76,13 +76,13 @@ function subscribe() {
 function textOf(element: Element | null | undefined): string {
   if (!element) return ''
   const copy = element.cloneNode(true) as Element
-  for (const spoiler of copy.querySelectorAll('.md-spoiler-text')) spoiler.replaceWith('[spoiler]')
+  for (const spoiler of copy.querySelectorAll('[data-spoiler]')) spoiler.replaceWith('[spoiler]')
   return copy.textContent?.replace(/\s+/g, ' ').trim() ?? ''
 }
 
 /**
- * The post body and the comment tree as rendered. Comments the live poll adds render as
- * cards without the hooks, so they're left out, like removed comments. Next keeps pages
+ * The post body and the comment tree as rendered. Comments the live poll adds carry the same
+ * hooks, so they're read too; removed comments have no text and are skipped. Next keeps pages
  * you left in the document, hidden, so this reads only from the island's own page.
  */
 function readThread(
@@ -90,8 +90,9 @@ function readThread(
   postId: string,
 ): { body: string; comments: SummaryComment[] } {
   const section = island.closest('section')
-  const post = section?.parentElement
-    ?.querySelector(`[id="post-${postId}-title"]`)
+  const page = section?.parentElement
+  const post = page
+    ?.querySelector(`[id="post-title-${postId}"], [id="post-${postId}-title"]`)
     ?.closest('article')
   const comments: SummaryComment[] = []
   for (const article of section?.querySelectorAll<HTMLElement>('article[data-comment-depth]') ??
@@ -105,7 +106,7 @@ function readThread(
     const { commentAuthor, commentDepth, commentScore } = article.dataset
     comments.push({
       author: commentAuthor || null,
-      score: commentScore === undefined ? null : Number(commentScore),
+      score: commentScore === undefined || commentScore === 'hidden' ? null : Number(commentScore),
       depth: Number(commentDepth),
       text,
     })

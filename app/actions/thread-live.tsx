@@ -3,8 +3,8 @@
 import { ViewTransition, type ReactNode } from 'react'
 import * as z from 'zod'
 
-import { CommentCard } from '@/components/feed/comment-card'
-import { PostBody, revealReason } from '@/components/feed/post-card'
+import { ThreadComment } from '@/components/thread/comment-tree'
+import { bodyReveal, PostBodyText } from '@/components/thread/post-body'
 import type { ActionResult } from '@/lib/actions/result'
 import { invalid, runAction } from '@/lib/actions/run-action'
 import { THING_ID_PATTERN } from '@/lib/reddit/names'
@@ -58,7 +58,13 @@ export async function pollThreadLive(input: unknown): Promise<ActionResult<Threa
         node: (
           <ViewTransition default="none" enter="slide-up">
             <li>
-              <CommentCard comment={comment} now={now} replyTo={replyTo} translatable />
+              <ThreadComment
+                comment={comment}
+                depth={0}
+                now={now}
+                readOnly={false}
+                replyTo={replyTo}
+              />
             </li>
           </ViewTransition>
         ),
@@ -68,11 +74,7 @@ export async function pollThreadLive(input: unknown): Promise<ActionResult<Threa
       body: changed
         ? {
             node: poll.post.body ? (
-              <PostBody
-                excerpt={false}
-                html={poll.post.body}
-                reveal={revealReason(poll.post, blurNsfw)}
-              />
+              <PostBodyText html={poll.post.body} reveal={bodyReveal(poll.post, blurNsfw)} />
             ) : null,
           }
         : null,

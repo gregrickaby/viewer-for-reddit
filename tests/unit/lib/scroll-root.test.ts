@@ -16,6 +16,10 @@ describe('scrollRoot', () => {
     expect(scrollRoot(inside('scroll'))).toBe(document.querySelector('[data-scroll-root]'))
   })
 
+  it('still finds it while a menu locks its scrolling', () => {
+    expect(scrollRoot(inside('hidden'))).toBe(document.querySelector('[data-scroll-root]'))
+  })
+
   it('is the window when that post scrolls with the page, as with a mouse', () => {
     expect(scrollRoot(inside('visible'))).toBeNull()
   })

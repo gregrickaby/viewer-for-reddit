@@ -120,6 +120,23 @@ export const IconOnly = meta.story({
 })
 
 /**
+ * Leave the icon out for an action that is only a word, such as Translate. It keeps the pill, the
+ * hover and focus looks and the 32px height.
+ *
+ * @summary a text-only action with no icon
+ */
+export const TextOnly = meta.story({
+  name: 'Text only',
+  args: { icon: undefined, label: 'Translate', place: 'comment' },
+  play: async ({ canvas }) => {
+    const button = canvas.getByRole('button', { name: 'Translate' })
+    await expect(button.querySelector('svg')).toBeNull()
+    await expect(boxOf(button).height).toBe(32)
+    await expectTapArea(button)
+  },
+})
+
+/**
  * An action that can't be used right now.
  *
  * @summary an action that can't be used right now

@@ -24,6 +24,7 @@ import {
 } from '@/components/design/story/play'
 import { isWide } from '@/components/design/story/post-card-kit'
 import { sampleImage, sampleVideo } from '@/components/design/story/sample-media'
+import redditHtml from '@/components/reddit-html.module.css'
 
 const meta = preview.meta({
   title: 'Molecules/Formatted text',
@@ -854,6 +855,39 @@ export const WideContentKeyboard = meta.story({
       await expect(block).toHaveFocus()
     })
   }),
+})
+
+/**
+ * A wide table in the stylesheet Reddit HTML uses outside FormattedText, inside a 240px box. The
+ * focusable wrapper is what scrolls, and the table itself does not.
+ */
+export const RedditHtmlTableScroll = meta.story({
+  tags: ['!dev', '!autodocs', '!manifest'],
+  render: () => (
+    <div className={redditHtml.root} style={{ width: 240 }}>
+      <TableScroll label="Wide">
+        <table>
+          <tbody>
+            <tr>
+              {Array.from({ length: 8 }, (_, index) => (
+                <td key={index} style={{ whiteSpace: 'nowrap' }}>
+                  Column number {index}
+                </td>
+              ))}
+            </tr>
+          </tbody>
+        </table>
+      </TableScroll>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const wrapper = canvasElement.querySelector<HTMLElement>('[data-table-scroll]')!
+    const table = wrapper.querySelector('table')!
+    await expect(getComputedStyle(wrapper).overflowX).toBe('auto')
+    await expect(wrapper.scrollWidth).toBeGreaterThan(wrapper.clientWidth)
+    await expect(getComputedStyle(table).overflowX).toBe('visible')
+    await expect(table.scrollWidth).toBeLessThanOrEqual(table.clientWidth)
+  },
 })
 
 /**
