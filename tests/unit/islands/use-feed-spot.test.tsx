@@ -101,11 +101,21 @@ function flushFrames(limit = 20) {
   }
 }
 
-/** Puts post `id` under the point just below the header. */
-function topOfScreen(id: string | null) {
-  vi.spyOn(document, 'elementFromPoint').mockImplementation(() =>
-    id ? document.querySelector(`[data-fullname="t3_${id}"]`) : null,
-  )
+/**
+ * Lays the posts out as the page does: 100px cards with a 9px gap, header at 0, and post `id`
+ * starting `top` pixels below it. Hit testing finds that post, or nothing when `id` is null.
+ */
+function topOfScreen(id: string | null, top = 0) {
+  const find = () => (id ? document.querySelector(`[data-fullname="t3_${id}"]`) : null)
+  vi.spyOn(HTMLLIElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+    this: HTMLLIElement,
+  ) {
+    const target = find()
+    const siblings = [...this.parentElement!.children]
+    const start = top + (siblings.indexOf(this) - siblings.indexOf(target ?? this)) * 109
+    return { top: start, bottom: start + 100 } as DOMRect
+  })
+  vi.spyOn(document, 'elementFromPoint').mockImplementation(() => find())
 }
 
 /** Next commits the restored route: its URL, then its posts. */
@@ -360,10 +370,10 @@ describe('useFeedSpot save', () => {
     return raw ? (JSON.parse(raw) as Record<string, unknown>) : null
   }
 
-  async function scrolled(top: string | null, ids = ['b', 'c', 'd']) {
+  async function scrolled(top: string | null, ids = ['b', 'c', 'd'], offset = 0) {
     const hook = await load()
     navigation('navigate')
-    topOfScreen(top)
+    topOfScreen(top, offset)
     render(<Feed hook={hook} ids={ids} />)
     act(() => {
       window.dispatchEvent(new Event('scroll'))
@@ -381,6 +391,12 @@ describe('useFeedSpot save', () => {
       path: '/home',
       post: 't3_c',
     })
+  })
+
+  it('saves the post under the header when a card gap is at the point below it', async () => {
+    // Post b ends 4px below the header and c starts 13px below it, so 8px down is the gap.
+    await scrolled('c', ['b', 'c', 'd'], 13)
+    expect(stored()).toMatchObject({ after: 't3_a', count: 25, post: 't3_b' })
   })
 
   it("uses the server page's cursor for the first appended post", async () => {
@@ -416,8 +432,15 @@ describe('useFeedSpot save', () => {
   })
 
   it('keeps the last spot when something covers the posts, such as an open menu', async () => {
+    const menu = document.createElement('div')
+    document.body.append(menu)
+    await scrolled('c')
     sessionStorage.setItem(KEY, '{}')
-    await scrolled(null)
+    vi.spyOn(document, 'elementFromPoint').mockImplementation(() => menu)
+    act(() => {
+      window.dispatchEvent(new Event('scroll'))
+      vi.runAllTimers()
+    })
     expect(stored()).toEqual({})
   })
 

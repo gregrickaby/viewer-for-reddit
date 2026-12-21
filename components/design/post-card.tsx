@@ -776,7 +776,7 @@ export function PostCard(props: PostCardProps) {
         {vote}
         <Action
           aria-label={commentLabel}
-          href={href}
+          href={layout === 'post' ? '#comments' : href}
           icon="comment"
           label={commentCount}
           place="post"

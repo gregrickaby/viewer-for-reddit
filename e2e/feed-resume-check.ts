@@ -28,11 +28,10 @@ async function signIn(page: Page) {
 function topPost(page: Page) {
   return page.evaluate(() => {
     const header = Math.max(0, document.querySelector('header')!.getBoundingClientRect().bottom)
-    return (
-      document
-        .elementFromPoint(window.innerWidth / 2, header + 8)
-        ?.closest<HTMLElement>('li[data-fullname]')?.dataset.fullname ?? null
+    const post = [...document.querySelectorAll<HTMLElement>('main li[data-fullname]')].find(
+      (li) => li.getBoundingClientRect().bottom > header,
     )
+    return post?.dataset.fullname ?? null
   })
 }
 

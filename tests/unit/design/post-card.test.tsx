@@ -401,6 +401,14 @@ describe('post card', () => {
     )
   })
 
+  it('jumps to the comments from the post page, and links to the post from a feed', () => {
+    const { rerender } = render(<PostCard {...base} kind="text" layout="post" />)
+    const link = () => screen.getByRole('link', { name: '84 comments' })
+    expect(link().getAttribute('href')).toBe('#comments')
+    rerender(<PostCard {...base} kind="text" />)
+    expect(link().getAttribute('href')).toBe(base.href)
+  })
+
   it('puts the more slot in the header, away from the action row', () => {
     render(<PostCard {...base} kind="text" />)
     const header = screen.getByRole('article').querySelector('header')!

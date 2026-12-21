@@ -10,15 +10,14 @@ import { expect, test } from './fixtures'
 
 const posts = (page: Page) => page.locator('main li[data-fullname]')
 
-/** The feed post just below the sticky header, found the way a tap would find it. */
+/** The first feed post still on screen below the sticky header. */
 function topPost(page: Page) {
   return page.evaluate(() => {
     const header = Math.max(0, document.querySelector('header')!.getBoundingClientRect().bottom)
-    return (
-      document
-        .elementFromPoint(window.innerWidth / 2, header + 8)
-        ?.closest<HTMLElement>('li[data-fullname]')?.dataset.fullname ?? null
+    const post = [...document.querySelectorAll<HTMLElement>('main li[data-fullname]')].find(
+      (li) => li.getBoundingClientRect().bottom > header,
     )
+    return post?.dataset.fullname ?? null
   })
 }
 

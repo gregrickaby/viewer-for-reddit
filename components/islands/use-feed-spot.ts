@@ -78,11 +78,28 @@ function headerBottom() {
   return Math.max(0, document.querySelector('header')?.getBoundingClientRect().bottom ?? 0)
 }
 
-/** The appended post just below the sticky header, found by hit testing. */
-function topPost(list: HTMLElement, line: number): HTMLElement | null {
+/**
+ * The first appended post whose box ends below the header, so a post under or beside the
+ * header counts and a gap between cards doesn't. Posts run top to bottom, so a binary search
+ * reads a few boxes, not every card, on each scroll.
+ */
+function topPost(list: HTMLElement, header: number): HTMLElement | null {
+  const posts = list.children
+  let low = 0
+  let high = posts.length
+  while (low < high) {
+    const middle = (low + high) >> 1
+    if (posts[middle]!.getBoundingClientRect().bottom > header) high = middle
+    else low = middle + 1
+  }
+  const post = posts[low]
+  return post instanceof HTMLElement && post.dataset.fullname ? post : null
+}
+
+/** Whether something other than the feed, such as an open menu, is over the posts. */
+function covered(list: HTMLElement, line: number) {
   const hit = document.elementFromPoint(window.innerWidth / 2, line)
-  const post = hit?.closest<HTMLElement>('li[data-fullname]')
-  return post && post.parentElement === list ? post : null
+  return hit !== null && !list.contains(hit)
 }
 
 /**
@@ -181,14 +198,12 @@ export function useFeedSpot({ list, enabled, after, count, href }: Options) {
       const items = list.current
       // Nothing appended yet: the reader is on the first page.
       if (!items) return writeSpot(null)
-      const line = headerBottom() + 8
-      const post = topPost(items, line)
-      if (!post) {
-        // Above the appended pages the first page is the spot. Any other miss, such as
-        // an open menu over the test point, keeps the last spot.
-        if (items.getBoundingClientRect().top > line) writeSpot(null)
-        return
-      }
+      const header = headerBottom()
+      // Above the appended pages the first page is the spot. Any other miss, such as an
+      // open menu over the posts, keeps the last spot.
+      if (items.getBoundingClientRect().top > header) return writeSpot(null)
+      const post = covered(items, header + 8) ? null : topPost(items, header)
+      if (!post) return
       const index = [...items.children].indexOf(post)
       const before =
         index === 0 ? after : (post.previousElementSibling as HTMLElement).dataset.fullname

@@ -10,6 +10,11 @@
 
     min-block-size: 100dvh;
 
+    /* The search box is 48px tall on a touch screen (search-box.module.css), so the header is 8px taller. */
+    @media (width < 768px) and (pointer: coarse) {
+      --header-pinned: calc(112px + env(safe-area-inset-top, 0px));
+    }
+
     @media (width >= 768px) {
       --header-height: calc(57px + env(safe-area-inset-top, 0px));
       --header-pinned: var(--header-height);

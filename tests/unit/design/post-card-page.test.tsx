@@ -95,7 +95,7 @@ describe('post card on a post page', () => {
 
   it('turns prefetch off on the comments link in the post layout only', () => {
     render(<PostCard {...base} author={author} kind="text" layout="post" preview="Text." />)
-    const post = linkProps.find((props) => props.href === base.href)
+    const post = linkProps.find((props) => props.href === '#comments')
     expect(post?.prefetch).toBe(false)
     linkProps.length = 0
     cleanup()
