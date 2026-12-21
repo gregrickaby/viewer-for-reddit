@@ -1,0 +1,73 @@
+@layer components {
+  .shape {
+    display: block;
+    flex: none;
+    border-radius: var(--radius-pill);
+    background-color: var(--skeleton-fill);
+    background-image: var(--skeleton-shine);
+    background-size: 200% 100%;
+  }
+
+  /* The heading's box: 24px high with the section's margins. */
+  .title {
+    inline-size: 40%;
+    block-size: 24px;
+    margin-block: var(--space-4) var(--space-2);
+  }
+
+  /* A switch row is 48px high: a 32px track and 8px above and below. */
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    block-size: 48px;
+  }
+
+  .label {
+    inline-size: 50%;
+    block-size: 14px;
+  }
+
+  .track {
+    inline-size: 48px;
+    block-size: 32px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .shape {
+      background-image: var(--skeleton-band), var(--skeleton-shine);
+      background-attachment: fixed, scroll;
+      background-repeat: no-repeat;
+      background-size:
+        100vw 100%,
+        200% 100%;
+      background-position:
+        -100vw 0,
+        0 0;
+      animation: sweep 1.5s linear infinite;
+    }
+  }
+
+  @keyframes sweep {
+    from {
+      background-position:
+        -100vw 0,
+        0 0;
+    }
+
+    to {
+      background-position:
+        100vw 0,
+        0 0;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .shape {
+      forced-color-adjust: none;
+      background: GrayText;
+      animation: none;
+    }
+  }
+}

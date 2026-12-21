@@ -74,6 +74,9 @@ export const LEVEL_ORDER: Record<string, Order> = {
     'Live update',
     'Live skeleton',
     'Offline notice',
+    'Settings section',
+    'Settings skeleton',
+    'Theme choice',
     '*',
   ],
   Organisms: [
