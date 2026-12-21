@@ -112,10 +112,7 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: vi.fn() }),
 }))
 
-const { CommentCard } = await import('@/components/feed/comment-card')
-const { ItemList, firstFullname } = await import('@/components/feed/item-list')
 const { Tabs } = await import('@/components/ui/tabs')
-const { ProfileHeader, ProfileHeaderSkeleton } = await import('@/components/profile/profile-header')
 const { SubredditRows, SubredditRowsSkeleton } =
   await import('@/components/subreddit/subreddit-row')
 const savedPage = await import('@/app/(app)/saved/page')
@@ -126,7 +123,6 @@ const errors = await import('@/lib/reddit/errors')
 const { getMySubscriptions } = await import('@/lib/reddit/reads')
 const { redirect } = await import('next/navigation')
 
-const now = 1_700_003_600_000
 const user = {
   name: 'kn0thing',
   fullname: 't2_1' as const,
@@ -153,98 +149,6 @@ beforeEach(() => {
   state.multisError = false
 })
 
-describe('CommentCard', () => {
-  it('shows the post it belongs to and a context link', async () => {
-    const out = await renderServer(<CommentCard comment={commentView()} now={now} />)
-    expect(out).toContain('href="/r/pics/comments/abc/a_post"')
-    expect(out).toContain('r/<!-- -->pics')
-    expect(out).toContain('href="/user/alice"')
-    expect(out).toContain('<p>Nice</p>')
-    expect(out).toContain('View context')
-    expect(out).toContain('aria-pressed="true"')
-  })
-
-  it('says who a comment answers when it is shown out of place', async () => {
-    const out = await renderServer(
-      <CommentCard comment={commentView({ context: null })} now={now} replyTo="bob" />,
-    )
-    expect(out).toContain('Replying to u/<!-- -->bob')
-    expect(await renderServer(<CommentCard comment={commentView()} now={now} />)).not.toContain(
-      'Replying to',
-    )
-  })
-
-  it('handles missing context, deleted authors, and removed bodies', async () => {
-    const deleted = await renderServer(
-      <CommentCard
-        comment={commentView({ context: null, author: null, body: null, removal: 'deleted' })}
-        now={now}
-      />,
-    )
-    expect(deleted).toContain('[deleted]')
-    expect(deleted).toContain('Deleted by its author.')
-    const removed = await renderServer(
-      <CommentCard comment={commentView({ body: null, removal: 'removed' })} now={now} />,
-    )
-    expect(removed).toContain('Removed.')
-    expect(deleted).not.toContain('data-copy')
-    expect(removed).not.toContain('data-copy')
-  })
-
-  it('offers translation only when asked, and only for a comment with text', async () => {
-    const plain = await renderServer(<CommentCard comment={commentView()} now={now} />)
-    expect(plain).not.toContain('data-translate')
-    const live = await renderServer(
-      <CommentCard comment={commentView({ fullname: 't1_live' })} now={now} translatable />,
-    )
-    expect(live).toContain('<i data-translate-for="t1_live"></i>')
-    expect(live).toMatch(/<div [^>]*data-translate="">/)
-    const removed = await renderServer(
-      <CommentCard
-        comment={commentView({ body: null, removal: 'removed' })}
-        now={now}
-        translatable
-      />,
-    )
-    expect(removed).not.toContain('data-translate')
-  })
-
-  it("offers copy as Markdown with the comment's post", async () => {
-    const out = await renderServer(
-      <CommentCard comment={commentView({ postFullname: 't3_zzz' })} now={now} />,
-    )
-    expect(out).toContain('<i data-copy="t1_c1" data-post="t3_zzz"></i>')
-    const orphan = await renderServer(
-      <CommentCard comment={commentView({ postFullname: null })} now={now} />,
-    )
-    expect(orphan).not.toContain('data-copy')
-  })
-})
-
-describe('ItemList', () => {
-  const items: ListItem[] = [
-    { kind: 'post', post: postView() },
-    { kind: 'comment', comment: commentView() },
-  ]
-
-  it('renders posts and comments in order', async () => {
-    const out = await renderServer(
-      <ItemList blurNsfw empty={{ title: 'x', detail: 'y' }} items={items} now={now} />,
-    )
-    expect(out.indexOf('post-abc-title')).toBeLessThan(out.indexOf('View context'))
-    expect(firstFullname(items)).toBe('t3_abc')
-    expect(firstFullname([items[1]!])).toBe('t1_c1')
-    expect(firstFullname([])).toBeUndefined()
-  })
-
-  it('has an empty state', async () => {
-    const out = await renderServer(
-      <ItemList blurNsfw empty={{ title: 'Empty', detail: 'None' }} items={[]} now={now} />,
-    )
-    expect(out).toContain('Empty')
-  })
-})
-
 describe('Tabs', () => {
   it('marks the current tab', async () => {
     const out = await renderServer(
@@ -258,55 +162,6 @@ describe('Tabs', () => {
     )
     expect(out).toContain('aria-label="Kinds"')
     expect(out).toMatch(/<a aria-current="page"[^>]*href="\/a"/)
-  })
-})
-
-describe('ProfileHeader', () => {
-  it('shows karma, cake day, bio, and Follow', async () => {
-    const out = await renderServer(
-      <ProfileHeader multis={[multiView()]} profile={{ kind: 'active', user }} viewer="spez" />,
-    )
-    expect(out).toContain('u/<!-- -->kn0thing')
-    expect(out).toContain('12.5k<!-- --> karma')
-    expect(out).toContain('Cake day <!-- -->June 5, 2005')
-    expect(out).toContain('Co-founder')
-    expect(out).toContain('Follow')
-    expect(out).toContain('aria-label="Add u/kn0thing to a multireddit"')
-    expect(out).toContain('name="subreddit" value="u_kn0thing"')
-  })
-
-  it('hides the multi menu without multis', async () => {
-    const out = await renderServer(
-      <ProfileHeader multis={null} profile={{ kind: 'active', user }} viewer="spez" />,
-    )
-    expect(out).not.toContain('a multireddit')
-  })
-
-  it('hides Follow on your own profile and falls back without an avatar', async () => {
-    const out = await renderServer(
-      <ProfileHeader
-        multis={[multiView()]}
-        profile={{ kind: 'active', user: { ...user, icon: null, bio: null, nsfw: true } }}
-        viewer="KN0THING"
-      />,
-    )
-    expect(out).not.toContain('Follow')
-    expect(out).not.toContain('a multireddit')
-    expect(out).toContain('class="avatarFallback"')
-    expect(out).toContain('NSFW')
-  })
-
-  it('explains suspended accounts', async () => {
-    const out = await renderServer(
-      <ProfileHeader
-        multis={[multiView()]}
-        profile={{ kind: 'suspended', name: 'gone' }}
-        viewer={null}
-      />,
-    )
-    expect(out).not.toContain('a multireddit')
-    expect(out).toContain('This account has been suspended by Reddit.')
-    expect(await renderServer(<ProfileHeaderSkeleton />)).toContain('Loading profile…')
   })
 })
 

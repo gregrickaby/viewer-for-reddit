@@ -62,73 +62,6 @@
     gap: var(--space-2);
   }
 
-  .tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1);
-  }
-
-  .tab,
-  .rangeButton {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    min-block-size: 2rem;
-    padding-inline: var(--space-3);
-    border: 0;
-    border-radius: var(--radius-pill);
-    background: transparent;
-    color: var(--text-2);
-    font: inherit;
-    font-size: var(--step-minus-1);
-    font-weight: 700;
-    cursor: pointer;
-
-    &:hover {
-      background: var(--surface-hover);
-      color: var(--text-1);
-      text-decoration: none;
-    }
-  }
-
-  .tab[aria-current='page'] {
-    background: var(--surface-hover);
-    color: var(--text-1);
-  }
-
-  .rangeButton {
-    anchor-name: --time-range;
-    border: var(--border-width) solid var(--border);
-  }
-
-  /* Time range menu: a popover anchored under its button. */
-  .menu {
-    position-anchor: --time-range;
-    position-area: bottom span-right;
-    position-try-fallbacks: flip-block;
-    min-inline-size: 10rem;
-    margin: var(--space-1) 0 0;
-    padding: var(--space-1);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-2);
-    background: var(--surface-card);
-    box-shadow: var(--shadow-2);
-    color: var(--text-1);
-  }
-
-  .menuItem {
-    display: flex;
-    padding: var(--space-2) var(--space-3);
-    border-radius: var(--radius-1);
-    color: var(--text-1);
-
-    &:hover,
-    &[aria-current='page'] {
-      background: var(--surface-hover);
-      text-decoration: none;
-    }
-  }
-
   .pagination {
     display: flex;
     justify-content: space-between;
@@ -156,13 +89,6 @@
   /* The infinite-scroll sentinel holds focus after Try again; it isn't a control. */
   .sentinel {
     outline: none;
-  }
-
-  .end {
-    padding-block: var(--space-4);
-    color: var(--text-3);
-    font-size: var(--step-minus-1);
-    text-align: center;
   }
 
   .notice {
