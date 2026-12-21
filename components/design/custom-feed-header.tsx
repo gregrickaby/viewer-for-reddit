@@ -73,8 +73,11 @@ export function CustomFeedHeader({
 }
 
 interface CommunitiesHeaderProps {
-  /** The communities being read together, each with the path of its page. */
-  communities: { name: string; href: string }[]
+  /**
+   * The communities being read together, each with the path of its page. `label` is how it
+   * reads, `r/name` unless given (`u/name` for a person's profile subreddit).
+   */
+  communities: { name: string; href: string; label?: string }[]
 }
 
 /**
@@ -92,7 +95,7 @@ export function CommunitiesHeader({ communities }: CommunitiesHeaderProps) {
           <Fragment key={community.name}>
             {index > 0 ? ' + ' : null}
             <Link className={styles.community} href={community.href as Route}>
-              r/{community.name}
+              {community.label ?? `r/${community.name}`}
             </Link>
           </Fragment>
         ))}

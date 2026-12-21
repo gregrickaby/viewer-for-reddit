@@ -18,7 +18,11 @@ export function RetryButton() {
   return (
     <Button
       aria-disabled={pending || undefined}
-      onClick={() => startTransition(() => router.refresh())}
+      onClick={() => {
+        // `aria-disabled` leaves the button pressable, and each press would ask Reddit again.
+        if (pending) return
+        startTransition(() => router.refresh())
+      }}
       size="sm"
     >
       Try again

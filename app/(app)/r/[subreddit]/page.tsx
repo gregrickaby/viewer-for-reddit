@@ -8,7 +8,7 @@ import { Reveal, PageTransition, SkeletonExit } from '@/components/motion/transi
 import { SubredditHeader, SubredditHeaderSkeleton } from '@/components/subreddit/subreddit-header'
 import { addressName, communityTitle, isJoinedAddress } from '@/lib/community-address'
 import { isPseudoSubreddit } from '@/lib/feed-source'
-import { joinedSubreddits } from '@/lib/reddit/names'
+import { joinedSubreddits, memberDisplay } from '@/lib/reddit/names'
 import { LISTING_SORTS } from '@/lib/url-state'
 
 export async function generateMetadata({ params }: PageProps<'/r/[subreddit]'>): Promise<Metadata> {
@@ -63,7 +63,7 @@ function JoinedRoute({
             <CommunitiesHeader
               communities={names.map((community) => ({
                 name: community,
-                href: `/r/${community}`,
+                ...memberDisplay(community),
               }))}
             />
           ) : (

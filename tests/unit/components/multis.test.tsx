@@ -31,6 +31,8 @@ vi.mock('@/app/actions/multis', () => ({
   deleteMultiForm: vi.fn(),
   setMembership: vi.fn(),
 }))
+const warn = vi.fn()
+vi.mock('@/lib/logger', () => ({ logger: { warn, info: vi.fn(), error: vi.fn() } }))
 vi.mock('next/navigation', () => ({
   redirect: vi.fn(),
   notFound: vi.fn(() => {
@@ -46,6 +48,7 @@ const errors = await import('@/lib/reddit/errors')
 const { notFound } = await import('next/navigation')
 
 beforeEach(() => {
+  warn.mockClear()
   state.multis = []
   state.multi = multiView()
   state.multiError = null
@@ -178,6 +181,15 @@ describe('/multis/[multi]', () => {
     const out = await render()
     expect(out).toContain('No communities yet.')
     expect(out).not.toContain('From your subscriptions')
+  })
+
+  it('logs a failed subscriptions read once, by error name only, and still draws the editor', async () => {
+    state.subscriptionsError = true
+    const out = await render()
+    expect(out).toContain('Communities (2)')
+    expect(out).not.toContain('From your subscriptions')
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('read failed'), { error: 'Error' })
   })
 
   it("refuses multis the viewer can't edit, and 404s missing ones", async () => {

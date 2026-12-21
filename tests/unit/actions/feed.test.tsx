@@ -101,6 +101,15 @@ describe('loadMoreFeed', () => {
     expect(await renderServer(<>{result.data.items}</>)).toContain('<article')
   })
 
+  it('accepts 25 joined profile subreddits of the longest valid name, the longest address allowed', async () => {
+    const name = Array.from(
+      { length: 25 },
+      (_, i) => `u_${String(i).padStart(2, '0')}${'a'.repeat(18)}`,
+    ).join('+')
+    expect(name.length).toBe(574)
+    expect((await loadMoreFeed({ ...request, source: { type: 'subreddit', name } })).ok).toBe(true)
+  })
+
   it.each([
     'pics+',
     '+aww',

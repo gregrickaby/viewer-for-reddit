@@ -1,6 +1,7 @@
 'use client'
 
 import { Fragment, useRef, useState, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 
 import { loadOlderLive, pollLive } from '@/app/actions/live'
 import { Button } from '@/components/design/button'
@@ -69,6 +70,7 @@ export function LiveUpdates({ id, live, viewers, empty, newest, older, children 
   const [readerPaused, setReaderPaused] = useState(false)
   const newestRef = useRef(newest)
   const batchId = useRef(0)
+  const list = useRef<HTMLOListElement>(null)
 
   const gaveUp = usePolling(async (count) => {
     const result = await pollLive({ id, before: newestRef.current, meta: count % META_EVERY === 0 })
@@ -101,6 +103,22 @@ export function LiveUpdates({ id, live, viewers, empty, newest, older, children 
         ? 'paused'
         : 'live'
 
+  function showWaiting() {
+    flushSync(() => {
+      setAdded((current) => ({
+        ...current,
+        batches: current.batches.map((batch) => ({ ...batch, shown: true })),
+      }))
+    })
+    // The button is gone now, so focus goes to the first new update instead of the page.
+    const first = list.current?.firstElementChild
+    if (first instanceof HTMLElement) {
+      first.tabIndex = -1
+      first.focus({ preventScroll: true })
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
   async function loadOlder() {
     if (!cursor) return
     setOlderStatus('loading')
@@ -115,6 +133,9 @@ export function LiveUpdates({ id, live, viewers, empty, newest, older, children 
   return (
     <>
       <div className={styles.statusLine}>
+        <span aria-live="polite" className="visually-hidden">
+          {waiting > 0 ? `${plural(waiting, 'new update')} waiting` : ''}
+        </span>
         <LiveStatus
           action={
             state.live && !gaveUp ? (
@@ -129,22 +150,13 @@ export function LiveUpdates({ id, live, viewers, empty, newest, older, children 
       </div>
       {waiting > 0 ? (
         <div className={styles.waiting}>
-          <Button
-            onClick={() => {
-              setAdded((current) => ({
-                ...current,
-                batches: current.batches.map((batch) => ({ ...batch, shown: true })),
-              }))
-              window.scrollTo({ top: 0, behavior: 'smooth' })
-            }}
-            size="sm"
-          >
+          <Button onClick={showWaiting} size="sm">
             Show {plural(waiting, 'new update')}
           </Button>
         </div>
       ) : null}
       {hasUpdates ? (
-        <ol className={styles.updates} role="list">
+        <ol className={styles.updates} ref={list} role="list">
           {batches
             .filter((batch) => batch.shown)
             .map((batch) => (

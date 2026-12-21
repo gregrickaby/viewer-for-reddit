@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import Link from 'next/link'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -84,5 +85,61 @@ describe('LeaveButton', () => {
       message: 'Reddit is rate-limiting us. Try again in 5s.',
     })
     expect(screen.getByRole('button', { name: 'Joined r/pics' })).toBeTruthy()
+  })
+
+  it('moves focus to the next row once the row is on its way out, not to the page', async () => {
+    render(
+      <section aria-label="Communities">
+        <ul>
+          <li>
+            <Link href="/r/a">r/a</Link>
+          </li>
+          <li>
+            <Link href="/r/pics">r/pics</Link>
+            <LeaveButton kind="community" name="pics" />
+          </li>
+          <li>
+            <Link href="/r/c">r/c</Link>
+          </li>
+        </ul>
+      </section>,
+    )
+    await act(async () => fireEvent.click(submit('Leave')))
+    await act(async () => resolve({ ok: true, data: { subscribed: false } }))
+    expect(document.activeElement?.getAttribute('href')).toBe('/r/c')
+  })
+
+  it('moves focus to the previous row when the last row is left, and to the list when it is the only one', async () => {
+    const { unmount } = render(
+      <section aria-label="Communities">
+        <ul>
+          <li>
+            <Link href="/r/a">r/a</Link>
+          </li>
+          <li>
+            <Link href="/r/pics">r/pics</Link>
+            <LeaveButton kind="community" name="pics" />
+          </li>
+        </ul>
+      </section>,
+    )
+    await act(async () => fireEvent.click(submit('Leave')))
+    await act(async () => resolve({ ok: true, data: { subscribed: false } }))
+    expect(document.activeElement?.getAttribute('href')).toBe('/r/a')
+    unmount()
+
+    render(
+      <section aria-label="Communities">
+        <ul>
+          <li>
+            <Link href="/r/pics">r/pics</Link>
+            <LeaveButton kind="community" name="pics" />
+          </li>
+        </ul>
+      </section>,
+    )
+    await act(async () => fireEvent.click(submit('Leave')))
+    await act(async () => resolve({ ok: true, data: { subscribed: false } }))
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Communities')
   })
 })

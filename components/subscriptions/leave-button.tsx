@@ -8,6 +8,21 @@ import { ConfirmPanel } from '@/components/design/confirm-panel'
 import { useEnhancedForm } from '@/components/islands/use-enhanced-form'
 
 /**
+ * Focus for a keyboard reader once this row is gone: the next row's link, else the previous
+ * one's, else the list's section. Without it focus falls back to the top of the page.
+ */
+function focusAfterRow(panelId: string) {
+  const row = document.getElementById(panelId)?.closest('li')
+  const link = (row?.nextElementSibling ?? row?.previousElementSibling)?.querySelector('a')
+  if (link) return link.focus()
+  const section = row?.closest('section')
+  if (section) {
+    section.tabIndex = -1
+    section.focus()
+  }
+}
+
+/**
  * Joined or Following on the Subscriptions page. It opens a panel that asks first; the panel's
  * own form leaves or unfollows, and posts without script.
  */
@@ -19,7 +34,10 @@ export function LeaveButton({ kind, name }: { kind: 'community' | 'user'; name: 
   const { formProps, isPending } = useEnhancedForm(setSubscription, {
     transitionType: 'list-change',
     optimistic: () => document.getElementById(id)?.hidePopover(),
-    success: () => (kind === 'user' ? `Unfollowed ${label}` : `Left ${label}`),
+    success: () => {
+      focusAfterRow(id)
+      return kind === 'user' ? `Unfollowed ${label}` : `Left ${label}`
+    },
   })
 
   return (

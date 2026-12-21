@@ -30,7 +30,7 @@ export function isSubredditName(value: string): boolean {
 /**
  * How many communities one address may join. Reddit takes long lists, but each name adds up to
  * 22 characters to the request path and a name to the page's heading, so 25 keeps the path under
- * about 550 characters and the heading readable.
+ * about 600 characters and the heading readable.
  */
 export const MAX_JOINED_SUBREDDITS = 25
 

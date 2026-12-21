@@ -327,6 +327,28 @@ export const Focus = meta.story({
 })
 
 /**
+ * A person's profile subreddit reads `u/name` and links to their profile, among communities.
+ *
+ * @summary a merged heading with a person in it
+ */
+export const WithPerson = meta.story({
+  name: 'With a person',
+  render: () => (
+    <CommunitiesHeader
+      communities={[
+        { name: 'reactjs', href: '/r/reactjs' },
+        { name: 'u_spez', href: '/user/spez', label: 'u/spez' },
+      ]}
+    />
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const { h1 } = partsOf(canvasElement)
+    await expect(h1!.textContent).toBe('r/reactjs + u/spez')
+    await expect(canvas.getByRole('link', { name: 'u/spez' })).toHaveAttribute('href', '/user/spez')
+  },
+})
+
+/**
  * The placeholder: the same height as a header at each width (72px, 80px, 136px).
  *
  * @summary the header while it loads

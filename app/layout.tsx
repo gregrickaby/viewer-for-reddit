@@ -11,6 +11,7 @@ import { DatadogAppRouter } from '@datadog/browser-rum-nextjs'
 
 import { env } from '@/lib/env'
 import { OPEN_GRAPH, SITE, TWITTER } from '@/lib/site'
+import { THEME_COOKIE } from '@/lib/theme-cookie'
 
 const redditSans = Reddit_Sans({
   subsets: ['latin'],
@@ -30,7 +31,7 @@ const redditMono = Reddit_Mono({
  * bundled "Preventing flash before hydration" guide). The regex accepts only
  * known values, so the cookie can't inject anything.
  */
-const THEME_SCRIPT = `(function(){try{var m=document.cookie.match(/(?:^|; )rv_theme=(system|light|dark)(?:;|$)/);if(m)document.documentElement.setAttribute("data-theme",m[1])}catch(e){}})()`
+const THEME_SCRIPT = `(function(){try{var m=document.cookie.match(/(?:^|; )${THEME_COOKIE}=(system|light|dark)(?:;|$)/);if(m)document.documentElement.setAttribute("data-theme",m[1])}catch(e){}})()`
 
 /*
  * Site-wide SEO. The icons come from the `favicon`, `icon`, and `apple-icon`

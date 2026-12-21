@@ -35,10 +35,10 @@ export function SubscriptionRows({
             <div className={styles.actions}>
               {multis && item.kind === 'community' ? (
                 <AddToMultiMenu
-                  design
                   label={`r/${item.name}`}
                   member={item.name}
                   multis={multis}
+                  size="sm"
                 />
               ) : null}
               <LeaveButton kind={item.kind} name={item.name} />

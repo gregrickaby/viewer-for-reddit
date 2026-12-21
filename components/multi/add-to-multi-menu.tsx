@@ -16,8 +16,6 @@ export function AddToMultiMenu({
   member: string
   label: string
   multis: MultiView[]
-  /** Kept for callers that still pass it: the button is always the design button. */
-  design?: boolean
   /** The button's height: `sm` beside other actions in a list row. */
   size?: 'default' | 'sm'
 }) {

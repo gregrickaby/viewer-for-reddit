@@ -55,6 +55,17 @@ describe('SubscriptionRows', () => {
     expect(container.textContent).not.toContain('+ Multi')
   })
 
+  it('draws "+ Multi" at the height of the Joined button beside it', () => {
+    const { container } = render(<SubscriptionRows items={[community]} multis={[multiView()]} />)
+    const multi = [...container.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('+ Multi'),
+    )!
+    const joined = [...container.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Joined'),
+    )!
+    expect(multi.className).toBe(joined.className)
+  })
+
   it('leaves out the details line when there is nothing to say', () => {
     const { container } = render(<SubscriptionRows items={[person]} multis={undefined} />)
     expect(container.textContent).not.toContain('members')

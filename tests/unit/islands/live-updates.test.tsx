@@ -91,6 +91,30 @@ describe('LiveUpdates polling', () => {
     expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' })
   })
 
+  it('moves focus to the first new update when the reader shows held updates', async () => {
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 900 })
+    vi.stubGlobal('scrollTo', vi.fn())
+    pollLive.mockResolvedValue(poll('second'))
+    feed()
+    await tick()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show 1 new update' }))
+    expect(document.activeElement?.textContent).toBe('second')
+  })
+
+  it('announces held updates through a live region that is always present', async () => {
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 900 })
+    pollLive.mockResolvedValue(poll('second'))
+    const { container } = feed()
+    const region = container.querySelector('[aria-live="polite"]:not([role="status"])')
+    expect(region).not.toBeNull()
+    expect(region?.textContent).toBe('')
+
+    await tick()
+    expect(region?.isConnected).toBe(true)
+    expect(region?.textContent).toBe('1 new update waiting')
+  })
+
   it('shows held updates on their own once the reader is back at the top', async () => {
     Object.defineProperty(window, 'scrollY', { configurable: true, value: 900 })
     pollLive.mockResolvedValueOnce(poll('held')).mockResolvedValueOnce(poll('fresh', 'x'))
@@ -165,6 +189,20 @@ describe('LiveUpdates polling', () => {
     expect(screen.queryByRole('button', { name: 'Pause' })).toBeNull()
     await tick(600_000)
     expect(pollLive).toHaveBeenCalledTimes(5)
+  })
+
+  it('says Live again when polling succeeds after it gave up', async () => {
+    pollLive.mockResolvedValue({ ok: false, error: { code: 'RATE_LIMITED', message: 'slow' } })
+    feed()
+    await tick(600_000)
+    expect(screen.getByRole('status').textContent).toContain('Live updates stopped')
+
+    pollLive.mockResolvedValue(poll('', null))
+    await act(async () => {
+      window.dispatchEvent(new Event('online'))
+    })
+    expect(screen.getByRole('status').textContent).toBe('Live')
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy()
   })
 
   it('treats a dropped connection like a failed poll, and keeps polling', async () => {

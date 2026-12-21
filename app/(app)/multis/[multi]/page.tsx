@@ -22,6 +22,7 @@ import { PageTransition, Reveal, SkeletonExit } from '@/components/motion/transi
 import { RedditForbiddenError } from '@/lib/reddit/errors'
 import { getMulti } from '@/lib/reddit/multis'
 import { memberDisplay } from '@/lib/reddit/names'
+import { optionalRead } from '@/lib/reddit/optional-read'
 import { getMySubscriptions } from '@/lib/reddit/reads'
 import type { MultiView, SubredditView } from '@/lib/view-models'
 
@@ -58,7 +59,11 @@ async function Editor({ params }: Pick<Props, 'params'>) {
       </EmptyState>
     )
   }
-  const subscriptions = await getMySubscriptions().catch((): SubredditView[] => [])
+  const subscriptions = await optionalRead<SubredditView[]>(
+    'multi-subscriptions',
+    getMySubscriptions,
+    [],
+  )
   const members = new Set(multi.subreddits.map((subreddit) => subreddit.toLowerCase()))
   const suggestions = subscriptions
     .filter((entry) => entry.kind === 'community' && !members.has(entry.name.toLowerCase()))

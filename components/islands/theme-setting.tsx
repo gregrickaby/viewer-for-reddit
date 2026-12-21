@@ -7,15 +7,15 @@ import { Button } from '@/components/design/button'
 import { ThemeChoice } from '@/components/design/theme-choice'
 import { formAction } from '@/lib/actions/form-action'
 import type { Theme } from '@/lib/settings'
+import { SETTINGS_MAX_AGE, THEME_COOKIE } from '@/lib/theme-cookie'
 
-const ONE_YEAR = 60 * 60 * 24 * 365
 const THEME_EVENT = 'rv:theme'
 
 /** Applies a theme now, as the root layout's script would on load, and remembers it. */
 function applyTheme(next: Theme) {
   const write = () => {
     document.documentElement.dataset.theme = next
-    document.cookie = `rv_theme=${next}; Path=/; Max-Age=${ONE_YEAR}; SameSite=Lax; Secure`
+    document.cookie = `${THEME_COOKIE}=${next}; Path=/; Max-Age=${SETTINGS_MAX_AGE}; SameSite=Lax; Secure`
   }
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
   if (document.startViewTransition && !reduced) document.startViewTransition(write)

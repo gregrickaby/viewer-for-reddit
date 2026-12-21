@@ -28,7 +28,8 @@ export type PollOutcome = 'continue' | 'idle' | 'stop' | 'fail'
  * back, so `pageshow`, `focus`, and `online` count as returning too. A page under a
  * post opened over it rests too, and polls again once the post closes. `poll` gets its
  * 1-based count, so it can do extra work now and then.
- * Returns whether the loop gave up.
+ * Returns whether the loop gave up. After it gives up, the listeners above still poll, and a
+ * poll that succeeds clears it.
  */
 export function usePolling(
   poll: (count: number) => Promise<PollOutcome>,
@@ -80,6 +81,7 @@ export function usePolling(
         if (failures >= GIVE_UP_AFTER) return setGaveUp(true)
       } else {
         failures = 0
+        setGaveUp(false)
         idle = outcome === 'idle' ? Math.min(idle + 1, MAX_IDLE_STEPS) : 0
       }
       schedule()

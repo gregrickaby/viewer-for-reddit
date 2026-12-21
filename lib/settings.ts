@@ -2,15 +2,15 @@ import 'server-only'
 
 import { cookies } from 'next/headers'
 
+import { THEME_COOKIE } from '@/lib/theme-cookie'
+
 /*
  * Device preferences: one-year cookies, independent of the
  * Reddit account, so they survive sign-out and browser restarts.
  */
 
-export const THEME_COOKIE = 'rv_theme'
 export const BLUR_COOKIE = 'rv_blur_nsfw'
 export const FEED_VIEW_COOKIE = 'rv_feed_view'
-export const SETTINGS_MAX_AGE = 60 * 60 * 24 * 365
 
 export const THEMES = ['system', 'light', 'dark'] as const
 export type Theme = (typeof THEMES)[number]

@@ -6,15 +6,8 @@ import * as z from 'zod'
 
 import type { ActionResult } from '@/lib/actions/result'
 import { invalid, runAction } from '@/lib/actions/run-action'
-import {
-  BLUR_COOKIE,
-  FEED_VIEW_COOKIE,
-  FEED_VIEWS,
-  isTheme,
-  SETTINGS_MAX_AGE,
-  THEME_COOKIE,
-  type FeedView,
-} from '@/lib/settings'
+import { BLUR_COOKIE, FEED_VIEW_COOKIE, FEED_VIEWS, isTheme, type FeedView } from '@/lib/settings'
+import { SETTINGS_MAX_AGE, THEME_COOKIE } from '@/lib/theme-cookie'
 
 const cookieOptions = {
   path: '/',
