@@ -34,7 +34,7 @@ describe('SubscriptionRows', () => {
     const row = container.querySelector('li')!
     expect(row.querySelector('a')!.getAttribute('href')).toBe('/r/pics')
     expect(row.textContent).toContain('r/pics')
-    expect(row.textContent).toContain('1.2k members · NSFW')
+    expect(row.textContent).toContain('1.2K members · NSFW')
     expect(row.textContent).toContain('Pictures & more')
   })
 

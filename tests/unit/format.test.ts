@@ -7,9 +7,9 @@ describe('compactNumber', () => {
     [0, '0'],
     [950, '950'],
     [-12, '-12'],
-    [1200, '1.2k'],
-    [34_000, '34k'],
-    [1_500_000, '1.5m'],
+    [1200, '1.2K'],
+    [34_000, '34K'],
+    [1_500_000, '1.5M'],
   ])('%d → %s', (value, expected) => {
     expect(compactNumber(value)).toBe(expected)
   })
@@ -45,7 +45,7 @@ describe('timestamps and plurals', () => {
   it('pluralizes compact counts', () => {
     expect(plural(1, 'comment')).toBe('1 comment')
     expect(plural(0, 'comment')).toBe('0 comments')
-    expect(plural(2300, 'comment')).toBe('2.3k comments')
+    expect(plural(2300, 'comment')).toBe('2.3K comments')
   })
 })
 

@@ -139,7 +139,7 @@ export const Joined = meta.story({
       partsOf(canvasElement)
     await expect(canvasElement.querySelectorAll('h1')).toHaveLength(1)
     await expect(canvas.getByRole('heading', { level: 1, name: 'r/reactjs' })).toBe(h1)
-    await expect(canvas.getByText('518k members')).toBeVisible()
+    await expect(canvas.getByText('518K members')).toBeVisible()
 
     // The banner is decoration: no role, no name, no picture element.
     await expect(banner.getAttribute('role')).toBeNull()
@@ -275,7 +275,7 @@ export const Nsfw = meta.story({
   play: async ({ canvas, canvasElement }) => {
     const label = canvas.getByText('NSFW')
     await expect(getComputedStyle(label).color).toBe(byTheme(...LIGHT_OR_DARK.nsfw))
-    const count = canvas.getByText('518k members')
+    const count = canvas.getByText('518K members')
     await expect(
       Math.abs(label.getBoundingClientRect().top - count.getBoundingClientRect().top),
     ).toBeLessThan(2)

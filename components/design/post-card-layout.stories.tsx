@@ -156,9 +156,9 @@ const narrowCases: Case[] = [
     width: width as 'narrow' | 'narrowest',
     props: {
       ...text,
-      commentCount: '999.5k',
-      commentLabel: '999.5k comments',
-      vote: <VotePost count="123.5k" score={123456} vote="none" />,
+      commentCount: '999.5K',
+      commentLabel: '999.5K comments',
+      vote: <VotePost count="123.5K" score={123456} vote="none" />,
     },
     check: async ({ canvasElement }) => {
       const card = canvasElement.querySelector('article')!

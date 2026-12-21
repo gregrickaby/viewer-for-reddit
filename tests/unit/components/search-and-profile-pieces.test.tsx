@@ -35,7 +35,7 @@ const postProps = {
 describe('SearchPost', () => {
   it('counts votes and comments, and has no thumbnail or tags by default', () => {
     const { container } = render(<SearchPost {...postProps} />)
-    expect(screen.getByText('1.2k votes · 12 comments')).toBeTruthy()
+    expect(screen.getByText('1.2K votes · 12 comments')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'A post' }).getAttribute('href')).toBe(postProps.href)
     expect(container.querySelector('img')).toBeNull()
     expect(screen.queryByText('NSFW')).toBeNull()
@@ -108,7 +108,7 @@ describe('SearchPostRows', () => {
       1_700_000_000_000,
     )
     expect(out).toContain('just now')
-    expect(out).not.toContain('1.2k')
+    expect(out).not.toContain('1.2K')
     expect(out).toContain('12 comments')
   })
 
@@ -151,7 +151,7 @@ describe('CommunityRow', () => {
     )
     expect(screen.getByRole('link', { name: 'r/ferns' }).getAttribute('href')).toBe('/r/ferns')
     expect(screen.getByText('Where people grow ferns')).toBeTruthy()
-    expect(screen.getByText('1.5k members')).toBeTruthy()
+    expect(screen.getByText('1.5K members')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Join' })).toBeTruthy()
   })
 
@@ -175,7 +175,7 @@ describe('ProfileAbout', () => {
         bio={<p>Grows ferns</p>}
         cakeDay="March 3, 2022"
         follow={<button type="button">Follow</button>}
-        karma="12.4k"
+        karma="12.4K"
         karmaDetail="3,100 post karma"
         name="fernfan"
         redditAge="4 y"
@@ -183,7 +183,7 @@ describe('ProfileAbout', () => {
     )
     const about = screen.getByRole('region', { name: 'About' })
     expect(within(about).getByRole('heading', { level: 2, name: 'fernfan' })).toBeTruthy()
-    expect(within(about).getByText('12.4k').getAttribute('title')).toBe('3,100 post karma')
+    expect(within(about).getByText('12.4K').getAttribute('title')).toBe('3,100 post karma')
     expect(within(about).getByText('4 y').getAttribute('title')).toBe('Cake day: March 3, 2022')
     expect(within(about).getByRole('button', { name: 'Follow' })).toBeTruthy()
     expect(within(about).getByText('Grows ferns')).toBeTruthy()

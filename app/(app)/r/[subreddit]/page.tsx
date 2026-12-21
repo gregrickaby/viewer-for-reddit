@@ -20,7 +20,9 @@ export async function generateMetadata({ params }: PageProps<'/r/[subreddit]'>):
 function CommunityTop({ params }: Pick<PageProps<'/r/[subreddit]'>, 'params'>) {
   return (
     <>
-      <ListingBackLink href="/home">Home</ListingBackLink>
+      <ListingBackLink banner href="/home">
+        Home
+      </ListingBackLink>
       <FeedError title="Couldn't load this community">
         <Suspense
           fallback={

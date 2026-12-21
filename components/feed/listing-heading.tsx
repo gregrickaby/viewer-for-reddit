@@ -2,10 +2,21 @@ import { BackLink } from '@/components/ui/back-link'
 
 import styles from './listing-heading.module.css'
 
-/** The back link of a page drawn in this column, lined up with the text under it on a narrow screen. */
-export function ListingBackLink({ children, href }: { children: string; href: string }) {
+/**
+ * The back link of a page drawn in this column, lined up with the page title. With `banner`, it
+ * lines up with the banner under it, and takes the title's inset only on a narrow screen.
+ */
+export function ListingBackLink({
+  banner = false,
+  children,
+  href,
+}: {
+  banner?: boolean
+  children: string
+  href: string
+}) {
   return (
-    <div className={styles.back}>
+    <div className={banner ? styles.back : styles.heading}>
       <BackLink href={href}>{children}</BackLink>
     </div>
   )

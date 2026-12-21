@@ -86,7 +86,7 @@ describe('SubredditHeader', () => {
       'background-image:url(&quot;https://styles.redditmedia.com/banner.png&quot;)',
     )
     expect(out).toMatch(/<h1[^>]*>r\/pics<\/h1>/)
-    expect(out).toContain('33.5m')
+    expect(out).toContain('33.5M')
     expect(out).toContain('<p>Pictures</p>')
     expect(out).toMatch(/<img [^>]*src="[^"]*icon/)
   })

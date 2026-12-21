@@ -48,7 +48,7 @@ export const Normal = meta.story({
     const name = canvas.getByRole('heading', { name: 'u/fernfan' })
     await expect(getComputedStyle(name).color).toBe(byTheme(TEXT_1[0], TEXT_1[1]))
     await expect(getComputedStyle(name).fontWeight).toBe('600')
-    const karma = canvas.getByText('12.4k karma')
+    const karma = canvas.getByText('12.4K karma')
     await expect(getComputedStyle(karma).color).toBe(byTheme(TEXT_2[0], TEXT_2[1]))
     await expect(boxOf(canvasElement.querySelector('img')!)).toEqual({ width: 32, height: 32 })
     await expect(canvas.getByRole('link', { name: 'u/fernfan' })).toHaveAttribute(

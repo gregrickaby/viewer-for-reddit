@@ -29,7 +29,7 @@ export const Live = meta.story({
     const status = canvas.getByRole('status')
     await expect(status.textContent).toBe('Live')
     await expect(status).toHaveAttribute('aria-live', 'polite')
-    const viewers = canvas.getByText(/1\.3k viewers/)
+    const viewers = canvas.getByText(/1\.3K viewers/)
     await expect(status.contains(viewers)).toBe(false)
     await expect(viewers.closest('[role="status"]')).toBeNull()
     await expect(getComputedStyle(viewers).color).toBe(

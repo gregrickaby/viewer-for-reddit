@@ -7,13 +7,13 @@ const SORTS = ['Best', 'Hot', 'New', 'Top', 'Rising'] as const
 /** Invented posts: the preview shows the layout, so it needs no one else's content. */
 const POSTS = [
   {
-    votes: '2.4k',
+    votes: '2.4K',
     title: "I rebuilt my grandfather's workbench from reclaimed oak",
     meta: 'r/woodworking · 5h · 184 comments',
     thumb: true,
   },
   {
-    votes: '1.1k',
+    votes: '1.1K',
     title: 'What small habit made your mornings better?',
     meta: 'r/AskReddit · 3h · 962 comments',
     thumb: false,

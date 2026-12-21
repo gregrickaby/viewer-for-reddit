@@ -42,7 +42,7 @@ describe('community highlights', () => {
     expect(links).toHaveLength(1)
     expect(links[0]!.getAttribute('href')).toBe(item.href)
     expect(screen.getByRole('heading', { level: 3, name: 'React 19.3' })).toBeTruthy()
-    expect(links[0]!.textContent).toContain('1.2k votes')
+    expect(links[0]!.textContent).toContain('1.2K votes')
     expect(links[0]!.textContent).toContain('1 comment')
     expect(links[0]!.textContent).not.toContain('1 comments')
     expect(screen.getByText('fernfan')).toBeTruthy()

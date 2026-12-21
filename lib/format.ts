@@ -4,9 +4,9 @@
 
 const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 })
 
-/** Reddit-style counts: 950, 1.2k, 34k, 1.5m. */
+/** Reddit-style counts: 950, 1.2K, 34K, 1.5M. */
 export function compactNumber(value: number): string {
-  return Math.abs(value) < 1000 ? String(value) : compact.format(value).toLowerCase()
+  return Math.abs(value) < 1000 ? String(value) : compact.format(value)
 }
 
 const UNITS: Array<[limit: number, seconds: number, suffix: string]> = [
@@ -44,7 +44,7 @@ export function isoTime(utcSeconds: number): string {
   return new Date(utcSeconds * 1000).toISOString()
 }
 
-/** "1 comment", "2.3k comments". */
+/** "1 comment", "2.3K comments". */
 export function plural(count: number, noun: string): string {
   return `${compactNumber(count)} ${noun}${count === 1 ? '' : 's'}`
 }

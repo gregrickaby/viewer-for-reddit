@@ -55,7 +55,7 @@ interface PostCardBaseProps {
    * row stay. A click on the notice opens the post.
    */
   removal?: 'removed' | 'deleted' | null
-  /** The comment count as it reads on screen, such as `1.2K`. Up to four characters is the width the row is approved for; five or six, such as `12.3k` or `123.5k`, mark the row `data-long` and it makes room on narrow cards by closing gaps and dropping the Save and Share labels. */
+  /** The comment count as it reads on screen, such as `1.2K`. Up to four characters is the width the row is approved for; five or six, such as `12.3K` or `123.5K`, mark the row `data-long` and it makes room on narrow cards by closing gaps and dropping the Save and Share labels. */
   commentCount: string
   /** The comments link's accessible name. It starts with the visible count, such as `1.2K comments`. */
   commentLabel: string

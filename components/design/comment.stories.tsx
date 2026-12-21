@@ -518,13 +518,13 @@ export const LongText = meta.story({
 })
 
 /**
- * A score of 12.3k in the narrowest column: every action stays visible and inside the column.
+ * A score of 12.3K in the narrowest column: every action stays visible and inside the column.
  *
  * @summary a comment with a five-character score at 320px
  */
 export const BigScoreNarrow = meta.story({
-  name: 'Score 12.3k, narrow',
-  args: { score: 12345, vote: <VoteComment count="12.3k" score={12345} vote="none" /> },
+  name: 'Score 12.3K, narrow',
+  args: { score: 12345, vote: <VoteComment count="12.3K" score={12345} vote="none" /> },
   decorators: [inNarrowest],
   play: async ({ canvas, canvasElement }) => {
     const column = canvasElement.querySelector('article')!.getBoundingClientRect()

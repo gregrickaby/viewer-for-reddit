@@ -9,7 +9,7 @@ interface ProfileAboutProps {
   name: string
   /** The Follow button, or nothing on your own profile. */
   follow?: ReactNode
-  /** The karma, already formatted, such as `12.4k`. Leave it out when it isn't known. */
+  /** The karma, already formatted, such as `12.4K`. Leave it out when it isn't known. */
   karma?: string
   /** What the karma is made of, such as `3,100 post karma, 9,300 comment karma`. Shown as a tooltip. */
   karmaDetail?: string

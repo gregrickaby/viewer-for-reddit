@@ -23,7 +23,7 @@ describe('a custom feed header', () => {
     const { container } = show({ communityCount: 1200, owner })
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Plants')
     expect(screen.getByRole('link', { name: 'u/fern' }).getAttribute('href')).toBe('/user/fern')
-    expect(container.querySelector('p')!.textContent).toBe('Created by u/fern, 1.2k communities')
+    expect(container.querySelector('p')!.textContent).toBe('Created by u/fern, 1.2K communities')
   })
 
   it.each([

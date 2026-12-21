@@ -232,6 +232,16 @@ describe('HomeFeed sort and time range', () => {
     expect(out.indexOf('Sort by: Best')).toBeLessThan(out.indexOf('View: Card'))
   })
 
+  it('reads and checks Hot for ?sort=hot', async () => {
+    const out = await show({ sort: 'hot' })
+    expect(getFeed).toHaveBeenLastCalledWith(
+      { type: 'home' },
+      expect.objectContaining({ sort: 'hot' }),
+      { communityDetail: true },
+    )
+    expect(current(panel(out, 'home-sort'))).toEqual(['Hot'])
+  })
+
   it('falls back to the default sort for an unknown ?sort=', async () => {
     await show({ sort: 'controversial' })
     expect(getFeed).toHaveBeenLastCalledWith(

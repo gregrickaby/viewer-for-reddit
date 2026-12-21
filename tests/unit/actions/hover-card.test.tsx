@@ -42,7 +42,7 @@ describe('loadHoverCard', () => {
     expect(getHoverCard).toHaveBeenCalledWith('subreddit', 'pics')
     expect(markup).toContain('r/pics')
     expect(markup).toContain('Pictures and images')
-    expect(markup).toContain('31.4m members')
+    expect(markup).toContain('31.4M members')
     expect(markup).toContain('A place for photos.')
     expect(markup).toMatch(/<img [^>]*src="https:\/\/styles.redditmedia.com\/pics.png"/)
   })
@@ -61,7 +61,7 @@ describe('loadHoverCard', () => {
     const markup = await rendered({ kind: 'user', name: 'spez' })
     expect(getHoverCard).toHaveBeenCalledWith('user', 'spez')
     expect(markup).toContain('u/spez')
-    expect(markup).toContain('912k karma')
+    expect(markup).toContain('912K karma')
     expect(markup).toContain('Joined 19y ago')
   })
 

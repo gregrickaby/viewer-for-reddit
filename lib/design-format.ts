@@ -1,6 +1,6 @@
 /*
  * Times and counts as the redesign writes them, like reddit.com: "3 hr. ago", "1.2K".
- * `lib/format.ts` keeps the live pages' own style.
+ * `lib/format.ts` keeps the live pages' own style of times.
  */
 
 const MINUTE = 60

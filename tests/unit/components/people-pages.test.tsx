@@ -416,7 +416,7 @@ describe('a comment with a hidden score', () => {
 
     expect(text(out)).toContain('Water them weekly')
     expect(out).not.toContain('4242')
-    expect(out).not.toContain('4.2k')
+    expect(out).not.toContain('4.2K')
   })
 })
 

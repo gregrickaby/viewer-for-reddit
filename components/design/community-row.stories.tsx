@@ -56,7 +56,7 @@ export const Normal = meta.story({
     await expect(getComputedStyle(name).color).toBe(byTheme(TEXT_1[0], TEXT_1[1]))
     await expect(getComputedStyle(name).fontWeight).toBe('600')
     await expect(getComputedStyle(name).fontSize).toBe('14px')
-    const members = canvas.getByText('35.2k members')
+    const members = canvas.getByText('35.2K members')
     await expect(getComputedStyle(members).color).toBe(byTheme(TEXT_2[0], TEXT_2[1]))
     await expect(boxOf(canvasElement.querySelector('img')!)).toEqual({ width: 32, height: 32 })
     await expect(boxOf(canvas.getByRole('button', { name: 'Join' })).height).toBe(32)
