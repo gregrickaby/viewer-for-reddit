@@ -70,13 +70,6 @@ function expectNewCards(out: string) {
   expect(oldCards(out)).toBe(false)
 }
 
-function expectOldCards(out: string) {
-  for (const post of posts) expect(out).toMatch(titleLink(post))
-  expect(oldCards(out)).toBe(true)
-  expect(named(out, 'Share')).toBe(0)
-  expect(named(out, 'More')).toBe(0)
-}
-
 const listing = { items: posts, after: 't3_bbb', before: null }
 
 describe.each(['popular', 'all', 'Popular', 'ALL'])('loadMoreFeed for r/%s', (name) => {
@@ -110,8 +103,8 @@ describe('loadMoreFeed for r/reactjs', () => {
 })
 
 describe('loadMoreFeed for r/reactjs+webdev', () => {
-  it('still draws each post as the old card', async () => {
+  it('draws each post as the new card', async () => {
     getFeed.mockResolvedValue(listing)
-    expectOldCards(await nextPage({ type: 'subreddit', name: 'reactjs+webdev' }))
+    expectNewCards(await nextPage({ type: 'subreddit', name: 'reactjs+webdev' }))
   })
 })
