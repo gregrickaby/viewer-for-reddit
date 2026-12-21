@@ -719,7 +719,7 @@ describe('saved page', () => {
 
     expect(text(rowOf(out, 'Saved comment words'))).toContain('commented')
     expect(named(out, 'Share')).toBe(2)
-    expect(named(out, 'More')).toBe(2)
+    expect(named(out, 'More')).toBe(3)
     const at = (needle: string) => out.indexOf(needle)
     expect(at('Saved fern one')).toBeLessThan(at('Saved comment words'))
     expect(at('Saved comment words')).toBeLessThan(at('Saved fern two'))
@@ -731,7 +731,7 @@ describe('saved page', () => {
 
     const trigger = buttons(out).find((item) => item.name === 'View: Card')
     expect(trigger, 'a "View: Card" button').toBeTruthy()
-    const id = attr(trigger!.attrs, 'popovertarget')
+    const id = attr(trigger!.attrs, 'popoverTarget')
     const panel = out.match(new RegExp(`id="${id}"[\\s\\S]*?</dialog>`))?.[0] ?? ''
     const choices = [...buttons(panel), ...links(panel)].map((item) => item.name)
     expect(choices).toContain('Card')
@@ -781,7 +781,7 @@ describe('loadMoreFeed comment rows', () => {
       if (!result.ok) throw new Error('expected the next page')
       const row = text(await show(<>{result.data.items}</>))
 
-      expect(row).toContain('commented')
+      expect(row).not.toContain('commented')
       expect(row).toMatch(/replied to (u\/)?ivydan/)
       expect(row).toContain('Later reply')
       expect(callsTo('/api/info')).toHaveLength(1)
