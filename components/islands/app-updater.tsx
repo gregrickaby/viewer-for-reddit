@@ -5,8 +5,12 @@ import { datadogLogs } from '@datadog/browser-logs'
 
 import { DEPLOYMENT_MESSAGE, DEPLOYMENT_QUESTION } from '@/lib/service-worker'
 
+import { hasWritesInFlight } from './writes-in-flight'
+
 /** The fewest milliseconds between two checks for a new version. */
 export const CHECK_EVERY_MS = 60_000
+/** The most milliseconds after a return that a reload still counts as part of it. */
+const RELOAD_WITHIN_MS = 2000
 /** Session storage key: the newest deployment this tab already reloaded for. */
 export const RELOADED_KEY = 'app-reloaded-for'
 
@@ -33,11 +37,17 @@ function holdsUnsentText(): boolean {
 
 /** Whether something on the page would be interrupted by a reload. */
 function isBusy(): boolean {
-  if (holdsUnsentText()) return true
+  if (holdsUnsentText() || hasWritesInFlight()) return true
   if (document.querySelector('dialog[open], form[aria-busy="true"], form [aria-busy="true"]')) {
     return true
   }
-  return [...document.querySelectorAll('video')].some((video) => !video.paused && !video.ended)
+  // A popover panel never gets the `open` attribute. The toaster is a manual popover.
+  const panels = [...document.querySelectorAll('[popover="auto"]')]
+  if (panels.some((panel) => panel.matches(':popover-open'))) return true
+  // A muted loop is a GIF: nothing is lost when it starts again.
+  return [...document.querySelectorAll('video')].some(
+    (video) => !video.paused && !video.ended && !(video.muted && video.loop),
+  )
 }
 
 function alreadyReloadedFor(id: string): boolean {
@@ -52,8 +62,8 @@ function rememberReload(id: string) {
   try {
     window.sessionStorage.setItem(RELOADED_KEY, id)
   } catch {
-    // Storage is blocked: the check above never matches, and the worker still limits reloads
-    // to one per return.
+    // Storage is blocked: the check above never matches, so a tab whose ids still differ can
+    // reload again on each later return.
   }
 }
 
@@ -61,10 +71,11 @@ function rememberReload(id: string) {
  * Registers the service worker (install and offline screen) and keeps the app current. When the
  * person comes back to the tab, it asks the browser for a new `/sw.js`; the worker's bytes carry
  * its deployment id and it tells the page. A page on an older deployment reloads, but only
- * straight after the return (before the person taps, types or scrolls) and never over unsent
- * text, an open dialog, a form being sent, or a playing video. Otherwise it waits for the next
- * return. A tab reloads at most once for each deployment. With `enabled` false it removes any
- * worker the browser holds and registers none.
+ * once that check has reached the server, within two seconds of the return, before the person
+ * taps, types or scrolls, and never over unsent text, an open dialog or panel, a write still
+ * being sent, or a playing video (muted loops aside). Otherwise it waits for the next return. A
+ * tab reloads at most once for each deployment, unless session storage is blocked. With
+ * `enabled` false it removes any worker the browser holds and registers none.
  *
  * @summary the service worker registration and update check
  */
@@ -84,7 +95,9 @@ export function AppUpdater({ deploymentId, enabled }: { deploymentId: string; en
     let registration: ServiceWorkerRegistration | undefined
     let newer: string | null = null
     let checkedAt = 0
-    let checking = false
+    // Each time the page is hidden a new visit starts, and a check belongs to one visit.
+    let visit = 0
+    let checkedVisit = -1
     let used = false
     let mounted = true
 
@@ -105,24 +118,33 @@ export function AppUpdater({ deploymentId, enabled }: { deploymentId: string; en
     }
 
     async function onReturn() {
-      if (document.visibilityState !== 'visible' || checking) return
-      checking = true
-      used = false
-      try {
-        const now = Date.now()
-        if (registration && now - checkedAt >= CHECK_EVERY_MS) {
-          checkedAt = now
-          await registration.update().catch(() => {})
-          ask()
-          // The worker's answer arrives as a message; give it a moment before deciding.
-          await new Promise((resolve) => setTimeout(resolve, 300))
-        }
-        if (!mounted || !newer || used || isBusy() || alreadyReloadedFor(newer)) return
-        rememberReload(newer)
-        window.location.reload()
-      } finally {
-        checking = false
+      if (document.visibilityState !== 'visible') {
+        visit += 1
+        return
       }
+      if (checkedVisit === visit) return
+      const current = visit
+      checkedVisit = current
+      used = false
+      if (!registration) return
+      const returnedAt = Date.now()
+      // Between the once-a-minute checks, ask only when there is something to reload for.
+      if (returnedAt - checkedAt < CHECK_EVERY_MS && (!newer || alreadyReloadedFor(newer))) return
+      checkedAt = returnedAt
+      try {
+        // The proof that the server answers: without it a reload could land offline.
+        await registration.update()
+      } catch {
+        return
+      }
+      ask()
+      // The worker's answer arrives as a message; give it a moment before deciding.
+      await new Promise((resolve) => setTimeout(resolve, 300))
+      if (!mounted || visit !== current || document.visibilityState !== 'visible') return
+      if (Date.now() - returnedAt > RELOAD_WITHIN_MS) return
+      if (!newer || used || isBusy() || alreadyReloadedFor(newer)) return
+      rememberReload(newer)
+      window.location.reload()
     }
 
     container.addEventListener('message', onMessage)

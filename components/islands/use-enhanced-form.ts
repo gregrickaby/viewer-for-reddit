@@ -7,6 +7,8 @@ import { formAction, type ServerAction } from '@/lib/actions/form-action'
 import type { ActionResult } from '@/lib/actions/result'
 import { toast } from '@/lib/toasts'
 
+import { trackWrite } from './writes-in-flight'
+
 interface Handlers<T> {
   /** Runs first, inside the transition: set optimistic state here. */
   optimistic: (formData: FormData) => void
@@ -40,7 +42,7 @@ export function useEnhancedForm<T>(serverAction: ServerAction<T>, handlers: Hand
       if (handlers.transitionType) addTransitionType(handlers.transitionType)
       setError(null)
       handlers.optimistic(formData)
-      const result = await serverAction(formData).catch(unreachable<T>)
+      const result = await trackWrite(serverAction(formData)).catch(unreachable<T>)
       // State updates after an `await` need their own transition.
       startTransition(() => {
         if (!result.ok) {

@@ -20,6 +20,7 @@ import { toast } from '@/lib/toasts'
 
 import { unreachable } from './use-enhanced-form'
 import { useToggleQueue } from './use-toggle-queue'
+import { trackWrite } from './writes-in-flight'
 
 /** What the card's controls ask of the host that wraps the card. */
 export interface PostActions {
@@ -172,7 +173,7 @@ export function PostCardHost({
     startTransition(async () => {
       let result
       try {
-        result = await report(formData).catch(unreachable<void>)
+        result = await trackWrite(report(formData)).catch(unreachable<void>)
       } finally {
         reporting.current = false
       }

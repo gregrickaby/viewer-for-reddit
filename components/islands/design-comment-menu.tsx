@@ -14,6 +14,7 @@ import { ActionForm } from './action-form'
 import { PendingButton } from './pending-button'
 import { unreachable } from './use-enhanced-form'
 import { writeMarkdown } from './write-markdown'
+import { trackWrite } from './writes-in-flight'
 
 export interface DesignCommentMenuProps {
   /** The comment's id, which the panel ids are built from. */
@@ -62,7 +63,7 @@ export function DesignCommentMenu({
     const formData = new FormData(form)
     startTransition(async () => {
       setView(formData.get('saved') === 'true')
-      const result = await setSaved(formData).catch(unreachable<{ saved: boolean }>)
+      const result = await trackWrite(setSaved(formData)).catch(unreachable<{ saved: boolean }>)
       startTransition(() => {
         if (result.ok) {
           setConfirmed(result.data.saved)

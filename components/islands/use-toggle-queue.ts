@@ -5,6 +5,7 @@ import { startTransition, useRef } from 'react'
 import type { ActionError, ActionResult } from '@/lib/actions/result'
 
 import { unreachable } from './use-enhanced-form'
+import { trackWrite } from './writes-in-flight'
 
 interface Options {
   /** Sends one request to set the state. A rejection counts as a failure. */
@@ -35,7 +36,7 @@ export function useToggleQueue(initial: boolean, options: Options) {
     try {
       while (wanted.current !== confirmed.current) {
         const target = wanted.current
-        const result = await options.send(target).catch(unreachable<never>)
+        const result = await trackWrite(options.send(target)).catch(unreachable<never>)
         if (result.ok) {
           confirmed.current = target
         } else {

@@ -25,13 +25,16 @@ What it never does:
 - It stores nothing. No Cache Storage, no IndexedDB. No signed-in page and no Reddit data is ever kept.
 - It does not touch Server Actions, RSC requests, images, media or any other request: those get no `respondWith`.
 
-Updating: the script carries the deployment id, so every deployment changes its bytes. `AppUpdater` (`components/islands/app-updater.tsx`, mounted by `app/(app)/layout.tsx`) registers the worker with `updateViaCache: 'none'`. When the person comes back to the tab (`visibilitychange` or `pageshow`) it calls `registration.update()` at most once a minute and asks the worker for its deployment id. If it differs from the page's own, the page reloads, but only:
+Updating: the script carries the deployment id, so every deployment changes its bytes. `AppUpdater` (`components/islands/app-updater.tsx`, mounted by `app/(app)/layout.tsx`) registers the worker with `updateViaCache: 'none'`. When the person comes back to the tab (`visibilitychange` or `pageshow`) it calls `registration.update()` at most once a minute, or sooner when it already knows of a newer deployment it hasn't reloaded for, and asks the worker for its deployment id. If it differs from the page's own, the page reloads, but only:
 
-- straight after the return, before a tap, key, scroll or wheel event;
-- with no text box or editor holding text that wasn't sent, no open dialog, no form being sent, and no video playing;
-- once per deployment id per tab (`sessionStorage`).
+- after `update()` succeeded on this return, which shows the server can be reached (`navigator.onLine` doesn't);
+- within two seconds of the return, with the tab still visible, and before a tap, key, scroll or wheel event;
+- with no text box or editor holding text that wasn't sent, no open dialog or `auto` popover panel, no write being sent, and no video playing (a muted loop, such as a GIF, doesn't count);
+- once per deployment id per tab (`sessionStorage`). Where storage is blocked this limit is lost, and a tab whose ids still differ can reload again on each later return.
 
 Otherwise it waits for the next return. Both return events can fire together, so a return is checked once. There is no JSON fetch and no Reddit call: the check is the worker script request.
+
+A write being sent, queued ones included, is counted by `trackWrite()` (`components/islands/writes-in-flight.ts`) until its Server Action settles. An island that awaits a write wraps it in `trackWrite()`; `useEnhancedForm` and `useToggleQueue` already do. `ActionForm` marks its form `aria-busy` instead, because wrapping its action would stop it posting without JavaScript.
 
 Off switch: `SERVICE_WORKER=off` (validated in `lib/env.ts`, listed in `.env.example`). `/sw.js` reads it for each request (`connection()` keeps the handler out of the prerender), then serves a worker that has no fetch handler, deletes nothing, and unregisters itself. The page also unregisters instead of registering. `/sw.js` is outside the proxy matcher, so signed-out visitors and the browser's update check reach it with no redirect and no session work. `worker-src 'self' blob:` already allowed it.
 

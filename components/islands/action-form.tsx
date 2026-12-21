@@ -26,9 +26,10 @@ export function ActionForm({
   /** Shown after a successful submit that stays on the page. */
   success?: string
 }) {
-  const [state, formAction] = useActionState(action, null)
+  const [state, formAction, isPending] = useActionState(action, null)
   return (
-    <form action={formAction} className={className}>
+    // Busy while sending, so `AppUpdater` doesn't reload over it.
+    <form action={formAction} aria-busy={isPending || undefined} className={className}>
       {children}
       {state && !state.ok ? (
         <p className={styles.error} role="alert">
