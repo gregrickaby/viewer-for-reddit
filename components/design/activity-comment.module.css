@@ -1,0 +1,224 @@
+@layer components {
+  /*
+   * A comment outside its thread. The stretched link covers the row, and every link, text and
+   * action above it has its own stacking level. The list draws the hairlines between rows.
+   */
+  .row {
+    position: relative;
+    margin-block: 4px;
+    padding: 12px var(--space-4);
+    border-radius: 16px;
+    color: var(--text-1);
+    font-family: var(--font-ui);
+
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        background: var(--surface-hover);
+      }
+    }
+
+    &:focus-within {
+      background: var(--surface-hover);
+    }
+  }
+
+  .stretch {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: -2px;
+    }
+  }
+
+  .credit {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    min-height: 24px;
+    pointer-events: none;
+  }
+
+  .picture {
+    display: block;
+    flex: none;
+    width: 24px;
+    height: 24px;
+  }
+
+  .icon {
+    display: inline-flex;
+    width: 24px;
+    height: 24px;
+  }
+
+  /* The name, the dot and the title run on as text, so a long title wraps under the name. */
+  .line {
+    flex: 1 1 0;
+    min-width: 0;
+    margin: 0;
+    color: var(--text-1);
+    font: var(--type-small);
+    line-height: 24px;
+    overflow-wrap: anywhere;
+  }
+
+  .community {
+    position: relative;
+    z-index: 1;
+    color: var(--text-strong);
+    font: var(--type-community);
+    line-height: 24px;
+    text-decoration: none;
+    pointer-events: auto;
+  }
+
+  .post {
+    position: relative;
+    z-index: 1;
+    color: var(--text-1);
+    text-decoration: none;
+    pointer-events: auto;
+  }
+
+  .dot {
+    padding-inline: var(--space-1);
+    color: var(--text-1);
+  }
+
+  .who {
+    margin-block-start: 4px;
+    margin-inline-start: 32px;
+    pointer-events: none;
+  }
+
+  .byline {
+    margin: 0;
+    color: var(--text-2);
+    font: var(--type-small);
+    overflow-wrap: anywhere;
+
+    & [data-mark] {
+      margin-inline-start: var(--space-1);
+    }
+
+    & time {
+      color: var(--text-2);
+    }
+  }
+
+  .author {
+    position: relative;
+    z-index: 1;
+    color: var(--text-strong);
+    font: var(--type-small-strong);
+    text-decoration: none;
+    pointer-events: auto;
+  }
+
+  .community:hover,
+  .post:hover,
+  .author:hover {
+    color: var(--link-hover);
+    text-decoration: underline;
+  }
+
+  .community:focus-visible,
+  .post:focus-visible,
+  .author:focus-visible,
+  .actions :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+    border-radius: var(--radius-pill);
+  }
+
+  .target {
+    color: var(--text-strong);
+    font: var(--type-small-strong);
+  }
+
+  .op {
+    margin-inline-start: var(--space-1);
+    color: var(--text-2);
+    font-weight: 600;
+    text-decoration: none;
+    text-transform: uppercase;
+  }
+
+  .lock {
+    display: inline-flex;
+    margin-inline-start: var(--space-1);
+    color: var(--mark-gold);
+    vertical-align: bottom;
+  }
+
+  .who [data-flair] {
+    margin-block: 4px 0;
+  }
+
+  /* The text sits under the name, 8px below the byline, and is never clamped. */
+  .body {
+    min-width: 0;
+    margin-block-start: 4px;
+    margin-inline-start: 32px;
+    padding-block: 8px 4px;
+    pointer-events: none;
+
+    & > div {
+      color: var(--text-1);
+      font: var(--type-comment);
+    }
+
+    & > div > :first-child {
+      margin-block-start: 0;
+    }
+
+    & > div > :last-child {
+      margin-block-end: 0;
+    }
+
+    & a {
+      position: relative;
+      z-index: 1;
+      pointer-events: auto;
+    }
+  }
+
+  .gone {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 32px;
+    margin-block: 4px 0;
+    margin-inline-start: 32px;
+    color: var(--text-2);
+    font: var(--type-small);
+    pointer-events: none;
+
+    & svg {
+      flex: none;
+    }
+  }
+
+  .actions {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    min-height: 32px;
+    margin-inline-start: 24px;
+    pointer-events: none;
+
+    & > *,
+    & svg {
+      flex: none;
+    }
+
+    & > * {
+      pointer-events: auto;
+    }
+  }
+}
