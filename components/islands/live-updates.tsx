@@ -3,9 +3,12 @@
 import { Fragment, useRef, useState, type ReactNode } from 'react'
 
 import { loadOlderLive, pollLive } from '@/app/actions/live'
+import { Button } from '@/components/design/button'
+import { FeedMore } from '@/components/design/feed-more'
+import { LiveStatus, type LiveState } from '@/components/design/live-status'
 import { usePolling } from '@/components/islands/use-polling'
-import styles from '@/components/live/live.module.css'
-import { Button } from '@/components/ui/button'
+import { LiveEmpty } from '@/components/live/live-empty'
+import styles from '@/components/live/live-page.module.css'
 import { plural } from '@/lib/format'
 
 /** The thread is re-read (state, viewers) on every fourth poll, about once a minute. */
@@ -42,6 +45,8 @@ interface Props {
   id: string
   live: boolean
   viewers: number | null
+  /** The thread had no updates when the page was drawn. */
+  empty: boolean
   /** The newest rendered update's cursor, or null for an empty thread. */
   newest: string | null
   /** The cursor for updates older than the first page. */
@@ -51,20 +56,21 @@ interface Props {
 }
 
 /**
- * The updates of a live thread. The server renders every update (`pollLive`,
- * `loadOlderLive`); this island only decides when to ask and where to put the answer.
- * New updates go above the first page, unless the reader has scrolled away from the top.
+ * The status line and updates of a live thread. The server renders every update (`pollLive`,
+ * `loadOlderLive`); this island only decides when to ask and where to put the answer. New
+ * updates go above the first page, unless the reader has scrolled away from the top.
  */
-export function LiveFeed({ id, live, viewers, newest, older, children }: Props) {
+export function LiveUpdates({ id, live, viewers, empty, newest, older, children }: Props) {
   const [{ batches, trimmed }, setAdded] = useState<Added>({ batches: [], trimmed: false })
   const [olderPages, setOlderPages] = useState<ReactNode[]>([])
   const [cursor, setCursor] = useState<string | null>(older)
   const [olderStatus, setOlderStatus] = useState<Older>('idle')
   const [state, setState] = useState({ live, viewers })
+  const [readerPaused, setReaderPaused] = useState(false)
   const newestRef = useRef(newest)
   const batchId = useRef(0)
 
-  const paused = usePolling(async (count) => {
+  const gaveUp = usePolling(async (count) => {
     const result = await pollLive({ id, before: newestRef.current, meta: count % META_EVERY === 0 })
     if (!result.ok) return 'fail'
 
@@ -83,9 +89,17 @@ export function LiveFeed({ id, live, viewers, newest, older, children }: Props) 
     if (event) setState(event)
     if (event && !event.live) return 'stop'
     return added > 0 ? 'continue' : 'idle'
-  }, state.live)
+  }, state.live && !readerPaused)
 
   const waiting = batches.reduce((total, batch) => total + (batch.shown ? 0 : batch.count), 0)
+  const hasUpdates = !empty || batches.length > 0
+  const status: LiveState = !state.live
+    ? 'ended'
+    : gaveUp
+      ? 'unreachable'
+      : readerPaused
+        ? 'paused'
+        : 'live'
 
   async function loadOlder() {
     if (!cursor) return
@@ -100,22 +114,19 @@ export function LiveFeed({ id, live, viewers, newest, older, children }: Props) 
 
   return (
     <>
-      <p className={styles.status}>
-        {state.live ? (
-          <>
-            <span aria-hidden="true" className={styles.dot} />
-            Live
-            {state.viewers ? ` · ${plural(state.viewers, 'viewer')}` : null}
-          </>
-        ) : (
-          'This live thread has ended.'
-        )}
-      </p>
-      {paused ? (
-        <p className={styles.banner} role="alert">
-          Live updates paused. Reload the page to start them again.
-        </p>
-      ) : null}
+      <div className={styles.statusLine}>
+        <LiveStatus
+          action={
+            state.live && !gaveUp ? (
+              <Button onClick={() => setReaderPaused(!readerPaused)} size="sm" variant="secondary">
+                {readerPaused ? 'Resume' : 'Pause'}
+              </Button>
+            ) : null
+          }
+          state={status}
+          viewers={state.viewers}
+        />
+      </div>
       {waiting > 0 ? (
         <div className={styles.waiting}>
           <Button
@@ -127,40 +138,50 @@ export function LiveFeed({ id, live, viewers, newest, older, children }: Props) 
               window.scrollTo({ top: 0, behavior: 'smooth' })
             }}
             size="sm"
-            variant="secondary"
           >
             Show {plural(waiting, 'new update')}
           </Button>
         </div>
       ) : null}
-      <ol className={styles.updates} role="list">
-        {batches
-          .filter((batch) => batch.shown)
-          .map((batch) => (
-            <Fragment key={batch.id}>{batch.items}</Fragment>
+      {hasUpdates ? (
+        <ol className={styles.updates} role="list">
+          {batches
+            .filter((batch) => batch.shown)
+            .map((batch) => (
+              <Fragment key={batch.id}>{batch.items}</Fragment>
+            ))}
+          {trimmed ? (
+            <li className={styles.trimmed}>
+              Older updates from this visit were removed. Reload the page to see every update.
+            </li>
+          ) : null}
+          {children}
+          {olderPages.map((items, index) => (
+            <Fragment key={index}>{items}</Fragment>
           ))}
-        {trimmed ? (
-          <li className={styles.trimmed}>
-            Older updates from this visit were removed. Reload the page to see every update.
-          </li>
-        ) : null}
-        {children}
-        {olderPages.map((items, index) => (
-          <Fragment key={index}>{items}</Fragment>
-        ))}
-      </ol>
+        </ol>
+      ) : (
+        <LiveEmpty live={state.live} />
+      )}
       {cursor ? (
         <div className={styles.more}>
-          <Button disabled={olderStatus === 'loading'} onClick={loadOlder} variant="secondary">
+          <Button
+            disabled={olderStatus === 'loading'}
+            onClick={loadOlder}
+            size="sm"
+            variant="secondary"
+          >
             {olderStatus === 'loading' ? 'Loading…' : 'Load older updates'}
           </Button>
           {olderStatus === 'error' ? (
-            <p role="alert">Couldn&apos;t load older updates. Try again.</p>
+            <p className={styles.error} role="alert">
+              Couldn&apos;t load older updates. Try again.
+            </p>
           ) : null}
         </div>
-      ) : (
-        <p className={styles.end}>That&apos;s every update.</p>
-      )}
+      ) : hasUpdates ? (
+        <FeedMore state="end" />
+      ) : null}
     </>
   )
 }

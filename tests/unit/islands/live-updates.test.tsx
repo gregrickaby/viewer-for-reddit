@@ -7,8 +7,8 @@ const pollLive = vi.fn()
 const loadOlderLive = vi.fn()
 vi.mock('@/app/actions/live', () => ({ pollLive, loadOlderLive }))
 
-const { LiveFeed, MAX_LIVE_UPDATES, capBatches } = await import('@/components/islands/live-feed')
-const { CHUNK, LiveTime, TICK_MS } = await import('@/components/islands/live-time')
+const { LiveUpdates, MAX_LIVE_UPDATES, capBatches } =
+  await import('@/components/islands/live-updates')
 
 const FIRST = 'LiveUpdate_362ac036-b5eb-11f1-946d-ceb77989b019'
 const SECOND = 'LiveUpdate_6603ce62-b094-11f1-94e4-7ec5abe59ad0'
@@ -21,13 +21,21 @@ const poll = (text: string, newest: string | null = SECOND, event: unknown = nul
 })
 
 function feed(
-  props: Partial<Parameters<typeof LiveFeed>[0]> = {},
+  props: Partial<Parameters<typeof LiveUpdates>[0]> = {},
   children: ReactNode = <li>first</li>,
 ) {
   return render(
-    <LiveFeed id="abc1234567" live newest={FIRST} older={null} viewers={4} {...props}>
+    <LiveUpdates
+      empty={false}
+      id="abc1234567"
+      live
+      newest={FIRST}
+      older={null}
+      viewers={4}
+      {...props}
+    >
       {children}
-    </LiveFeed>,
+    </LiveUpdates>,
   )
 }
 
@@ -47,11 +55,12 @@ afterEach(() => {
   loadOlderLive.mockReset()
 })
 
-describe('LiveFeed polling', () => {
+describe('LiveUpdates polling', () => {
   it('shows the first page and the viewer count, and does not poll before the interval', () => {
     feed()
     expect(screen.getByText('first')).toBeTruthy()
-    expect(screen.getByText(/Live · 4 viewers/)).toBeTruthy()
+    expect(screen.getByRole('status').textContent).toBe('Live')
+    expect(screen.getByText('· 4 viewers')).toBeTruthy()
     expect(pollLive).not.toHaveBeenCalled()
   })
 
@@ -137,7 +146,7 @@ describe('LiveFeed polling', () => {
     pollLive.mockResolvedValue(poll('', null, { live: true, viewers: 9 }))
     feed()
     await tick(165_000)
-    expect(screen.getByText(/Live · 9 viewers/)).toBeTruthy()
+    expect(screen.getByText('· 9 viewers')).toBeTruthy()
   })
 
   it('backs off after a failure, recovers, and gives up after repeated failures', async () => {
@@ -152,7 +161,8 @@ describe('LiveFeed polling', () => {
 
     await tick(600_000)
     expect(pollLive).toHaveBeenCalledTimes(5)
-    expect(screen.getByRole('alert').textContent).toContain('Live updates paused')
+    expect(screen.getByRole('status').textContent).toContain('Live updates stopped')
+    expect(screen.queryByRole('button', { name: 'Pause' })).toBeNull()
     await tick(600_000)
     expect(pollLive).toHaveBeenCalledTimes(5)
   })
@@ -205,7 +215,7 @@ describe('LiveFeed polling', () => {
   })
 })
 
-describe('LiveFeed older updates', () => {
+describe('LiveUpdates older updates', () => {
   it('appends the next page and ends when there is no more', async () => {
     loadOlderLive.mockResolvedValue({ ok: true, data: { items: <li>older</li>, after: null } })
     feed({ live: false, older: SECOND })
@@ -214,7 +224,7 @@ describe('LiveFeed older updates', () => {
     expect(loadOlderLive).toHaveBeenCalledWith({ id: 'abc1234567', after: SECOND })
     expect(screen.getByText('older')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Load older updates' })).toBeNull()
-    expect(screen.getByText("That's every update.")).toBeTruthy()
+    expect(screen.getByText("You've reached the end.")).toBeTruthy()
   })
 
   it('says so when a page fails, and lets the reader try again', async () => {
@@ -243,7 +253,7 @@ describe('LiveFeed older updates', () => {
   })
 })
 
-describe('LiveFeed cap', () => {
+describe('LiveUpdates cap', () => {
   const batch = (id: number, count: number) => ({ id, items: null, count, shown: true })
 
   it(`drops the oldest batches past ${MAX_LIVE_UPDATES} updates, but never the newest`, () => {
@@ -271,36 +281,34 @@ describe('LiveFeed cap', () => {
   })
 })
 
-describe('LiveTime', () => {
-  it(`updates ${CHUNK} timestamps at a time, and none while the tab is hidden`, async () => {
-    const now = Date.now()
-    const count = CHUNK + 10
-    render(
-      <>
-        {Array.from({ length: count }, (_, index) => (
-          <LiveTime key={index} now={now} utc={now / 1000 - 30} />
-        ))}
-      </>,
-    )
-    hidden = true
-    await tick(TICK_MS)
-    expect(screen.getAllByText('now')).toHaveLength(count)
+describe('LiveUpdates status', () => {
+  it("pauses and resumes polling at the reader's say", async () => {
+    pollLive.mockResolvedValue(poll('', null))
+    feed()
+    fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
+    expect(screen.getByRole('status').textContent).toBe('Paused')
+    expect(screen.getByText('· 4 viewers')).toBeTruthy()
+    await tick(120_000)
+    expect(pollLive).not.toHaveBeenCalled()
 
-    hidden = false
-    await act(async () => {
-      document.dispatchEvent(new Event('visibilitychange'))
-    })
-    expect(screen.getAllByText('now')).toHaveLength(10)
-    await tick(0)
-    expect(screen.queryAllByText('now')).toHaveLength(0)
+    fireEvent.click(screen.getByRole('button', { name: 'Resume' }))
+    expect(screen.getByRole('status').textContent).toBe('Live')
+    await tick()
+    expect(pollLive).toHaveBeenCalledTimes(1)
   })
 
-  it('keeps counting after the server rendered it', async () => {
-    const now = 1_700_000_000_000
-    render(<LiveTime now={now} utc={now / 1000 - 30} />)
-    expect(screen.getByText('now')).toBeTruthy()
-    await tick(30_000)
-    await tick(30_000)
-    expect(screen.getByText('1m')).toBeTruthy()
+  it('offers no pause on a thread that has ended', () => {
+    feed({ live: false, viewers: null })
+    expect(screen.queryByRole('button', { name: /Pause|Resume/ })).toBeNull()
+    expect(screen.queryByText(/viewer/)).toBeNull()
+  })
+
+  it('says there are no updates yet, and shows the first one that arrives', async () => {
+    pollLive.mockResolvedValueOnce(poll('first news'))
+    feed({ empty: true, newest: null }, null)
+    expect(screen.getByRole('heading', { name: 'No updates yet' })).toBeTruthy()
+    await tick()
+    expect(screen.queryByText('No updates yet')).toBeNull()
+    expect(screen.getByText('first news')).toBeTruthy()
   })
 })

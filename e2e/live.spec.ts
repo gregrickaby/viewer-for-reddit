@@ -86,7 +86,8 @@ test.describe('a live thread', () => {
     await page.goto('/live/e2elivethread1')
     await expect(page.getByRole('heading', { level: 1, name: 'Election Night' })).toBeVisible()
     await expect(page.getByText('Results as they come in')).toBeVisible()
-    await expect(page.getByText(/Live · 12 viewers/)).toBeVisible()
+    await expect(page.getByRole('status').filter({ hasText: 'Live' })).toBeVisible()
+    await expect(page.getByText('· 12 viewers')).toBeVisible()
     await expect(page.getByText('Polls have closed')).toBeVisible()
 
     await mock.control({ addLiveUpdate: 'First results are in' })
