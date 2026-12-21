@@ -234,6 +234,7 @@ describe('proxy matcher', () => {
     '/user/spez.txt',
     '/r/pics/sitemap.xml',
     '/r/pics/a.svg',
+    '/r/pics/sw.js',
     '/home',
     '/r/pics',
   ])('runs on %s', (path) => {
@@ -248,6 +249,7 @@ describe('proxy matcher', () => {
     '/robots.txt',
     '/sitemap.xml',
     '/icons/icon-192.png',
+    '/sw.js',
     '/_next/static/chunks/a.js',
     '/_next/image',
   ])('skips %s', (path) => {

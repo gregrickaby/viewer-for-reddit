@@ -9,6 +9,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: SITE.name,
     description: SITE.tagline,
     id: '/',
+    scope: '/',
     start_url: '/home',
     display: 'standalone',
     background_color: '#0e0e10',

@@ -29,6 +29,11 @@ const Env = z.object({
     z.string().default('viewer-for-reddit'),
   ),
   DD_ENV: optional,
+  // `off` removes the service worker from every browser that has it. Read again on each request for /sw.js, so changing it needs no build.
+  SERVICE_WORKER: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.enum(['on', 'off']).default('on'),
+  ),
 })
 
 export type Env = z.infer<typeof Env>

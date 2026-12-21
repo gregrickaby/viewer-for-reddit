@@ -13,6 +13,7 @@ import { Toaster } from '@/components/islands/toaster'
 import { AppBottomBar } from '@/components/shell/app-bottom-bar'
 import { AppHeader } from '@/components/shell/app-header'
 import { AppSidebar } from '@/components/shell/app-sidebar'
+import { AppUpdaterGate } from '@/components/shell/app-updater-gate'
 import { SidebarMore } from '@/components/shell/sidebar-more'
 
 import styles from './layout.module.css'
@@ -52,6 +53,7 @@ export default function AppLayout({ children, post }: LayoutProps<'/'>) {
       <ScrollToTop />
       <Toaster />
       <Suspense fallback={null}>
+        <AppUpdaterGate />
         <HoverCardRoot />
       </Suspense>
       <Suspense fallback={null}>

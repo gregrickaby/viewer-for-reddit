@@ -340,6 +340,7 @@ describe('SEO', () => {
       name: 'Reddit Viewer',
       id: '/',
       start_url: '/home',
+      scope: '/',
     })
     // Chrome's install prompt wants a 192px and a 512px icon.
     expect(app.icons?.map((icon) => icon.sizes)).toEqual(
