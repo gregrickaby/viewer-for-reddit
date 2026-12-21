@@ -79,7 +79,7 @@ The redesign follows [reddit.com](https://www.reddit.com) first, then Reddit's [
 - Don't guess. Build from the approved values. For anything they don't cover, do what reddit.com does, then check the guidelines. If neither answers it, stop and ask.
 - When you show the owner a look or ask about one, mark each value as measured (name the page or file) or as your pick. Never say it matches reddit.com without a measurement.
 - Never change an approved value, for contrast or any other reason, without asking.
-- reddit.com decides how it looks. Chrome's [Modern Web Guidance](https://developer.chrome.com/docs/modern-web-guidance) decides how it's built: run the `modern-web-guidance` skill before writing HTML, CSS or client-side JS, and use the fallbacks it gives for features that aren't Baseline Widely available.
+- reddit.com decides how it looks. Chrome's [Modern Web Guidance](https://developer.chrome.com/docs/modern-web-guidance) decides how it's built: run the `modern-web-guidance` skill before writing HTML, CSS or client-side JS, and use the fallbacks it gives for features that aren't Baseline Widely available. It's required: if it can't run, stop and tell the owner instead of building without it.
 - When the two conflict on something people can see, match reddit.com and say so in the report.
 - A design rule that's been stated is settled. Apply it everywhere it's written, including over older decisions, without asking again, and report what changed.
 
