@@ -32,6 +32,8 @@ interface Options {
   onChange: () => void
   /** Called as the message goes up, after the clip is paused, for the player to reset its controls. */
   onFail: () => void
+  /** The owner loads the source itself (hls.js), so a reload from here would tear it down: errors are left to the owner. */
+  ownsReload?: boolean
   src?: string
   video: RefObject<HTMLVideoElement | null>
 }
@@ -64,7 +66,7 @@ function failureOf(element: HTMLVideoElement): VideoFailure {
  * longer each time, and puts the position and the play state back. While it runs, `intent`
  * holds what the viewer asks for, and the controls show it in place of the element.
  */
-export function useVideoRecovery({ onChange, onFail, src, video }: Options) {
+export function useVideoRecovery({ onChange, onFail, ownsReload = false, src, video }: Options) {
   const [failure, setFailure] = useState<VideoFailure | null>(null)
   const [lastSrc, setLastSrc] = useState(src)
   const phase = useRef<RecoveryPhase>('idle')
@@ -84,6 +86,11 @@ export function useVideoRecovery({ onChange, onFail, src, video }: Options) {
   const target = useRef<number | null>(null)
   /** The `preload` the owner chose, while a reload borrows `metadata` to fetch the length. */
   const preload = useRef<string | null>(null)
+  /** Read by listeners that outlive a render. */
+  const owned = useRef(ownsReload)
+  useEffect(() => {
+    owned.current = ownsReload
+  }, [ownsReload])
 
   if (lastSrc !== src) {
     setLastSrc(src)
@@ -187,7 +194,7 @@ export function useVideoRecovery({ onChange, onFail, src, video }: Options) {
 
   function onError() {
     const element = video.current
-    if (!element) return
+    if (!element || owned.current) return
     // Any failure while reloading, whatever its code, is another try.
     if (phase.current === 'waiting' || phase.current === 'loading') {
       retry()

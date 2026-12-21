@@ -74,3 +74,12 @@ Seen in the orange avatar in Comment Thread (about 150 pixels) and Single commen
 - **Adopted**: Cut the text with `-webkit-line-clamp` only, wherever a script compares `scrollHeight` with `clientHeight`.
   - Result: With the unprefixed `line-clamp`, the WebKit in Playwright 1.66 reports 40px for both heights. With only the prefixed property it reports 400px and 40px, so the button shows.
   - Where: 5ca32d51. Judged by: Claude, scripted.
+
+## Reddit videos play without sound in Chrome
+
+- **Replaced**: One `<video>` with two `<source>`s, the HLS stream first and the MP4 after it.
+  - Result: Silent in Chrome. Reddit's MP4 has no sound track; only the HLS stream carries it.
+  - Judged by: the owner, on a real post.
+- **Adopted**: The `HlsVideoPlayer` island plays the HLS stream through hls.js, and falls back to the MP4 when the stream fails. The player leaves loading and errors to the island (`ownsReload`).
+  - Result: On the same post, Chrome plays a `blob:` source, unmuted, with 101,774 bytes of audio decoded after 6 seconds. WebKit plays it too, but doesn't report audio bytes, so sound there is not proven.
+  - Where: `components/islands/hls-video-player.tsx`. Judged by: Claude, in Chrome and scripted.

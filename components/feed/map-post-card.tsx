@@ -5,8 +5,8 @@ import { EmbedPreview } from '@/components/design/embed-preview'
 import { Gallery, type GalleryItem as DesignGalleryItem } from '@/components/design/gallery'
 import { GifMedia } from '@/components/design/gif-media'
 import type { PostCard } from '@/components/design/post-card'
-import { VideoPlayer } from '@/components/design/video-player'
 import { VotePost } from '@/components/design/vote'
+import { HlsVideoPlayer } from '@/components/islands/hls-video-player'
 import { designCount, designDuration, designPlural, designTimeAgo } from '@/lib/design-format'
 import { isoTime } from '@/lib/format'
 import { HOVER_CARD_ID } from '@/lib/hover-card'
@@ -102,18 +102,18 @@ function sizeOf(width: number, height: number) {
   return width > 0 && height > 0 ? { width, height } : FALLBACK_SIZE
 }
 
-/** The player, with Reddit's HLS stream first (Safari plays it with sound) and the MP4 after it. */
+/** The player. Reddit's HLS stream carries the sound, so an island plays it; the MP4 has none. */
 function Player({ gate, media, title }: { gate: boolean; media: VideoMedia; title: string }) {
   const { hls, mp4Fallback } = media.video
   return (
-    <VideoPlayer
+    <HlsVideoPlayer
+      gate={gate}
+      hls={hls}
       label={title}
+      mp4Fallback={mp4Fallback}
       poster={gate ? undefined : media.poster?.src}
       preload={gate ? 'none' : 'metadata'}
-    >
-      <source src={hls} type="application/vnd.apple.mpegurl" />
-      {mp4Fallback ? <source src={mp4Fallback} type="video/mp4" /> : null}
-    </VideoPlayer>
+    />
   )
 }
 

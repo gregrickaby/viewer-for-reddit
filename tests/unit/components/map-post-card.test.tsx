@@ -216,20 +216,17 @@ describe('video posts', () => {
     poster: imageSet({ src: 'https://preview.redd.it/poster.jpg', blurred }),
   })
 
-  it('plays the stream first and the silent file after it, with the poster', () => {
+  it('holds no source in the video: hls.js attaches the stream, so the silent file never starts first', () => {
     const { container } = show(postView({ media: video('https://v.redd.it/x/DASH_480.mp4') }))
-    const sources = [...container.querySelectorAll('video source')]
-    expect(sources.map((source) => source.getAttribute('src'))).toEqual([
-      'https://v.redd.it/x/HLSPlaylist.m3u8',
-      'https://v.redd.it/x/DASH_480.mp4',
-    ])
+    expect(container.querySelector('video source')).toBeNull()
+    expect(container.querySelector('video')?.hasAttribute('src')).toBe(false)
     expect(container.querySelector('video')?.getAttribute('poster')).toBe(
       'https://preview.redd.it/poster.jpg',
     )
     expect(container.querySelector('[style*="aspect-ratio: 720 / 1280"]')).not.toBeNull()
   })
 
-  it('keeps the poster and the files unrequested behind a cover', () => {
+  it('keeps the poster and the stream unrequested behind a cover', () => {
     const { container } = show(
       postView({
         media: video(null),
@@ -239,7 +236,8 @@ describe('video posts', () => {
     const player = container.querySelector('video')!
     expect(player.getAttribute('poster')).toBeNull()
     expect(player.getAttribute('preload')).toBe('none')
-    expect(container.querySelectorAll('video source')).toHaveLength(1)
+    expect(container.querySelector('video source')).toBeNull()
+    expect(player.hasAttribute('src')).toBe(false)
   })
 })
 

@@ -183,6 +183,12 @@ interface VideoPlayerProps {
   onQualityChange?: (quality: string | null) => void
   /** Called after the sound changes, with the volume and whether it is muted. */
   onVolumeChange?: (sound: VideoSound) => void
+  /**
+   * The owner loads and reloads the source itself, as an island does with hls.js. The player
+   * then never calls `load()` or retries a failed load, and leaves the element's errors to the
+   * owner. Turn it off to hand a source that failed back to the player's own recovery.
+   */
+  ownsReload?: boolean
   /** The picture shown before the first play. */
   poster?: string
   /** A small, low-resolution copy of the clip for the preview over the progress bar. See `VideoControls`. */
@@ -215,6 +221,7 @@ export function VideoPlayer({
   onCaptionsChange,
   onQualityChange,
   onVolumeChange,
+  ownsReload = false,
   poster,
   preload = 'metadata',
   preview,
@@ -270,7 +277,13 @@ export function VideoPlayer({
   const errorBox = useRef<HTMLDivElement | null>(null)
   const refocus = useRef(false)
   const refocusRoot = useRef(false)
-  const recovery = useVideoRecovery({ onChange: sync, onFail: resetControls, src, video })
+  const recovery = useVideoRecovery({
+    onChange: sync,
+    onFail: resetControls,
+    ownsReload,
+    src,
+    video,
+  })
   const { failure } = recovery
   const restoreFocus = useRef(false)
   const stallFrame = useRef(0)
@@ -576,7 +589,7 @@ export function VideoPlayer({
     if (element.paused || element.ended) {
       if (element.ended) recovery.place(0)
       // A source that failed leaves `play()` waiting forever: load it again, so it fails again.
-      if (element.networkState === NETWORK_NO_SOURCE) element.load()
+      if (!ownsReload && element.networkState === NETWORK_NO_SOURCE) element.load()
       Promise.resolve(element.play()).catch((error: unknown) => {
         if (error instanceof DOMException && error.name === 'AbortError') return
         element.pause()

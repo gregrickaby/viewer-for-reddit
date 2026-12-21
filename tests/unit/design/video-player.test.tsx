@@ -448,6 +448,30 @@ describe('video player', () => {
     expect(media.paused).toBe(true)
   })
 
+  it('leaves a source it does not own alone: no load() on Play, none after an error', () => {
+    const load = vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {})
+    const { video } = setup({ ownsReload: true, src: undefined })
+    media.networkState = 3
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }))
+    Object.defineProperty(video, 'error', { configurable: true, value: { code: 2 } })
+    act(() => {
+      video.dispatchEvent(new Event('error'))
+      vi.advanceTimersByTime(10_000)
+    })
+    expect(load).not.toHaveBeenCalled()
+    expect(video.parentElement!.querySelector('[data-error]')).toBeNull()
+  })
+
+  it('takes errors back once the owner lets go of the source', () => {
+    const { rerender, video } = setup({ ownsReload: true, src: undefined })
+    rerender(<VideoPlayer label="Waterfall" src="clip.mp4" />)
+    Object.defineProperty(video, 'error', { configurable: true, value: { code: 4 } })
+    act(() => {
+      video.dispatchEvent(new Event('error'))
+    })
+    expect(video.parentElement!.querySelector('[data-error]')).not.toBeNull()
+  })
+
   it('does not reload a source that is loading', () => {
     const load = vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {})
     setup()
