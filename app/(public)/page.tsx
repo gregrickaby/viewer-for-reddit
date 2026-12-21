@@ -2,18 +2,19 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Suspense } from 'react'
 
-import { AppPreview } from '@/components/site/app-preview'
+import { Button } from '@/components/design/button'
+import { FactTiles } from '@/components/design/fact-tiles'
+import { Icon } from '@/components/design/icon'
+import { Notice } from '@/components/design/notice'
+import { QuestionList } from '@/components/design/question-list'
+import { SampleFeed } from '@/components/design/sample-feed'
 import { FaqAnswer } from '@/components/site/faq-answer'
 import { JsonLd } from '@/components/site/json-ld'
-import { FeatureIcon } from '@/components/site/landing-icons'
 import { SiteShell } from '@/components/site/site-shell'
 import site from '@/components/site/site.module.css'
-import { Button } from '@/components/ui/button'
 import { safeNext } from '@/lib/auth/next-param'
 import { env } from '@/lib/env'
-import { FAQ, FEATURES, OPEN_GRAPH, SITE, STEPS, structuredData } from '@/lib/site'
-
-import styles from './page.module.css'
+import { FAQ, FEATURES, OPEN_GRAPH, SAMPLE_POSTS, SITE, STEPS, structuredData } from '@/lib/site'
 
 /** The description is the site default (app/layout.tsx). */
 export const metadata: Metadata = {
@@ -38,9 +39,9 @@ function isErrorCode(value: unknown): value is ErrorCode {
 /** Plain GET form so sign-in works before hydration or without JavaScript. */
 function SignInForm({ next }: { next?: string }) {
   return (
-    <form action="/api/auth/login" className={styles.form} method="get">
+    <form action="/api/auth/login" className={site.signIn} method="get">
       {next ? <input name="next" type="hidden" value={next} /> : null}
-      <Button className={styles.cta} size="lg" type="submit">
+      <Button size="lg" type="submit">
         Sign in with Reddit
       </Button>
     </form>
@@ -58,8 +59,12 @@ function signInHref(next?: string) {
   return next ? `/api/auth/login?${new URLSearchParams({ next })}` : '/api/auth/login'
 }
 
+function Preview({ next }: { next?: string }) {
+  return <SampleFeed href={signInHref(next)} label="Sign in with Reddit" posts={SAMPLE_POSTS} />
+}
+
 async function PreviewLink({ searchParams }: Pick<PageProps<'/'>, 'searchParams'>) {
-  return <AppPreview href={signInHref(nextFrom(await searchParams))} />
+  return <Preview next={nextFrom(await searchParams)} />
 }
 
 async function SignInPanel({ searchParams }: Pick<PageProps<'/'>, 'searchParams'>) {
@@ -70,9 +75,12 @@ async function SignInPanel({ searchParams }: Pick<PageProps<'/'>, 'searchParams'
   return (
     <>
       {error ? (
-        <p className={styles.alert} role="alert">
-          {ERROR_MESSAGES[error]}
-        </p>
+        <div className={site.alert} role="alert">
+          <Notice>
+            <Icon name="spoiler" size={20} />
+            {ERROR_MESSAGES[error]}
+          </Notice>
+        </div>
       ) : null}
       <SignInForm next={next} />
     </>
@@ -83,13 +91,11 @@ export default function LandingPage({ searchParams }: PageProps<'/'>) {
   return (
     <SiteShell>
       <JsonLd data={structuredData(env.BASE_URL)} />
-      <section aria-labelledby="landing-title" className={`${site.inner} ${styles.hero}`}>
-        <div className={styles.heroText}>
-          <p className={site.eyebrow}>Free and open source</p>
-          <h1 className={site.title} id="landing-title">
-            Reddit without ads, algorithms, or age verification.
-          </h1>
-          <p className={site.lede}>
+      <div className={site.content}>
+        <section aria-labelledby="landing-title" className={site.intro}>
+          <p className={site.note}>Free and open source</p>
+          <h1 id="landing-title">{`${SITE.name}: ${SITE.tagline}`}</h1>
+          <p className={site.lead}>
             {SITE.name} is a free website for reading Reddit. Sign in with your Reddit account to
             see your home feed, communities, and saved posts in the order you choose. You can vote,
             comment, and follow people too.
@@ -108,71 +114,38 @@ export default function LandingPage({ searchParams }: PageProps<'/'>) {
             </a>
             .
           </p>
-        </div>
-        <div className={styles.preview}>
-          <Suspense fallback={<AppPreview href={signInHref()} />}>
-            <PreviewLink searchParams={searchParams} />
-          </Suspense>
-        </div>
-      </section>
+        </section>
 
-      <section aria-labelledby="why-title" className={`${site.inner} ${site.section}`}>
-        <h2 className={site.sectionTitle} id="why-title">
-          Why use {SITE.name}
-        </h2>
-        <ul className={site.cards} role="list">
-          {FEATURES.map((feature) => (
-            <li className={site.card} key={feature.title}>
-              <span className={site.icon}>
-                <FeatureIcon name={feature.icon} />
-              </span>
-              <h3 className={site.cardTitle}>{feature.title}</h3>
-              <p className={site.cardText}>{feature.text}</p>
-            </li>
-          ))}
-        </ul>
-      </section>
+        <Suspense fallback={<Preview />}>
+          <PreviewLink searchParams={searchParams} />
+        </Suspense>
 
-      <section
-        aria-labelledby="how-title"
-        className={`${site.inner} ${site.section}`}
-        id="how-it-works"
-      >
-        <h2 className={site.sectionTitle} id="how-title">
-          How it works
-        </h2>
-        <ol className={styles.steps} role="list">
-          {STEPS.map((step) => (
-            <li className={styles.step} key={step.title}>
-              <h3 className={site.cardTitle}>{step.title}</h3>
-              <p className={site.cardText}>{step.text}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
+        <section aria-labelledby="why-title" className={site.section}>
+          <h2 id="why-title">Why use {SITE.name}</h2>
+          <FactTiles items={FEATURES.map(({ title, text }) => ({ title, body: <p>{text}</p> }))} />
+        </section>
 
-      <section aria-labelledby="faq-title" className={`${site.inner} ${site.section}`}>
-        <h2 className={site.sectionTitle} id="faq-title">
-          Frequently asked questions
-        </h2>
-        <div className={site.faq}>
-          {FAQ.map((item) => (
-            <details className={site.faqItem} key={item.question}>
-              <summary className={site.faqQuestion}>{item.question}</summary>
-              <p className={site.faqAnswer}>
-                <FaqAnswer parts={item.answer} />
-              </p>
-            </details>
-          ))}
-        </div>
-      </section>
+        <section aria-labelledby="how-title" className={site.section} id="how-it-works">
+          <h2 id="how-title">How it works</h2>
+          <FactTiles
+            items={STEPS.map(({ title, text }) => ({ title, body: <p>{text}</p> }))}
+            numbered
+          />
+        </section>
 
-      <section aria-labelledby="closing-title" className={`${site.inner} ${site.section}`}>
-        <div className={site.closing}>
-          <h2 className={site.sectionTitle} id="closing-title">
-            Read Reddit without ads
-          </h2>
-          <p className={site.lede}>Sign in with your Reddit account to start.</p>
+        <section aria-labelledby="faq-title" className={site.section}>
+          <h2 id="faq-title">Frequently asked questions</h2>
+          <QuestionList
+            items={FAQ.map(({ question, answer }) => ({
+              question,
+              answer: <FaqAnswer parts={answer} />,
+            }))}
+          />
+        </section>
+
+        <section aria-labelledby="closing-title" className={site.closing}>
+          <h2 id="closing-title">Read Reddit without ads</h2>
+          <p className={site.lead}>Sign in with your Reddit account to start.</p>
           <SignInForm />
           <p className={site.note}>
             See <Link href="/about">what the site records</Link>, or{' '}
@@ -181,8 +154,8 @@ export default function LandingPage({ searchParams }: PageProps<'/'>) {
             </a>
             .
           </p>
-        </div>
-      </section>
+        </section>
+      </div>
     </SiteShell>
   )
 }

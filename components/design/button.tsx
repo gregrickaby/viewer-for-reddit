@@ -52,6 +52,8 @@ interface ButtonLinkProps extends Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 
   href: string
   /** The same two looks as `Button`. */
   variant?: 'primary' | 'secondary'
+  /** `lg` is the 48px button, for the main actions of a signed-out page. */
+  size?: 'default' | 'lg'
   /** View transition types for an in-app link, such as `['nav-back']`. Ignored for other addresses. */
   transitionTypes?: string[]
 }
@@ -71,11 +73,12 @@ function isAppPage(href: string): boolean {
 export function ButtonLink({
   children,
   href,
+  size = 'default',
   transitionTypes,
   variant = 'primary',
   ...rest
 }: ButtonLinkProps) {
-  const className = `${styles.button} ${styles[variant]} ${styles.link}`
+  const className = `${styles.button} ${styles[variant]} ${styles.link}${size === 'lg' ? ` ${styles.lg}` : ''}`
   if (isAppPage(href)) {
     return (
       <Link className={className} href={href as Route} transitionTypes={transitionTypes} {...rest}>

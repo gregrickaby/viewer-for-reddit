@@ -1,0 +1,40 @@
+@layer components {
+  .footer {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-2);
+    box-sizing: border-box;
+    inline-size: 100%;
+    padding: var(--space-3) var(--space-4) var(--space-6);
+    border-block-start: 1px solid var(--border);
+    text-align: center;
+
+    & nav {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      column-gap: var(--space-5);
+    }
+
+    & a {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-1);
+      min-block-size: 44px;
+      color: var(--text-plain);
+      font: var(--type-label);
+
+      &:focus-visible {
+        outline: 2px solid var(--focus-ring);
+        outline-offset: 2px;
+      }
+    }
+  }
+
+  .note {
+    max-inline-size: 480px;
+    margin: 0;
+    color: var(--text-2);
+    font: var(--type-small);
+  }
+}

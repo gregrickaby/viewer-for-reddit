@@ -77,6 +77,8 @@ export const LEVEL_ORDER: Record<string, Order> = {
     'Settings section',
     'Settings skeleton',
     'Theme choice',
+    'Fact tiles',
+    'Question list',
     '*',
   ],
   Organisms: [
@@ -98,6 +100,9 @@ export const LEVEL_ORDER: Record<string, Order> = {
     'Profile about',
     'Search section',
     'Search panel',
+    'Public header',
+    'Public footer',
+    'Sample feed',
     '*',
   ],
 }

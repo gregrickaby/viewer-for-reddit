@@ -1,0 +1,43 @@
+import { expect } from 'storybook/test'
+
+import preview from '@/.storybook/preview'
+import { QuestionList } from '@/components/design/question-list'
+import { boxOf } from '@/components/design/story/play'
+
+const meta = preview.meta({
+  title: 'Molecules/Question list',
+  component: QuestionList,
+  args: {
+    items: [
+      { question: 'Is it free?', answer: 'Yes, and it has no ads.' },
+      { question: 'Does it work on my phone?', answer: 'Yes, and on tablets and desktops too.' },
+    ],
+  },
+})
+
+/**
+ * The first question opens by default.
+ *
+ * @summary two questions with the first open
+ */
+export const Default = meta.story({
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('Yes, and it has no ads.')).toBeVisible()
+    await expect(canvas.getByText(/tablets and desktops/)).not.toBeVisible()
+    await expect(boxOf(canvas.getByText('Is it free?')).height).toBe(56)
+  },
+})
+
+/**
+ * Pressing a closed question opens it and leaves the others as they were.
+ *
+ * @summary two questions, both opened
+ */
+export const BothOpen = meta.story({
+  name: 'Both open',
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByText('Does it work on my phone?'))
+    await expect(canvas.getByText(/tablets and desktops/)).toBeVisible()
+    await expect(canvas.getByText('Yes, and it has no ads.')).toBeVisible()
+  },
+})

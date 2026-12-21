@@ -1,0 +1,106 @@
+@layer components {
+  .feed {
+    position: relative;
+    display: grid;
+    gap: var(--space-3);
+    padding: var(--space-3);
+    border-radius: var(--radius-3);
+    background: var(--surface-panel);
+    color: var(--text-2);
+    text-align: start;
+    user-select: none;
+
+    @media (width >= 768px) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-4);
+      padding: var(--space-4);
+    }
+  }
+
+  /* The link over the whole picture. */
+  .cover {
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-3);
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+  }
+
+  .post {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    padding: var(--space-1) var(--space-4) var(--space-3);
+    border-radius: var(--radius-3);
+    background: var(--surface-card);
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    block-size: 32px;
+    font: var(--type-small);
+  }
+
+  .community {
+    display: flex;
+    color: var(--link);
+  }
+
+  .name {
+    min-inline-size: 0;
+    overflow: hidden;
+    color: var(--text-body);
+    font: var(--type-community);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .title {
+    color: var(--text-1);
+    font: var(--type-post-title);
+    overflow-wrap: anywhere;
+  }
+
+  .actions {
+    display: flex;
+    gap: var(--space-3);
+    padding-block-start: var(--space-2);
+  }
+
+  .vote,
+  .comments {
+    display: inline-flex;
+    align-items: center;
+    block-size: 32px;
+    border-radius: var(--radius-pill);
+    background: var(--action-fill);
+    color: var(--action-contrast);
+    font: var(--type-action);
+  }
+
+  .comments {
+    gap: var(--space-1);
+    padding-inline: var(--space-3);
+  }
+
+  /* The post card's 32px arrow box around its 16px icon. */
+  .arrow {
+    display: grid;
+    place-items: center;
+    inline-size: 32px;
+    block-size: 32px;
+  }
+
+  /* Forced colors drops fills, so the edges come back as borders. */
+  @media (forced-colors: active) {
+    .post,
+    .vote,
+    .comments {
+      border: 1px solid CanvasText;
+    }
+  }
+}

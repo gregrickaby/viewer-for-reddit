@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
+import { FAQ, SAMPLE_POSTS } from '@/lib/site'
 import { renderServer } from '@/tests/helpers/render-server'
 
 vi.mock('next/font/google', () => ({
@@ -159,10 +160,9 @@ describe('landing page', () => {
     )
     expect(link(plain)).toContain('href="/api/auth/login"')
     expect(plain).not.toContain('role="img"')
-    // The link is named by its label, so the bar, tabs, and posts inside it are hidden.
-    const start = plain.lastIndexOf('aria-label="Sign in with Reddit"')
-    const hidden = plain.slice(start, plain.indexOf('</a>', start)).match(/<(div|ul) [^>]*>/g)
-    expect(hidden?.filter((tag) => tag.includes('aria-hidden="true"'))).toHaveLength(3)
+    // The link is empty and named by its label; the posts it covers are hidden.
+    expect(plain).toMatch(/<a aria-label="Sign in with Reddit"[^>]*><\/a>/)
+    expect(plain.match(/<div aria-hidden="true"/g)?.length).toBeGreaterThanOrEqual(3)
 
     const safe = await renderServer(
       <LandingPage
@@ -177,6 +177,92 @@ describe('landing page', () => {
     )
     expect(link(unsafe)).toContain('href="/api/auth/login?next=%2Fhome"')
     expect(unsafe).not.toContain('evil.com')
+  })
+})
+
+describe('public page structure', () => {
+  const landing = (value: Record<string, string> = {}) =>
+    renderServer(<LandingPage params={Promise.resolve({})} searchParams={params(value)} />)
+
+  const headings = (html: string) =>
+    [...html.matchAll(/<h([1-6])[^>]*>(.*?)<\/h\1>/g)].map((match) => ({
+      level: Number(match[1]),
+      text: match[2]!.replaceAll('<!-- -->', ''),
+    }))
+
+  it('heads each page with one h1 and never skips a heading level', async () => {
+    for (const html of [
+      await landing(),
+      await renderServer(<AboutPage />),
+      await renderServer(<DonatePage />),
+    ]) {
+      const levels = headings(html).map((heading) => heading.level)
+      expect(levels[0]).toBe(1)
+      expect(levels.filter((level) => level === 1)).toHaveLength(1)
+      levels.forEach((level, i) => expect(level - (levels[i - 1] ?? 0)).toBeLessThanOrEqual(1))
+    }
+  })
+
+  it('says what the site is in the h1', async () => {
+    expect(headings(await landing())[0]?.text).toBe(
+      'Reddit Viewer: Browse Reddit without ads, algorithms, or age verification',
+    )
+  })
+
+  it('shows every FAQ question and answer, with only the first open', async () => {
+    const html = await landing()
+    const boxes = [...html.matchAll(/<details([^>]*)><summary[^>]*>(.*?)<\/summary>/g)]
+    expect(boxes.map((box) => box[2]!.replace(/<svg.*<\/svg>|<[^>]+>/g, ''))).toEqual(
+      FAQ.map((item) => item.question.replaceAll("'", '&#x27;')),
+    )
+    expect(boxes.map((box) => box[1]!.includes('open'))).toEqual(FAQ.map((_, i) => i === 0))
+    for (const item of FAQ) {
+      const first = item.answer[0] as string
+      expect(html).toContain(first.replaceAll("'", '&#x27;'))
+    }
+  })
+
+  it('draws the sample posts as a picture, with nothing to press inside', async () => {
+    const html = await landing()
+    // From the last (settled) picture's cover link to the section that follows it.
+    const start = html.lastIndexOf('aria-label="Sign in with Reddit"')
+    const feed = html.slice(html.indexOf('</a>', start) + 4, html.indexOf('<section', start))
+    for (const post of SAMPLE_POSTS) expect(feed).toContain(post.community)
+    expect(feed.match(/<div aria-hidden="true"/g)).toHaveLength(SAMPLE_POSTS.length)
+    expect(feed).not.toMatch(/<(a|button|input|summary|h[1-6])[ >]|tabindex/)
+  })
+
+  it.each([
+    ['/about', AboutPage],
+    ['/donate', DonatePage],
+  ] as const)('marks %s as the current page in the header only', async (path, Page) => {
+    const html = await renderServer(<Page />)
+    const current = [...html.matchAll(/<a [^>]*aria-current="page"[^>]*>/g)]
+    expect(current).toHaveLength(1)
+    expect(current[0]![0]).toContain(`href="${path}"`)
+  })
+
+  it('marks no page as current on Home', async () => {
+    expect(await landing()).not.toContain('aria-current')
+  })
+
+  it('shows the sign-in message above the form', async () => {
+    const html = await landing({ error: 'denied' })
+    const alert = html.indexOf('role="alert"')
+    expect(alert).toBeGreaterThan(0)
+    expect(alert).toBeLessThan(html.lastIndexOf('action="/api/auth/login"'))
+  })
+
+  it('puts the ways to give first on Donate', async () => {
+    const titles = headings(await renderServer(<DonatePage />))
+      .filter((heading) => heading.level === 2)
+      .map((heading) => heading.text)
+    expect(titles).toEqual([
+      'Ways to give',
+      'What donations pay for',
+      'Not ready to donate?',
+      'Thank you',
+    ])
   })
 })
 

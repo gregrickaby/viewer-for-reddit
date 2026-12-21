@@ -1,0 +1,94 @@
+@layer components {
+  .tiles {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    text-align: start;
+
+    @media (width >= 768px) {
+      gap: var(--space-4);
+    }
+
+    @media (width >= 768px) {
+      &.two {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      &.three {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+  }
+
+  /*
+   * A tile's three rows (title, text, then more text or a button; or number, title, text) are the
+   * grid's own, so tiles in a row line up. A tile with only a title and text gives the text both.
+   */
+  .tile {
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    row-gap: var(--space-2);
+    padding: var(--space-4);
+    border-radius: var(--radius-3);
+    background: var(--surface-panel);
+    color: var(--text-body);
+    font: var(--type-label);
+    overflow-wrap: anywhere;
+
+    & > :nth-child(2):last-child {
+      grid-row: 2 / -1;
+    }
+
+    /* A button sits 12px under the text and keeps its height. */
+    & > a {
+      align-self: start;
+      margin-block-start: var(--space-1);
+    }
+
+    & p {
+      margin: 0;
+    }
+
+    & p a {
+      color: var(--link);
+      text-decoration: underline;
+    }
+  }
+
+  .title {
+    margin: 0;
+    color: var(--text-1);
+    font: var(--type-panel-title);
+  }
+
+  .numbered {
+    counter-reset: step;
+
+    & .tile {
+      border: 1px solid var(--border);
+      background: none;
+      counter-increment: step;
+
+      &::before {
+        content: counter(step);
+        color: var(--text-2);
+        font: var(--type-state-title);
+      }
+
+      /* The number takes the first row. */
+      & > :nth-child(2):last-child {
+        grid-row: auto;
+      }
+    }
+  }
+
+  /* Forced colors drops fills, so the tile edge comes back as a border. */
+  @media (forced-colors: active) {
+    .tile {
+      border: 1px solid CanvasText;
+    }
+  }
+}

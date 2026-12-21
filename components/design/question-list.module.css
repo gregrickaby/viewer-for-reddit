@@ -1,0 +1,69 @@
+@layer components {
+  .list {
+    display: grid;
+    gap: var(--space-2);
+    box-sizing: border-box;
+    inline-size: 100%;
+    max-inline-size: 732px;
+    margin-inline: auto;
+    text-align: start;
+  }
+
+  .box {
+    border-radius: var(--radius-3);
+    background: var(--surface-panel);
+  }
+
+  .summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    box-sizing: border-box;
+    min-block-size: 56px;
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-3);
+    color: var(--text-1);
+    cursor: pointer;
+    font: var(--type-button);
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+  }
+
+  .chevron {
+    display: flex;
+    flex: none;
+  }
+
+  .box[open] .chevron {
+    transform: rotate(180deg);
+  }
+
+  .answer {
+    margin: 0;
+    padding: 0 var(--space-4) var(--space-4);
+    color: var(--text-body);
+    font: var(--type-label);
+    overflow-wrap: anywhere;
+
+    & a {
+      color: var(--link);
+      text-decoration: underline;
+    }
+  }
+
+  /* Forced colors drops fills, so the box edge comes back as a border. */
+  @media (forced-colors: active) {
+    .box {
+      border: 1px solid CanvasText;
+    }
+  }
+}

@@ -27,72 +27,70 @@ export const SITE = {
   ],
 } as const
 
-export type FeatureIconName =
-  | 'no-ads'
-  | 'sort'
-  | 'user'
-  | 'lock'
-  | 'code'
-  | 'read'
-  | 'chat'
-  | 'play'
-  | 'server'
-  | 'heart'
-  | 'star'
-  | 'bug'
-  | 'share'
-  | 'live'
-  | 'no-id'
-  | 'sparkle'
-
 /** The landing page's reasons to sign in: a short title and one sentence each. */
-export const FEATURES: ReadonlyArray<{ icon: FeatureIconName; title: string; text: string }> = [
+export const FEATURES: ReadonlyArray<{ title: string; text: string }> = [
   {
-    icon: 'no-ads',
     title: 'No ads',
     text: "You won't see promoted posts, and this site doesn't sell ad space.",
   },
   {
-    icon: 'no-id',
     title: 'No age verification',
     text: "We won't ask you to verify your age before viewing NSFW posts.",
   },
   {
-    icon: 'sort',
     title: 'No algorithm',
     text: 'Your home feed shows only the communities you follow. Sort it by Best, Hot, New, Top, or Rising.',
   },
   {
-    icon: 'live',
     title: 'Live comments',
     text: "Sort a game or daily thread by New, and new comments appear about every 15 seconds. You don't need to reload.",
   },
   {
-    icon: 'star',
     title: 'Active threads',
     text: 'The Active page lists the busiest game, match, and daily threads from the last 12 hours.',
   },
   {
-    icon: 'read',
     title: 'Reddit live threads',
     text: "Open a Reddit live thread here, and new updates appear as they're posted.",
   },
   {
-    icon: 'sparkle',
     title: 'Copy as Markdown',
     text: 'Copy any post or comment, then paste it into your notes or an AI chat.',
   },
   {
-    icon: 'user',
     title: 'Your account',
     text: 'Your subscriptions, saved posts, and votes are here when you sign in.',
   },
   {
-    icon: 'lock',
     title: 'Secure sign-in',
     text: 'You sign in on reddit.com, so this site never sees your password.',
   },
 ]
+
+/** Invented posts for the home page's picture of a feed, so it needs no one else's content. */
+export const SAMPLE_POSTS = [
+  {
+    community: 'woodworking',
+    age: '5h',
+    title: "I rebuilt my grandfather's workbench from reclaimed oak",
+    score: '2.4K',
+    comments: '184',
+  },
+  {
+    community: 'AskReddit',
+    age: '3h',
+    title: 'What small habit made your mornings better?',
+    score: '1.1K',
+    comments: '962',
+  },
+  {
+    community: 'selfhosted',
+    age: '7h',
+    title: 'My home server now runs on a Raspberry Pi and a spare hard drive',
+    score: '864',
+    comments: '73',
+  },
+] as const
 
 /** How it works, in order. */
 export const STEPS = [

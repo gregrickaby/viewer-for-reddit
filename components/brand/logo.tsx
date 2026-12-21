@@ -1,36 +1,13 @@
 import Image from 'next/image'
 
-import { SITE } from '@/lib/site'
-
 import styles from './logo.module.css'
 import icon from './snoo.svg'
 
-/**
- * Brand mark: the app icon, optionally with the site name beside it.
- * `withWordmark="wide"` shows the name only from 64rem up.
- */
-export function Logo({
-  size = 40,
-  withWordmark = false,
-  mark = true,
-}: {
-  size?: number
-  withWordmark?: boolean | 'wide'
-  /** Set to false for the name alone, when the mark sits elsewhere. */
-  mark?: boolean
-}) {
+/** Brand mark: the app icon, decorative. */
+export function Logo({ size = 40 }: { size?: number }) {
   return (
     <span className={styles.root}>
-      {mark ? <Image alt="" className={styles.mark} height={size} src={icon} width={size} /> : null}
-      {withWordmark ? (
-        <span
-          className={
-            withWordmark === 'wide' ? `${styles.wordmark} ${styles.wide}` : styles.wordmark
-          }
-        >
-          {SITE.name}
-        </span>
-      ) : null}
+      <Image alt="" className={styles.mark} height={size} src={icon} width={size} />
     </span>
   )
 }

@@ -1,0 +1,99 @@
+@layer components {
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    box-sizing: border-box;
+    min-block-size: 56px;
+    padding-block-start: env(safe-area-inset-top, 0);
+    padding-inline: max(var(--space-4), env(safe-area-inset-left, 0px))
+      max(var(--space-4), env(safe-area-inset-right, 0px));
+    background: var(--surface-page);
+  }
+
+  .brand a,
+  .nav a {
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+    text-decoration: none;
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+  }
+
+  .brand a {
+    min-block-size: 44px;
+    color: light-dark(var(--accent), var(--text-on-dark));
+    font: 700 20px/24px var(--font-ui);
+  }
+
+  .nav {
+    display: flex;
+    gap: var(--space-2);
+
+    & a {
+      gap: var(--space-1);
+      block-size: 40px;
+      padding-inline: 11px;
+      border-radius: var(--radius-pill);
+      color: var(--text-plain);
+      font: var(--type-button);
+    }
+
+    & a[aria-current='page'] {
+      background: var(--fill-selected);
+      color: var(--text-1);
+    }
+
+    @media (hover: hover) {
+      & a:not([aria-current]):hover {
+        background: var(--surface-hover);
+      }
+    }
+  }
+
+  .wide {
+    display: none;
+  }
+
+  /* A 44px tap area on touch screens, with no change to the 40px pill. */
+  @media (pointer: coarse) {
+    .nav a {
+      position: relative;
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset: -2px 0;
+      }
+    }
+  }
+
+  @media (width >= 768px) {
+    .header {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: var(--z-sticky);
+      min-block-size: 57px;
+      padding-inline: max(var(--space-5), env(safe-area-inset-left, 0px))
+        max(var(--space-5), env(safe-area-inset-right, 0px));
+      border-block-end: 1px solid var(--divider);
+    }
+
+    .wide {
+      display: contents;
+    }
+
+    /*
+     * A focused control the page scrolls to stays clear of the sticky bar: 57px plus 8px. Not
+     * while focus is inside the bar.
+     */
+    html:has(.header):not(:has(.header :focus)) {
+      scroll-padding-block-start: calc(65px + env(safe-area-inset-top, 0px));
+    }
+  }
+}

@@ -379,8 +379,8 @@ test.describe('public page cards', () => {
 
         expect(rows.some((row) => row.length > 1)).toBe(true)
         for (const [first = [], ...rest] of rows) {
-          // A card spans four rows, so a fifth child would overlap the fourth.
-          for (const card of [first, ...rest]) expect(card.length).toBeLessThanOrEqual(4)
+          // A card spans three rows, so a fourth child would overlap the third.
+          for (const card of [first, ...rest]) expect(card.length).toBeLessThanOrEqual(3)
           // Cards in a row can hold different counts; the children they share line up.
           for (const card of rest) {
             const shared = Math.min(first.length, card.length)

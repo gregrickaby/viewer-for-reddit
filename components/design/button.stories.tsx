@@ -266,6 +266,26 @@ export const AsLink = meta.story({
   },
 })
 
+/**
+ * `size="lg"` draws the link 48px high, such as Support the project on a signed-out page.
+ *
+ * @summary a 48px link drawn as a button
+ */
+export const AsLargeLink = meta.story({
+  name: 'As a large link',
+  render: () => (
+    <ButtonLink href="/donate" size="lg">
+      Support the project
+    </ButtonLink>
+  ),
+  play: async ({ canvas }) => {
+    const link = canvas.getByRole('link', { name: 'Support the project' })
+    await expect(link).toHaveAttribute('href', '/donate')
+    await expect(boxOf(link).height).toBe(48)
+    await expectTapArea(link)
+  },
+})
+
 /** Primary and secondary in the four states. */
 export const AllStates = meta.story({
   name: 'All states',

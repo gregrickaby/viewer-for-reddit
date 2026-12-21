@@ -36,17 +36,11 @@ describe('LinkButton', () => {
 })
 
 describe('Logo', () => {
-  it('renders a decorative mark, optionally with the wordmark', async () => {
+  it('renders a decorative mark at the given size', async () => {
     const mark = await renderServer(<Logo />)
     expect(mark).toContain('alt=""')
     expect(mark).toContain('width="40"')
     expect(mark).not.toContain('Reddit Viewer')
-
-    const full = await renderServer(<Logo size={24} withWordmark />)
-    expect(full).toContain('width="24"')
-    expect(full).toContain('<span class="wordmark">Reddit Viewer</span>')
-
-    const wide = await renderServer(<Logo withWordmark="wide" />)
-    expect(wide).toContain('<span class="wordmark wide">Reddit Viewer</span>')
+    expect(await renderServer(<Logo size={24} />)).toContain('width="24"')
   })
 })
