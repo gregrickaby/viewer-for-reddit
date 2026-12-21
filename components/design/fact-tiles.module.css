@@ -9,9 +9,7 @@
 
     @media (width >= 768px) {
       gap: var(--space-4);
-    }
 
-    @media (width >= 768px) {
       &.two {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }

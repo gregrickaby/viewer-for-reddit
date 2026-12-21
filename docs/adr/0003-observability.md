@@ -15,7 +15,7 @@ The app uses the `@gregrickaby/next-datadog` package for Datadog. Server code lo
 
 `npm start` preloads `dd-trace` with `NODE_OPTIONS="$NODE_OPTIONS --require dd-trace/init"`, because it must patch Node's module loader before Next loads. Traces go to the Datadog Agent beside the app. Log entries carry the active span's `dd.trace_id` and `dd.span_id`. The server also logs a heartbeat at `info` in production, at startup and every 15 minutes, so a monitor can tell a dead intake key from a quiet site.
 
-What a reader types and reads, and whose pages they visit, stay out of Datadog:
+What a reader types, and the usernames in addresses, stay out of Datadog. Community names, post ids and title slugs in addresses do reach it.
 
 - Click names are masked (`defaultPrivacyLevel: 'mask'`). A control is named only by `data-dd-action-name`, on Join, Save, and Sort. Datadog sends that attribute as it is, and element ids and class names too.
 - `lib/scrub-private.ts` replaces usernames in addresses (`/user/<name>`, `/u/<name>`, `u_<name>`) and the value of every `q` parameter, plain or encoded inside another address. It runs on every RUM event, browser log, and server log before it is sent. Route patterns such as `/user/[username]` stay, so RUM views still group.

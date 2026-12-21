@@ -44,6 +44,11 @@
     padding-inline: var(--space-4);
   }
 
+  /* `display: none` also takes the menus out of the accessibility tree. */
+  .page:has([data-feed-refused]) > .toolbar {
+    display: none;
+  }
+
   /* The cards are direct siblings, so the card's own hairline and spacing between them hold. */
   .feed {
     display: block;

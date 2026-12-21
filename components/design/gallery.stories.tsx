@@ -292,9 +292,20 @@ export const FirstPage = meta.story({
   },
 })
 
+/**
+ * Waits for the pill's dots to stop moving. It grows and shrinks as the page changes, which a
+ * busy machine can stretch past what `waitFor` allows.
+ */
+async function dotsAtRest(pill: Element) {
+  await Promise.allSettled(
+    pill.getAnimations({ subtree: true }).map((animation) => animation.finished),
+  )
+}
+
 /** The pill of the fourth of nine, as both stories that reach it see it. */
 async function expectFourthOfNine(canvasElement: HTMLElement) {
   const { pill, strip } = parts(canvasElement)
+  await dotsAtRest(pill!)
   await waitFor(() => expect(boxOf(pill!)).toEqual({ width: 88, height: 16 }))
   await expect(pageOf(strip)).toBe(3)
   const dot = pill!.querySelector<HTMLElement>(
@@ -348,6 +359,7 @@ export const LastPage = meta.story({
   play: async ({ canvasElement }) => {
     const { pill } = parts(canvasElement)
     await expectPage(canvasElement, 8, 9, true)
+    await dotsAtRest(pill!)
     await waitFor(() => expect(boxOf(pill!)).toEqual({ width: 52, height: 16 }))
   },
 })
@@ -804,6 +816,7 @@ export const LastPageReached = meta.story({
       await waitFor(() => expect(pageOf(strip)).toBe(page), { timeout: 4000 })
     }
     await expectPage(canvasElement, 8, 9)
+    await dotsAtRest(pill!)
     await waitFor(() => expect(boxOf(pill!)).toEqual({ width: 52, height: 16 }))
     await click(next)
     await nextFrames(4)

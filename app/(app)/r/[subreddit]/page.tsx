@@ -9,7 +9,9 @@ import { SubredditHeader, SubredditHeaderSkeleton } from '@/components/subreddit
 import { addressName, communityTitle, isJoinedAddress } from '@/lib/community-address'
 import { isPseudoSubreddit } from '@/lib/feed-source'
 import { joinedSubreddits, memberDisplay } from '@/lib/reddit/names'
+import { getSubreddit } from '@/lib/reddit/reads'
 import { LISTING_SORTS } from '@/lib/url-state'
+import type { SubredditView } from '@/lib/view-models'
 
 export async function generateMetadata({ params }: PageProps<'/r/[subreddit]'>): Promise<Metadata> {
   const { subreddit } = await params
@@ -17,7 +19,10 @@ export async function generateMetadata({ params }: PageProps<'/r/[subreddit]'>):
 }
 
 /** The back link and the community's header, above its sort row and posts. */
-function CommunityTop({ params }: Pick<PageProps<'/r/[subreddit]'>, 'params'>) {
+function CommunityTop({
+  details,
+  params,
+}: Pick<PageProps<'/r/[subreddit]'>, 'params'> & { details: Promise<SubredditView> }) {
   return (
     <>
       <ListingBackLink banner href="/home">
@@ -32,7 +37,7 @@ function CommunityTop({ params }: Pick<PageProps<'/r/[subreddit]'>, 'params'>) {
           }
         >
           <Reveal>
-            <SubredditHeader params={params} />
+            <SubredditHeader details={details} params={params} />
           </Reveal>
         </Suspense>
       </FeedError>
@@ -97,16 +102,20 @@ async function SubredditRoute(props: PageProps<'/r/[subreddit]'>) {
 
   const pseudo = isPseudoSubreddit(address)
   const name = pseudo ? address.toLowerCase() : address
+  // Read once, for both the header and the sort menus. Each handles its own failure.
+  const details = pseudo ? undefined : getSubreddit(name)
+  details?.catch(() => {})
 
   return (
     <ListingFeed
       base={`/r/${name}`}
+      details={details}
       errorTitle={pseudo ? `Couldn't load r/${name}` : "Couldn't load posts"}
       header={
-        pseudo ? (
-          <h1 className="visually-hidden">r/{name}</h1>
+        details ? (
+          <CommunityTop details={details} params={props.params} />
         ) : (
-          <CommunityTop params={props.params} />
+          <h1 className="visually-hidden">r/{name}</h1>
         )
       }
       idPrefix="listing"

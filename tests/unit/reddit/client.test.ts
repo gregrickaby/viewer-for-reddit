@@ -107,6 +107,29 @@ describe('redditFetch', () => {
     })
   })
 
+  const bannedBody = JSON.stringify({ reason: 'banned', message: 'Not Found', error: 404 })
+
+  it.each(['/r/x/about', '/r/x/hot'])('reports a banned community from %s', async (path) => {
+    respond(bannedBody, { status: 404 })
+    await expect(redditFetch(path, { token: 't' })).rejects.toMatchObject({
+      name: 'RedditForbiddenError',
+      reason: 'banned',
+    })
+  })
+
+  it.each([
+    ['another reason', '/r/x/about', '{"reason":"private","error":404}'],
+    ['no reason', '/r/x/about', '{"message":"Not Found","error":404}'],
+    ['an HTML page', '/r/x/about', '<!doctype html>'],
+    ['an empty body', '/r/x/about', ''],
+    ['a huge body', '/r/x/about', `{"reason":"banned","pad":"${'x'.repeat(10_000)}"}`],
+    ['a user address', '/user/x/about', bannedBody],
+    ['joined communities', '/r/x+y/hot', bannedBody],
+  ])('keeps a 404 with %s as not found', async (_case, path, body) => {
+    respond(body, { status: 404 })
+    await expect(redditFetch(path, { token: 't' })).rejects.toBeInstanceOf(RedditNotFoundError)
+  })
+
   it('treats a redirect or HTML response to a GET as not found', async () => {
     respond('', { status: 302, headers: { location: '/subreddits/search' } })
     await expect(redditFetch('/r/gone/about', { token: 't' })).rejects.toBeInstanceOf(

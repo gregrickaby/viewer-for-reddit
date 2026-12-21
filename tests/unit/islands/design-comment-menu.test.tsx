@@ -36,7 +36,10 @@ beforeEach(() => {
   HTMLElement.prototype.hidePopover = vi.fn()
   HTMLElement.prototype.showPopover = vi.fn()
 })
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+})
 
 describe('DesignCommentMenu', () => {
   it('saves from a form, shows it at once and confirms', async () => {
@@ -132,6 +135,7 @@ describe('DesignCommentMenu', () => {
     ],
     ['the connection drops', () => Promise.reject<ActionResult>(new Error('offline'))],
   ])('shows why in the panel when %s, with Delete focused', async (_, answer) => {
+    panelOpen(true)
     deleteComment.mockImplementation(answer)
     render(<DesignCommentMenu {...base} mine />)
     await act(async () => fireEvent.click(confirm()))
@@ -141,6 +145,33 @@ describe('DesignCommentMenu', () => {
     expect(confirm().textContent).toBe('Delete')
     expect(document.activeElement).toBe(confirm())
     expect(toast).not.toHaveBeenCalled()
+  })
+
+  /** Says whether the confirm panel is showing, which happy-dom can't tell by itself. */
+  function panelOpen(open: boolean) {
+    const matches = Element.prototype.matches
+    vi.spyOn(Element.prototype, 'matches').mockImplementation(function (this: Element, selector) {
+      return selector === ':popover-open' ? open : matches.call(this, selector)
+    })
+  }
+
+  it.each([
+    [
+      'the server refuses',
+      () => Promise.resolve<ActionResult>({ ok: false, error: { code: 'REDDIT', message: 'No.' } }),
+      'No.',
+    ],
+    [
+      'the connection drops',
+      () => Promise.reject<ActionResult>(new Error('offline')),
+      "Couldn't reach the server. Try again.",
+    ],
+  ])('says why in a toast when %s after Cancel closed the panel', async (_, answer, message) => {
+    panelOpen(false)
+    deleteComment.mockImplementation(answer)
+    render(<DesignCommentMenu {...base} mine />)
+    await act(async () => fireEvent.click(confirm()))
+    expect(toast).toHaveBeenCalledWith({ tone: 'error', message })
   })
 
   it('closes the panel once the comment is deleted', async () => {

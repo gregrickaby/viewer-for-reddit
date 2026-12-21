@@ -129,7 +129,7 @@ export function DesignCommentMenu({
 
 /**
  * Asks before a comment is deleted. Its form posts without script; with it, the button says it is
- * working and a failure shows in the panel.
+ * working and a failure shows in the panel, or as a toast once the panel is closed.
  */
 function DeleteConfirm({ id, postId, thing }: { id: string; postId: string; thing: string }) {
   const form = useRef<HTMLFormElement>(null)
@@ -137,7 +137,12 @@ function DeleteConfirm({ id, postId, thing }: { id: string; postId: string; thin
     inlineError: true,
     optimistic: () => {},
     settled: (result) => {
-      if (result.ok) document.getElementById(id)?.hidePopover()
+      const panel = document.getElementById(id)
+      if (result.ok) panel?.hidePopover()
+      // Cancel may have closed the panel while the delete was on its way: its error would go unseen.
+      else if (!panel?.matches(':popover-open')) {
+        toast({ tone: 'error', message: result.error.message })
+      }
     },
   })
 

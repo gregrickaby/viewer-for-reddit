@@ -1,3 +1,4 @@
+import { Window } from 'happy-dom'
 import { describe, expect, it, vi } from 'vitest'
 
 import { FAQ, SAMPLE_POSTS } from '@/lib/site'
@@ -184,6 +185,8 @@ describe('public page structure', () => {
   const landing = (value: Record<string, string> = {}) =>
     renderServer(<LandingPage params={Promise.resolve({})} searchParams={params(value)} />)
 
+  const parse = (html: string) => new new Window().DOMParser().parseFromString(html, 'text/html')
+
   const headings = (html: string) =>
     [...html.matchAll(/<h([1-6])[^>]*>(.*?)<\/h\1>/g)].map((match) => ({
       level: Number(match[1]),
@@ -211,11 +214,11 @@ describe('public page structure', () => {
 
   it('shows every FAQ question and answer, with only the first open', async () => {
     const html = await landing()
-    const boxes = [...html.matchAll(/<details([^>]*)><summary[^>]*>(.*?)<\/summary>/g)]
-    expect(boxes.map((box) => box[2]!.replace(/<svg.*<\/svg>|<[^>]+>/g, ''))).toEqual(
-      FAQ.map((item) => item.question.replaceAll("'", '&#x27;')),
+    const boxes = [...parse(html).querySelectorAll('details')]
+    expect(boxes.map((box) => box.querySelector(':scope > summary')?.textContent)).toEqual(
+      FAQ.map((item) => item.question),
     )
-    expect(boxes.map((box) => box[1]!.includes('open'))).toEqual(FAQ.map((_, i) => i === 0))
+    expect(boxes.map((box) => box.hasAttribute('open'))).toEqual(FAQ.map((_, i) => i === 0))
     for (const item of FAQ) {
       const first = item.answer[0] as string
       expect(html).toContain(first.replaceAll("'", '&#x27;'))
@@ -247,10 +250,11 @@ describe('public page structure', () => {
   })
 
   it('shows the sign-in message above the form', async () => {
-    const html = await landing({ error: 'denied' })
-    const alert = html.indexOf('role="alert"')
-    expect(alert).toBeGreaterThan(0)
-    expect(alert).toBeLessThan(html.lastIndexOf('action="/api/auth/login"'))
+    const page = parse(await landing({ error: 'denied' }))
+    const alert = page.querySelector('[role="alert"]')
+    expect(alert?.textContent).toContain('Sign-in was cancelled')
+    // The hero's own form, not the one in the closing section.
+    expect(alert?.nextElementSibling?.getAttribute('action')).toBe('/api/auth/login')
   })
 
   it('puts the ways to give first on Donate', async () => {

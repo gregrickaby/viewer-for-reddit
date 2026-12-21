@@ -54,7 +54,7 @@ vi.mock('@/lib/auth/session', () => ({
 }))
 
 const actions = await import('@/app/actions/multis')
-const { RedditApiError, RedditNotFoundError, RedditRateLimitError } =
+const { RedditApiError, RedditForbiddenError, RedditNotFoundError, RedditRateLimitError } =
   await import('@/lib/reddit/errors')
 
 const form = (values: Record<string, string>) => {
@@ -227,6 +227,17 @@ describe('setMembership', () => {
     ).toEqual({
       ok: false,
       error: { code: 'REDDIT', message: "r/nopenope doesn't exist." },
+    })
+    expect(setMultiMembership).not.toHaveBeenCalled()
+  })
+
+  it("says a banned subreddit doesn't exist, and writes nothing", async () => {
+    getSubreddit.mockRejectedValueOnce(new RedditForbiddenError('banned'))
+    expect(
+      await actions.setMembership(form({ multi: 'news', subreddit: 'goneplace', member: 'true' })),
+    ).toEqual({
+      ok: false,
+      error: { code: 'REDDIT', message: "r/goneplace doesn't exist." },
     })
     expect(setMultiMembership).not.toHaveBeenCalled()
   })

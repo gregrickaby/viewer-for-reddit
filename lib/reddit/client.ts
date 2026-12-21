@@ -31,6 +31,11 @@ const REQUEST_TIMEOUT_MS = 10_000
 
 const ForbiddenBody = z.object({ reason: z.string().optional() }).loose()
 
+const BannedBody = z.object({ reason: z.literal('banned') }).loose()
+
+/** Far more than Reddit's JSON error body, and far less than an HTML error page. */
+const NOT_FOUND_BODY_LIMIT = 4096
+
 /** The JSON error body of Reddit's REST-style endpoints (multis, subscribe, …). */
 const ErrorBody = z
   .object({ reason: z.string().optional(), explanation: z.string().optional() })
@@ -63,6 +68,27 @@ function apiUrl(path: string): URL {
     throw new Error('Refused a Reddit API path')
   }
   return url
+}
+
+/** Whether a 404's body says the community was banned. Reads a few kilobytes at most. */
+async function saysBanned(response: Response): Promise<boolean> {
+  const reader = response.body?.getReader()
+  if (!reader) return false
+  const decoder = new TextDecoder()
+  let text = ''
+  let size = 0
+  try {
+    for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
+      size += chunk.value.byteLength
+      if (size > NOT_FOUND_BODY_LIMIT) return false
+      text += decoder.decode(chunk.value, { stream: true })
+    }
+    return BannedBody.safeParse(JSON.parse(text + decoder.decode())).success
+  } catch {
+    return false
+  } finally {
+    await reader.cancel().catch(() => {})
+  }
 }
 
 /**
@@ -113,7 +139,13 @@ async function send(path: string, request: RedditRequest, signal: AbortSignal): 
   recordRateLimit(response.headers)
 
   if (response.status === 401) throw new RedditAuthError()
-  if (response.status === 404) throw new RedditNotFoundError()
+  if (response.status === 404) {
+    // Reddit answers 404 for a banned community too, and only its body says which.
+    if (/^\/r\/[^/+]+\//.test(path) && (await saysBanned(response))) {
+      throw new RedditForbiddenError('banned')
+    }
+    throw new RedditNotFoundError()
+  }
   if (response.status === 429) {
     const reset = Number.parseFloat(response.headers.get('x-ratelimit-reset') ?? '')
     throw new RedditRateLimitError(Number.isFinite(reset) ? Math.ceil(reset) : 60)

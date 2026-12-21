@@ -3,9 +3,10 @@ import { once } from 'node:events'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { promisify } from 'node:util'
+import tracer from 'dd-trace'
 import { describe, expect, it, vi } from 'vitest'
 
-import { scrubSpan } from '@/lib/trace-scrub'
+import { scrubSpan, scrubTraces } from '@/lib/trace-scrub'
 
 /** Runs the traced script against a stand-in Datadog Agent and returns what the Agent was sent. */
 async function traces(scrub: 'on' | 'off'): Promise<string> {
@@ -97,5 +98,20 @@ describe('scrubSpan', () => {
     const setTag = vi.fn()
     scrubSpan({ context: () => ({}), setTag } as never)
     expect(setTag).toHaveBeenCalledWith('http.url', 'redacted')
+  })
+})
+
+describe('scrubTraces', () => {
+  // The traced script above makes no `next` span, which takes a running Next server.
+  it('hooks every plugin whose spans hold an address', () => {
+    const use = vi.spyOn(tracer, 'use').mockReturnValue(tracer)
+    scrubTraces()
+    expect(use.mock.calls).toEqual(
+      ['http', 'next', 'fetch', 'undici'].map((plugin) => [
+        plugin,
+        { hooks: { request: scrubSpan } },
+      ]),
+    )
+    use.mockRestore()
   })
 })

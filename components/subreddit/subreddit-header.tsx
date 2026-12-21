@@ -26,11 +26,18 @@ const REFUSALS: Record<ForbiddenReason, { icon: IconName; label: string } | unde
  * The community banner, icon, name, member count and actions. A sibling boundary of the feed,
  * so each reveals as soon as its own Reddit call resolves.
  */
-export async function SubredditHeader({ params }: { params: Promise<{ subreddit: string }> }) {
+export async function SubredditHeader({
+  details,
+  params,
+}: {
+  /** The page's read of the details, shared with its sort menus. */
+  details?: Promise<SubredditView>
+  params: Promise<{ subreddit: string }>
+}) {
   const { subreddit: name } = await params
   let subreddit: SubredditView
   try {
-    subreddit = await getSubreddit(name)
+    subreddit = await (details ?? getSubreddit(name))
   } catch (error) {
     // The feed below shows why (private, quarantined, rate limited, …); the header just names it.
     if (error instanceof RedditRateLimitError) {

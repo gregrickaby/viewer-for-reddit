@@ -1352,7 +1352,9 @@ export const Keyboard = meta.story({
     await userEvent.keyboard('m')
     await waitFor(() => expect(video.muted).toBe(true))
 
-    // The clip is shorter than 5 seconds, so a step reaches an end and stops there.
+    // The clip is shorter than 5 seconds, so a step reaches an end and stops there. WebKit takes
+    // a looping clip from its end back to the start, even while paused, so it stops looping.
+    video.loop = false
     video.currentTime = 0
     await waitFor(() => expect(video.seeking).toBe(false))
     await userEvent.keyboard('{ArrowRight}')

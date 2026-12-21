@@ -1,3 +1,4 @@
+import { unstable_rethrow } from 'next/navigation'
 import { Suspense, type ReactNode } from 'react'
 
 import { CommunityHighlights } from '@/components/design/community-highlights'
@@ -12,7 +13,7 @@ import { ContentReveal } from '@/components/motion/transitions'
 import { SORT_LABELS, TIME_RANGE_LABELS } from '@/lib/design-sorts'
 import { isCommunityFeed } from '@/lib/feed-source'
 import { RedditForbiddenError } from '@/lib/reddit/errors'
-import { getFeed, type FeedSource } from '@/lib/reddit/reads'
+import { getFeed, getSubreddit, type FeedSource } from '@/lib/reddit/reads'
 import { requestTime } from '@/lib/request-time'
 import { getSettings, type FeedView } from '@/lib/settings'
 import {
@@ -52,6 +53,8 @@ export interface ListingFeedProps {
   idPrefix: string
   /** The page's heading, drawn above the feed. */
   header?: ReactNode
+  /** A community page's read of its details, shared with its header. */
+  details?: Promise<unknown>
 }
 
 /** What a page of this feed waits behind: the same column, a heading and toolbar of the same height, and the posts' placeholders. */
@@ -134,6 +137,7 @@ export function ListingFeed({ header, errorTitle, ...feed }: ListingFeedProps) {
 
 async function ListingFeedBody({
   base,
+  details,
   idPrefix,
   searchParams,
   sorts,
@@ -145,24 +149,26 @@ async function ListingFeedBody({
   const toolbar = (
     <Toolbar base={base} feedView={feedView} idPrefix={idPrefix} query={query} sorts={sorts} />
   )
-  // A community that refuses its posts has nothing to sort, so its menus are drawn with them.
-  const own = isCommunityFeed(source)
 
   return (
     <>
-      {own ? null : toolbar}
-      <Suspense
-        fallback={
-          own ? (
-            <>
-              {toolbar}
-              <FeedSkeleton view={feedView} />
-            </>
-          ) : (
-            <FeedSkeleton view={feedView} />
-          )
-        }
-      >
+      {source.type === 'subreddit' && isCommunityFeed(source) ? (
+        // A sibling of the posts, so neither waits for the other. The empty box holds its place.
+        <Suspense
+          fallback={
+            <div aria-hidden="true" className={styles.toolbar}>
+              <span className={styles.toolbarSkeleton} />
+            </div>
+          }
+        >
+          <UnlessClosed details={details} name={source.name}>
+            {toolbar}
+          </UnlessClosed>
+        </Suspense>
+      ) : (
+        toolbar
+      )}
+      <Suspense fallback={<FeedSkeleton view={feedView} />}>
         <ListingFeedPosts
           base={base}
           blurNsfw={blurNsfw}
@@ -170,11 +176,32 @@ async function ListingFeedBody({
           query={query}
           sorts={sorts}
           source={source}
-          toolbar={own ? toolbar : null}
         />
       </Suspense>
     </>
   )
+}
+
+/**
+ * A community that refuses its details has nothing to sort, so its menus aren't drawn at all.
+ * Any other failure keeps them: the header and the posts say what went wrong.
+ */
+async function UnlessClosed({
+  children,
+  details,
+  name,
+}: {
+  children: ReactNode
+  details: Promise<unknown> | undefined
+  name: string
+}) {
+  try {
+    await (details ?? getSubreddit(name))
+  } catch (error) {
+    unstable_rethrow(error)
+    if (error instanceof RedditForbiddenError) return null
+  }
+  return children
 }
 
 /**
@@ -200,9 +227,7 @@ async function ListingFeedPosts({
   query,
   sorts,
   source,
-  toolbar,
 }: Pick<ListingFeedProps, 'base' | 'sorts' | 'source'> & {
-  toolbar: ReactNode
   blurNsfw: boolean
   feedView: FeedView
   query: FeedQuery
@@ -214,11 +239,12 @@ async function ListingFeedPosts({
   try {
     page = await getFeed(source, query, { communityDetail: !own })
   } catch (error) {
-    return (
-      <>
-        {error instanceof RedditForbiddenError ? null : toolbar}
-        {readFailure(error, own && source.type === 'subreddit' ? source.name : undefined)}
-      </>
+    const panel = readFailure(error, own && source.type === 'subreddit' ? source.name : undefined)
+    // A community that refuses its posts has nothing to sort: the mark hides the menus.
+    return own && error instanceof RedditForbiddenError ? (
+      <div data-feed-refused>{panel}</div>
+    ) : (
+      panel
     )
   }
   const now = await requestTime()
@@ -234,21 +260,13 @@ async function ListingFeedPosts({
   const empty = first === undefined
 
   // Only pinned posts and no next page: the highlights are the whole feed.
-  if (empty && !page.after && row) {
-    return (
-      <>
-        {toolbar}
-        {row}
-      </>
-    )
-  }
+  if (empty && !page.after && row) return row
 
   if (empty && !page.after) {
     // Nothing on this page to anchor a cursor to, so Previous goes back to the first page.
     const start = { ...query, after: null, before: null, count: 0 }
     return (
       <>
-        {toolbar}
         {/* A reload restoring to a cursor that left the listing falls back on this marker. */}
         <div data-feed-empty>
           <EmptyState title="Nothing here yet">
@@ -301,7 +319,6 @@ async function ListingFeedPosts({
 
   return (
     <>
-      {toolbar}
       <PinnedAbove row={row}>
         <section aria-label="Posts" className={styles.feed}>
           {empty ? null : (

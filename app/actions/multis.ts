@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation'
 
 import type { ActionResult } from '@/lib/actions/result'
 import { formText, invalid, runAction } from '@/lib/actions/run-action'
-import { RedditApiError, RedditNotFoundError } from '@/lib/reddit/errors'
+import { RedditApiError, RedditForbiddenError, RedditNotFoundError } from '@/lib/reddit/errors'
 import {
   createMulti as createRedditMulti,
   deleteMulti as deleteRedditMulti,
@@ -151,7 +151,8 @@ async function canonicalName(member: string): Promise<string> {
     }
     return profileMember(profile.user.name)
   } catch (error) {
-    if (!(error instanceof RedditNotFoundError)) throw error
+    const banned = error instanceof RedditForbiddenError && error.reason === 'banned'
+    if (!(error instanceof RedditNotFoundError || banned)) throw error
     throw new RedditApiError(
       'Unknown member',
       404,

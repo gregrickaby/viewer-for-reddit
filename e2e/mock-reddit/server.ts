@@ -622,6 +622,9 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
   }
 
   if (p === '/api/v1/me') return send(response, 200, ME)
+  // A banned community: every read of it is a 404 whose body says why.
+  if (/^\/r\/bannedfern\//.test(p))
+    return send(response, 404, { reason: 'banned', message: 'Not Found', error: 404 })
 
   let match: RegExpExecArray | null
   if ((match = /^\/(best|hot|new|top|rising)$/.exec(p)))
