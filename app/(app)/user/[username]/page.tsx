@@ -2,9 +2,10 @@ import type { Metadata } from 'next'
 import { Suspense } from 'react'
 
 import styles from '@/app/(app)/feed-page.module.css'
+import { ActivityList } from '@/components/feed/activity-list'
 import { FeedSkeleton } from '@/components/feed/feed-skeleton'
 import feed from '@/components/feed/feed.module.css'
-import { firstFullname, ItemList } from '@/components/feed/item-list'
+import { firstFullname } from '@/components/feed/item-list'
 import { Pagination } from '@/components/feed/pagination'
 import { SortTabs } from '@/components/feed/sort-tabs'
 import { InfiniteFeed } from '@/components/islands/infinite-feed'
@@ -81,7 +82,7 @@ async function Activity({ params, searchParams }: Pick<Props, 'params' | 'search
       </div>
     )
   }
-  const [{ blurNsfw }, now] = await Promise.all([getSettings(), requestTime()])
+  const [{ blurNsfw, feedView }, now] = await Promise.all([getSettings(), requestTime()])
 
   return (
     <section aria-label="Activity" className={feed.feed}>
@@ -96,7 +97,7 @@ async function Activity({ params, searchParams }: Pick<Props, 'params' | 'search
       <SortTabs base={base} extra={extra} query={query} sorts={PROFILE_SORTS} />
       <ContentReveal contentKey={`${tab}:${feedKey(query)}`}>
         <div className={feed.list}>
-          <ItemList
+          <ActivityList
             blurNsfw={blurNsfw}
             empty={{
               title: 'Nothing here yet',
@@ -104,6 +105,7 @@ async function Activity({ params, searchParams }: Pick<Props, 'params' | 'search
             }}
             items={page.items}
             now={now}
+            view={feedView}
           />
         </div>
       </ContentReveal>
@@ -112,7 +114,7 @@ async function Activity({ params, searchParams }: Pick<Props, 'params' | 'search
           base={base}
           defaultSort="new"
           extra={extra}
-          key={`${tab}:${feedKey(query)}:${blurNsfw}`}
+          key={`${tab}:${feedKey(query)}:${blurNsfw}:${feedView}`}
           request={{
             source: { type: 'user', name: username, tab },
             sort: query.sort,

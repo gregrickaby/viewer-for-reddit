@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { ListItem, PostView, SubredditView } from '@/lib/view-models'
+import type { CommentView, ListItem, PostView, SubredditView } from '@/lib/view-models'
 import { renderServer } from '@/tests/helpers/render-server'
-import { multiView, postView, subredditView } from '@/tests/helpers/views'
+import { html, imageSet, multiView, postView, subredditView } from '@/tests/helpers/views'
 
 interface Page {
   items: PostView[]
@@ -35,9 +35,13 @@ vi.mock('@/lib/reddit/people', () => ({
   searchSubreddits,
   searchPeople,
 }))
+const getReplyTargets = vi.fn(async (_parents: readonly string[]) => new Map<string, string>())
+vi.mock('@/lib/reddit/reply-targets', () => ({ getReplyTargets }))
+vi.mock('@/app/actions/comments', () => ({ deleteCommentForm: vi.fn() }))
 vi.mock('@/app/actions/subscriptions', () => ({ setSubscription: vi.fn() }))
 vi.mock('@/app/actions/multis', () => ({ setMembership: vi.fn() }))
-vi.mock('@/lib/settings', () => ({ getSettings: vi.fn(async () => ({ blurNsfw: false })) }))
+const settings = { blurNsfw: false, feedView: 'card' }
+vi.mock('@/lib/settings', () => ({ getSettings: vi.fn(async () => settings) }))
 vi.mock('@/app/actions/things', () => ({ vote: vi.fn(), setSaved: vi.fn() }))
 vi.mock('next/navigation', () => ({ redirect: vi.fn(), unstable_rethrow: vi.fn() }))
 vi.mock('@/lib/auth/session', () => ({ SessionUnavailableError: class extends Error {} }))
@@ -99,6 +103,96 @@ describe('loadMoreFeed', () => {
     if (!result.ok) throw new Error('expected success')
     expect(result.data.after).toBe('t3_c')
     expect(await renderServer(<>{result.data.items}</>)).toContain('<article')
+  })
+
+  it.each([
+    [{ type: 'saved', filter: 'all' }, getSaved],
+    [{ type: 'user', name: 'spez', tab: 'overview' }, getUserListing],
+  ] as const)(
+    'draws %o with the activity row for comments, naming who a reply answers',
+    async (source, read) => {
+      const reply: CommentView = {
+        id: 'r1',
+        fullname: 't1_r1',
+        postFullname: 't3_abc',
+        parentFullname: 't1_p1',
+        author: 'alice',
+        body: html('<p>Later reply</p>'),
+        createdUtc: 1_700_000_000,
+        editedUtc: null,
+        score: 2,
+        scoreHidden: false,
+        likes: 0,
+        saved: false,
+        flags: {
+          stickied: false,
+          locked: false,
+          archived: false,
+          isSubmitter: false,
+          collapsed: false,
+        },
+        distinguished: null,
+        removal: null,
+        flair: null,
+        permalink: '/r/pics/comments/abc/a_post/r1/',
+        depth: 0,
+        context: {
+          postTitle: 'A post',
+          postPermalink: '/r/pics/comments/abc/a_post/',
+          subreddit: 'pics',
+        },
+        mine: false,
+        bodyMarkdown: null,
+      }
+      read.mockResolvedValueOnce({
+        items: [{ kind: 'comment', comment: reply }, ...mixed.items],
+        after: 't3_c',
+        before: null,
+      })
+      getReplyTargets.mockResolvedValueOnce(new Map([['t1_p1', 'ivydan']]))
+
+      const result = await loadMoreFeed({ ...request, source })
+      if (!result.ok) throw new Error('expected success')
+      const out = await renderServer(<>{result.data.items}</>)
+
+      expect(getReplyTargets).toHaveBeenCalledTimes(1)
+      expect(getReplyTargets).toHaveBeenCalledWith(['t1_p1'])
+      expect(out).toMatch(/replied to/)
+      expect(out).toContain('ivydan')
+      expect(out).toContain('Later reply')
+      expect(out).toContain('post-title-abc')
+    },
+  )
+
+  it('draws a saved or profile page of posts compact when the reader chose Compact', async () => {
+    settings.feedView = 'compact'
+    try {
+      getSaved.mockResolvedValueOnce({
+        items: [
+          {
+            kind: 'post',
+            post: postView({ media: { type: 'image', image: imageSet() } }),
+          },
+        ],
+        after: 't3_c',
+        before: null,
+      })
+      const result = await loadMoreFeed({ ...request, source: { type: 'saved', filter: 'all' } })
+      if (!result.ok) throw new Error('expected success')
+      expect(await renderServer(<>{result.data.items}</>)).toContain('Expand post')
+    } finally {
+      settings.feedView = 'card'
+    }
+  })
+
+  it('keeps the old rows for post search', async () => {
+    const result = await loadMoreFeed({
+      ...request,
+      source: { type: 'search', q: 'cats', tab: 'posts' },
+    })
+    if (!result.ok) throw new Error('expected success')
+    expect(await renderServer(<>{result.data.items}</>)).toContain('<article')
+    expect(getReplyTargets).not.toHaveBeenCalled()
   })
 
   it('renders community and people search pages as rows, with multis for communities', async () => {

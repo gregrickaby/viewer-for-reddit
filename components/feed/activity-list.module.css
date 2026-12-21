@@ -1,0 +1,14 @@
+@layer components {
+  .list {
+    display: block;
+  }
+
+  /* A post card draws its own hairline; a comment row gets the same one here. */
+  .comment {
+    border-block-end: var(--border-width) solid var(--border);
+  }
+
+  .post + .post {
+    margin-block-start: 9px;
+  }
+}

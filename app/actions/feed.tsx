@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react'
 import * as z from 'zod'
 
+import { ActivityItems } from '@/components/feed/activity-list'
 import { FeedItems } from '@/components/feed/feed-items'
 import { HomePosts } from '@/components/feed/home-posts'
 import { ListItems } from '@/components/feed/item-list'
@@ -101,12 +102,17 @@ async function renderPage(
       after: page.after,
     }
   }
-  const page =
-    source.type === 'saved'
-      ? await getSaved(source.filter, query)
-      : source.type === 'user'
-        ? await getUserListing(source.name, source.tab, query)
-        : await searchPosts(source.q, query)
+  if (source.type === 'saved' || source.type === 'user') {
+    const page =
+      source.type === 'saved'
+        ? await getSaved(source.filter, query)
+        : await getUserListing(source.name, source.tab, query)
+    return {
+      items: <ActivityItems blurNsfw={blurNsfw} items={page.items} now={now} view={feedView} />,
+      after: page.after,
+    }
+  }
+  const page = await searchPosts(source.q, query)
   return {
     items: <ListItems blurNsfw={blurNsfw} items={page.items} now={now} />,
     after: page.after,

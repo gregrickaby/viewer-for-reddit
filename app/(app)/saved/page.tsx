@@ -2,10 +2,11 @@ import type { Metadata } from 'next'
 import { Suspense } from 'react'
 
 import styles from '@/app/(app)/feed-page.module.css'
+import { ActivityList } from '@/components/feed/activity-list'
 import { FeedSkeleton } from '@/components/feed/feed-skeleton'
 import feed from '@/components/feed/feed.module.css'
 import { ForbiddenPanel } from '@/components/feed/forbidden-panel'
-import { firstFullname, ItemList } from '@/components/feed/item-list'
+import { firstFullname } from '@/components/feed/item-list'
 import { Pagination } from '@/components/feed/pagination'
 import { InfiniteFeed } from '@/components/islands/infinite-feed'
 import { SectionError } from '@/components/islands/section-error'
@@ -49,7 +50,7 @@ async function SavedSection({ searchParams }: Pick<PageProps<'/saved'>, 'searchP
   } catch (error) {
     return <ForbiddenPanel reason={handleReadError(error)} />
   }
-  const [{ blurNsfw }, now] = await Promise.all([getSettings(), requestTime()])
+  const [{ blurNsfw, feedView }, now] = await Promise.all([getSettings(), requestTime()])
   const extra = { type: type === 'all' ? null : type }
 
   return (
@@ -64,7 +65,7 @@ async function SavedSection({ searchParams }: Pick<PageProps<'/saved'>, 'searchP
       />
       <ContentReveal contentKey={`${type}:${query.after ?? query.before ?? 'first'}`}>
         <div className={feed.list}>
-          <ItemList
+          <ActivityList
             blurNsfw={blurNsfw}
             empty={{
               title: 'Nothing saved yet',
@@ -72,6 +73,7 @@ async function SavedSection({ searchParams }: Pick<PageProps<'/saved'>, 'searchP
             }}
             items={page.items}
             now={now}
+            view={feedView}
           />
         </div>
       </ContentReveal>
@@ -80,7 +82,7 @@ async function SavedSection({ searchParams }: Pick<PageProps<'/saved'>, 'searchP
           base="/saved"
           defaultSort="new"
           extra={extra}
-          key={`${type}:${query.after ?? query.before ?? 'first'}:${blurNsfw}`}
+          key={`${type}:${query.after ?? query.before ?? 'first'}:${blurNsfw}:${feedView}`}
           request={{
             source: { type: 'saved', filter: type },
             sort: query.sort,

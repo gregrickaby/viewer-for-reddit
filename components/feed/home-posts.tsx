@@ -16,7 +16,7 @@ import { mapCompactCard, mapPostCard, type PostCardSlots } from './map-post-card
  * (Reddit's truth after a reload, Next or Previous) starts from it instead of an old optimistic
  * state. The menu and the hidden state share a `PostCardHost` around the card.
  */
-function slotsOf(post: PostView): PostCardSlots {
+export function slotsOf(post: PostView): PostCardSlots {
   return {
     more: (
       <DesignPostMenu

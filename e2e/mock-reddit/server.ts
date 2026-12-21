@@ -188,6 +188,55 @@ function listing(kind: string, items: Json[], after: string | null = null): Json
   }
 }
 
+/** Comments the mock's people wrote: half answer a comment the mock serves, half answer the post. */
+const ACTIVITY: Json[] = LINKS.slice(0, 8).map((link, index) => ({
+  ...COMMENTS[index % COMMENTS.length]!,
+  id: `act${index}`,
+  name: `t1_act${index}`,
+  author: VIEWER,
+  link_id: link.name,
+  parent_id: index % 2 === 0 ? `t1_${String(link.id)}c0` : link.name,
+  link_title: link.title,
+  link_permalink: link.permalink,
+  subreddit: link.subreddit,
+  subreddit_name_prefixed: `r/${String(link.subreddit)}`,
+  permalink: `${String(link.permalink)}act${index}/`,
+  depth: 0,
+  replies: '',
+  saved: index === 0,
+}))
+
+/** A comment after every third post, so a list shows both kinds. Comments left over come last. */
+function mixed(posts: Json[], comments: Json[]): Json[] {
+  const used = Math.floor(posts.length / 3)
+  return [
+    ...posts.flatMap((post, index) => {
+      const comment = (index + 1) % 3 === 0 ? comments[(index + 1) / 3 - 1] : undefined
+      return comment ? [post, comment] : [post]
+    }),
+    ...comments.slice(used),
+  ]
+}
+
+/** A page of posts and comments: each child's kind follows its name. */
+function mixedPage(items: Json[], query: URLSearchParams): Json {
+  const after = query.get('after')
+  const start = after ? items.findIndex((item) => item.name === after) + 1 : 0
+  const slice = items.slice(start, start + PAGE)
+  const next = start + PAGE < items.length ? String(slice.at(-1)?.name) : null
+  return {
+    kind: 'Listing',
+    data: {
+      after: next,
+      before: null,
+      children: slice.map((data) => ({
+        kind: String(data.name).startsWith('t1_') ? 't1' : 't3',
+        data: withViewerState(data),
+      })),
+    },
+  }
+}
+
 function page(items: Json[], query: URLSearchParams): Json {
   const after = query.get('after')
   const start = after ? items.findIndex((item) => item.name === after) + 1 : 0
@@ -647,17 +696,23 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     return send(response, 200, multiThing(name))
   }
   if ((match = /^\/user\/[^/]+\/saved$/.exec(p))) {
-    const saved = LINKS.filter(
-      (link) =>
-        state.saved.has(String(link.name)) ||
-        (link.saved && !state.saved.has(`-${String(link.name)}`)),
-    )
-    return send(response, 200, page(saved, q))
+    const kept = (item: Json) =>
+      state.saved.has(String(item.name)) ||
+      (item.saved && !state.saved.has(`-${String(item.name)}`))
+    return send(response, 200, mixedPage(mixed(LINKS.filter(kept), ACTIVITY.filter(kept)), q))
   }
+  if ((match = /^\/user\/(suspendedfern)\/about$/.exec(p)))
+    return send(response, 200, { kind: 't2', data: { name: match[1], is_suspended: true } })
   if ((match = /^\/user\/([^/]+)\/about$/.exec(p)))
     return send(response, 200, { kind: 't2', data: { ...ACCOUNT, name: match[1] } })
+  if (/^\/user\/privatefern\/(overview|submitted|comments)$/.test(p))
+    return send(response, 403, { reason: 'private' })
   if ((match = /^\/user\/[^/]+\/(overview|submitted|comments)$/.exec(p)))
-    return send(response, 200, page(LINKS, q))
+    return send(
+      response,
+      200,
+      match[1] === 'submitted' ? page(LINKS, q) : mixedPage(mixed(LINKS, ACTIVITY), q),
+    )
 
   // Writes
   if (p === '/api/vote') {

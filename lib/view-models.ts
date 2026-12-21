@@ -174,6 +174,8 @@ export interface CommentView {
   fullname: `t1_${string}`
   /** The post the comment belongs to. */
   postFullname: `t3_${string}` | null
+  /** What the comment answers: its post (`t3_`) or another comment (`t1_`). Set on mapped comments. */
+  parentFullname?: string
   /** null when the account is deleted. */
   author: string | null
   /** null when the comment is deleted or removed (see `removal`). */

@@ -39,7 +39,9 @@ test.describe('feeds', () => {
     const titles = () => page.locator('main article h2').allTextContents()
     await expect(page.locator('main article').first()).toBeVisible()
     const first = await titles()
-    expect(first).toHaveLength(25)
+    // A profile lists posts and comments, and only posts have a heading.
+    expect(await page.locator('main article').count()).toBe(25)
+    expect(first.length).toBeGreaterThan(0)
 
     // The next page is appended without a navigation, and the pager links are hidden.
     await expect(page.getByRole('link', { name: 'Next →' })).toBeHidden()

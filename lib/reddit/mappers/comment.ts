@@ -20,6 +20,7 @@ export function mapComment(comment: RedditComment, viewer: string | null = null)
     id: comment.id,
     fullname: `t1_${comment.id}`,
     postFullname: postFullname(comment),
+    parentFullname: comment.parent_id,
     author: authorName(comment.author),
     body: removal
       ? null
