@@ -9,9 +9,13 @@
     container-type: inline-size;
   }
 
-  /* Posts are rows split by a hairline, like reddit.com; the card inside lifts on hover. */
+  /*
+   * Posts are rows split by a hairline, like reddit.com. Block layout lets each card's margins
+   * collapse into the space between rows, and an appended page starts that far under the last.
+   */
   .posts {
-    gap: 0;
+    display: block;
+    margin-block-start: 9px;
   }
 
   .pagination {

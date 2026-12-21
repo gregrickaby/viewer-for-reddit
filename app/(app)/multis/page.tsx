@@ -72,7 +72,7 @@ async function MultiList() {
 export default function MultisPage() {
   return (
     <PageTransition>
-      <div className={styles.page}>
+      <div className={`${styles.page} ${multis.headings}`}>
         <ListingBackLink href="/home">Home</ListingBackLink>
         <ListingTitle title="Custom feeds" />
         <FeedError title="Couldn't load your custom feeds">

@@ -1,5 +1,10 @@
 /* Shared by /multis and /multis/[multi]. */
 @layer components {
+  /* Section headings start where the title and the fields do; the rows below pad themselves. */
+  .headings section > h2 {
+    padding-inline: var(--space-4);
+  }
+
   /* A form of the page: its fields stack, and the action sits under them at the start. */
   .form {
     display: grid;

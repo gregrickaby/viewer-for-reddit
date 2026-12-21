@@ -8,7 +8,9 @@
     border-block-end: var(--border-width) solid var(--border);
   }
 
-  .post + .post {
+  /* The second selector is an appended page, a list of its own, meeting the page before it. */
+  .post + .post,
+  .list:has(> .post:last-child) + .list > .post:first-child {
     margin-block-start: 9px;
   }
 }

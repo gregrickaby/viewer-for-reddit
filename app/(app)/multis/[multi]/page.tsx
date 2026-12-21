@@ -236,7 +236,7 @@ function EditorSkeleton() {
 export default function EditMultiPage({ params }: Props) {
   return (
     <PageTransition>
-      <div className={styles.page}>
+      <div className={`${styles.page} ${multis.headings}`}>
         <FeedError title="Couldn't load this custom feed">
           <Suspense
             fallback={

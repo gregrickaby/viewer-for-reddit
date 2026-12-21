@@ -6,10 +6,16 @@
  *   3. one h1
  *   4. no console error and no failed request to our own host
  *   5. no heading or button text cut off by its box
+ *   6. on a feed that appends pages: rows 9px apart on the first page, at the join and after it,
+ *      except 4px from a post down to a comment
+ *   7. on Settings and the custom feed pages: each h2's text starts where the h1's does
  * Then it checks the offline screen from lib/service-worker.ts (the worker isn't registered in
  * development) in light and dark at 375 and 1280px.
  *
  *   npx tsx tools/qa/redesign-pages.ts
+ *
+ * QA_PAGES=community,settings checks only those pages (by the names below) and skips the offline
+ * screen.
  *
  * Starts the mock Reddit and `next dev` (ports from QA_APP_PORT and QA_MOCK_PORT, default 3259
  * and 4159) and stops them at the end. Screenshots go to test-results/qa/. Prints one line per
@@ -17,7 +23,7 @@
  */
 import { spawn, type ChildProcess } from 'node:child_process'
 import { mkdirSync, readFileSync } from 'node:fs'
-import { chromium, webkit, type Browser, type BrowserContext } from '@playwright/test'
+import { chromium, webkit, type Browser, type BrowserContext, type Page } from '@playwright/test'
 
 import { appEnv } from '@/playwright.config'
 
@@ -27,6 +33,12 @@ const APP_URL = `http://localhost:${APP_PORT}`
 const MOCK_URL = `http://localhost:${MOCK_PORT}`
 const OUT = 'test-results/qa'
 const PARALLEL = 4
+
+const ONLY = process.env.QA_PAGES?.split(',')
+/** Pages whose feed appends the next one as the reader scrolls. */
+const FEEDS = ['home', 'community', 'combined', 'multi-feed', 'profile']
+/** Pages whose section headings line up with the title. */
+const ALIGNED = ['multis', 'multi-editor', 'settings']
 
 const WIDTHS = [360, 375, 768, 1280]
 const THEMES = ['light', 'dark'] as const
@@ -105,6 +117,49 @@ async function signIn(context: BrowserContext) {
   await context.addCookies(cookiesOf(callback).map((cookie) => ({ ...cookie, url: APP_URL })))
 }
 
+/** Scrolls until another page is appended, then measures the space between each pair of rows. */
+async function rowGaps(page: Page) {
+  const rows = page.locator('main li[data-fullname]')
+  const first = await rows.count()
+  const until = Date.now() + 30_000
+  while ((await rows.count()) === first) {
+    if (Date.now() > until) throw new Error(`no page was appended after ${first} rows`)
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+    await page.waitForTimeout(250)
+  }
+  await page.waitForTimeout(500)
+  const gaps = await rows.evaluateAll((items) => {
+    const found = items.map((li) => {
+      const row = li.querySelector('article') ?? li.firstElementChild!
+      const comment = li.getAttribute('data-fullname')!.startsWith('t1_')
+      return { comment, box: row.getBoundingClientRect() }
+    })
+    return found.slice(1).map((next, i) => ({
+      px: Math.round((next.box.top - found[i]!.box.bottom) * 10) / 10,
+      // A post's row has no box under it, so a comment below it sits closer.
+      want: next.comment && !found[i]!.comment ? 4 : 9,
+    }))
+  })
+  return { first, gaps }
+}
+
+/** Where the h1's and each shown h2's text starts. */
+function headingEdges(page: Page) {
+  return page.evaluate(() => {
+    const left = (el: Element) => {
+      const range = document.createRange()
+      range.selectNodeContents(el)
+      return Math.round(range.getBoundingClientRect().left * 10) / 10
+    }
+    return {
+      h1: left(document.querySelector('main h1')!),
+      h2: [...document.querySelectorAll('main h2')]
+        .filter((el) => el.checkVisibility({ visibilityProperty: true }))
+        .map((el) => ({ text: el.textContent!.trim(), left: left(el) })),
+    }
+  })
+}
+
 async function check(context: BrowserContext, name: string, url: string, label: string) {
   const page = await context.newPage()
   const errors: string[] = []
@@ -167,6 +222,26 @@ async function check(context: BrowserContext, name: string, url: string, label: 
     if (found.skeletons) fail(where, `${found.skeletons} skeletons left`)
     if (found.h1 !== 1) fail(where, `${found.h1} h1 elements`)
     if (found.cut.length) fail(where, `cut off: ${found.cut.join('; ')}`)
+    if (ALIGNED.includes(name)) {
+      const { h1, h2 } = await headingEdges(page)
+      if (label === 'chromium 375px light' || label === 'chromium 1280px light')
+        console.log(`edges ${name} ${label}: h1 ${h1}, h2 ${h2.map((h) => h.left).join(' ')}`)
+      const off = h2.filter((h) => Math.abs(h.left - h1) > 0.5)
+      if (!h2.length) fail(where, 'no h2 to line up')
+      if (off.length)
+        fail(where, `h1 at ${h1}px, but ${off.map((h) => `${h.text} at ${h.left}px`).join('; ')}`)
+    }
+    if (FEEDS.includes(name)) {
+      const { first, gaps } = await rowGaps(page)
+      if (label === 'chromium 375px light')
+        console.log(
+          `gaps ${name} (first page ${first} rows): ${gaps.map((gap) => gap.px).join(' ')}`,
+        )
+      const off = gaps.flatMap((gap, i) =>
+        Math.abs(gap.px - gap.want) > 0.5 ? [`row ${i + 1} ${gap.px}px, not ${gap.want}`] : [],
+      )
+      if (off.length) fail(where, `${off.length} gaps off: ${off.slice(0, 4).join('; ')}`)
+    }
     if (errors.length) fail(where, errors.slice(0, 3).join('; '))
   } catch (error) {
     fail(`${name} ${label}`, String(error).split('\n')[0]!.slice(0, 200))
@@ -210,6 +285,8 @@ async function main() {
   }>
   const multi = multis[0]!.data.name
 
+  const me = (await (await fetch(`${MOCK_URL}/api/v1/me`)).json()) as { name: string }
+
   const signedIn: Array<[string, string]> = [
     ['home', '/home'],
     ['community', '/r/pics'],
@@ -219,6 +296,7 @@ async function main() {
     ['multis', '/multis'],
     ['multi-editor', `/multis/${multi}`],
     ['multi-feed', `/m/${multi}`],
+    ['profile', `/user/${me.name}`],
     ['settings', '/settings'],
     ['active', '/active'],
     ['live', '/live/e2elivethread1'],
@@ -246,14 +324,18 @@ async function main() {
       const member = await open(browser, width, theme)
       await signIn(member)
       const visitor = await open(browser, width, theme)
-      for (const [name, url] of signedIn) jobs.push(() => check(member, name, url, label))
-      for (const [name, url] of signedOut) jobs.push(() => check(visitor, name, url, label))
+      for (const [context, pages] of [
+        [member, signedIn],
+        [visitor, signedOut],
+      ] as const)
+        for (const [name, url] of pages)
+          if (!ONLY || ONLY.includes(name)) jobs.push(() => check(context, name, url, label))
     }
     await pool(jobs)
 
     const source = readFileSync('lib/service-worker.ts', 'utf8')
     const offline = /const OFFLINE_SCREEN = `([\s\S]*?)`/.exec(source)![1]!
-    for (const width of [375, 1280]) {
+    for (const width of ONLY ? [] : [375, 1280]) {
       for (const theme of THEMES) {
         const context = await open(chrome, width, theme)
         const page = await context.newPage()
