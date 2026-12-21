@@ -4,14 +4,17 @@
     --surface-page: light-dark(#fff, #0e1113);
     --surface-card: light-dark(#fff, #0e1113);
     --surface-hover: light-dark(#f6f8f9, #181c1f);
+    --surface-panel: light-dark(#f6f8f9, #000);
     --border: light-dark(#00000019, #ffffff19);
     --text-1: light-dark(#181c1f, #eef1f3);
+    --text-strong: light-dark(#131313, #f2f2f2);
     --text-body: light-dark(#333d42, #b7cad4);
     --text-2: light-dark(#5c6c74, #8ba2ad);
     --text-plain: light-dark(#181c1f, #dbe4e9);
     --text-disabled: light-dark(#0000003f, #ffffff3f);
     --text-on-dark: #fff;
     --link: light-dark(#115bca, #648efc);
+    --link-hover: light-dark(#0a449b, #90a9fd);
     --mark-nsfw: light-dark(#b2007f, #fdaeda);
     --mark-gold: light-dark(#b78800, #ddbd37);
     --mark-moderator: light-dark(#008a10, #46d160);
@@ -126,6 +129,11 @@
     --type-community: 600 12px/16px var(--font-ui);
     --type-label: 400 14px/20px var(--font-ui);
     --type-tab: 600 11px/14px var(--font-ui);
+    --type-small: 400 12px/16px var(--font-ui);
+    --type-small-strong: 700 12px/16px var(--font-ui);
+    --type-section-title: 600 18px/27px var(--font-ui);
+    --type-comment: 400 14px/21px var(--font-ui);
+    --type-panel-title: 700 16px/20px var(--font-ui);
   }
 
   @media (width >= 768px) {

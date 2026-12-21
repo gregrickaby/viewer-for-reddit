@@ -4,12 +4,12 @@ import { TypeTable } from '../story/specimen'
 
 <Meta
   title="Foundations/Type"
-  summary="The nine text styles in the device font, with weight, size and line height. Use them with the font shorthand."
+  summary="The fourteen text styles in the device font, with weight, size and line height. Use them with the font shorthand."
 />
 
 # Type
 
-All text uses the device font, as reddit.com does: `--font-ui`, which starts with `-apple-system`, `system-ui` and `Segoe UI`. There are nine styles. Each is one token that holds weight, size, line height and family, so apply it with the `font` shorthand:
+All text uses the device font, as reddit.com does: `--font-ui`, which starts with `-apple-system`, `system-ui` and `Segoe UI`. There are fourteen styles. Each is one token that holds weight, size, line height and family, so apply it with the `font` shorthand:
 
 ```css
 .title {
@@ -44,5 +44,34 @@ Sizes and line heights are in pixels. The post title is 16/20 on a phone and 18/
     { token: '--type-community', use: 'Community name', weight: 600, size: 12, line: 16 },
     { token: '--type-label', use: 'Labels and notes', weight: 400, size: 14, line: 20 },
     { token: '--type-tab', use: 'Tab bar label', weight: 600, size: 11, line: 14 },
+    { token: '--type-small', use: 'Counts and times', weight: 400, size: 12, line: 16 },
+    {
+      token: '--type-small-strong',
+      use: 'Comment author names',
+      weight: 700,
+      size: 12,
+      line: 16,
+    },
+    {
+      token: '--type-section-title',
+      use: 'Section headings in search results',
+      weight: 600,
+      size: 18,
+      line: 27,
+    },
+    {
+      token: '--type-comment',
+      use: 'Comment text in activity rows',
+      weight: 400,
+      size: 14,
+      line: 21,
+    },
+    {
+      token: '--type-panel-title',
+      use: 'Name in the profile side panel',
+      weight: 700,
+      size: 16,
+      line: 20,
+    },
   ]}
 />
