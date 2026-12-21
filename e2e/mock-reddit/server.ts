@@ -665,6 +665,18 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     const mine = [...state.subscribed].map((name) => subreddit(name))
     return send(response, 200, listing('t5', mine))
   }
+  if (p === '/subreddits/search' && q.get('q') === 'paged') {
+    // Two pages of communities with names of their own, so a later page can be told from the first.
+    const all = Array.from({ length: PAGE * 2 }, (_, index) => ({
+      ...subreddit(`paged${index}`),
+      name: `t5_paged${index}`,
+    }))
+    const after = q.get('after')
+    const start = after ? all.findIndex((item) => item.name === after) + 1 : 0
+    const slice = all.slice(start, start + PAGE)
+    const next = start + PAGE < all.length ? String(slice.at(-1)?.name) : null
+    return send(response, 200, listing('t5', slice, next))
+  }
   if (p === '/subreddits/search')
     return send(
       response,

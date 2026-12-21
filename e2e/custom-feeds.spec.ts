@@ -45,3 +45,25 @@ test.describe('custom feeds without JavaScript', () => {
     await context.close()
   })
 })
+
+test.describe('adding a community to a custom feed from search', () => {
+  test('"+ Multi" on a row from a later page opens that row\'s own panel', async ({
+    signedIn: page,
+  }) => {
+    await page.goto('/search?q=paged&tab=communities')
+    await expect(page.getByRole('link', { name: 'r/paged0', exact: true })).toBeVisible()
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+    const later = page.locator('main li', {
+      has: page.getByRole('link', { name: 'r/paged30', exact: true }),
+    })
+    await expect(later).toBeVisible()
+
+    await later.getByRole('button', { name: /^\+ Multi/ }).click()
+    // Each server render numbers its ids from the start, so a later page can reuse the first
+    // page's panel ids and open another row's panel.
+    const panel = page.getByRole('dialog', { name: 'Add r/paged30 to' })
+    await expect(panel).toBeVisible()
+    await expect(page.getByRole('dialog', { name: 'Add r/paged0 to' })).toBeHidden()
+    expect(await page.locator('[popover]:popover-open').count()).toBe(1)
+  })
+})

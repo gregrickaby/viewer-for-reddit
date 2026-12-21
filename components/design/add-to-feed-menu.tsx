@@ -1,3 +1,5 @@
+'use client'
+
 import type { Route } from 'next'
 import Link from 'next/link'
 import { useId, type ReactNode } from 'react'
@@ -33,7 +35,9 @@ interface AddToFeedMenuProps {
  * from 768px it is a small menu under the button. The rows scroll when there are many, and
  * Manage custom feeds stays under them.
  *
- * It renders the button and then the panel, side by side, so the parent places both.
+ * It renders the button and then the panel, side by side, so the parent places both. It is a client
+ * component only for `useId()`: a Server Action renders each page it appends in its own request,
+ * where a server id would restart at the same value and two rows would share one panel.
  *
  * @summary a button that opens tick rows for adding to a custom feed
  */
