@@ -1,0 +1,108 @@
+@layer components {
+  /* 16px of padding around a 64px picture: 96px tall. */
+  .root {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    box-sizing: border-box;
+    min-block-size: 96px;
+    padding: var(--space-4);
+  }
+
+  .avatar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    inline-size: 64px;
+    block-size: 64px;
+    overflow: hidden;
+    border: 3px solid var(--border);
+    border-radius: var(--radius-pill);
+    background: var(--action-fill);
+    color: var(--text-2);
+  }
+
+  .picture {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+
+  .info {
+    min-inline-size: 0;
+
+    /* Under 768px the name block sits 4px lower. */
+    padding-block-start: var(--space-1);
+
+    @media (width >= 768px) {
+      padding-block-start: 0;
+    }
+  }
+
+  .name {
+    margin: 0;
+    color: var(--text-body);
+    font: var(--type-state-title);
+    overflow-wrap: anywhere;
+  }
+
+  .handle {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--space-2);
+    margin: 0;
+    color: var(--text-2);
+    font: 600 14px/20px var(--font-ui);
+    overflow-wrap: anywhere;
+  }
+
+  .handle > span {
+    min-inline-size: 0;
+  }
+
+  .nsfw {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    color: var(--mark-nsfw);
+    font: var(--type-small);
+  }
+
+  .note {
+    margin: var(--space-1) 0 0;
+    color: var(--text-2);
+    font: var(--type-small);
+  }
+
+  .shape {
+    display: block;
+    border-radius: var(--radius-pill);
+    background-color: var(--skeleton-fill);
+    background-image: var(--skeleton-shine);
+    background-size: 200% 100%;
+  }
+
+  .skeletonName {
+    inline-size: 160px;
+    max-inline-size: 100%;
+    block-size: 24px;
+    margin-block: 2px;
+  }
+
+  .skeletonHandle {
+    inline-size: 96px;
+    block-size: 14px;
+    margin-block: 3px;
+  }
+
+  @media (forced-colors: active) {
+    .shape {
+      forced-color-adjust: none;
+      background: GrayText;
+    }
+  }
+}

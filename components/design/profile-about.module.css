@@ -1,0 +1,119 @@
+@layer components {
+  .root {
+    display: block;
+  }
+
+  /* Phone: a folded box, 16px radius, on the panel fill. */
+  .box {
+    box-sizing: border-box;
+    border-radius: var(--radius-3);
+    background: var(--surface-panel);
+    color: var(--text-1);
+
+    /* From 768px the box is the side panel and stays open: the row goes and the content shows. */
+    @media (width >= 768px) {
+      padding: var(--space-4);
+    }
+
+    @media (width >= 768px) {
+      &::details-content {
+        content-visibility: visible;
+      }
+    }
+  }
+
+  .summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-sizing: border-box;
+    min-block-size: 56px;
+    padding-inline: var(--space-4);
+    border-radius: var(--radius-3);
+    color: var(--text-plain);
+    cursor: pointer;
+    font: var(--type-label);
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: -2px;
+    }
+
+    @media (width >= 768px) {
+      @supports selector(::details-content) {
+        display: none;
+      }
+    }
+  }
+
+  .chevron {
+    display: flex;
+    color: var(--text-2);
+  }
+
+  .box[open] .chevron {
+    transform: rotate(180deg);
+  }
+
+  .body {
+    padding: 0 var(--space-4) var(--space-4);
+
+    @media (width >= 768px) {
+      padding: 0;
+    }
+  }
+
+  .name {
+    margin: 0;
+    color: var(--text-1);
+    font: var(--type-panel-title);
+    overflow-wrap: anywhere;
+  }
+
+  .follow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-block-start: var(--space-3);
+  }
+
+  /* Two columns, 24px between rows. */
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-6) var(--space-2);
+    margin: var(--space-4) 0 0;
+  }
+
+  /* The number reads above its label; the label comes first in the markup. */
+  .fact {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+    min-inline-size: 0;
+  }
+
+  .value {
+    margin: 0;
+    color: var(--text-1);
+    font: 600 14px/20px var(--font-ui);
+    overflow-wrap: anywhere;
+  }
+
+  .label {
+    color: var(--text-2);
+    font: var(--type-small);
+  }
+
+  .bio {
+    margin-block-start: var(--space-4);
+    color: var(--text-body);
+    font: var(--type-label);
+    overflow-wrap: anywhere;
+  }
+}
