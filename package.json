@@ -37,7 +37,7 @@
     "@datadog/browser-rum-nextjs": "^7.22.0",
     "@datadog/browser-rum-slim": "^7.22.0",
     "@gregrickaby/next-datadog": "^1.1.1",
-    "dd-trace": "^6.30.0",
+    "dd-trace": "^6.31.0",
     "hls.js": "^1.7.5",
     "iron-session": "^9.1.1",
     "next": "^16.5.3",
