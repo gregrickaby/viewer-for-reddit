@@ -9,7 +9,7 @@ import styles from './settings-skeleton.module.css'
  */
 export function SettingsSkeleton() {
   return (
-    <div aria-busy="true" className={styles.root}>
+    <div aria-busy="true">
       <span className="visually-hidden">Loading settings…</span>
       <span aria-hidden="true" className={`${styles.shape} ${styles.title}`} />
       {[0, 1, 2].map((index) => (

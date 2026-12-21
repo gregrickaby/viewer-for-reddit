@@ -3,7 +3,7 @@ import { expect } from 'storybook/test'
 import preview from '@/.storybook/preview'
 import { SettingsSection } from '@/components/design/settings-section'
 import { SettingsSkeleton } from '@/components/design/settings-skeleton'
-import { boxOf } from '@/components/design/story/play'
+import { boxOf, expectSteadyLook } from '@/components/design/story/play'
 import { Switch } from '@/components/design/switch'
 
 const meta = preview.meta({
@@ -31,6 +31,7 @@ export const Default = meta.story({
     await expect(rows).toHaveLength(3)
     for (const row of rows) await expect(boxOf(row).height).toBe(48)
     await expect(canvasElement.scrollWidth).toBeLessThanOrEqual(canvasElement.clientWidth)
+    await expectSteadyLook(canvasElement, 'settings-skeleton-default')
   },
 })
 

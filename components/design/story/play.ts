@@ -257,3 +257,18 @@ export async function expectSteadyLook(canvasElement: HTMLElement, name: string)
     for (const animation of turns) animation.play()
   }
 }
+
+/**
+ * Asserts that every element starts at the same left edge, to the pixel. Pass the thing a
+ * reader's eye follows: a heading's text, a radio, a switch label. Each edge is the content box's,
+ * so a heading's own padding counts as the space before its text.
+ */
+export async function expectSameLeftEdge(elements: ReadonlyArray<Element>, edge?: number) {
+  const lefts = elements.map((element) => {
+    const style = getComputedStyle(element)
+    const inset = parseFloat(style.paddingLeft) + parseFloat(style.borderLeftWidth)
+    return Math.round((element.getBoundingClientRect().left + inset) * 10) / 10
+  })
+  await expect(new Set(lefts).size, `left edges: ${lefts.join(', ')}`).toBe(1)
+  if (edge !== undefined) await expect(lefts[0]).toBe(edge)
+}

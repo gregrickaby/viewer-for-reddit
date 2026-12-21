@@ -13,7 +13,7 @@ import { openMenu } from '@/components/design/story/menu-play'
 import { boxOf, byTheme, expectTapArea, interact, withMoves } from '@/components/design/story/play'
 import { FeedCards } from '@/components/design/story/post-card-kit'
 import { sampleAvatar } from '@/components/design/story/sample-media'
-import { Switch } from '@/components/design/switch'
+import { ThemeChoice } from '@/components/design/theme-choice'
 
 const HIDDEN = ['!dev', '!autodocs', '!manifest']
 
@@ -92,9 +92,7 @@ function Header({ uid, menu, searchLink, avatar = true }: Options) {
       }
       settings={
         <QuickSettingsMenu id={`site-header-settings-${uid}`}>
-          <form action="/settings" method="post">
-            <Switch label="Dark mode" name="dark" on={false} value="toggle" />
-          </form>
+          <ThemeChoice name="theme" value="system" />
         </QuickSettingsMenu>
       }
     />

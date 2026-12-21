@@ -89,8 +89,8 @@ describe('foundations type page', () => {
     ),
   ]
 
-  it('lists all fourteen text styles', () => {
-    expect(rows).toHaveLength(14)
+  it('lists all fifteen text styles', () => {
+    expect(rows).toHaveLength(15)
     expect(rows.map((r) => r[1]).sort()).toEqual(
       [...redesign.keys()].filter((name) => name.startsWith('--type-')).sort(),
     )

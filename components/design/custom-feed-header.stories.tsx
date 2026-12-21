@@ -7,7 +7,7 @@ import {
   CustomFeedHeader,
   CustomFeedHeaderSkeleton,
 } from '@/components/design/custom-feed-header'
-import { boxOf, byTheme } from '@/components/design/story/play'
+import { boxOf, byTheme, expectSteadyLook } from '@/components/design/story/play'
 import { sampleAvatar } from '@/components/design/story/sample-media'
 
 const meta = preview.meta({
@@ -140,6 +140,7 @@ export const Own = meta.story({
     await expect(actions).not.toBeNull()
     await expectNoOverflow(header)
     await expectPicturesLoaded(canvasElement)
+    await expectSteadyLook(canvasElement, 'custom-feed-header-own')
   },
 })
 
@@ -160,6 +161,7 @@ export const OtherOwner = meta.story({
     await expect(canvas.queryByRole('button')).toBeNull()
     await expectNoOverflow(header)
     await expectPicturesLoaded(canvasElement)
+    await expectSteadyLook(canvasElement, 'custom-feed-header-other-owner')
   },
 })
 
@@ -179,6 +181,7 @@ export const NoIcon = meta.story({
     await expect(getComputedStyle(icon!).backgroundColor).toBe(byTheme(...LIGHT_OR_DARK.fill))
     await expect(boxOf(icon!)).toEqual({ width: size.icon, height: size.icon })
     await expect(rel(h1).left).toBe(rel(icon).right + 8)
+    await expectSteadyLook(canvasElement, 'custom-feed-header-no-icon')
   },
 })
 
@@ -235,6 +238,7 @@ export const LongName = meta.story({
     if (!isWide()) await expect(rel(h1).height).toBeGreaterThan(sizes().name)
     await expect(rel(h1).right).toBeLessThanOrEqual(rel(actions).left)
     await expectNoOverflow(header)
+    await expectSteadyLook(canvasElement, 'custom-feed-header-long-name')
   },
 })
 
@@ -270,6 +274,7 @@ export const Communities = meta.story({
     await expect(name.fontSize).toBe(sizes().nameSize)
     await expect(name.fontWeight).toBe('700')
     await expectNoOverflow(header)
+    await expectSteadyLook(canvasElement, 'custom-feed-header-communities')
   },
 })
 
@@ -334,5 +339,6 @@ export const Skeleton = meta.story({
     const root = canvasElement.querySelector<HTMLElement>('[aria-busy="true"]')!
     await expect(canvasElement.querySelectorAll('h1')).toHaveLength(0)
     await expect(Math.round(root.getBoundingClientRect().height)).toBe(size.icon + 2 * size.padding)
+    await expectSteadyLook(canvasElement, 'custom-feed-header-skeleton')
   },
 })

@@ -4,7 +4,7 @@ import preview from '@/.storybook/preview'
 import { Button } from '@/components/design/button'
 import { EmptyState } from '@/components/design/empty-state'
 import { OfflineNotice } from '@/components/design/offline-notice'
-import { boxOf, expectTapArea } from '@/components/design/story/play'
+import { boxOf, expectSteadyLook, expectTapArea } from '@/components/design/story/play'
 
 const meta = preview.meta({
   title: 'Molecules/Offline notice',
@@ -19,13 +19,14 @@ const meta = preview.meta({
  * @summary the offline bar
  */
 export const Default = meta.story({
-  play: async ({ canvas }) => {
+  play: async ({ canvas, canvasElement }) => {
     const bar = canvas.getByText("You're offline. Changes and new pages wait until you're back.")
     await expect(bar.textContent).toBe(
       "You're offline. Changes and new pages wait until you're back.",
     )
     await expect(getComputedStyle(bar).textAlign).toBe('center')
     await expect(boxOf(bar).height).toBeLessThanOrEqual(64)
+    await expectSteadyLook(canvasElement, 'offline-notice-default')
   },
 })
 
@@ -43,6 +44,7 @@ export const Narrow = meta.story({
   play: async ({ canvas, canvasElement }) => {
     await expect(canvas.getByText(/You're offline/)).toBeVisible()
     await expect(canvasElement.scrollWidth).toBeLessThanOrEqual(canvasElement.clientWidth)
+    await expectSteadyLook(canvasElement, 'offline-notice-narrow')
   },
 })
 
@@ -68,7 +70,7 @@ export const OfflineScreen = meta.story({
       Check your connection, then try again.
     </EmptyState>
   ),
-  play: async ({ canvas, userEvent }) => {
+  play: async ({ canvas, canvasElement, userEvent }) => {
     await expect(canvas.getByRole('heading', { level: 2, name: "You're offline" })).toBeVisible()
     await expect(canvas.getByText('Check your connection, then try again.')).toBeVisible()
     const button = canvas.getByRole('button', { name: 'Try again' })
@@ -76,5 +78,6 @@ export const OfflineScreen = meta.story({
     retry.mockClear()
     await userEvent.click(button)
     await expect(retry).toHaveBeenCalledTimes(1)
+    await expectSteadyLook(canvasElement, 'offline-notice-offline-screen')
   },
 })

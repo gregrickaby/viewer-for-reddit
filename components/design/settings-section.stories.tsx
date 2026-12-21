@@ -4,7 +4,13 @@ import { expect } from 'storybook/test'
 import preview from '@/.storybook/preview'
 import { Button } from '@/components/design/button'
 import { SettingsSection } from '@/components/design/settings-section'
-import { boxOf, byTheme, expectTapArea } from '@/components/design/story/play'
+import {
+  boxOf,
+  byTheme,
+  expectSameLeftEdge,
+  expectSteadyLook,
+  expectTapArea,
+} from '@/components/design/story/play'
 import { Switch } from '@/components/design/switch'
 import { ThemeChoice } from '@/components/design/theme-choice'
 
@@ -75,6 +81,13 @@ export const Default = meta.story({
     await expect(boxOf(track)).toEqual({ width: 48, height: 32 })
     await expectTapArea(row)
     await expect(canvasElement.scrollWidth).toBeLessThanOrEqual(canvasElement.clientWidth)
+    await expectSameLeftEdge([
+      heading,
+      canvas.getByText('Display mode'),
+      ...canvas.getAllByRole('radio'),
+      row.querySelector<HTMLElement>('[id]')!,
+    ])
+    await expectSteadyLook(canvasElement, 'settings-section-default')
   },
 })
 
@@ -91,9 +104,10 @@ export const WithSave = meta.story({
       <BlurRow />
     </SettingsSection>
   ),
-  play: async ({ canvas }) => {
+  play: async ({ canvas, canvasElement }) => {
     await expect(canvas.getByRole('radio', { name: 'Dark' })).toBeChecked()
     await expect(canvas.getByRole('button', { name: 'Save' })).toBeVisible()
+    await expectSteadyLook(canvasElement, 'settings-section-with-save')
   },
 })
 

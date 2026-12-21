@@ -6,7 +6,7 @@ import { Button } from '@/components/design/button'
 import { QuickSettingsMenu } from '@/components/design/quick-settings-menu'
 import { menuIn, openMenu } from '@/components/design/story/menu-play'
 import { MenuStage } from '@/components/design/story/menu-stage'
-import { boxOf, byTheme, expectTapArea } from '@/components/design/story/play'
+import { boxOf, byTheme, expectSteadyLook, expectTapArea } from '@/components/design/story/play'
 import { Switch } from '@/components/design/switch'
 import { ThemeChoice } from '@/components/design/theme-choice'
 
@@ -54,6 +54,7 @@ export const Default = meta.story({
     await expect(getComputedStyle(canvas.getByText('Display mode')).color).toBe(
       byTheme('rgb(24, 28, 31)', 'rgb(238, 241, 243)'),
     )
+    await expectSteadyLook(canvasElement, 'theme-choice-default')
   },
 })
 
@@ -81,6 +82,7 @@ export const Dark = meta.story({
   play: async ({ canvasElement }) => {
     const radios = await expectGroup(canvasElement)
     await expect(radios[2]).toBeChecked()
+    await expectSteadyLook(canvasElement, 'theme-choice-dark')
   },
 })
 
@@ -101,6 +103,7 @@ export const WithSave = meta.story({
     await expect(save.getBoundingClientRect().top).toBeGreaterThan(
       radios[2]!.getBoundingClientRect().bottom,
     )
+    await expectSteadyLook(canvasElement, 'theme-choice-with-save')
   },
 })
 
@@ -195,35 +198,5 @@ export const QuickMenuThreeChoices = meta.story({
       await expect(row.getBoundingClientRect().right).toBeLessThanOrEqual(rect.right)
     }
     await expect(menuIn(canvasElement).trigger).toBeVisible()
-  },
-})
-
-/**
- * The same menu with the single "Dark mode" switch as it is today, to compare with the three
- * choices.
- *
- * @summary the quick settings menu with the dark mode switch
- */
-export const QuickMenuSwitch = meta.story({
-  name: 'Quick menu, switch',
-  parameters: { layout: 'fullscreen' },
-  decorators: [],
-  render: () => (
-    <MenuStage>
-      <QuickSettingsMenu id="theme-choice-menu-2">
-        <Switch description="Matches your device" label="Dark mode" on={false} />
-        <BlurRow />
-      </QuickSettingsMenu>
-    </MenuStage>
-  ),
-  play: async ({ canvasElement }) => {
-    const { panel } = await openMenu(canvasElement)
-    const switches = panel.querySelectorAll<HTMLElement>('[role="switch"]')
-    await expect(switches).toHaveLength(2)
-    await expect(switches[0]).toHaveAccessibleName('Dark mode')
-    await expect(switches[0]).toHaveAccessibleDescription('Matches your device')
-    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
-      document.documentElement.clientWidth,
-    )
   },
 })

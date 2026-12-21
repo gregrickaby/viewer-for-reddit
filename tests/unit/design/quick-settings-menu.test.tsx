@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { ICON_NAMES, Icon } from '@/components/design/icon'
 import { QuickSettingsMenu } from '@/components/design/quick-settings-menu'
 import { Switch } from '@/components/design/switch'
+import { ThemeChoice } from '@/components/design/theme-choice'
 import { renderServer } from '@/tests/helpers/render-server'
 
 afterEach(cleanup)
@@ -13,7 +14,7 @@ function menu(id = 'quick-settings-a') {
   return (
     <QuickSettingsMenu id={id}>
       <form action="/settings" method="post">
-        <Switch label="Dark mode" on={false} />
+        <ThemeChoice name="theme" value="dark" />
       </form>
       <form action="/settings" method="post">
         <Switch label="Blur NSFW media" on />
@@ -46,15 +47,22 @@ describe('quick settings menu', () => {
     expect(drawn).not.toBe(filled)
   })
 
-  it('titles the panel Settings and holds the switches it is given', () => {
+  it('titles the panel Settings and holds the display mode choices and switches it is given', () => {
     const { container } = render(menu())
     const panel = container.querySelector<HTMLElement>('[popover]')!
     expect(panel.getAttribute('aria-labelledby')).toBe('quick-settings-a-title')
     expect(container.querySelector('#quick-settings-a-title')?.textContent).toBe('Settings')
     const inside = within(panel)
     const switches = inside.getAllByRole('switch', { hidden: true })
-    expect(switches.map((item) => item.getAttribute('aria-checked'))).toEqual(['false', 'true'])
-    expect(inside.getByRole('switch', { name: 'Dark mode', hidden: true })).toBeTruthy()
+    expect(switches.map((item) => item.getAttribute('aria-checked'))).toEqual(['true'])
+    const radios = inside.getAllByRole('radio', { hidden: true }) as HTMLInputElement[]
+    expect(radios.map((radio) => radio.closest('label')?.textContent)).toEqual([
+      'Match my device',
+      'Light',
+      'Dark',
+    ])
+    expect(radios.map((radio) => radio.checked)).toEqual([false, false, true])
+    expect(inside.queryByRole('switch', { name: 'Dark mode', hidden: true })).toBeNull()
     expect(inside.getByRole('switch', { name: 'Blur NSFW media', hidden: true })).toBeTruthy()
   })
 

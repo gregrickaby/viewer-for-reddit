@@ -9,12 +9,14 @@ import {
   boxOf,
   byTheme,
   expectApprovedLook,
+  expectSameLeftEdge,
   expectTapArea,
   interact,
   pressKey,
   withMoves,
 } from '@/components/design/story/play'
 import { Switch } from '@/components/design/switch'
+import { ThemeChoice } from '@/components/design/theme-choice'
 
 const HIDDEN = ['!dev', '!autodocs', '!manifest']
 
@@ -25,48 +27,41 @@ const meta = preview.meta({
 })
 
 const onSubmitSpy = fn<(name: string) => void>()
+const onThemeSpy = fn<(value: string) => void>()
 
 const ICON = ['rgb(24, 28, 31)', 'rgb(219, 228, 233)'] as const
 const TRACK_ON = ['rgb(0, 0, 0)', 'rgb(151, 175, 188)'] as const
 
 interface Rows {
-  dark: boolean
+  theme: 'system' | 'light' | 'dark'
   blur: boolean
   /** Called once for each form that is submitted. */
   onSubmit?: (name: string) => void
-  darkLabel?: string
+  /** Called with the mode a person picks. */
+  onTheme?: (value: string) => void
   blurLabel?: string
 }
 
 /**
- * The two switches, each in its own form as a page makes them. A press flips the switch in place
- * and stops the browser from leaving the story.
+ * The display mode group and the blur switch in a form of its own, as a page makes them. A press
+ * flips the switch in place and stops the browser from leaving the story.
  */
-function Rows({
-  dark,
-  blur,
-  onSubmit,
-  darkLabel = 'Dark mode',
-  blurLabel = 'Blur NSFW media',
-}: Rows) {
-  const [state, setState] = useState({ dark, blur })
-  const row = (name: 'dark' | 'blur', label: string) => (
-    <form
-      action="/settings"
-      method="post"
-      onSubmit={(event) => {
-        event.preventDefault()
-        onSubmit?.(name)
-        setState((current) => ({ ...current, [name]: !current[name] }))
-      }}
-    >
-      <Switch label={label} name={name} on={state[name]} value="toggle" />
-    </form>
-  )
+function Rows({ theme, blur, onSubmit, onTheme, blurLabel = 'Blur NSFW media' }: Rows) {
+  const [on, setOn] = useState(blur)
   return (
     <>
-      {row('dark', darkLabel)}
-      {row('blur', blurLabel)}
+      <ThemeChoice name="theme" onChange={onTheme} value={theme} />
+      <form
+        action="/settings"
+        method="post"
+        onSubmit={(event) => {
+          event.preventDefault()
+          onSubmit?.('blur')
+          setOn((current) => !current)
+        }}
+      >
+        <Switch label={blurLabel} name="blur" on={on} value="toggle" />
+      </form>
     </>
   )
 }
@@ -89,7 +84,10 @@ async function expectTrigger(canvasElement: HTMLElement) {
   return trigger
 }
 
-/** The open panel: titled Settings, two switches, inside the screen, and nothing cut off. */
+/**
+ * The open panel: titled Settings, the display mode group and the blur switch, inside the
+ * screen, nothing cut off, and every row on one left edge.
+ */
 async function expectPanel(canvasElement: HTMLElement) {
   const { panel, trigger } = await openMenu(canvasElement)
   const sheet = panel.firstElementChild as HTMLElement
@@ -113,7 +111,20 @@ async function expectPanel(canvasElement: HTMLElement) {
     await expect(rect.width).toBe(window.innerWidth)
   }
   const switches = [...panel.querySelectorAll<HTMLElement>('[role="switch"]')]
-  await expect(switches.map((item) => item.textContent)).toEqual(['Dark mode', 'Blur NSFW media'])
+  await expect(switches.map((item) => item.textContent)).toEqual(['Blur NSFW media'])
+  const radios = [...panel.querySelectorAll<HTMLInputElement>('input[type="radio"]')]
+  await expect(radios.map((radio) => radio.closest('label')!.textContent)).toEqual([
+    'Match my device',
+    'Light',
+    'Dark',
+  ])
+  await expect(panel.querySelector('legend')).toHaveTextContent('Display mode')
+  await expectSameLeftEdge([
+    panel.querySelector('[id$="-title"]')!,
+    panel.querySelector('legend')!,
+    ...radios,
+    switches[0]!.querySelector('[id]')!,
+  ])
   for (const item of switches) {
     await expect(boxOf(item).height).toBeGreaterThanOrEqual(44)
     await expect(item.scrollWidth).toBeLessThanOrEqual(item.clientWidth)
@@ -134,7 +145,7 @@ export const Closed = meta.story({
   render: () => (
     <MenuStage>
       <QuickSettingsMenu id="quick-settings-story-1">
-        <Rows blur={false} dark={false} />
+        <Rows blur={false} theme="system" />
       </QuickSettingsMenu>
     </MenuStage>
   ),
@@ -146,22 +157,24 @@ export const Closed = meta.story({
 })
 
 /**
- * The panel open with both switches off, titled Settings. A sheet at the bottom on a phone, a
- * small menu under the gear from 768px. The knobs sit at the start of their tracks.
+ * The panel open with "Match my device" picked and the blur switch off, titled Settings. A sheet
+ * at the bottom on a phone, a small menu under the gear from 768px. The knob sits at the start
+ * of its track.
  *
- * @summary the panel open with both switches off
+ * @summary the panel open, following the device, blur off
  */
 export const OpenBothOff = meta.story({
-  name: 'Open, both off',
+  name: 'Open, device and blur off',
   render: () => (
     <MenuStage>
       <QuickSettingsMenu id="quick-settings-story-2">
-        <Rows blur={false} dark={false} />
+        <Rows blur={false} theme="system" />
       </QuickSettingsMenu>
     </MenuStage>
   ),
   play: async ({ canvasElement }) => {
-    const { switches } = await expectPanel(canvasElement)
+    const { panel, switches } = await expectPanel(canvasElement)
+    await expect(panel.querySelector<HTMLInputElement>('input[value="system"]')).toBeChecked()
     for (const item of switches) {
       await expect(item).toHaveAttribute('aria-checked', 'false')
       const track = item.querySelector<HTMLElement>('[aria-hidden="true"]')!
@@ -175,21 +188,23 @@ export const OpenBothOff = meta.story({
 })
 
 /**
- * The panel open with both switches on: the tracks are filled and each knob shows a check.
+ * The panel open with Dark picked and the blur switch on: the track is filled and the knob shows a
+ * check.
  *
- * @summary the panel open with both switches on
+ * @summary the panel open with Dark picked and blur on
  */
 export const OpenBothOn = meta.story({
-  name: 'Open, both on',
+  name: 'Open, dark and blur on',
   render: () => (
     <MenuStage>
       <QuickSettingsMenu id="quick-settings-story-3">
-        <Rows blur dark />
+        <Rows blur theme="dark" />
       </QuickSettingsMenu>
     </MenuStage>
   ),
   play: async ({ canvasElement }) => {
-    const { switches } = await expectPanel(canvasElement)
+    const { panel, switches } = await expectPanel(canvasElement)
+    await expect(panel.querySelector<HTMLInputElement>('input[value="dark"]')).toBeChecked()
     for (const item of switches) {
       await expect(item).toHaveAttribute('aria-checked', 'true')
       const track = item.querySelector<HTMLElement>('[aria-hidden="true"]')!
@@ -216,8 +231,7 @@ export const LongLabels = meta.story({
         <Rows
           blur
           blurLabel="Blur pictures and videos in communities marked as not safe for work until I tap them"
-          dark={false}
-          darkLabel="Use the dark theme on every page, including the pages that open over this one"
+          theme="system"
         />
       </QuickSettingsMenu>
     </MenuStage>
@@ -230,19 +244,20 @@ export const LongLabels = meta.story({
     await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
       document.documentElement.clientWidth,
     )
-    for (const item of panel.querySelectorAll<HTMLElement>('[role="switch"]')) {
-      await expect(boxOf(item).height).toBeGreaterThan(44)
+    for (const item of panel.querySelectorAll<HTMLElement>('[role="switch"], label')) {
+      await expect(boxOf(item).height).toBeGreaterThanOrEqual(44)
       await expect(item.scrollWidth).toBeLessThanOrEqual(item.clientWidth)
       await expect(item.getBoundingClientRect().right).toBeLessThanOrEqual(rect.right)
-      const label = item.querySelector<HTMLElement>('[id]')!
+      const label = item.querySelector<HTMLElement>('[id], span')!
       await expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth)
     }
   },
 })
 
 /**
- * Opened by keyboard, the panel keeps working as people use it: flipping a switch submits its
- * form once, leaves the panel open and keeps focus on the switch. Escape closes the panel and
+ * Opened by keyboard, the panel keeps working as people use it: the arrow keys move the display
+ * mode pick, and flipping the switch submits its form once, leaves the panel open and keeps focus
+ * on the switch. Escape closes the panel and
  * puts focus back on the gear.
  */
 export const KeyboardFlip = meta.story({
@@ -251,26 +266,34 @@ export const KeyboardFlip = meta.story({
   render: () => (
     <MenuStage>
       <QuickSettingsMenu id="quick-settings-story-5">
-        <Rows blur={false} dark={false} onSubmit={onSubmitSpy} />
+        <Rows blur={false} onSubmit={onSubmitSpy} onTheme={onThemeSpy} theme="system" />
       </QuickSettingsMenu>
     </MenuStage>
   ),
   play: withMoves(async ({ canvasElement }) => {
     onSubmitSpy.mockClear()
+    onThemeSpy.mockClear()
     const { panel, trigger } = menuIn(canvasElement)
     trigger.focus()
     await interact(async () => {
       if (!(await pressKey('Enter'))) trigger.click()
       await panelIsOpen(panel, true)
-      const dark = panel.querySelector<HTMLElement>('[role="switch"]')!
-      dark.focus()
-      await expect(dark).toHaveAttribute('aria-checked', 'false')
-      if (!(await pressKey('Enter'))) dark.click()
-      await waitFor(() => expect(dark).toHaveAttribute('aria-checked', 'true'))
-      await expect(onSubmitSpy).toHaveBeenCalledTimes(1)
-      await expect(onSubmitSpy).toHaveBeenCalledWith('dark')
+      const device = panel.querySelector<HTMLInputElement>('input[value="system"]')!
+      const light = panel.querySelector<HTMLInputElement>('input[value="light"]')!
+      device.focus()
+      if (!(await pressKey('ArrowDown'))) light.click()
+      await waitFor(() => expect(light).toBeChecked())
+      await expect(onThemeSpy).toHaveBeenLastCalledWith('light')
       await expect(panel.matches(':popover-open')).toBe(true)
-      await expect(document.activeElement).toBe(dark)
+      const blur = panel.querySelector<HTMLElement>('[role="switch"]')!
+      blur.focus()
+      await expect(blur).toHaveAttribute('aria-checked', 'false')
+      if (!(await pressKey('Enter'))) blur.click()
+      await waitFor(() => expect(blur).toHaveAttribute('aria-checked', 'true'))
+      await expect(onSubmitSpy).toHaveBeenCalledTimes(1)
+      await expect(onSubmitSpy).toHaveBeenCalledWith('blur')
+      await expect(panel.matches(':popover-open')).toBe(true)
+      await expect(document.activeElement).toBe(blur)
       if (await pressKey('Escape')) {
         await panelIsOpen(panel, false)
         await expect(document.activeElement).toBe(trigger)

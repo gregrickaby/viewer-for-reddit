@@ -3,7 +3,7 @@ import { expect } from 'storybook/test'
 import preview from '@/.storybook/preview'
 import { LiveSkeleton } from '@/components/design/live-skeleton'
 import { LiveUpdate } from '@/components/design/live-update'
-import { boxOf } from '@/components/design/story/play'
+import { boxOf, expectSteadyLook } from '@/components/design/story/play'
 
 const meta = preview.meta({
   title: 'Molecules/Live skeleton',
@@ -30,6 +30,7 @@ export const Default = meta.story({
     await expect(rows).toHaveLength(4)
     await expect(rows[0]!.getAttribute('aria-hidden')).toBe('true')
     await expect(canvasElement.scrollWidth).toBeLessThanOrEqual(canvasElement.clientWidth)
+    await expectSteadyLook(canvasElement, 'live-skeleton-default')
   },
 })
 

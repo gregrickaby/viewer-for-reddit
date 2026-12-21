@@ -6,13 +6,21 @@
     border: 0;
   }
 
+  /*
+   * Rows start on the section title's edge, like the switch rows: the legend and the choices
+   * drop their own inline padding here, so `Choice` stays as it is in other menus.
+   */
   .legend {
-    padding: var(--space-2) var(--space-2) var(--space-1);
+    padding: var(--space-2) 0 var(--space-1);
     color: var(--text-1);
     font: var(--type-label);
   }
 
+  .group label {
+    padding-inline: 0;
+  }
+
   .save {
-    padding: var(--space-2);
+    padding: var(--space-2) 0;
   }
 }

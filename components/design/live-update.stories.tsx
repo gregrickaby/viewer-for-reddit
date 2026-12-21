@@ -2,7 +2,7 @@ import { expect } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { LiveUpdate } from '@/components/design/live-update'
-import { boxOf, byTheme, expectTapArea } from '@/components/design/story/play'
+import { boxOf, byTheme, expectSteadyLook, expectTapArea } from '@/components/design/story/play'
 
 const meta = preview.meta({
   title: 'Molecules/Live update',
@@ -27,7 +27,7 @@ const meta = preview.meta({
  * @summary an update with an author
  */
 export const Default = meta.story({
-  play: async ({ canvas }) => {
+  play: async ({ canvas, canvasElement }) => {
     const item = canvas.getByRole('listitem')
     await expect(item).not.toHaveAttribute('data-struck')
     await expect(getComputedStyle(item).borderTopWidth).toBe('1px')
@@ -41,6 +41,7 @@ export const Default = meta.story({
     await expect(canvas.queryByText('Struck')).toBeNull()
     const body = canvas.getByText('The vote count has just been certified.').parentElement!
     await expect(getComputedStyle(body).textDecorationLine).toBe('none')
+    await expectSteadyLook(canvasElement, 'live-update-default')
   },
 })
 
@@ -52,11 +53,12 @@ export const Default = meta.story({
  */
 export const Struck = meta.story({
   args: { struck: true },
-  play: async ({ canvas }) => {
+  play: async ({ canvas, canvasElement }) => {
     await expect(canvas.getByText('Struck')).toBeVisible()
     const body = canvas.getByText('The vote count has just been certified.').parentElement!
     await expect(getComputedStyle(body).textDecorationLine).toBe('line-through')
     await expect(canvas.getByRole('listitem')).toHaveAttribute('data-struck')
+    await expectSteadyLook(canvasElement, 'live-update-struck')
   },
 })
 
@@ -102,5 +104,6 @@ export const LongText = meta.story({
     await expect(boxOf(item).width).toBeLessThanOrEqual(360)
     await expect(item.scrollWidth).toBeLessThanOrEqual(item.clientWidth)
     await expect(canvasElement.scrollWidth).toBeLessThanOrEqual(canvasElement.clientWidth)
+    await expectSteadyLook(canvasElement, 'live-update-long-text')
   },
 })

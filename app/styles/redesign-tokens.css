@@ -122,6 +122,7 @@
 
     /* Type: weight size/line family */
     --type-page-title: 700 20px/24px var(--font-ui);
+    --type-large-title: 700 32px/36px var(--font-ui);
     --type-state-title: 700 24px/28px var(--font-ui);
     --type-post-title: 600 16px/20px var(--font-ui);
     --type-body: 400 16px/22px var(--font-ui);
