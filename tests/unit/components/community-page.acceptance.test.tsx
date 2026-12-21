@@ -416,10 +416,35 @@ describe('loadMoreFeed for a community', () => {
 })
 
 describe('/r/a+b', () => {
-  it('is not found, without asking Reddit about the community', async () => {
-    await renderNamed('a+b').catch(() => undefined)
+  const calls = () => redditFetch.mock.calls.map(([path]) => path)
 
-    expect(redditFetch.mock.calls.map(([path]) => path)).not.toContain('/r/a+b/about')
-    expect(redditFetch.mock.calls.map(([path]) => path)).not.toContain('/r/a+b/hot')
+  it('reads the combined posts once and never asks for an about', async () => {
+    await renderNamed('pics+aww')
+
+    expect(calls().filter((path) => path === '/r/pics+aww/hot')).toHaveLength(1)
+    expect(calls().filter((path) => path.endsWith('/about'))).toEqual([])
   })
+
+  it('shows the posts and a header naming both communities, each linking to its own page', async () => {
+    const out = await renderNamed('pics+aww')
+
+    expect(out).toContain('First fern')
+    expect(out).toContain('Second fern')
+    const header = out.match(/<h1[^>]*>[\s\S]*?<\/h1>/)?.[0] ?? ''
+    expect(header).toContain('r/pics')
+    expect(header).toContain('r/aww')
+    expect(hrefs(header)).toEqual(expect.arrayContaining(['/r/pics', '/r/aww']))
+    expect(out).not.toMatch(/<button[^>]*>(?:<[^>]+>|\s)*Join(?:ed)?(?:<[^>]+>|\s)*<\/button>/)
+    expect(out).not.toMatch(/About/)
+    expect(out).not.toMatch(/[Rr]ules/)
+  })
+
+  it.each(['pics+../aww', 'pics++aww', 'a+../b', 'a++b'])(
+    'refuses %s without calling Reddit for it',
+    async (name) => {
+      await renderNamed(name).catch(() => undefined)
+
+      expect(calls().filter((path) => path.startsWith('/r/'))).toEqual([])
+    },
+  )
 })

@@ -56,9 +56,12 @@ async function open(search: Record<string, string> = {}) {
 }
 
 const rows = (body: HTMLElement) =>
-  [...body.querySelectorAll('li')].filter((item) => /^[ru]\//.test(text(item.querySelector('a')!)))
+  [...body.querySelectorAll('li')].filter((item) => {
+    const link = item.querySelector('a')
+    return link !== null && /^[ru]\//.test(text(link))
+  })
 const dialogWith = (body: HTMLElement, words: string) =>
-  [...body.querySelectorAll('[role="dialog"]')].find((item) => text(item).includes(words))
+  [...body.querySelectorAll('dialog, [role="dialog"]')].find((item) => text(item).includes(words))
 const text = (element: Element) => element.textContent ?? ''
 const tabLink = (body: HTMLElement, label: string) =>
   [...body.querySelectorAll('a')].find((link) => text(link).startsWith(label))
@@ -102,7 +105,7 @@ describe('Subscriptions page', () => {
 
   it('filters with a plain GET form, so it works without JavaScript', async () => {
     const body = await open({ tab: 'people', q: 'fern' })
-    const form = body.querySelector('form[role="search"]')!
+    const form = body.querySelector('form[role="search"], search form')!
     expect(form.getAttribute('method')?.toLowerCase()).toBe('get')
     expect(form.getAttribute('action')).toBe('/subreddits')
     expect(form.querySelector<HTMLInputElement>('input[name="q"]')?.getAttribute('value')).toBe(
