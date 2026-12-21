@@ -1,5 +1,4 @@
-import { AddToFeedMenu } from '@/components/design/add-to-feed-menu'
-import { FeedMemberCheckbox } from '@/components/islands/feed-member-toggle'
+import { FeedMemberMenu } from '@/components/islands/feed-member-toggle'
 import type { MultiView } from '@/lib/view-models'
 
 /**
@@ -19,26 +18,14 @@ export function AddToMultiMenu({
   /** The button's height: `sm` beside other actions in a list row. */
   size?: 'default' | 'sm'
 }) {
-  const editable = multis.filter((multi) => multi.canEdit)
   const lower = member.toLowerCase()
+  const feeds = multis
+    .filter((multi) => multi.canEdit)
+    .map((multi) => ({
+      name: multi.name,
+      label: multi.displayName,
+      member: multi.subreddits.some((name) => name.toLowerCase() === lower),
+    }))
 
-  return (
-    <AddToFeedMenu empty={editable.length === 0} label={label} manageHref="/multis" size={size}>
-      {editable.map((multi) => {
-        const on = multi.subreddits.some((name) => name.toLowerCase() === lower)
-        return (
-          <li key={multi.name}>
-            <FeedMemberCheckbox
-              key={String(on)}
-              label={multi.displayName}
-              member={on}
-              memberLabel={label}
-              multi={multi.name}
-              subreddit={member}
-            />
-          </li>
-        )
-      })}
-    </AddToFeedMenu>
-  )
+  return <FeedMemberMenu feeds={feeds} label={label} size={size} subreddit={member} />
 }

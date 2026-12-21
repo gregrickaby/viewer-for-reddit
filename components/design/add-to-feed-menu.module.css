@@ -1,4 +1,9 @@
 @layer components {
+  /* The form around the rows has no box, so the list still scrolls inside the panel. */
+  .form {
+    display: contents;
+  }
+
   /* Under the rows, which scroll above it: a line, then a 44px link in line with the rows' text. */
   .footer {
     flex: none;

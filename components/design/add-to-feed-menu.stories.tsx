@@ -15,27 +15,21 @@ interface Row {
   state?: 'failed' | 'saving'
 }
 
-/** One row per custom feed, each its own form. A press flips the tick, as the page's action will. */
+/** One row per custom feed. A press flips the tick, as the page's action will. */
 function Rows({ rows }: { rows: Row[] }) {
   const [ticks, setTicks] = useState(() => rows.map((row) => row.on))
   return (
     <>
       {rows.map((row, index) => (
         <li key={row.name}>
-          <form
-            onSubmit={(event) => {
-              event.preventDefault()
-              setTicks((all) => all.map((tick, at) => (at === index ? !tick : tick)))
-            }}
-          >
-            <Checkbox
-              aria-busy={row.state === 'saving' || undefined}
-              checked={ticks[index]!}
-              disabled={row.state === 'saving'}
-              error={row.state === 'failed' ? "Couldn't save. Try again." : undefined}
-              label={row.name}
-            />
-          </form>
+          <Checkbox
+            aria-busy={row.state === 'saving' || undefined}
+            checked={ticks[index]!}
+            disabled={row.state === 'saving'}
+            error={row.state === 'failed' ? "Couldn't save. Try again." : undefined}
+            label={row.name}
+            onClick={() => setTicks((all) => all.map((tick, at) => (at === index ? !tick : tick)))}
+          />
         </li>
       ))}
     </>
@@ -55,6 +49,9 @@ const meta = preview.meta({
   args: {
     label: 'r/PugLife',
     manageHref: '/multis',
+    action: '/multis',
+    // Nothing is posted from a story.
+    onSubmit: (event) => event.preventDefault(),
     children: <Rows rows={FEEDS} />,
   },
   render: (args) => (
@@ -93,7 +90,8 @@ async function expectMenu(canvasElement: HTMLElement, label: string) {
 /**
  * Some custom feeds already hold the community. The button reads "+ Multi"; the panel is titled
  * "Add r/PugLife to" and lists one tick row per custom feed, with Manage custom feeds under
- * them. A tick saves its own row and the panel stays open. It opens with no script.
+ * them. The rows share one form, a tick saves its own row, and the panel stays open. It opens
+ * with no script.
  *
  * @summary some feeds ticked
  */
@@ -107,6 +105,8 @@ export const SomeTicked = meta.story({
       'false',
       'true',
     ])
+    for (const box of boxes) await expect(box.closest('form')).toBe(boxes[0]!.closest('form'))
+    await expect(boxes[0]!.closest('form')).not.toBeNull()
     // The rows tile edge to edge, so each is a 44px target of its own.
     for (const box of boxes) await expect(boxOf(box).height).toBeGreaterThanOrEqual(44)
     await expectApprovedLook(canvasElement, 'add-to-feed-menu-some', {

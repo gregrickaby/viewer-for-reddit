@@ -249,6 +249,37 @@ describe('setMembership', () => {
     expect(setMultiMembership).not.toHaveBeenCalled()
   })
 
+  it.each([
+    ['news:true', true],
+    ['news:false', false],
+  ])('takes a tick as one feed pair, %s', async (feed, member) => {
+    expect(await actions.setMembership(form({ subreddit: 'pics', feed }))).toEqual({
+      ok: true,
+      data: { subreddit: 'pics', member },
+    })
+    expect(setMultiMembership).toHaveBeenCalledWith('news', 'pics', member)
+  })
+
+  it.each([
+    '',
+    'news',
+    'news:',
+    ':true',
+    'news:TRUE',
+    'news:maybe',
+    'news:true:false',
+    'news:true\n',
+    'bad name:true',
+    '../x:true',
+  ])('rejects the feed pair %j, whatever the other fields say', async (feed) => {
+    const values = { subreddit: 'pics', feed, multi: 'news', member: 'true' }
+    expect(await actions.setMembership(form(values))).toMatchObject({
+      ok: false,
+      error: { code: 'INVALID' },
+    })
+    expect(setMultiMembership).not.toHaveBeenCalled()
+  })
+
   it('backs the "Add a community" form', async () => {
     expect(
       await actions.addToMultiForm(null, form({ multi: 'news', subreddit: 'aww' })),

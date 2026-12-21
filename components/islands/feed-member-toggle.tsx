@@ -3,6 +3,7 @@
 import { useOptimistic, useState } from 'react'
 
 import { setMembership } from '@/app/actions/multis'
+import { AddToFeedMenu } from '@/components/design/add-to-feed-menu'
 import { Button } from '@/components/design/button'
 import { Checkbox } from '@/components/design/checkbox'
 
@@ -57,23 +58,6 @@ function Fields({
   )
 }
 
-/**
- * A tick row of the "+ Multi" menu: a form holding a design `Checkbox`, so a tick saves without
- * script and the menu stays open.
- */
-export function FeedMemberCheckbox(props: FeedMemberToggleProps) {
-  const { formProps, isPending, view } = useMembership({
-    ...props,
-    memberLabel: props.memberLabel ?? `r/${props.subreddit}`,
-  })
-  return (
-    <form {...formProps}>
-      <Fields multi={props.multi} subreddit={props.subreddit} view={view} />
-      <Checkbox aria-busy={isPending || undefined} checked={view} label={props.label} />
-    </form>
-  )
-}
-
 /** An Add or Remove button of the editor's rows, in a form of its own. */
 export function FeedMemberButton(props: FeedMemberToggleProps) {
   const memberLabel = props.memberLabel ?? `r/${props.subreddit}`
@@ -91,5 +75,100 @@ export function FeedMemberButton(props: FeedMemberToggleProps) {
         {view ? 'Remove' : 'Add'}
       </Button>
     </form>
+  )
+}
+
+interface Feed {
+  /** The custom feed's URL name. */
+  name: string
+  /** The feed's name as the reader knows it. */
+  label: string
+  member: boolean
+}
+
+/** A tick's saved state, and the server value it was last read against. */
+interface Tick {
+  server: boolean
+  saved: boolean
+}
+
+const NONE_PRESSED: ReadonlyMap<string, boolean> = new Map()
+
+function serverTick({ name, member }: Feed): [string, Tick] {
+  return [name, { server: member, saved: member }]
+}
+
+/** The pressed tick's `feed` pair, such as `news:true`: the feed and the state wanted. */
+function pressedTick(formData: FormData): [string, boolean] {
+  const [name = '', member] = String(formData.get('feed')).split(':')
+  return [name, member === 'true']
+}
+
+/**
+ * The "+ Multi" menu: one form around a tick per custom feed, so a tick saves without script and
+ * the menu stays open. Each tick flips and reads as busy on its own.
+ */
+export function FeedMemberMenu({
+  feeds,
+  label,
+  size,
+  subreddit,
+}: {
+  feeds: Feed[]
+  /** How the member reads, such as `r/pics` or `u/spez`. */
+  label: string
+  size?: 'default' | 'sm'
+  /** The member name: a community, or `u_<username>` for a person. */
+  subreddit: string
+}) {
+  const [ticks, setTicks] = useState(() => new Map(feeds.map(serverTick)))
+  // A membership the server now reports differently replaces what was saved here.
+  const changed = feeds.filter((feed) => ticks.get(feed.name)?.server !== feed.member)
+  if (changed.length > 0) setTicks((all) => new Map([...all, ...changed.map(serverTick)]))
+
+  const [pressed, press] = useOptimistic(NONE_PRESSED, (all, [name, member]: [string, boolean]) =>
+    new Map(all).set(name, member),
+  )
+
+  const { formProps } = useEnhancedForm(setMembership, {
+    transitionType: 'list-change',
+    optimistic: (formData) => press(pressedTick(formData)),
+    success: (result, formData) => {
+      const [name] = pressedTick(formData)
+      const feed = feeds.find((item) => item.name === name)!.label
+      return result.data.member ? `Added ${label} to ${feed}` : `Removed ${label} from ${feed}`
+    },
+    settled: (result, formData) => {
+      if (!result.ok) return
+      const [name] = pressedTick(formData)
+      const saved = result.data.member
+      setTicks((all) => new Map(all).set(name, { ...all.get(name)!, saved }))
+    },
+  })
+
+  return (
+    <AddToFeedMenu
+      {...formProps}
+      empty={feeds.length === 0}
+      fields={<input name="subreddit" type="hidden" value={subreddit} />}
+      label={label}
+      manageHref="/multis"
+      size={size}
+    >
+      {feeds.map((feed) => {
+        const on = pressed.get(feed.name) ?? ticks.get(feed.name)?.saved ?? feed.member
+        return (
+          <li key={feed.name}>
+            <Checkbox
+              aria-busy={pressed.has(feed.name) || undefined}
+              checked={on}
+              label={feed.label}
+              name="feed"
+              value={`${feed.name}:${!on}`}
+            />
+          </li>
+        )
+      })}
+    </AddToFeedMenu>
   )
 }

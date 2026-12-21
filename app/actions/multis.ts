@@ -99,6 +99,16 @@ export async function deleteMultiForm(_: FormState, formData: FormData): Promise
 }
 
 /**
+ * The feed's name and whether the member should be in it, from a menu tick's `feed` pair
+ * (`news:true`) or else the `multi` and `member` fields. Neither is validated as a name here.
+ */
+function readMembership(formData: FormData): [string, unknown] {
+  if (!formData.has('feed')) return [text(formData, 'multi'), formData.get('member')]
+  const [, name = '', member] = /^([^:]*):(true|false)$/.exec(formText(formData, 'feed')) ?? []
+  return [name, member]
+}
+
+/**
  * Adds or removes one community or person. Adding checks it exists first
  * (and uses its canonical capitalization), so nothing is written for a typo.
  */
@@ -106,9 +116,8 @@ export async function setMembership(
   formData: FormData,
 ): Promise<ActionResult<{ subreddit: string; member: boolean }>> {
   if (!(formData instanceof FormData)) return invalid()
-  const name = text(formData, 'multi')
+  const [name, member] = readMembership(formData)
   const subreddit = memberName(text(formData, 'subreddit'))
-  const member = formData.get('member')
   if (!isMultiName(name) || (member !== 'true' && member !== 'false')) return invalid()
   if (!isMultiMember(subreddit)) {
     return invalid('Enter a community or person, like r/pics or u/spez.')

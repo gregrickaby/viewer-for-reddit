@@ -2,7 +2,7 @@
 
 import type { Route } from 'next'
 import Link from 'next/link'
-import { useId, type ReactNode } from 'react'
+import { useId, type FormEventHandler, type ReactNode } from 'react'
 
 import { Button } from '@/components/design/button'
 import { MenuList } from '@/components/design/menu'
@@ -16,10 +16,19 @@ interface AddToFeedMenuProps {
   /** What is being added, such as `r/pics` or `u/spez`. It names the button and the panel. */
   label: string
   /**
-   * One `li` per custom feed the reader can edit, each holding its own form with a `Checkbox`, so
-   * a tick saves without script. Leave it out when `empty`.
+   * One `li` per custom feed the reader can edit, each holding a `Checkbox`, with no form of its
+   * own: the `name` and `value` of the pressed one say what to save. Leave it out when `empty`.
    */
   children?: ReactNode
+  /**
+   * The action of the one form around the rows, a Server Action or an address, so a tick saves
+   * without script.
+   */
+  action?: string | ((formData: FormData) => void | Promise<void>)
+  /** Hidden inputs for the form. */
+  fields?: ReactNode
+  /** The form's submit handler, for a client island that runs the action itself. */
+  onSubmit?: FormEventHandler<HTMLFormElement>
   /** The reader has no custom feeds: one line says so in place of the rows. */
   empty?: boolean
   /** Where Manage custom feeds goes. */
@@ -42,10 +51,13 @@ interface AddToFeedMenuProps {
  * @summary a button that opens tick rows for adding to a custom feed
  */
 export function AddToFeedMenu({
+  action,
   children,
   empty = false,
+  fields,
   label,
   manageHref,
+  onSubmit,
   size = 'default',
   triggerLabel = '+ Multi',
 }: AddToFeedMenuProps) {
@@ -63,7 +75,15 @@ export function AddToFeedMenu({
         {empty ? (
           <MenuPanelText>You don&apos;t have any custom feeds yet.</MenuPanelText>
         ) : (
-          <MenuList>{children}</MenuList>
+          <form
+            action={action}
+            className={styles.form}
+            method={typeof action === 'string' ? 'post' : undefined}
+            onSubmit={onSubmit}
+          >
+            {fields}
+            <MenuList>{children}</MenuList>
+          </form>
         )}
         <div className={styles.footer}>
           <Link className={styles.manage} href={manageHref as Route}>
