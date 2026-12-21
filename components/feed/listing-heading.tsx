@@ -1,4 +1,4 @@
-import { BackLink } from '@/components/ui/back-link'
+import { Breadcrumb } from '@/components/design/breadcrumb'
 
 import styles from './listing-heading.module.css'
 
@@ -17,7 +17,7 @@ export function ListingBackLink({
 }) {
   return (
     <div className={banner ? styles.back : styles.heading}>
-      <BackLink href={href}>{children}</BackLink>
+      <Breadcrumb href={href}>{children}</Breadcrumb>
     </div>
   )
 }

@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { Suspense } from 'react'
 
 import styles from '@/app/(app)/search/search-page.module.css'
+import { Breadcrumb } from '@/components/design/breadcrumb'
 import { EmptyState } from '@/components/design/empty-state'
 import { FeedMore } from '@/components/design/feed-more'
 import { FeedSkeleton } from '@/components/design/feed-skeleton'
@@ -18,7 +19,6 @@ import {
   SearchPersonRows,
   SearchPostRows,
 } from '@/components/search/search-rows'
-import { BackLink } from '@/components/ui/back-link'
 import { optionalRead } from '@/lib/reddit/optional-read'
 import {
   searchAll,
@@ -305,7 +305,7 @@ export default function SearchPage({ searchParams }: PageProps<'/search'>) {
     <PageTransition>
       <div className={styles.page}>
         <div className={styles.back}>
-          <BackLink href="/home">Home</BackLink>
+          <Breadcrumb href="/home">Home</Breadcrumb>
         </div>
         <h1 className="visually-hidden">Search</h1>
         <FeedError title="Couldn't search Reddit">

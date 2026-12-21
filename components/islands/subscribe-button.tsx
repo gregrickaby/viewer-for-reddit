@@ -4,7 +4,6 @@ import { useId, useOptimistic, useState } from 'react'
 
 import { setSubscription } from '@/app/actions/subscriptions'
 import { Button as DesignButton } from '@/components/design/button'
-import { Button } from '@/components/ui/button'
 
 import styles from './subscribe-button.module.css'
 import { useEnhancedForm } from './use-enhanced-form'
@@ -91,17 +90,17 @@ export function SubscribeButton({
               {kind === 'user' ? 'Unfollow' : 'Leave'} {label}?
             </p>
             <div className={styles.confirmActions}>
-              <Button
+              <DesignButton
                 popoverTarget={confirmId}
                 popoverTargetAction="hide"
                 size="sm"
                 variant="secondary"
               >
                 Cancel
-              </Button>
-              <Button size="sm" type="submit" variant="danger">
+              </DesignButton>
+              <DesignButton size="sm" type="submit">
                 {kind === 'user' ? 'Unfollow' : 'Leave'}
-              </Button>
+              </DesignButton>
             </div>
           </div>
         </>

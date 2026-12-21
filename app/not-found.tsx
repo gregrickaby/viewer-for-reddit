@@ -1,8 +1,8 @@
 import type { Metadata } from 'next'
 
+import { ButtonLink } from '@/components/design/button'
 import { SiteShell } from '@/components/site/site-shell'
 import site from '@/components/site/site.module.css'
-import { LinkButton } from '@/components/ui/button'
 import { SITE } from '@/lib/site'
 
 export const metadata: Metadata = { title: 'Not found' }
@@ -15,23 +15,23 @@ export const metadata: Metadata = { title: 'Not found' }
 export default function NotFound() {
   return (
     <SiteShell>
-      <section aria-labelledby="not-found-title" className={`${site.inner} ${site.pageHero}`}>
-        <p aria-hidden="true" className={site.bigNumber}>
-          404
-        </p>
-        <h1 className={site.title} id="not-found-title">
-          This page doesn&apos;t exist
-        </h1>
-        <p className={site.lede}>Check the address, or head back to the start.</p>
-        <div className={site.actions}>
-          <LinkButton href="/" size="lg">
-            Back to Home
-          </LinkButton>
-          <LinkButton href="/about" size="lg" variant="secondary">
-            About {SITE.name}
-          </LinkButton>
-        </div>
-      </section>
+      <div className={site.content}>
+        <section aria-labelledby="not-found-title" className={site.intro}>
+          <p aria-hidden="true" className={site.note}>
+            404
+          </p>
+          <h1 id="not-found-title">This page doesn&apos;t exist</h1>
+          <p className={site.lead}>Check the address, or head back to the start.</p>
+          <div className={site.buttons}>
+            <ButtonLink href="/" size="lg">
+              Back to Home
+            </ButtonLink>
+            <ButtonLink href="/about" size="lg" variant="secondary">
+              About {SITE.name}
+            </ButtonLink>
+          </div>
+        </section>
+      </div>
     </SiteShell>
   )
 }

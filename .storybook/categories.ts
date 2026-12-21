@@ -24,6 +24,7 @@ export const LEVEL_ORDER: Record<string, Order> = {
     'Action',
     'Avatar',
     'Back link',
+    'Breadcrumb',
     'Button',
     'Checkbox',
     'Choice',

@@ -1,6 +1,6 @@
 import Link from 'next/link'
 
-import { ExternalIcon } from '@/components/ui/external-icon'
+import { Icon } from '@/components/design/icon'
 
 import { MORE_ROWS } from './more-links'
 import styles from './sidebar-more.module.css'
@@ -22,7 +22,7 @@ export function SidebarMore() {
               target={row.newTab ? '_blank' : undefined}
             >
               {row.label}
-              {row.newTab ? <ExternalIcon /> : null}
+              {row.newTab ? <Icon name="external" size={12} /> : null}
             </a>
           ) : (
             <Link className={styles.link} href={row.href as '/active'}>
