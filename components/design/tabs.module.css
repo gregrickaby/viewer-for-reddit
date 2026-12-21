@@ -242,10 +242,17 @@
     }
   }
 
-  /* A 44px tap area on touch screens. */
+  /* A 44px tap area on touch screens, and 6px more to each side of an underline tab's text. */
   @media (pointer: coarse) {
     .tab {
       padding-block: var(--space-3);
+    }
+
+    .underline .tab::before {
+      content: '';
+      position: absolute;
+      inset-block: 0;
+      inset-inline: -6px;
     }
 
     .pill .tab,

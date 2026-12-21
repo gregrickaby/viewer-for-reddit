@@ -38,12 +38,26 @@
     }
   }
 
+  /* A tap area on touch screens: 12px above, 4px below and 6px to each side, with no change to the link. */
+  @media (pointer: coarse) {
+    .more {
+      position: relative;
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset: -12px -6px -4px;
+      }
+    }
+  }
+
   /*
    * Each row has 4px above and below it, and a 1px hairline in the gap under it: inset 16px from
    * 768px, full width under it.
    */
   .list {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     row-gap: 9px;
     margin: 0;
     padding: 4px 0;
