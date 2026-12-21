@@ -38,6 +38,11 @@
     font: var(--type-label);
   }
 
+  .description {
+    color: var(--text-2);
+    font: var(--type-label);
+  }
+
   .titleSkeleton {
     display: block;
     inline-size: 12rem;

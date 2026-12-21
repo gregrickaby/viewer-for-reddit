@@ -62,12 +62,21 @@ export function ListingBackLink({ children, href }: { children: string; href: st
   )
 }
 
-/** A visible page heading, with who the page belongs to under it when someone else's. */
-export function ListingTitle({ title, owner }: { title: string; owner?: string }) {
+/** A visible page heading, with who the page belongs to under it when someone else's, or a line saying what the page is. */
+export function ListingTitle({
+  title,
+  owner,
+  description,
+}: {
+  title: string
+  owner?: string
+  description?: string
+}) {
   return (
     <div className={styles.heading}>
       <h1 className={styles.title}>{title}</h1>
       {owner ? <p className={styles.owner}>by u/{owner}</p> : null}
+      {description ? <p className={styles.description}>{description}</p> : null}
     </div>
   )
 }
