@@ -1,4 +1,4 @@
-/* Galleries: a CSS-first carousel and a full-screen lightbox. */
+/* Galleries: a CSS-first carousel. A picture opens in the shared full-screen viewer. */
 @layer components {
   .gallery {
     --markers: 1.5rem; /* the dots row, which the arrows' centering has to leave out */
@@ -8,16 +8,13 @@
     gap: var(--space-2);
   }
 
-  /* A `<ul role="region">` isn't covered by the list reset, so it keeps the browser's 40px indent. */
-  .track,
-  .lightboxTrack {
+  .track {
+    display: flex;
+
+    /* A `<ul role="region">` isn't covered by the list reset, so it keeps the browser's 40px indent. */
     margin: 0;
     padding: 0;
     list-style: none;
-  }
-
-  .track {
-    display: flex;
 
     /* The frame fills the card. Its ratio sets the height, which the viewport still caps. */
     inline-size: 100%;
@@ -160,72 +157,5 @@
     .slide::scroll-marker:target-current {
       background: var(--accent);
     }
-  }
-
-  /* Lightbox: a full-viewport strip of full-size images. */
-  .lightbox {
-    inline-size: 100vw;
-    max-inline-size: none;
-    block-size: 100dvh;
-    max-block-size: none;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    background: color-mix(in srgb, var(--surface-page) 96%, transparent);
-    color: var(--text-1);
-
-    /* Full screen is for looking closely, so HDR images show at full brightness here. */
-    dynamic-range-limit: no-limit;
-
-    &::backdrop {
-      background: color-mix(in srgb, var(--surface-page) 70%, transparent);
-    }
-  }
-
-  .lightboxTrack {
-    display: flex;
-    block-size: 100%;
-    overflow: auto hidden;
-    scroll-snap-type: x mandatory;
-    overscroll-behavior: contain;
-    scrollbar-width: none;
-  }
-
-  .lightboxSlide {
-    flex: 0 0 100%;
-    display: grid;
-    grid-template-rows: minmax(0, 1fr) auto;
-    place-items: center;
-    padding: var(--space-4);
-    scroll-snap-align: center;
-  }
-
-  .lightboxImage {
-    max-inline-size: 100%;
-    max-block-size: 100%;
-    inline-size: auto;
-    block-size: auto;
-    object-fit: contain;
-  }
-
-  .lightboxCaption {
-    padding-block: var(--space-2);
-    color: var(--text-2);
-    font-size: var(--step-minus-1);
-    text-align: center;
-  }
-
-  .close {
-    position: fixed;
-    inset: var(--space-3) var(--space-3) auto auto;
-    inline-size: 2.75rem;
-    block-size: 2.75rem;
-    border: 0;
-    border-radius: 50%;
-    background: var(--surface-card);
-    box-shadow: var(--shadow-2);
-    color: var(--text-1);
-    font-size: var(--step-2);
-    cursor: pointer;
   }
 }

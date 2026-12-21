@@ -149,8 +149,15 @@ function render(inline: Inline, limit: number | null): string {
     const srcSet = inline.srcSet
       ? ` srcset="${escape(inline.srcSet)}" sizes="(min-width: 40rem) 24rem, 100vw"`
       : ''
+    const full = escape(inline.full)
+    // Only this function writes `data-picture`: the sanitizer has already dropped any the author wrote.
+    const sizes =
+      inline.width && inline.height
+        ? ` data-width="${inline.width}" data-height="${inline.height}"`
+        : ''
     return (
-      `<span data-inline-media><a href="${escape(inline.full)}" target="_blank" rel="noopener noreferrer">` +
+      `<span data-inline-media><a href="${full}" target="_blank" rel="noopener noreferrer" ` +
+      `data-picture="" data-src="${full}" data-alt="${PICTURE_ALT}"${sizes}>` +
       `<img src="${escape(inline.src)}"${srcSet}${size(inline, limit)} alt="${PICTURE_ALT}" loading="lazy" decoding="async"></a></span>`
     )
   }

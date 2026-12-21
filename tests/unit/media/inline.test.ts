@@ -84,8 +84,27 @@ describe('inlineMedia', () => {
     const id = String(image.id)
     const out = inlineMedia(bare(`https://preview.redd.it/${id}.jpg`), { [id]: image })
     expect(out).toMatch(
-      /^<span data-inline-media><a href="https:\/\/preview\.redd\.it\/[^"]+" target="_blank" rel="noopener noreferrer"><img src="[^"]+" srcset="[^"]+" sizes="[^"]+" width="\d+" height="\d+" alt="Picture in the text" loading="lazy" decoding="async"><\/a><\/span>$/,
+      /^<span data-inline-media><a href="https:\/\/preview\.redd\.it\/[^"]+" target="_blank" rel="noopener noreferrer" data-picture="" data-src="https:\/\/preview\.redd\.it\/[^"]+" data-alt="Picture in the text" data-width="\d+" data-height="\d+"><img src="[^"]+" srcset="[^"]+" sizes="[^"]+" width="\d+" height="\d+" alt="Picture in the text" loading="lazy" decoding="async"><\/a><\/span>$/,
     )
+  })
+
+  it('marks only the pictures it draws: markup an author writes loses its data attributes', () => {
+    const hostile =
+      '<p><a href="https://example.com/x" data-picture="" data-src="https://i.redd.it/evil.jpg" data-alt="x">go</a>' +
+      '<span data-inline-media><a href="https://example.com/y" data-picture="">y</a></span></p>'
+    const clean = sanitizeRedditHtml(hostile, { inlineMedia: { metadata: {}, fitLoops: 400 } })
+    expect(clean).not.toContain('data-picture')
+    expect(clean).not.toContain('data-src')
+    expect(clean).not.toContain('data-inline-media')
+    expect(clean).toContain('href="https://example.com/x"')
+  })
+
+  it('writes the full-size file once, escaped, for the viewer', () => {
+    const out = inlineMedia(bare('https://i.redd.it/a.jpg'), {})
+    expect(out).toContain('href="https://i.redd.it/a.jpg"')
+    expect(out).toContain('data-src="https://i.redd.it/a.jpg"')
+    expect(out).toContain('data-picture=""')
+    expect(out).not.toContain('data-width')
   })
 
   it('adds a poster and size to known animated uploads', () => {

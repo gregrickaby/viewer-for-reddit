@@ -1,7 +1,11 @@
 @layer components {
-  /* The panel is the whole screen, in the card color in light and the hover surface in dark. */
+  /*
+   * The panel is the whole screen, in the card color in light and the hover surface in dark. Its
+   * width is 100%, not 100svw: the viewport units include the page's scrollbar, which would
+   * cover the right edge.
+   */
   .dialog {
-    width: 100svw;
+    width: 100%;
     max-width: none;
     height: 100svh;
     max-height: none;

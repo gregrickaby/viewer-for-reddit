@@ -112,8 +112,14 @@ export function PictureViewer() {
         return
       }
       const link = event.target.closest<HTMLAnchorElement>('a[data-picture]')
-      // A covered picture opens once its cover is open.
-      if (!link || link.closest('details:not([open])')) return
+      // A covered picture or a spoiler opens once it is revealed.
+      if (
+        !link ||
+        link.closest('details:not([open])') ||
+        link.closest('[data-spoiler]')?.querySelector(':scope > input:not(:checked)')
+      ) {
+        return
+      }
       const next = viewOf(link)
       if (!next) return
       event.preventDefault()

@@ -295,6 +295,59 @@ describe('PictureViewer clicks', () => {
   })
 })
 
+describe('PictureViewer in text', () => {
+  const picture = (
+    <a data-picture="" data-src={PHOTO} href={PHOTO} rel="noopener noreferrer" target="_blank">
+      <img alt="Shown in the text" src="https://i.redd.it/small.jpg" />
+    </a>
+  )
+
+  it('opens a picture under a spoiler only once the spoiler is revealed', () => {
+    render(
+      <>
+        <label data-spoiler="">
+          <input aria-label="Show spoiler" type="checkbox" />
+          <span>{picture}</span>
+        </label>
+        <PictureViewer />
+      </>,
+    )
+    const link = screen.getByRole('link', { name: 'Shown in the text' })
+    fireEvent.click(link)
+    expect(openDialog()).toBeNull()
+
+    screen.getByRole<HTMLInputElement>('checkbox', { name: 'Show spoiler' }).checked = true
+    fireEvent.click(link)
+    expectOpen()
+  })
+
+  it('opens pictures added after the page loaded, such as a comment page a Server Action drew', () => {
+    const view = render(<PictureViewer />)
+    expect(openDialog()).toBeNull()
+    const later = document.createElement('div')
+    later.innerHTML = `<a data-picture="" data-src="${PHOTO}" href="${PHOTO}"><img alt="Late one" src="${PHOTO}"></a>`
+    view.container.append(later)
+    fireEvent.click(later.querySelector('img')!)
+    expect(within(expectOpen()).getByRole('img', { name: 'Late one' })).toBeTruthy()
+  })
+
+  it('leaves a comment open: the tap on its picture does not fold it or follow the link', () => {
+    render(
+      <>
+        <details open>
+          <summary>u/someone</summary>
+          <div>{picture}</div>
+        </details>
+        <PictureViewer />
+      </>,
+    )
+    const proceeded = fireEvent.click(screen.getByRole('link', { name: 'Shown in the text' }))
+    expect(proceeded).toBe(false)
+    expectOpen()
+    expect(document.querySelector('details')!.open).toBe(true)
+  })
+})
+
 describe('PictureViewer history', () => {
   it('goes back once for the close button and never again for the popstate that follows', async () => {
     render(

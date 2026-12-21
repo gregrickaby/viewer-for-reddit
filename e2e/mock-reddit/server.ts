@@ -99,6 +99,9 @@ const LONG_COMMENTS = 40
 const RICH_ID = 'e2erich'
 const RICH_SPOILER = 'the butler did it'
 const RICH_COLUMNS = Array.from({ length: 10 }, (_, index) => `Column${index + 1}`)
+/** A thread whose text and one comment each link to an uploaded picture. */
+const PICTURE_ID = 'e2epic'
+const PICTURE_URL = 'https://i.redd.it/e2epic.jpg'
 const SELF_POST = LINKS.find((link) => link.is_self === true && !link.removed_by_category)!
 
 const isoNow = () => Math.floor(Date.now() / 1000)
@@ -293,6 +296,31 @@ function longThread(): Json {
     permalink: `/r/pics/comments/${LONG_ID}/long_thread/long${index}/`,
   }))
   return [listing('t3', [link]), listing('t1', comments)] as unknown as Json
+}
+
+function pictureThread(): Json {
+  const link = liveLink({
+    id: PICTURE_ID,
+    name: `t3_${PICTURE_ID}`,
+    permalink: `/r/pics/comments/${PICTURE_ID}/picture_thread/`,
+    title: 'A thread with pictures',
+    suggested_sort: null,
+    created_utc: isoNow() - 30 * 86_400,
+    num_comments: 1,
+    selftext: PICTURE_URL,
+    selftext_html: `<div class="md"><p><a href="${PICTURE_URL}">${PICTURE_URL}</a></p></div>`,
+  })
+  const comment = {
+    ...liveComment(0, PICTURE_URL, isoNow() - 30 * 86_400 + 60),
+    id: 'pic0',
+    name: 't1_pic0',
+    link_id: `t3_${PICTURE_ID}`,
+    parent_id: `t3_${PICTURE_ID}`,
+    body: PICTURE_URL,
+    body_html: `<div class="md"><p><a href="${PICTURE_URL}">${PICTURE_URL}</a></p></div>`,
+    permalink: `/r/pics/comments/${PICTURE_ID}/picture_thread/pic0/`,
+  }
+  return [listing('t3', [link]), listing('t1', [comment])] as unknown as Json
 }
 
 function richThread(): Json {
@@ -512,6 +540,7 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
   if (p === `/comments/${LIVE_ID}`) return send(response, 200, liveThread())
   if (p === `/comments/${LONG_ID}`) return send(response, 200, longThread())
   if (p === `/comments/${RICH_ID}`) return send(response, 200, richThread())
+  if (p === `/comments/${PICTURE_ID}`) return send(response, 200, pictureThread())
   if (p === `/live/${LIVE_EVENT_ID}/about`)
     return send(response, 200, {
       kind: 'LiveUpdateEvent',

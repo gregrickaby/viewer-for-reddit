@@ -1,6 +1,6 @@
 /* oxlint-disable nextjs/no-img-element -- Reddit already serves resized renditions and srcsets */
+import { pictureAttributes } from '@/components/design/picture-link'
 import { AutoplayVideo } from '@/components/islands/autoplay-video'
-import { GalleryLightbox } from '@/components/islands/gallery-lightbox'
 import { RedditVideo } from '@/components/islands/reddit-video'
 import { ExternalIcon } from '@/components/ui/external-icon'
 import type { GalleryItem } from '@/lib/view-models'
@@ -45,7 +45,12 @@ export function Gallery({
     item.caption ?? `${title}, image ${index + 1} of ${count}`
 
   return (
-    <section aria-label={`Gallery: ${title}`} className={styles.gallery} data-gallery={postId}>
+    <section
+      aria-label={`Gallery: ${title}`}
+      className={styles.gallery}
+      data-gallery={postId}
+      data-pictures=""
+    >
       <ul
         aria-label={`Gallery, ${count} items`}
         aria-roledescription="carousel"
@@ -65,10 +70,18 @@ export function Gallery({
               {item.media.type === 'image' ? (
                 <a
                   className={styles.open}
-                  data-index={index}
                   href={item.media.image.src}
                   rel="noopener"
                   target="_blank"
+                  {...pictureAttributes(
+                    {
+                      alt: altFor(item, index),
+                      height: item.media.image.height,
+                      src: item.media.image.src,
+                      width: item.media.image.width,
+                    },
+                    item.caption ?? undefined,
+                  )}
                 >
                   <img
                     alt={altFor(item, index)}
@@ -132,46 +145,6 @@ export function Gallery({
           </li>
         ))}
       </ul>
-
-      <dialog
-        aria-label={`${title}, full screen`}
-        className={styles.lightbox}
-        closedby="any"
-        id={`lightbox-${postId}`}
-      >
-        <ul className={styles.lightboxTrack} tabIndex={-1}>
-          {items.map((item, index) =>
-            item.media.type === 'image' ? (
-              <li className={styles.lightboxSlide} data-index={index} key={index}>
-                {/* No `src` until the lightbox opens: `GalleryLightbox` loads these and drops them on close. */}
-                <img
-                  alt={altFor(item, index)}
-                  className={styles.lightboxImage}
-                  data-src={item.media.image.src}
-                  data-srcset={item.media.image.srcSet || undefined}
-                  decoding="async"
-                  height={item.media.image.height}
-                  loading="lazy"
-                  sizes="100vw"
-                  width={item.media.image.width}
-                />
-                <p className={styles.lightboxCaption}>
-                  {item.caption ? `${item.caption} · ` : null}
-                  <a href={item.media.image.src} rel="noopener" target="_blank">
-                    Open original <ExternalIcon />
-                  </a>
-                </p>
-              </li>
-            ) : null,
-          )}
-        </ul>
-        <form method="dialog">
-          <button aria-label="Close" className={styles.close} type="submit">
-            ×
-          </button>
-        </form>
-      </dialog>
-      <GalleryLightbox postId={postId} />
     </section>
   )
 }
