@@ -125,11 +125,11 @@ test.describe('gallery', () => {
       await page.setViewportSize({ width, height: 900 })
       // A gallery post from the mock's samples (the 18th link, id "e2eh").
       await page.goto('/r/Damnthatsinteresting/comments/e2eh/post_17')
-      const gallery = page.locator('section[data-gallery]').first()
+      const gallery = page.locator('main [role="group"][aria-roledescription="carousel"]').first()
       await gallery.scrollIntoViewIfNeeded()
-      const track = gallery.locator('ul[aria-roledescription="carousel"]')
-      const slide = track.locator('li').first()
-      const image = track.locator('img').first()
+      const track = gallery.getByRole('group', { name: 'Slides' })
+      const slide = track.locator('[aria-roledescription="slide"]').first()
+      const image = slide.locator('img:not([aria-hidden])').first()
       await expect(image).toBeVisible()
 
       const [outer, frame, first, picture] = await Promise.all([
@@ -193,14 +193,15 @@ test.describe('HDR media', () => {
     )
 
     await page.goto('/r/Damnthatsinteresting/comments/e2eh/post_17')
-    const gallery = page.locator('section[data-gallery]').first()
-    await expect(gallery.locator('a[data-index] img').first()).toHaveCSS(
+    const gallery = page.locator('main [role="group"][aria-roledescription="carousel"]').first()
+    const picture = gallery.locator('[aria-roledescription="slide"] img:not([aria-hidden])').first()
+    await expect(picture).toHaveCSS('dynamic-range-limit', 'standard')
+    // The full-screen viewer is a dialog (tests/unit/islands/picture-viewer.acceptance.test.tsx).
+    await picture.click()
+    await expect(page.getByRole('dialog').getByRole('img').first()).toHaveCSS(
       'dynamic-range-limit',
-      'standard',
+      'no-limit',
     )
-    // Read from the closed lightbox: the value is computed either way, and opening it
-    // would race the island's click handler.
-    await expect(gallery.locator('dialog img').first()).toHaveCSS('dynamic-range-limit', 'no-limit')
   })
 })
 

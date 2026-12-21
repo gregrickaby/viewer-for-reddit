@@ -34,7 +34,12 @@ export const Loading = meta.story({
     const spinner = status.querySelector('svg')!
     await expect(spinner).toHaveAttribute('aria-hidden', 'true')
     await expect(spinner).toHaveAttribute('viewBox', '0 0 40 40')
-    await expect(boxOf(spinner)).toEqual({ width: 16, height: 16 })
+    // Its layout size: the ring spins, so a rotated box would measure larger.
+    const size = getComputedStyle(spinner)
+    await expect({ width: size.width, height: size.height }).toEqual({
+      width: '16px',
+      height: '16px',
+    })
     const circles = [...spinner.querySelectorAll('circle')]
     await expect(circles).toHaveLength(2)
     for (const circle of circles) {

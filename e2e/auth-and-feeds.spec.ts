@@ -44,6 +44,7 @@ test.describe('feeds', () => {
     // The next page is appended without a navigation, and the pager links are hidden.
     await expect(page.getByRole('link', { name: 'Next →' })).toBeHidden()
     const end = page.getByText("You've reached the end.")
+    await page.mouse.move(640, 400)
     await expect(async () => {
       await page.mouse.wheel(0, 4000)
       await expect(end).toBeVisible({ timeout: 500 })
@@ -72,6 +73,7 @@ test.describe('feeds', () => {
 
     await expect(page.getByRole('link', { name: 'Next →' })).toBeHidden()
     const end = page.getByText("You've reached the end.")
+    await page.mouse.move(640, 400)
     await expect(async () => {
       await page.mouse.wheel(0, 4000)
       await expect(end).toBeVisible({ timeout: 500 })

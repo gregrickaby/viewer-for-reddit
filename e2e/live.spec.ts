@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures'
+import { chooseCommentSort } from './thread'
 
 const GAME = '/r/pics/comments/e2elive/game_thread'
 /** One poll is 15 seconds, and a shared read can be up to 10 seconds old. */
@@ -70,12 +71,9 @@ test.describe('a game thread', () => {
 
   test('does not watch when sorted by best', async ({ signedIn: page }) => {
     await page.goto(GAME)
-    await page.getByRole('link', { name: 'Best', exact: true }).click()
+    await chooseCommentSort(page, 'New', 'Best')
     await page.waitForURL(/sort=confidence$/)
-    await expect(page.getByRole('link', { name: 'Best', exact: true })).toHaveAttribute(
-      'aria-current',
-      'page',
-    )
+    await expect(page.getByRole('button', { name: 'Sort by Best', exact: true })).toBeVisible()
     await expect(page.getByText('Watching for new comments')).toBeHidden()
   })
 })
