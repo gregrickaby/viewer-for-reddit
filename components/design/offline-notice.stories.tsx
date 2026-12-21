@@ -1,0 +1,81 @@
+import { expect, fn } from 'storybook/test'
+
+import preview from '@/.storybook/preview'
+import { Button } from '@/components/design/button'
+import { EmptyState } from '@/components/design/empty-state'
+import { OfflineNotice } from '@/components/design/offline-notice'
+import { boxOf, expectTapArea } from '@/components/design/story/play'
+
+const meta = preview.meta({
+  title: 'Molecules/Offline notice',
+  component: OfflineNotice,
+  parameters: { layout: 'fullscreen' },
+})
+
+/**
+ * A slim bar that spans the width, with the text centered. It is a polite status. It only
+ * displays: the page decides when to show it.
+ *
+ * @summary the offline bar
+ */
+export const Default = meta.story({
+  play: async ({ canvas }) => {
+    const bar = canvas.getByRole('status')
+    await expect(bar.textContent).toBe(
+      "You're offline. Changes and new pages wait until you're back.",
+    )
+    await expect(bar).toHaveAttribute('aria-live', 'polite')
+    await expect(getComputedStyle(bar).textAlign).toBe('center')
+    await expect(boxOf(bar).height).toBeLessThanOrEqual(64)
+  },
+})
+
+/**
+ * At 360px wide the text wraps to a second line and nothing scrolls sideways.
+ *
+ * @summary the bar at 360px wide
+ */
+export const Narrow = meta.story({
+  render: () => (
+    <div style={{ width: 360 }}>
+      <OfflineNotice />
+    </div>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.getByRole('status')).toBeVisible()
+    await expect(canvasElement.scrollWidth).toBeLessThanOrEqual(canvasElement.clientWidth)
+  },
+})
+
+const retry = fn()
+
+/**
+ * The screen for a page that can't load offline is `EmptyState` with a "Try again" button
+ * passed as its action. No new component.
+ *
+ * @summary the offline screen
+ */
+export const OfflineScreen = meta.story({
+  name: 'Offline screen',
+  render: () => (
+    <EmptyState
+      action={
+        <Button onClick={() => retry()} size="sm">
+          Try again
+        </Button>
+      }
+      title="You're offline"
+    >
+      Check your connection, then try again.
+    </EmptyState>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    await expect(canvas.getByRole('heading', { level: 2, name: "You're offline" })).toBeVisible()
+    await expect(canvas.getByText('Check your connection, then try again.')).toBeVisible()
+    const button = canvas.getByRole('button', { name: 'Try again' })
+    await expectTapArea(button)
+    retry.mockClear()
+    await userEvent.click(button)
+    await expect(retry).toHaveBeenCalledTimes(1)
+  },
+})

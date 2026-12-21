@@ -1,0 +1,69 @@
+@layer components {
+  .root {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+    min-block-size: 32px;
+    color: var(--text-2);
+    font: var(--type-small-strong);
+  }
+
+  .status {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-inline-size: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .viewers {
+    font: var(--type-small);
+  }
+
+  .dot,
+  .dotOff {
+    position: relative;
+    flex: none;
+    inline-size: 8px;
+    block-size: 8px;
+    border-radius: var(--radius-pill);
+  }
+
+  .dot {
+    background: var(--success);
+
+    @media (prefers-reduced-motion: no-preference) {
+      &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        background: var(--success);
+        animation: ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+      }
+    }
+  }
+
+  .dotOff {
+    background: var(--text-2);
+  }
+
+  .action {
+    margin-inline-start: auto;
+  }
+
+  @keyframes ping {
+    0% {
+      opacity: 0.6;
+      transform: scale(1);
+    }
+
+    75%,
+    100% {
+      opacity: 0;
+      transform: scale(3.2);
+    }
+  }
+}

@@ -1,0 +1,13 @@
+@layer components {
+  .root {
+    box-sizing: border-box;
+    min-block-size: 32px;
+    margin: 0;
+    padding: var(--space-1) var(--space-4);
+    background: var(--action-fill);
+    color: var(--text-1);
+    font: var(--type-label);
+    text-align: center;
+    text-wrap: balance;
+  }
+}

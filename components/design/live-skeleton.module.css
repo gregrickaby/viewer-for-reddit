@@ -1,0 +1,94 @@
+@layer components {
+  .root {
+    padding-block-start: var(--space-2);
+  }
+
+  .shape {
+    display: block;
+    flex: none;
+    border-radius: var(--radius-pill);
+    background-color: var(--skeleton-fill);
+    background-image: var(--skeleton-shine);
+    background-size: 200% 100%;
+  }
+
+  .title {
+    inline-size: 70%;
+    block-size: 24px;
+    margin-block: var(--space-1) var(--space-2);
+  }
+
+  .status {
+    inline-size: 96px;
+    block-size: 16px;
+    margin-block: 8px;
+  }
+
+  /* The box of a real update: its margin, padding and hairline, with the time line and two text lines. */
+  .row {
+    display: grid;
+    gap: var(--space-2);
+    margin-block: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-2);
+  }
+
+  .time {
+    inline-size: 120px;
+    block-size: 16px;
+
+    /* The author link is a 44px tap target on a touch screen, so the real time line is that high. */
+    @media (pointer: coarse) {
+      margin-block: 14px;
+    }
+  }
+
+  /* A line of comment text is 21px high; the shape is 14px inside it. */
+  .line {
+    inline-size: 100%;
+    block-size: 14px;
+    margin-block: 3.5px;
+  }
+
+  .short {
+    inline-size: 60%;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .shape {
+      background-image: var(--skeleton-band), var(--skeleton-shine);
+      background-attachment: fixed, scroll;
+      background-repeat: no-repeat;
+      background-size:
+        100vw 100%,
+        200% 100%;
+      background-position:
+        -100vw 0,
+        0 0;
+      animation: sweep 1.5s linear infinite;
+    }
+  }
+
+  @keyframes sweep {
+    from {
+      background-position:
+        -100vw 0,
+        0 0;
+    }
+
+    to {
+      background-position:
+        100vw 0,
+        0 0;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .shape {
+      forced-color-adjust: none;
+      background: GrayText;
+      animation: none;
+    }
+  }
+}
