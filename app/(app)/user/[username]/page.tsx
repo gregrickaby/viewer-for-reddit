@@ -50,7 +50,7 @@ export default function ProfilePage({ params, searchParams }: Props) {
           <SectionError title="Couldn't load posts and comments">
             <Suspense fallback={<ProfileBodyFallback />}>
               <Reveal>
-                <ProfileBodySection params={params} searchParams={searchParams} />
+                <ProfileBodySection params={params} read={read} searchParams={searchParams} />
               </Reveal>
             </Suspense>
           </SectionError>

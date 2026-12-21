@@ -44,6 +44,13 @@ describe('redditAge', () => {
     expect(redditAge(ago(12), now)).toBe('12 d')
   })
 
+  it('never rounds the last days of a year up to 12 months', () => {
+    expect(redditAge(ago(359), now)).toBe('11 mo')
+    expect(redditAge(ago(360), now)).toBe('11 mo')
+    expect(redditAge(ago(364), now)).toBe('11 mo')
+    expect(redditAge(ago(365), now)).toBe('1 y')
+  })
+
   it('never goes below a day', () => {
     expect(redditAge(ago(0), now)).toBe('0 d')
     expect(redditAge(ago(-3), now)).toBe('0 d')

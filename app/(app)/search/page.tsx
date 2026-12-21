@@ -178,10 +178,16 @@ async function Results({ searchParams }: Pick<PageProps<'/search'>, 'searchParam
   const extra: HrefQuery = { q, tab: tab === 'all' ? null : tab }
   const { after } = found
   const first = firstOf(found)
-  const empty = isEmpty(found)
+  const empty = isEmpty(found) && !after
   const cursor = query.after ?? query.before ?? 'first'
   const hasPrevious = pageOffset(query) > 0
-  const previous = hasPrevious ? prevHref('/search', query, first ?? '', 'new', extra) : null
+  // An empty page with a cursor has no row to anchor Previous to, so it goes back to the start.
+  const previous = !hasPrevious
+    ? null
+    : first
+      ? prevHref('/search', query, first, 'new', extra)
+      : prevHref('/search', { ...query, after: null, before: null, count: 0 }, '', 'new', extra)
+  const firstPage = !query.after && !query.before
   const nav = (
     <nav aria-label="Pages" className={styles.pages}>
       {previous ? (
@@ -281,7 +287,7 @@ async function Results({ searchParams }: Pick<PageProps<'/search'>, 'searchParam
         )}
         {previous ? nav : after ? <noscript>{nav}</noscript> : null}
       </div>
-      {found.tab === 'all' ? (
+      {found.tab === 'all' && firstPage ? (
         <div className={styles.side}>
           <Suspense fallback={<PanelContents communities={communities} people={[]} q={q} />}>
             <PanelWithPeople communities={communities} q={q} />

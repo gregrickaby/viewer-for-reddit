@@ -1,3 +1,4 @@
+import { unstable_rethrow } from 'next/navigation'
 import { Suspense } from 'react'
 
 import { EmptyState } from '@/components/design/empty-state'
@@ -19,6 +20,7 @@ import { getUsername } from '@/lib/auth/session'
 import { SORT_LABELS, TIME_RANGE_LABELS } from '@/lib/design-sorts'
 import { absoluteTime, compactNumber } from '@/lib/format'
 import { isOwnProfile, profileSection, redditAge } from '@/lib/profile'
+import { RedditAuthError } from '@/lib/reddit/errors'
 import { profileMember } from '@/lib/reddit/names'
 import { getProfile, getSaved, getUserListing } from '@/lib/reddit/people'
 import { handleReadError } from '@/lib/reddit/read-errors'
@@ -71,6 +73,20 @@ const TAB_LABELS: Record<ProfileTab, string> = {
 const SORT_ORDER: FeedSort[] = ['hot', 'new', 'top']
 const DEFAULT_SORT = PROFILE_SORTS[0]
 
+/**
+ * The viewer's multis for an optional menu. A failed read leaves the menu out, but a lost
+ * session still signs out.
+ */
+async function readMultis() {
+  try {
+    return await getMyMultis()
+  } catch (error) {
+    unstable_rethrow(error)
+    if (error instanceof RedditAuthError) handleReadError(error)
+    return null
+  }
+}
+
 /** The back link and the header: the person's picture, name and `u/name`. */
 export async function ProfileTopSection({
   params,
@@ -118,10 +134,7 @@ export async function ProfileAboutSection({ read }: { read: Promise<ProfileRead>
   const { user } = result.profile
   const viewer = await getUsername()
   const own = isOwnProfile(viewer, user.name)
-  const [multis, now] = await Promise.all([
-    own ? null : getMyMultis().catch(() => null),
-    requestTime(),
-  ])
+  const [multis, now] = await Promise.all([own ? null : readMultis(), requestTime()])
 
   return (
     <Reveal>
@@ -187,9 +200,11 @@ export function ProfileBodyFallback() {
  */
 export async function ProfileBodySection({
   params,
+  read,
   searchParams,
 }: {
   params: Promise<{ username: string }>
+  read: Promise<ProfileRead>
   searchParams: SearchParams
 }) {
   const [{ username }, search, viewer] = await Promise.all([params, searchParams, getUsername()])
@@ -200,7 +215,15 @@ export async function ProfileBodySection({
   const base = `/user/${username}`
   const extra = { tab: tab === 'overview' ? null : tab }
   const query = parseFeedQuery(search, PROFILE_SORTS)
-  const { feedView } = await getSettings()
+  const settings = await getSettings()
+  const { feedView } = settings
+
+  // The listing starts now, beside the profile read. A no-op handler keeps its failure from
+  // going unhandled when a suspended profile never shows it; ProfileActivity still awaits it.
+  const activity = saved ? getSaved('all', query) : getUserListing(username, section.tab, query)
+  activity.catch(() => {})
+  const result = await read
+  if (result.ok && result.profile.kind === 'suspended') return null
 
   const tabs = [
     ...PROFILE_TABS.map((value) => ({
@@ -240,11 +263,13 @@ export async function ProfileBodySection({
       <FeedError title="Couldn't load posts and comments">
         <Suspense fallback={<FeedSkeleton view={feedView} />}>
           <ProfileActivity
+            activity={activity}
             base={base}
             extra={extra}
             feedView={feedView}
             query={query}
             section={saved ? 'saved' : section.tab}
+            settings={settings}
             username={username}
           />
         </Suspense>
@@ -254,24 +279,28 @@ export async function ProfileBodySection({
 }
 
 async function ProfileActivity({
+  activity,
   base,
   extra,
   feedView,
   query,
   section,
+  settings,
   username,
 }: {
+  activity: Promise<Page<ListItem>>
   base: string
   extra: { tab: string | null }
   feedView: 'card' | 'compact'
   query: FeedQuery
   section: ProfileTab | 'saved'
+  settings: { blurNsfw: boolean }
   username: string
 }) {
   const saved = section === 'saved'
   let page: Page<ListItem>
   try {
-    page = saved ? await getSaved('all', query) : await getUserListing(username, section, query)
+    page = await activity
   } catch (error) {
     const reason = handleReadError(error)
     if (saved) return <ForbiddenPanel reason={reason} />
@@ -281,7 +310,8 @@ async function ProfileActivity({
       </EmptyState>
     )
   }
-  const [{ blurNsfw }, now] = await Promise.all([getSettings(), requestTime()])
+  const { blurNsfw } = settings
+  const now = await requestTime()
 
   const first = page.items[0]
   const firstName = first

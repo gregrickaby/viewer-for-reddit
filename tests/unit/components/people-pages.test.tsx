@@ -18,13 +18,14 @@ const world = {
   posts: undefined as Reply,
   combined: undefined as Reply,
   userSearch: undefined as Reply,
+  multis: undefined as Reply,
   feedView: 'card' as 'card' | 'compact',
 }
 
 const redditFetch = vi.fn(async (path: string, options?: unknown): Promise<unknown> => {
   const type = String((options as { query?: { type?: unknown } } | undefined)?.query?.type ?? '')
   let reply: Reply
-  if (path === '/api/multi/mine') reply = []
+  if (path === '/api/multi/mine') reply = world.multis ?? []
   else if (path === '/api/info') reply = world.info
   else if (/^\/user\/[^/]+\/about$/.test(path)) reply = world.about
   else if (/^\/user\/[^/]+\/saved$/.test(path)) reply = world.saved
@@ -71,7 +72,8 @@ vi.mock('next/navigation', async (importOriginal) => ({
 
 const { default: SearchPage } = await import('@/app/(app)/search/page')
 const { default: ProfilePage } = await import('@/app/(app)/user/[username]/page')
-const { RedditForbiddenError } = await import('@/lib/reddit/errors')
+const { RedditAuthError, RedditForbiddenError, RedditApiError } =
+  await import('@/lib/reddit/errors')
 
 // ── Reddit replies ──────────────────────────────────────────────────────────
 
@@ -242,6 +244,7 @@ beforeEach(() => {
   world.posts = postListing([])
   world.combined = [listing('t5', []), postListing([])]
   world.userSearch = listing('t2', [])
+  world.multis = undefined
   world.feedView = 'card'
 })
 
@@ -256,6 +259,44 @@ describe('a suspended person', () => {
     expect(text(out)).toContain('This account has been suspended by Reddit.')
     expect(text(out)).toContain('gone')
     expect(buttons(out).map((item) => item.name)).not.toContain('Follow')
+  })
+
+  it('shows no activity', async () => {
+    world.about = { kind: 't2', data: { name: 'gone', is_suspended: true } }
+    world.activity = commentListing([{ id: 'c1', body: 'Water them weekly' }])
+    const out = await renderProfile({}, 'gone')
+
+    expect(text(out)).not.toContain('Water them weekly')
+  })
+})
+
+describe('loading a profile', () => {
+  it('starts the activity request before the profile read resolves', async () => {
+    let finish: (reply: unknown) => void = () => {}
+    world.about = new Promise((resolve) => (finish = resolve))
+    const page = renderProfile()
+
+    await vi.waitFor(() => expect(callsTo('/user/fernfan/overview')).toHaveLength(1))
+    finish(aboutReply('fernfan'))
+    await page
+  })
+})
+
+describe('the add-to-multi menu on a profile', () => {
+  it('is left out when the multis fail to load', async () => {
+    world.multis = new RedditApiError('down', 500)
+    const out = await renderProfile()
+
+    expect(text(out)).toContain('fernfan')
+    expect(out).not.toContain('Add to a multi')
+  })
+
+  it('does not hide an expired session', async () => {
+    world.multis = new RedditAuthError()
+    const out = await renderProfile()
+
+    expect(out).toContain('server rendering errored')
+    expect(out).toContain('NEXT_REDIRECT')
   })
 })
 
@@ -306,6 +347,40 @@ describe('second pages of search results', () => {
       after: 't2_prev',
       count: 25,
     })
+  })
+})
+
+describe('search page edges', () => {
+  const peopleCalls = () =>
+    callsTo('/search').filter((item) => String(queryOf(item).type) === 'user')
+
+  it('goes back to the start from an empty page with a cursor', async () => {
+    const out = await renderSearch({ q: 'fern', tab: 'posts', after: 't3_prev', count: '50' })
+
+    const previous = links(out).find((item) => item.attrs.includes('rel="prev"'))
+    expect(previous?.href).toBe('/search?q=fern&tab=posts')
+  })
+
+  it('asks for the side panel people on the first page only', async () => {
+    await renderSearch({ q: 'fern' })
+    expect(peopleCalls()).toHaveLength(1)
+
+    redditFetch.mockClear()
+    await renderSearch({ q: 'fern', after: 't3_prev', count: '25' })
+    expect(peopleCalls()).toHaveLength(0)
+  })
+
+  it('keeps the side panel on the first page of a query with a colon', async () => {
+    await renderSearch({ q: 'author:spez' })
+    expect(peopleCalls()).toHaveLength(1)
+  })
+
+  it('still offers the next page when every person on this one is suspended', async () => {
+    world.people = listing('t2', [{ name: 'gone', is_suspended: true }], 't2_next')
+    const out = await renderSearch({ q: 'fern', tab: 'people' })
+
+    expect(hrefs(out).some((href) => href?.includes('after=t2_next'))).toBe(true)
+    expect(text(out)).not.toContain('No people match')
   })
 })
 

@@ -23,6 +23,6 @@ export function profileSection(tab: string | string[] | undefined, own: boolean)
 export function redditAge(createdUtc: number, nowMs: number): string {
   const days = Math.max(0, Math.floor((nowMs - createdUtc * 1000) / DAY))
   if (days >= 365) return `${Math.floor(days / 365)} y`
-  if (days >= 30) return `${Math.floor(days / 30)} mo`
+  if (days >= 30) return `${Math.min(11, Math.floor(days / 30))} mo`
   return `${days} d`
 }

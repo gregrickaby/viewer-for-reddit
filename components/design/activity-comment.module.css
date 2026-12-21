@@ -7,7 +7,7 @@
     position: relative;
     margin-block: 4px;
     padding: 12px var(--space-4);
-    border-radius: 16px;
+    border-radius: var(--radius-3);
     color: var(--text-1);
     font-family: var(--font-ui);
 

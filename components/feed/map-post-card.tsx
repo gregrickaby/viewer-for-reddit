@@ -109,6 +109,7 @@ function Player({ gate, media, title }: { gate: boolean; media: VideoMedia; titl
     <HlsVideoPlayer
       gate={gate}
       hls={hls}
+      key={hls}
       label={title}
       mp4Fallback={mp4Fallback}
       poster={gate ? undefined : media.poster?.src}

@@ -20,8 +20,8 @@ export async function getReplyTargets(parents: readonly string[]): Promise<Map<s
   const names = new Map<string, string>()
   if (ids.length === 0) return names
 
+  const { accessToken } = await requireAuth()
   try {
-    const { accessToken } = await requireAuth()
     const path = '/api/info'
     const json = await redditFetch(path, { token: accessToken, query: { id: ids.join(',') } })
     for (const { data } of parseListing(json, CommentThing, path).items) {

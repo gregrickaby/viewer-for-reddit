@@ -11,8 +11,11 @@ import type { Removal } from '@/lib/view-models'
 import styles from './activity-comment.module.css'
 
 interface ActivityCommentProps {
-  /** The community the comment was made in: its name without `r/`, where it links, and its picture and color. */
-  community: { name: string; href: string; src?: string | null; color?: string | null }
+  /**
+   * The community the comment was made in: its name without `r/`, where it links, and its
+   * picture and color. Without it the row shows no community, only the post's title.
+   */
+  community?: { name: string; href: string; src?: string | null; color?: string | null }
   /** The title of the post the comment is under. */
   postTitle: string
   /** Where the post is, such as `/r/PlantClinic/comments/abc/title`. */
@@ -111,24 +114,28 @@ export function ActivityComment({
       />
       <div className={styles.credit}>
         <span aria-hidden="true" className={styles.picture}>
-          {community.src ? (
+          {community?.src ? (
             <Avatar size={24} src={community.src} />
           ) : (
             <span
               className={styles.icon}
-              style={community.color ? { color: community.color } : undefined}
+              style={community?.color ? { color: community.color } : undefined}
             >
               <Icon name="community-fill" size={24} />
             </span>
           )}
         </span>
         <p className={styles.line}>
-          <Link className={styles.community} href={community.href as Route}>
-            r/{community.name}
-          </Link>
-          <span aria-hidden="true" className={styles.dot}>
-            •
-          </span>
+          {community ? (
+            <>
+              <Link className={styles.community} href={community.href as Route}>
+                r/{community.name}
+              </Link>
+              <span aria-hidden="true" className={styles.dot}>
+                •
+              </span>
+            </>
+          ) : null}
           <Link className={styles.post} href={postHref as Route} prefetch={prefetch}>
             {postTitle}
           </Link>

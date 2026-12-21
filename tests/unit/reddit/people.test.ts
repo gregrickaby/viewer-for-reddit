@@ -213,6 +213,12 @@ describe('searchAll', () => {
     expect(found.posts.items).toHaveLength(1)
   })
 
+  it('does not retry when Reddit fails with a 5xx', async () => {
+    redditFetch.mockRejectedValue(new RedditApiError('down', 503))
+    await expect(searchAll('typescript', first)).rejects.toBeInstanceOf(RedditApiError)
+    expect(redditFetch).toHaveBeenCalledTimes(1)
+  })
+
   it('does not retry a rate limit', async () => {
     redditFetch.mockRejectedValue(new RedditRateLimitError(30))
     await expect(searchAll('typescript', first)).rejects.toBeInstanceOf(RedditRateLimitError)

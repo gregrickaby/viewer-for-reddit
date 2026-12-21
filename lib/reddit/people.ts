@@ -191,7 +191,7 @@ function splitCombined(json: unknown, path: string): SearchAllResult {
 /**
  * What the All tab shows: up to three communities and the first posts, from one call. A query
  * with a ":" or a cursor asks for posts only, and so does the retry when Reddit rejects the
- * combined call.
+ * combined call with a 4xx. A 5xx is Reddit failing, so it is thrown.
  */
 export async function searchAll(q: string, query: FeedQuery): Promise<SearchAllResult> {
   if (q.includes(':') || query.after || query.before) {
@@ -206,7 +206,8 @@ export async function searchAll(q: string, query: FeedQuery): Promise<SearchAllR
     })
     return splitCombined(json, path)
   } catch (error) {
-    if (!(error instanceof RedditApiError || error instanceof RedditSchemaError)) throw error
+    const rejected = error instanceof RedditApiError && error.status >= 400 && error.status < 500
+    if (!rejected && !(error instanceof RedditSchemaError)) throw error
     return { communities: [], posts: await searchPosts(q, query) }
   }
 }

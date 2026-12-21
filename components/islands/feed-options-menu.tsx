@@ -1,13 +1,12 @@
 'use client'
 
-import { setFeedView } from '@/app/actions/settings'
 import { Icon } from '@/components/design/icon'
 import { MenuDivider, MenuItem, MenuList } from '@/components/design/menu'
 import { MenuPanel } from '@/components/design/menu-panel'
 import type { FeedView } from '@/lib/settings'
 
 import styles from './feed-options-menu.module.css'
-import { useEnhancedForm } from './use-enhanced-form'
+import { useViewForm } from './use-view-form'
 
 /** One link in the sort or time-range group. */
 export interface FeedOption {
@@ -15,16 +14,6 @@ export interface FeedOption {
   href: string
   /** Whether it is the choice in use. */
   on: boolean
-}
-
-/** Closes the panel if it is open. */
-function closePanel(id: string) {
-  const panel = document.getElementById(id)
-  try {
-    if (panel?.matches(':popover-open')) panel.hidePopover()
-  } catch {
-    // A browser without popovers has no panel to close.
-  }
 }
 
 /**
@@ -47,12 +36,7 @@ export function FeedOptionsMenu({
   sorts: FeedOption[] | null
   view: FeedView
 }) {
-  const { formProps } = useEnhancedForm(setFeedView, {
-    optimistic: () => {},
-    settled: (result) => {
-      if (result.ok) closePanel(id)
-    },
-  })
+  const formProps = useViewForm(id)
   const row = (option: FeedOption) => (
     <MenuItem choice href={option.href} key={option.label} on={option.on} prefetch={false}>
       {option.label}

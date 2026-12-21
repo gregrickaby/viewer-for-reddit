@@ -95,6 +95,15 @@ describe('ActivityItems', () => {
     expect(out).not.toContain('href="/user/spez"')
   })
 
+  it('leaves out the community link and the delete form when the comment names neither', async () => {
+    const out = await show([
+      comment({ context: null, mine: true, permalink: '/user/alice/comment/c1/' }),
+    ])
+    expect(out).not.toContain('href="/r/"')
+    expect(out).not.toContain('r/<!-- -->')
+    expect(out).not.toContain('Delete this comment')
+  })
+
   it('draws posts compact in the Compact view', async () => {
     const picture: ListItem = {
       kind: 'post',

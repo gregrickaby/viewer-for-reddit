@@ -10,6 +10,7 @@ import { DesignVote } from '@/components/islands/design-vote'
 import { PostCardHost } from '@/components/islands/post-card-host'
 import { RedditHtml } from '@/components/reddit-html'
 import { absoluteTime, isoTime } from '@/lib/format'
+import { isCommentFullname } from '@/lib/reddit/names'
 import { getReplyTargets } from '@/lib/reddit/reply-targets'
 import type { FeedView } from '@/lib/settings'
 import type { CommentView, ListItem } from '@/lib/view-models'
@@ -57,6 +58,7 @@ function CommentRow({
   const locked = comment.flags.locked || comment.flags.archived
   const subreddit = comment.context?.subreddit ?? /^\/r\/([^/]+)/.exec(comment.permalink)?.[1] ?? ''
   const title = comment.context?.postTitle ?? 'a post'
+  const postId = postIdOf(comment)
 
   return (
     <ActivityComment
@@ -69,7 +71,7 @@ function CommentRow({
           </FormattedText>
         ) : null
       }
-      community={{ href: `/r/${subreddit}`, name: subreddit }}
+      community={subreddit ? { href: `/r/${subreddit}`, name: subreddit } : undefined}
       dateTime={isoTime(comment.createdUtc)}
       distinguished={comment.distinguished}
       flair={comment.flair}
@@ -81,10 +83,10 @@ function CommentRow({
           gone={gone}
           id={comment.id}
           key={String(comment.saved)}
-          mine={comment.mine}
+          mine={comment.mine && postId !== ''}
           permalink={comment.permalink}
           post={comment.postFullname}
-          postId={postIdOf(comment)}
+          postId={postId}
           saved={comment.saved}
         />
       }
@@ -93,7 +95,7 @@ function CommentRow({
       postHref={comment.context?.postPermalink ?? comment.permalink}
       postTitle={title}
       removal={comment.removal}
-      reply={comment.parentFullname?.startsWith('t1_') ?? false}
+      reply={isCommentFullname(comment.parentFullname ?? '')}
       replyAction={
         locked || gone ? undefined : (
           <Action href={comment.permalink} icon="comment" label="Reply" place="comment" />
@@ -127,11 +129,10 @@ function CommentRow({
 export async function ActivityItems({ items, view, blurNsfw, now }: ActivityProps) {
   const rows = unique(items)
   const targets = await getReplyTargets(
-    rows.flatMap((item) =>
-      item.kind === 'comment' && item.comment.parentFullname?.startsWith('t1_')
-        ? [item.comment.parentFullname]
-        : [],
-    ),
+    rows.flatMap((item) => {
+      const parent = item.kind === 'comment' ? (item.comment.parentFullname ?? '') : ''
+      return isCommentFullname(parent) ? [parent] : []
+    }),
   )
 
   return rows.map((item) => {
