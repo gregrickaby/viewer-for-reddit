@@ -4,11 +4,12 @@ import { expect, test } from './fixtures'
 import { openOptions } from './thread'
 
 /*
- * The post page's comments: the options menu, formatted text, and the signed-in
- * reader's own comment with and without JavaScript.
+ * The post page's comments: the options menu, formatted text, folding, loading more
+ * replies, and the signed-in reader's own comment with and without JavaScript.
  */
 
 const RICH = '/r/pics/comments/e2erich/rich_thread'
+const REPLIES = '/r/pics/comments/e2ereplies/replies_thread'
 
 /** Opens the first post on Home and posts a comment; returns the post's address. */
 async function postOwnComment(page: Page, text: string) {
@@ -128,5 +129,44 @@ test.describe('your own comment without JavaScript', () => {
     expect(mine).toContain('Edit comment')
     expect(mine).toContain('Save edit')
     expect(mine).toMatch(/<noscript>\s*<button[^>]*>Delete<\/button>/)
+  })
+})
+
+test.describe('replies', () => {
+  test('folding a comment hides its text and replies, and unfolding brings them back', async ({
+    signedIn: page,
+  }) => {
+    await page.goto(REPLIES)
+    const comment = page.locator('#c-fold0')
+    const body = comment.getByText('Body of fold0')
+    const reply = comment.locator('#c-fold1')
+    await expect(reply).toBeVisible()
+
+    // The summary has no box of its own: the circle inside it is what a reader presses.
+    const circle = comment.locator(':scope > details > summary > span').nth(1)
+    await circle.click()
+    await expect(body).toBeHidden()
+    await expect(reply).toBeHidden()
+    await expect(comment.getByRole('link', { name: 'writer_fold0' })).toBeVisible()
+
+    await circle.click()
+    await expect(body).toBeVisible()
+    await expect(reply).toBeVisible()
+  })
+
+  test('"2 more replies" adds them under the comment, in the same thread', async ({
+    signedIn: page,
+  }) => {
+    await page.goto(REPLIES)
+    const comment = page.locator('#c-fold0')
+    const more = comment.getByRole('link', { name: '2 more replies', exact: true })
+    await expect(comment.locator('#c-fold2')).toHaveCount(0)
+
+    await more.click()
+    await expect(page).toHaveURL(/[?&]more=more0/)
+    await expect(comment.locator('#c-fold2')).toBeVisible()
+    await expect(comment.locator('#c-fold3')).toBeVisible()
+    await expect(comment.locator('#c-fold1')).toBeVisible()
+    await expect(more).toHaveCount(0)
   })
 })

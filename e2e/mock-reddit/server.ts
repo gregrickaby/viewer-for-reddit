@@ -103,6 +103,8 @@ const RICH_COLUMNS = Array.from({ length: 10 }, (_, index) => `Column${index + 1
 /** A thread whose text and one comment each link to an uploaded picture. */
 const PICTURE_ID = 'e2epic'
 const PICTURE_URL = 'https://i.redd.it/e2epic.jpg'
+/** An old thread with a comment that has one reply, and two more behind "load more". */
+const REPLIES_ID = 'e2ereplies'
 const SELF_POST = LINKS.find((link) => link.is_self === true && !link.removed_by_category)!
 
 const isoNow = () => Math.floor(Date.now() / 1000)
@@ -403,6 +405,56 @@ function richThread(): Json {
   return [listing('t3', [link]), listing('t1', [comment])] as unknown as Json
 }
 
+/** A comment on the replies thread, under the post or under another comment. */
+function threadReply(id: string, parent: string, depth: number): Json {
+  return {
+    ...liveComment(0, `Body of ${id}`, isoNow() - 30 * 86_400 + 60),
+    id,
+    name: `t1_${id}`,
+    author: `writer_${id}`,
+    link_id: `t3_${REPLIES_ID}`,
+    parent_id: parent,
+    depth,
+    permalink: `/r/pics/comments/${REPLIES_ID}/replies_thread/${id}/`,
+  }
+}
+
+/** The replies `/api/morechildren` gives for the replies thread. */
+const moreReplies = () => ['fold2', 'fold3'].map((id) => threadReply(id, 't1_fold0', 1))
+
+function repliesThread(): Json {
+  const link = liveLink({
+    id: REPLIES_ID,
+    name: `t3_${REPLIES_ID}`,
+    permalink: `/r/pics/comments/${REPLIES_ID}/replies_thread/`,
+    title: 'A thread with replies',
+    suggested_sort: null,
+    created_utc: isoNow() - 30 * 86_400,
+    num_comments: 4,
+  })
+  const more = {
+    id: 'more0',
+    name: 't1_more0',
+    parent_id: 't1_fold0',
+    count: 2,
+    depth: 1,
+    children: moreReplies().map((reply) => reply.id),
+  }
+  const replies = {
+    kind: 'Listing',
+    data: {
+      after: null,
+      before: null,
+      children: [
+        { kind: 't1', data: threadReply('fold1', 't1_fold0', 1) },
+        { kind: 'more', data: more },
+      ],
+    },
+  }
+  const parent = { ...threadReply('fold0', `t3_${REPLIES_ID}`, 0), replies }
+  return [listing('t3', [link]), listing('t1', [parent])] as unknown as Json
+}
+
 /** The game thread's comments, newest first. */
 function liveComments(): Json[] {
   const start = state.liveCreated
@@ -594,6 +646,7 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
   if (p === `/comments/${LONG_ID}`) return send(response, 200, longThread())
   if (p === `/comments/${RICH_ID}`) return send(response, 200, richThread())
   if (p === `/comments/${PICTURE_ID}`) return send(response, 200, pictureThread())
+  if (p === `/comments/${REPLIES_ID}`) return send(response, 200, repliesThread())
   if (p === `/live/${LIVE_EVENT_ID}/about`)
     return send(response, 200, {
       kind: 'LiveUpdateEvent',
@@ -657,8 +710,13 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
       listing('t1', threadComments(link)),
     ])
   }
-  if (p === '/api/morechildren')
-    return send(response, 200, { json: { errors: [], data: { things: [] } } })
+  if (p === '/api/morechildren') {
+    const wanted = (q.get('children') ?? '').split(',')
+    const things = moreReplies()
+      .filter((reply) => wanted.includes(String(reply.id)))
+      .map((data) => ({ kind: 't1', data }))
+    return send(response, 200, { json: { errors: [], data: { things } } })
+  }
   if (state.readDelayMs && (p === '/subreddits/mine/subscriber' || p === '/api/multi/mine'))
     await sleep(state.readDelayMs)
   if (p === '/subreddits/mine/subscriber') {
