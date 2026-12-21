@@ -1,0 +1,98 @@
+@layer components {
+  .row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 70px;
+    padding: var(--space-4);
+    border-radius: var(--radius-3);
+    box-sizing: border-box;
+
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        background: var(--surface-hover);
+      }
+
+      &[data-panel]:hover {
+        background: var(--surface-panel-hover);
+      }
+
+      &[data-panel]:hover .link {
+        text-decoration: underline;
+      }
+    }
+
+    &:focus-within {
+      background: var(--surface-hover);
+    }
+  }
+
+  .icon {
+    display: inline-flex;
+    flex: none;
+    width: 32px;
+    height: 32px;
+  }
+
+  .text {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .name {
+    margin: 0;
+    overflow: hidden;
+    color: var(--text-1);
+    font: var(--type-button);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .link {
+    color: inherit;
+    text-decoration: none;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+    }
+
+    &:focus-visible {
+      outline: none;
+    }
+
+    &:focus-visible::after {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: -2px;
+    }
+  }
+
+  .description {
+    display: -webkit-box;
+    margin: var(--space-1) 0 0;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    color: var(--text-body);
+    font: var(--type-small);
+    overflow-wrap: anywhere;
+
+    /* The unprefixed line-clamp is left out, as in the gallery's caption. */
+    -webkit-line-clamp: 2;
+  }
+
+  .meta {
+    margin: 2px 0 0;
+    color: var(--text-2);
+    font: var(--type-small);
+  }
+
+  .join {
+    position: relative;
+    z-index: 1;
+    flex: none;
+    margin-inline-start: auto;
+  }
+}

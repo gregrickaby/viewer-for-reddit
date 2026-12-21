@@ -5,6 +5,7 @@
     --surface-card: light-dark(#fff, #0e1113);
     --surface-hover: light-dark(#f6f8f9, #181c1f);
     --surface-panel: light-dark(#f6f8f9, #000);
+    --surface-panel-hover: light-dark(#eef1f3, #0e1113);
     --border: light-dark(#00000019, #ffffff19);
     --text-1: light-dark(#181c1f, #eef1f3);
     --text-strong: light-dark(#131313, #f2f2f2);

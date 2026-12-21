@@ -1,0 +1,111 @@
+import type { ReactNode } from 'react'
+import { expect, waitFor } from 'storybook/test'
+
+import preview from '@/.storybook/preview'
+import { Button } from '@/components/design/button'
+import { PersonRow } from '@/components/design/person-row'
+import { boxOf, byTheme } from '@/components/design/story/play'
+import { sampleAvatar } from '@/components/design/story/sample-media'
+
+const TEXT_1 = ['rgb(24, 28, 31)', 'rgb(238, 241, 243)'] as const
+const TEXT_2 = ['rgb(92, 108, 116)', 'rgb(139, 162, 173)'] as const
+
+/** The list a row belongs in, as wide as `width`. */
+function Rows({
+  background,
+  children,
+  width = 732,
+}: {
+  background?: string
+  children: ReactNode
+  width?: number
+}) {
+  return (
+    <ul style={{ background, listStyle: 'none', margin: 0, maxWidth: width, padding: 0 }}>
+      {children}
+    </ul>
+  )
+}
+
+const meta = preview.meta({
+  title: 'Molecules/Person row',
+  component: PersonRow,
+  parameters: { layout: 'fullscreen' },
+  render: (args) => (
+    <Rows>
+      <PersonRow {...args} />
+    </Rows>
+  ),
+  args: { href: '/user/fernfan', karma: 12400, name: 'fernfan', src: sampleAvatar(2) },
+})
+
+/** A person: a 32px picture, `u/name` and karma. Follow is a slot, left out here. */
+export const Normal = meta.story({
+  play: async ({ canvas, canvasElement }) => {
+    for (const picture of canvasElement.querySelectorAll('img')) {
+      await waitFor(() => expect(picture.complete && picture.naturalWidth > 0).toBe(true))
+    }
+    const name = canvas.getByRole('heading', { name: 'u/fernfan' })
+    await expect(getComputedStyle(name).color).toBe(byTheme(TEXT_1[0], TEXT_1[1]))
+    await expect(getComputedStyle(name).fontWeight).toBe('600')
+    const karma = canvas.getByText('12.4k karma')
+    await expect(getComputedStyle(karma).color).toBe(byTheme(TEXT_2[0], TEXT_2[1]))
+    await expect(boxOf(canvasElement.querySelector('img')!)).toEqual({ width: 32, height: 32 })
+    await expect(canvas.getByRole('link', { name: 'u/fernfan' })).toHaveAttribute(
+      'href',
+      '/user/fernfan',
+    )
+    await expect(canvasElement.querySelector('button')).toBeNull()
+  },
+})
+
+/** With a Follow button at the end; it stays clickable over the row's link. */
+export const WithFollow = meta.story({
+  name: 'With Follow',
+  args: { follow: <Button size="sm">Follow</Button> },
+  play: async ({ canvas }) => {
+    await expect(boxOf(canvas.getByRole('button', { name: 'Follow' })).height).toBe(32)
+  },
+})
+
+/** No picture and no karma: a person icon, and no empty line. */
+export const Bare = meta.story({
+  args: { karma: null, src: null },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector('img')).toBeNull()
+    await expect(canvasElement.querySelectorAll('p')).toHaveLength(0)
+  },
+})
+
+/** A long name is cut with an ellipsis, in a 320px box, with Follow still in view. */
+export const LongName = meta.story({
+  name: 'Long name',
+  args: {
+    follow: <Button size="sm">Follow</Button>,
+    name: 'a_very_long_username_that_keeps_going_and_going',
+  },
+  render: (args) => (
+    <Rows width={320}>
+      <PersonRow {...args} />
+    </Rows>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const row = canvasElement.querySelector('li')!
+    await expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth)
+    await expect(canvas.getByRole('button', { name: 'Follow' })).toBeVisible()
+  },
+})
+
+/** In the side panel the row sits on the panel's fill. */
+export const InPanel = meta.story({
+  name: 'In the side panel',
+  args: { panel: true },
+  render: (args) => (
+    <Rows background="var(--surface-panel)" width={294}>
+      <PersonRow {...args} />
+    </Rows>
+  ),
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector('li')).toHaveAttribute('data-panel')
+  },
+})

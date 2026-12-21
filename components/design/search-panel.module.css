@@ -1,0 +1,49 @@
+@layer components {
+  .panel {
+    box-sizing: border-box;
+    margin-block: var(--space-4);
+    padding: var(--space-4);
+    border-radius: var(--radius-3);
+    background: var(--surface-panel);
+  }
+
+  .group + .group {
+    margin-block-start: var(--space-4);
+    border-block-start: 1px solid var(--border);
+    padding-block-start: var(--space-4);
+  }
+
+  .title {
+    margin: 0 0 var(--space-4);
+    color: var(--text-2);
+    font: var(--type-action);
+    text-transform: uppercase;
+  }
+
+  .list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .more {
+    display: block;
+    padding: var(--space-4);
+    border-radius: var(--radius-3);
+    color: var(--link);
+    font: var(--type-small);
+    text-decoration: none;
+
+    @media (hover: hover) {
+      &:hover {
+        color: var(--link-hover);
+        text-decoration: underline;
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: -2px;
+    }
+  }
+}
