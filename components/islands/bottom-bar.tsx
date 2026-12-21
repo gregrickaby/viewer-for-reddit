@@ -1,6 +1,5 @@
 'use client'
 
-import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState, type FocusEvent, type MouseEvent } from 'react'
 import { flushSync } from 'react-dom'
 
@@ -10,6 +9,7 @@ import { scrollRoot } from '@/lib/scroll-root'
 import { scrollToTop } from '@/lib/scroll-to-top'
 
 import styles from './bottom-bar.module.css'
+import { usePagePath } from './use-page-path'
 
 /** How far the page scrolls before the bar shrinks, and how far down from its highest point an opened bar stays. */
 const SHRINK_AFTER = 64
@@ -26,7 +26,7 @@ const SHRINK_AFTER = 64
  * for the address.
  */
 export function BottomBar({ path, tabs: given }: { path?: string; tabs: BottomTab[] }) {
-  const pathname = usePathname()
+  const pathname = usePagePath()
   const address = path ?? pathname
   const here = address
     ? currentHref(

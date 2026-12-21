@@ -1,10 +1,10 @@
 'use client'
 
-import { usePathname } from 'next/navigation'
-
 import { ICON_NAMES, type IconName } from '@/components/design/icon'
 import { NavList, type NavRow, type NavSection } from '@/components/design/nav-list'
 import { currentHref } from '@/lib/nav-current'
+
+import { usePagePath } from './use-page-path'
 
 /** The icon a row draws while it is the page being shown: its filled form, when it has one. */
 function filled(icon: IconName | undefined): IconName | undefined {
@@ -34,7 +34,7 @@ export function SidebarNav({
   rows: NavRow[]
   sections: NavSection[]
 }) {
-  const pathname = usePathname()
+  const pathname = usePagePath()
   const hrefs = [...rows, ...sections.flatMap((section) => section.rows)]
     .map((row) => row.href)
     .filter((href) => !ignore.includes(href))

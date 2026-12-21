@@ -3,6 +3,7 @@
  * built from the committed samples in tests/fixtures/reddit/things. Writes are kept
  * in memory so later reads reflect them. Test controls:
  *   POST /__mock/control  {"delayMs": 1500, "failNext": 1}  slow down or fail writes
+ *   POST /__mock/control  {"readDelayMs": 2000}              slow the sidebar's community and feed reads
  *   POST /__mock/control  {"feedCopies": 4}                 a longer front page, for deep scrolls
  *   POST /__mock/control  {"omitScope": "report"}           sign-ins after this lack that permission
  *   POST /__mock/reset                                      back to the samples
@@ -123,6 +124,7 @@ interface State {
     { display_name: string; description_md: string; visibility: string; subreddits: string[] }
   >
   delayMs: number
+  readDelayMs: number
   failNext: number
   /** The front page repeats the samples this many times (control `feedCopies`). */
   frontPage: Json[]
@@ -157,6 +159,7 @@ function freshState(): State {
       ]),
     ),
     delayMs: 0,
+    readDelayMs: 0,
     failNext: 0,
     frontPage: LINKS,
     writes: [],
@@ -509,6 +512,7 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
   // Test controls
   if (p === '/__mock/control') {
     state.delayMs = Number(form.delayMs ?? 0)
+    state.readDelayMs = Number(form.readDelayMs ?? 0)
     state.failNext = Number(form.failNext ?? 0)
     if (form.feedCopies !== undefined) state.frontPage = links(Number(form.feedCopies))
     if (typeof form.liveBody === 'string') state.liveBody = form.liveBody
@@ -655,6 +659,8 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
   }
   if (p === '/api/morechildren')
     return send(response, 200, { json: { errors: [], data: { things: [] } } })
+  if (state.readDelayMs && (p === '/subreddits/mine/subscriber' || p === '/api/multi/mine'))
+    await sleep(state.readDelayMs)
   if (p === '/subreddits/mine/subscriber') {
     const mine = [...state.subscribed].map((name) => subreddit(name))
     return send(response, 200, listing('t5', mine))
