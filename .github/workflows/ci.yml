@@ -17,6 +17,7 @@ jobs:
   check:
     name: Types, lint, unit tests
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -31,6 +32,7 @@ jobs:
   changes:
     name: Changes
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       code: ${{ steps.classify.outputs.code }}
     steps:
@@ -67,6 +69,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -82,10 +85,10 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium-webkit
       - if: steps.browsers.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps chromium webkit
+        run: .github/scripts/retry-with-timeout.sh 300 npx playwright install --with-deps chromium webkit
       # The browsers came from the cache, but the system libraries they need didn't.
       - if: steps.browsers.outputs.cache-hit == 'true'
-        run: npx playwright install-deps chromium webkit
+        run: .github/scripts/retry-with-timeout.sh 300 npx playwright install-deps chromium webkit
       - uses: actions/cache@v6
         with:
           path: .next/cache
@@ -103,11 +106,22 @@ jobs:
           path: playwright-report/
           retention-days: 7
 
+  # One job per theme and device, each running its Chromium and WebKit projects, so every story,
+  # browser and theme runs exactly once. Vitest's --shard is not used: it splits the same story file
+  # in different projects differently on each run, which drops and repeats some.
   storybook:
-    name: Storybook
+    name: Storybook (${{ matrix.theme }}, ${{ matrix.device }})
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        theme: [light, dark]
+        device: [desktop, phone]
+    env:
+      STORYBOOK_DISABLE_TELEMETRY: 1
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -123,10 +137,24 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium-webkit
       - if: steps.browsers.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps chromium webkit
+        run: .github/scripts/retry-with-timeout.sh 300 npx playwright install --with-deps chromium webkit
       # The browsers came from the cache, but the system libraries they need didn't.
       - if: steps.browsers.outputs.cache-hit == 'true'
-        run: npx playwright install-deps chromium webkit
-      # Every story runs in Chromium and WebKit, on a desktop and a phone, in light and dark.
-      - run: npm run test:storybook
+        run: .github/scripts/retry-with-timeout.sh 300 npx playwright install-deps chromium webkit
+      # `npm run test:storybook` runs every project, so this passes the same command with one theme and device.
+      - run: npx tsx tools/story-lock.ts vitest run --project='storybook-${{ matrix.theme }}-${{ matrix.device }}-*' --update=none
+
+  storybook-build:
+    name: Storybook build
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
       - run: npm run storybook:build
