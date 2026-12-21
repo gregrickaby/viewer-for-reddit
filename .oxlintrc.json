@@ -98,11 +98,6 @@
       "rules": { "no-restricted-exports": "off" }
     },
     {
-      // The gallery is a scrollable carousel, so its track takes focus for the keyboard.
-      "files": ["components/media/gallery.tsx"],
-      "rules": { "jsx-a11y/no-noninteractive-tabindex": "off" }
-    },
-    {
       // A wide table or code block scrolls in its own box, which takes focus for the keyboard.
       "files": [
         "components/design/formatted-text.tsx",
@@ -111,17 +106,8 @@
       "rules": { "jsx-a11y/no-noninteractive-tabindex": "off" }
     },
     {
-      // Reddit media ships without caption tracks.
-      "files": ["components/islands/reddit-video.tsx"],
-      "rules": { "jsx-a11y/media-has-caption": "off" }
-    },
-    {
       // These flag variables local to an effect, such as the `cancelled` flag in a cleanup.
-      "files": [
-        "components/islands/embed-facade.tsx",
-        "components/islands/reddit-video.tsx",
-        "components/islands/use-polling.ts"
-      ],
+      "files": ["components/islands/use-polling.ts"],
       "rules": { "react-hooks/immutability": "off" }
     },
     {

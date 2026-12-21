@@ -1,4 +1,4 @@
-/* oxlint-disable nextjs/no-img-element -- a Reddit-hosted icon; see components/media/media-reveal.tsx */
+/* oxlint-disable nextjs/no-img-element -- Reddit already serves a sized icon; the image optimizer would add a hop */
 
 import { absoluteTime, compactNumber, plural, timeAgo } from '@/lib/format'
 import type { HoverCardData } from '@/lib/reddit/cards'

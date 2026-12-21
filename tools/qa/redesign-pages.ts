@@ -6,8 +6,7 @@
  *   3. one h1
  *   4. no console error and no failed request to our own host
  *   5. no heading or button text cut off by its box
- *   6. on a feed that appends pages: rows 9px apart on the first page, at the join and after it,
- *      except 4px from a post down to a comment
+ *   6. on a feed that appends pages: rows 9px apart on the first page, at the join and after it
  *   7. on Settings and the custom feed pages: each h2's text starts where the h1's does
  * Then it checks the offline screen from lib/service-worker.ts (the worker isn't registered in
  * development) in light and dark at 375 and 1280px.
@@ -33,10 +32,25 @@ const APP_URL = `http://localhost:${APP_PORT}`
 const MOCK_URL = `http://localhost:${MOCK_PORT}`
 const OUT = 'test-results/qa'
 const PARALLEL = 4
+/** The rows on one page of the mock's listings. */
+const PAGE_ROWS = 25
 
 const ONLY = process.env.QA_PAGES?.split(',')
-/** Pages whose feed appends the next one as the reader scrolls. */
-const FEEDS = ['home', 'community', 'combined', 'multi-feed', 'profile']
+const FEED_ROWS = 'main li[data-fullname]'
+/** The result posts, which leaves out the communities above them and the side panel. */
+const SEARCH_POST_ROWS = 'main li:has([id^="search-post-"])'
+/** Pages whose feed appends the next one as the reader scrolls, and where their rows are. */
+const FEEDS: Record<string, string> = {
+  home: FEED_ROWS,
+  community: FEED_ROWS,
+  combined: FEED_ROWS,
+  'multi-feed': FEED_ROWS,
+  profile: FEED_ROWS,
+  saved: FEED_ROWS,
+  search: SEARCH_POST_ROWS,
+  'search-posts': SEARCH_POST_ROWS,
+  'search-communities': 'main ul[role="list"] > li:has(h3 a[href^="/r/"])',
+}
 /** Pages whose section headings line up with the title. */
 const ALIGNED = ['multis', 'multi-editor', 'settings']
 
@@ -118,27 +132,26 @@ async function signIn(context: BrowserContext) {
 }
 
 /** Scrolls until another page is appended, then measures the space between each pair of rows. */
-async function rowGaps(page: Page) {
-  const rows = page.locator('main li[data-fullname]')
-  const first = await rows.count()
+async function rowGaps(page: Page, selector: string) {
+  const rows = page.locator(selector)
+  // A short first page can append before it's counted, so the mock's page size caps it.
+  const first = Math.min(await rows.count(), PAGE_ROWS)
   const until = Date.now() + 30_000
-  while ((await rows.count()) === first) {
+  while ((await rows.count()) <= first) {
     if (Date.now() > until) throw new Error(`no page was appended after ${first} rows`)
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
     await page.waitForTimeout(250)
   }
   await page.waitForTimeout(500)
   const gaps = await rows.evaluateAll((items) => {
-    const found = items.map((li) => {
-      const row = li.querySelector('article') ?? li.firstElementChild!
-      const comment = li.getAttribute('data-fullname')!.startsWith('t1_')
-      return { comment, box: row.getBoundingClientRect() }
-    })
-    return found.slice(1).map((next, i) => ({
-      px: Math.round((next.box.top - found[i]!.box.bottom) * 10) / 10,
-      // A post's row has no box under it, so a comment below it sits closer.
-      want: next.comment && !found[i]!.comment ? 4 : 9,
-    }))
+    // A post or comment row is its card; a search row is the list item itself.
+    const boxes = items.map((li) =>
+      (li.hasAttribute('data-fullname')
+        ? (li.querySelector('article') ?? li.firstElementChild!)
+        : li
+      ).getBoundingClientRect(),
+    )
+    return boxes.slice(1).map((box, i) => Math.round((box.top - boxes[i]!.bottom) * 10) / 10)
   })
   return { first, gaps }
 }
@@ -196,7 +209,12 @@ async function check(context: BrowserContext, name: string, url: string, label: 
         .filter((el) => {
           const style = getComputedStyle(el)
           if (style.overflow === 'visible' || style.textOverflow === 'ellipsis') return false
-          return el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1
+          // A line clamp hides lines on purpose, so only its width is checked.
+          const clamped = style.webkitLineClamp !== 'none'
+          return (
+            el.scrollWidth > el.clientWidth + 1 ||
+            (!clamped && el.scrollHeight > el.clientHeight + 1)
+          )
         })
         .map((el) => el.textContent!.trim().slice(0, 30))
       return {
@@ -231,14 +249,13 @@ async function check(context: BrowserContext, name: string, url: string, label: 
       if (off.length)
         fail(where, `h1 at ${h1}px, but ${off.map((h) => `${h.text} at ${h.left}px`).join('; ')}`)
     }
-    if (FEEDS.includes(name)) {
-      const { first, gaps } = await rowGaps(page)
+    const rows = FEEDS[name]
+    if (rows) {
+      const { first, gaps } = await rowGaps(page, rows)
       if (label === 'chromium 375px light')
-        console.log(
-          `gaps ${name} (first page ${first} rows): ${gaps.map((gap) => gap.px).join(' ')}`,
-        )
+        console.log(`gaps ${name} (first page ${first} rows): ${gaps.join(' ')}`)
       const off = gaps.flatMap((gap, i) =>
-        Math.abs(gap.px - gap.want) > 0.5 ? [`row ${i + 1} ${gap.px}px, not ${gap.want}`] : [],
+        Math.abs(gap - 9) > 0.5 ? [`row ${i + 1} ${gap}px, not 9`] : [],
       )
       if (off.length) fail(where, `${off.length} gaps off: ${off.slice(0, 4).join('; ')}`)
     }
@@ -284,6 +301,13 @@ async function main() {
     data: { name: string }
   }>
   const multi = multis[0]!.data.name
+  // Enough saved posts and comments for a second page, with a comment first on it.
+  const saved = [
+    ...Array.from({ length: 19 }, (_, index) => `t3_e2e${index.toString(36)}`),
+    ...Array.from({ length: 8 }, (_, index) => `t1_act${index}`),
+  ]
+  for (const id of saved)
+    await fetch(`${MOCK_URL}/api/save`, { method: 'POST', body: new URLSearchParams({ id }) })
 
   const me = (await (await fetch(`${MOCK_URL}/api/v1/me`)).json()) as { name: string }
 
@@ -297,6 +321,10 @@ async function main() {
     ['multi-editor', `/multis/${multi}`],
     ['multi-feed', `/m/${multi}`],
     ['profile', `/user/${me.name}`],
+    ['saved', '/saved'],
+    ['search', '/search?q=paged'],
+    ['search-posts', '/search?q=paged&tab=posts'],
+    ['search-communities', '/search?q=paged&tab=communities'],
     ['settings', '/settings'],
     ['active', '/active'],
     ['live', '/live/e2elivethread1'],
@@ -355,6 +383,7 @@ async function main() {
     await chrome.close()
     await safari.close()
   }
+  if (!checked) fail('QA_PAGES', 'no page matched')
   console.log(failures ? `${failures} failed (${checked} pages checked)` : `ok (${checked} pages)`)
   if (failures) process.exitCode = 1
 }

@@ -33,10 +33,10 @@ function rule(source: string, selector: string): Map<string, string> {
 describe('feed lists', () => {
   it('never skip the list itself, which has to lay out to place its posts', () => {
     expect(rule(css, '.posts').has('content-visibility')).toBe(false)
-    expect(rule(css, '.items').has('content-visibility')).toBe(false)
   })
 
-  it('hold the list to its container, so a post that remembers a wider size cannot grow the column', () => {
-    expect(rule(css, '.items').get('grid-template-columns')).toBe('minmax(0, 1fr)')
+  it('space appended rows with .posts, whose block layout lets the card margins collapse', () => {
+    expect(rule(css, '.posts').get('display')).toBe('block')
+    expect(rule(css, '.posts').get('margin-block-start')).toBe('9px')
   })
 })

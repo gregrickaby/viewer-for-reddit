@@ -1,14 +1,4 @@
 @layer components {
-  .items {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-3);
-  }
-
-  .item {
-    container-type: inline-size;
-  }
-
   /*
    * Posts are rows split by a hairline, like reddit.com. Block layout lets each card's margins
    * collapse into the space between rows, and an appended page starts that far under the last.

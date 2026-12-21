@@ -42,6 +42,20 @@
     min-width: 0;
   }
 
+  /*
+   * The first results and the list appended to them meet 9px apart, like any two rows. The last
+   * child, the loading box or the end line, keeps the space the results column gives.
+   */
+  .found {
+    & > * + :is(ul, ol) {
+      padding-block-start: 5px;
+    }
+
+    & > :last-child:not(:first-child, ul, ol) {
+      margin-block-start: var(--space-4);
+    }
+  }
+
   .tabs {
     padding-inline: var(--space-4);
   }

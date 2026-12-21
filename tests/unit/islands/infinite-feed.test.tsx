@@ -1,8 +1,9 @@
-// @vitest-environment happy-dom
 import { Suspense, use, type ReactNode } from 'react'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+// @vitest-environment happy-dom
+import activity from '@/components/feed/activity-list.module.css'
 import type { MoreFeedRequest } from '@/lib/feed-more'
 
 const loadMoreFeed = vi.fn()
@@ -263,6 +264,17 @@ describe('InfiniteFeed', () => {
     const list = screen.getByText('more').parentElement!
     expect(list.tagName).toBe(tag)
     expect(list.className.includes('posts')).toBe(posts)
+  })
+
+  it.each([
+    { type: 'saved', filter: 'all' },
+    { type: 'user', name: 'spez', tab: 'overview' },
+  ] as const)('appends %o pages in the activity list, which spaces its rows', async (source) => {
+    loadMoreFeed.mockResolvedValue({ ok: true, data: { items: <li>more</li>, after: null } })
+    render(<InfiniteFeed base="/x" defaultSort="new" request={{ ...request, source }} />)
+    await scrollToEnd()
+    expect(screen.getByText('more').parentElement!.className).toBe(activity.list)
+    expect(activity.list).toBeTruthy()
   })
 
   it.each(['all', 'posts', 'communities', 'people'] as const)(

@@ -36,6 +36,32 @@ describe('redditFetch', () => {
     expect(init.method).toBe('GET')
   })
 
+  it.each([
+    ['an absolute URL', 'https://evil.test/x'],
+    ['a protocol-relative URL', '//evil.test/x'],
+    ['a protocol-relative URL on the API host', '//oauth.reddit.test/x'],
+    ['a backslash', '/\\\\evil.test'],
+    ['a tab hiding a second slash', '/\t/evil.test'],
+    ['userinfo', '@evil.test'],
+    ['a URL that does not parse', '//['],
+    ['no leading slash', 'r/pics/hot'],
+    ['dot segments', '/r/../api/v1/me'],
+    ['encoded dot segments', '/r/%2e%2e/api/v1/me'],
+  ])('refuses %s without sending the token', async (_case, path) => {
+    const fetchMock = respond('{}')
+    const error = await redditFetch(path, { token: 'secret-token' }).catch((e: unknown) => e)
+    expect(error).toEqual(new Error('Refused a Reddit API path'))
+    expect(Object.keys(error as Error)).toEqual([])
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('takes the plus of a joined community address as written', async () => {
+    const fetchMock = respond('{}')
+    await redditFetch('/r/pics+aww/hot', { token: 't' })
+    const [url] = fetchMock.mock.calls[0] as unknown as [URL]
+    expect(url.pathname).toBe('/r/pics+aww/hot')
+  })
+
   it('posts forms url-encoded', async () => {
     const fetchMock = respond('{}')
     await redditFetch('/api/vote', { token: 't', method: 'POST', form: { id: 't3_abc', dir: 1 } })

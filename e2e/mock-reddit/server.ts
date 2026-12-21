@@ -666,7 +666,8 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     const types = (q.get('type') ?? '').split(',')
     if (types.includes('user'))
       return send(response, 200, listing('t2', [{ ...ACCOUNT, name: q.get('q') ?? 'someone' }]))
-    const posts = listing('t3', [
+    // `paged` finds two pages of posts, so the results append.
+    const found = [
       liveLink(),
       liveLink({
         id: 'e2estale',
@@ -674,7 +675,8 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
         title: 'Game Thread: Old',
         created_utc: isoNow() - 3 * 86_400,
       }),
-    ])
+    ]
+    const posts = q.get('q') === 'paged' ? page(LINKS, q) : listing('t3', found)
     // Reddit answers communities and posts together with an array of two listings.
     if (types.includes('sr'))
       return send(response, 200, [

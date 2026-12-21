@@ -106,7 +106,7 @@ export function InfiniteFeed({ request, base, defaultSort, extra }: Props) {
               : request.source.type === 'home'
                 ? home.appended
                 : kind === 'posts'
-                  ? `${styles.items} ${styles.posts}`
+                  ? styles.posts
                   : activity.list
           }
           ref={list}

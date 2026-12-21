@@ -52,6 +52,20 @@ function toSearchParams(values: Record<string, QueryValue> = {}): URLSearchParam
 }
 
 /**
+ * The request's URL. A path is refused unless it stays on the API's origin and survives URL
+ * parsing as written, so the reader's token can't be sent elsewhere or to another endpoint.
+ * The error leaves the path out, which can hold a username.
+ */
+function apiUrl(path: string): URL {
+  const base = new URL(env.REDDIT_API_BASE)
+  const url = URL.parse(path, base)
+  if (url?.origin !== base.origin || url.pathname !== path) {
+    throw new Error('Refused a Reddit API path')
+  }
+  return url
+}
+
+/**
  * The single place the app talks to oauth.reddit.com.
  * Adds auth, the required User-Agent, and `raw_json=1` (so strings aren't HTML-escaped),
  * enforces the rate-limit budget, and maps failures to typed errors. Returns parsed JSON as
@@ -73,11 +87,11 @@ export async function redditFetch(path: string, request: RedditRequest): Promise
 
 async function send(path: string, request: RedditRequest, signal: AbortSignal): Promise<unknown> {
   const { token, method = 'GET', query, form } = request
+  const url = apiUrl(path)
 
   const wait = secondsUntilAllowed()
   if (wait > 0) throw new RedditRateLimitError(wait)
 
-  const url = new URL(path, env.REDDIT_API_BASE)
   const params = toSearchParams(query)
   params.set('raw_json', '1')
   url.search = params.toString()

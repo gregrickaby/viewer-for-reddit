@@ -34,6 +34,13 @@
     }
   }
 
+  /* Without JavaScript the player's own controls are dead, so they're kept out of the tab order. */
+  @media (scripting: none) {
+    .root:has(> noscript) > :not(noscript) {
+      display: none;
+    }
+  }
+
   /* Over everything: the picture, the controls and the captions. */
   .error {
     position: absolute;

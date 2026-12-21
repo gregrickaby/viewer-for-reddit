@@ -232,59 +232,61 @@ async function Results({ searchParams }: Pick<PageProps<'/search'>, 'searchParam
             }))}
           />
         </div>
-        <ContentReveal contentKey={`${q}:${tab}:${cursor}`}>
-          {empty ? (
-            <div data-feed-empty>
-              <EmptyState title={`No ${NOUNS[tab]} match "${q}"`}>
-                Try a shorter or different word.
-              </EmptyState>
-            </div>
-          ) : found.tab === 'all' ? (
-            <div>
-              {communities.length > 0 ? (
-                <SearchSection moreHref={tabHref(q, 'communities')} title="Communities">
-                  <SearchCommunityRows items={communities} />
-                </SearchSection>
-              ) : null}
-              {found.posts.length > 0 ? (
-                <SearchSection
-                  moreHref={cursor === 'first' ? tabHref(q, 'posts') : undefined}
-                  title="Posts"
-                >
-                  {posts}
-                </SearchSection>
-              ) : null}
-            </div>
+        <div className={styles.found}>
+          <ContentReveal contentKey={`${q}:${tab}:${cursor}`}>
+            {empty ? (
+              <div data-feed-empty>
+                <EmptyState title={`No ${NOUNS[tab]} match "${q}"`}>
+                  Try a shorter or different word.
+                </EmptyState>
+              </div>
+            ) : found.tab === 'all' ? (
+              <div>
+                {communities.length > 0 ? (
+                  <SearchSection moreHref={tabHref(q, 'communities')} title="Communities">
+                    <SearchCommunityRows items={communities} />
+                  </SearchSection>
+                ) : null}
+                {found.posts.length > 0 ? (
+                  <SearchSection
+                    moreHref={cursor === 'first' ? tabHref(q, 'posts') : undefined}
+                    title="Posts"
+                  >
+                    {posts}
+                  </SearchSection>
+                ) : null}
+              </div>
+            ) : (
+              <SearchList>
+                {found.tab === 'posts' ? (
+                  posts
+                ) : found.tab === 'communities' ? (
+                  <SearchCommunityRows items={found.rows} multis={found.multis} />
+                ) : (
+                  <SearchPersonRows items={found.rows} />
+                )}
+              </SearchList>
+            )}
+          </ContentReveal>
+          {empty ? null : after ? (
+            <InfiniteFeed
+              base="/search"
+              defaultSort="new"
+              extra={extra}
+              key={`${q}:${tab}:${cursor}:${blurNsfw}`}
+              request={{
+                source: { type: 'search', q, tab },
+                sort: query.sort,
+                t: query.t,
+                after,
+                count: pageOffset(query) + PAGE_SIZE,
+                showSubreddit: true,
+              }}
+            />
           ) : (
-            <SearchList>
-              {found.tab === 'posts' ? (
-                posts
-              ) : found.tab === 'communities' ? (
-                <SearchCommunityRows items={found.rows} multis={found.multis} />
-              ) : (
-                <SearchPersonRows items={found.rows} />
-              )}
-            </SearchList>
+            <FeedMore state="end" />
           )}
-        </ContentReveal>
-        {empty ? null : after ? (
-          <InfiniteFeed
-            base="/search"
-            defaultSort="new"
-            extra={extra}
-            key={`${q}:${tab}:${cursor}:${blurNsfw}`}
-            request={{
-              source: { type: 'search', q, tab },
-              sort: query.sort,
-              t: query.t,
-              after,
-              count: pageOffset(query) + PAGE_SIZE,
-              showSubreddit: true,
-            }}
-          />
-        ) : (
-          <FeedMore state="end" />
-        )}
+        </div>
         {previous ? nav : after ? <noscript>{nav}</noscript> : null}
       </div>
       {found.tab === 'all' && firstPage ? (
