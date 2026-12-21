@@ -63,6 +63,9 @@ export const LEVEL_ORDER: Record<string, Order> = {
     'GIF',
     'Video preview',
     'Video controls',
+    'Search post',
+    'Community row',
+    'Person row',
     '*',
   ],
   Organisms: [
@@ -71,6 +74,7 @@ export const LEVEL_ORDER: Record<string, Order> = {
     'Compact post card',
     'Community highlights',
     'Comment',
+    'Activity comment',
     'Gallery',
     'Picture dialog',
     'Video player',
@@ -78,6 +82,10 @@ export const LEVEL_ORDER: Record<string, Order> = {
     'Site header',
     'Sidebar',
     'Bottom tabs',
+    'Profile header',
+    'Profile about',
+    'Search section',
+    'Search panel',
     '*',
   ],
 }
