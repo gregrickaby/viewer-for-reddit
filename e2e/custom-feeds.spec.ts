@@ -1,35 +1,56 @@
 import { expect, test } from './fixtures'
 
 /*
- * Custom feeds are managed with plain forms: creating, renaming, adding, removing and deleting
- * all work in a browser that runs no scripts.
+ * Custom feeds are managed with plain forms. The new feed form is in the prerendered HTML, so it
+ * works with scripts off. The editor streams in, and only an inline script can reveal it
+ * (platform.spec.ts), so its forms are tried before hydration: inline scripts run, the app's
+ * script files never arrive.
  */
-test.describe('custom feeds without JavaScript', () => {
+test.describe('custom feeds without hydration', () => {
   test('create, rename, add, remove and delete all submit as plain forms', async ({
     signedIn: page,
     browser,
     baseURL,
   }) => {
-    const context = await browser.newContext({
-      baseURL,
-      javaScriptEnabled: false,
-      storageState: await page.context().storageState(),
-    })
-    const plain = await context.newPage()
-    await plain.route(/^https?:\/\/(?!localhost[:/])/, (route) => route.abort())
+    const storageState = await page.context().storageState()
+    const open = async (javaScriptEnabled: boolean) => {
+      const context = await browser.newContext({ baseURL, javaScriptEnabled, storageState })
+      const tab = await context.newPage()
+      await tab.route(/^https?:\/\/(?!localhost[:/])/, (route) => route.abort())
+      return tab
+    }
 
-    await plain.goto('/multis')
-    await plain.getByLabel('Name').fill('Plain feed')
-    await plain.getByRole('button', { name: 'Create' }).click()
+    const scriptless = await open(false)
+    await scriptless.goto('/multis')
+    await scriptless.getByLabel('Name').fill('Plain feed')
+    await scriptless.getByRole('button', { name: 'Create' }).click()
+    await expect(scriptless).toHaveURL(/\/multis\/plain_feed$/)
+    await scriptless.context().close()
+
+    const plain = await open(true)
+    // A deployment id adds a query to each script's address.
+    await plain.route(/\/_next\/static\/.*\.js(\?|$)/, (route) => route.abort())
+    // Each submit has to load a page: a fetch would mean the app's scripts had taken over.
+    const fetchedPosts: string[] = []
+    plain.on('request', (request) => {
+      if (request.method() === 'POST' && !request.isNavigationRequest())
+        fetchedPosts.push(request.url())
+    })
+
+    await plain.goto('/multis/plain_feed')
     await expect(plain.getByRole('heading', { level: 1, name: 'Plain feed' })).toBeVisible()
 
     await plain.getByLabel('Add a community or person').fill('r/pics')
     await plain.getByRole('button', { name: 'Add', exact: true }).click()
-    const member = plain.getByRole('link', { name: 'r/pics', exact: true })
+    const member = plain.locator('main').getByRole('link', { name: 'r/pics', exact: true })
+    const remove = plain.getByRole('button', { name: 'Remove r/pics from Plain feed' })
+    await expect(remove).toBeVisible()
     await expect(member).toBeVisible()
 
-    await plain.getByRole('button', { name: 'Remove r/pics from Plain feed' }).click()
-    await expect(member).toHaveCount(0)
+    await remove.click()
+    // Once removed, r/pics can come back as a subscription to add, so look for its Remove button.
+    await expect(plain.getByRole('heading', { name: 'Communities (0)' })).toBeVisible()
+    await expect(remove).toHaveCount(0)
 
     await plain.getByLabel('Name').fill('Renamed feed')
     await plain.getByRole('button', { name: 'Save' }).click()
@@ -40,9 +61,12 @@ test.describe('custom feeds without JavaScript', () => {
     await expect(dialog).toBeVisible()
     await dialog.getByRole('button', { name: 'Delete', exact: true }).click()
     await expect(plain).toHaveURL(/\/multis$/)
+    // Wait for the list, so that a missing row means deleted and not still loading.
+    await expect(plain.locator('main li a').first()).toBeVisible()
     await expect(plain.getByRole('link', { name: 'Renamed feed' })).toHaveCount(0)
+    expect(fetchedPosts).toEqual([])
 
-    await context.close()
+    await plain.context().close()
   })
 })
 
@@ -64,6 +88,7 @@ test.describe('adding a community to a custom feed from search', () => {
     const panel = page.getByRole('dialog', { name: 'Add r/paged30 to' })
     await expect(panel).toBeVisible()
     await expect(page.getByRole('dialog', { name: 'Add r/paged0 to' })).toBeHidden()
-    expect(await page.locator('[popover]:popover-open').count()).toBe(1)
+    // The toaster is a manual popover that stays open; panels are `auto`.
+    expect(await page.locator('[popover="auto"]:popover-open').count()).toBe(1)
   })
 })
