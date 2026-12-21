@@ -5,9 +5,9 @@ import { CustomFeedHeader, CustomFeedHeaderSkeleton } from '@/components/design/
 import { FeedSkeleton } from '@/components/design/feed-skeleton'
 import { PageTransition, Reveal, SkeletonExit } from '@/components/motion/transitions'
 import { getUsername } from '@/lib/auth/session'
+import { optionalRead } from '@/lib/reddit/optional-read'
 import { getMyMultis } from '@/lib/reddit/reads'
 import { LISTING_SORTS } from '@/lib/url-state'
-import type { MultiView } from '@/lib/view-models'
 
 import { ListingFeed, ListingTitle } from './listing-feed'
 import styles from './listing-feed.module.css'
@@ -35,7 +35,7 @@ async function MultiHeader({
   ownerName: string
   own: boolean
 }) {
-  const all: MultiView[] | null = await getMyMultis().catch(() => null)
+  const all = await optionalRead('multi-header', getMyMultis, undefined)
   const found = all?.find(
     (multi) =>
       multi.name.toLowerCase() === name.toLowerCase() &&

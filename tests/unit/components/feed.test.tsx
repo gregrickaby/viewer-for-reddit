@@ -20,6 +20,8 @@ const getSubreddit = vi.fn(async (name: string) => {
 })
 const getMyMultis = vi.fn(async (): Promise<unknown[]> => [])
 vi.mock('@/lib/reddit/reads', () => ({ getFeed, getSubreddit, getMyMultis }))
+const warn = vi.fn()
+vi.mock('@/lib/logger', () => ({ logger: { debug: vi.fn(), info: vi.fn(), warn, error: vi.fn() } }))
 vi.mock('@/app/actions/multis', () => ({ setMembership: vi.fn() }))
 vi.mock('@/app/actions/settings', () => ({ setFeedView: vi.fn() }))
 vi.mock('@/app/actions/subscriptions', () => ({ setSubscription: vi.fn() }))
@@ -299,6 +301,12 @@ describe('SubredditHeader', () => {
     const out = await header('pics')
     expect(out).toMatch(/<h1[^>]*>r\/pics<\/h1>/)
     expect(out).not.toContain('to a custom feed')
+  })
+
+  it('logs a failed custom feeds read', async () => {
+    getMyMultis.mockRejectedValueOnce(new Error('rate limited'))
+    await header('pics')
+    expect(warn).toHaveBeenCalledWith('[reddit:subreddit-multis] read failed', { error: 'Error' })
   })
 
   it('offers Join in the redesign look, and Joined outlined', async () => {

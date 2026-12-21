@@ -15,6 +15,8 @@ vi.mock('@/lib/reddit/reads', () => ({
     return world.multis
   }),
 }))
+const warn = vi.fn()
+vi.mock('@/lib/logger', () => ({ logger: { debug: vi.fn(), info: vi.fn(), warn, error: vi.fn() } }))
 vi.mock('@/lib/settings', () => ({
   getSettings: vi.fn(async () => ({ theme: 'system', blurNsfw: false, feedView: 'card' })),
 }))
@@ -47,6 +49,7 @@ const theirs = () =>
 
 beforeEach(() => {
   world.multis = []
+  warn.mockClear()
 })
 
 describe('A custom feed page header', () => {
@@ -87,5 +90,14 @@ describe('A custom feed page header', () => {
     const out = await own()
     expect(out).toMatch(/<h1[^>]*>m\/news<\/h1>/)
     expect(out).toContain('aria-label="Sort by: Hot"')
+  })
+
+  it('logs one warning for a failed custom feeds read, and names the feed from its address', async () => {
+    world.multis = new Error('down')
+    const out = await own()
+    expect(out).toMatch(/<h1[^>]*>m\/news<\/h1>/)
+    expect(warn).toHaveBeenCalledExactlyOnceWith('[reddit:multi-header] read failed', {
+      error: 'Error',
+    })
   })
 })
