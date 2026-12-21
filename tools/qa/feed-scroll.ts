@@ -80,12 +80,12 @@ async function check(type: BrowserType, colorScheme: 'light' | 'dark', width: nu
     record(`${label}: scrolling appends the next page`, count > first, `${first} -> ${count} posts`)
 
     if (width === 375) {
-      // A gallery's lightbox is a modal <dialog>; containment on its post must not trap it.
-      const opener = page.locator('[data-gallery] a[data-index]').first()
+      // The picture viewer is a modal <dialog>; containment on its post must not trap it.
+      const opener = page.locator('[data-pictures] a[data-picture]').first()
       if (await opener.count()) {
         await opener.scrollIntoViewIfNeeded()
         await opener.click()
-        const dialog = page.locator('[data-gallery] dialog[open]').first()
+        const dialog = page.locator('dialog[open]').first()
         await dialog.waitFor()
         await page.waitForTimeout(400)
         const box = await dialog.evaluate((element) => {

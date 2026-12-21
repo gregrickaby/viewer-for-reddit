@@ -33,6 +33,10 @@ const NEAR = '800px'
 /** How many pictures past the current one are fetched. */
 export const FETCH_AHEAD = 3
 
+/** The accessible names of the arrows. */
+export const NEXT_PAGE = 'Next page'
+export const PREVIOUS_PAGE = 'Previous page'
+
 /** A sideways wheel after this long a pause starts a new gesture. */
 const WHEEL_GAP = 150
 
@@ -88,13 +92,20 @@ export function stepTarget(from: number, delta: number, count: number): number {
 }
 
 /**
- * Whether the gallery draws a picture's `<img>` itself. The first picture always has one. The
- * rest wait until the gallery is near the screen, then come up to `FETCH_AHEAD` past the
- * furthest slide reached. Before then they sit in `<noscript>`, which only a browser without
- * scripting reads, so no request is made for a picture nobody asked for.
+ * Whether the gallery draws a picture's `<img>` itself. The picture it starts on (the first, unless
+ * `initialPage` says otherwise) always has one. The rest wait until the gallery is near the
+ * screen, then come up to `FETCH_AHEAD` before the lowest slide reached and past the furthest.
+ * Before then they sit in `<noscript>`, which only a browser without scripting reads, so no
+ * request is made for a picture nobody asked for.
  */
-export function loadsNow(index: number, reach: number, near: boolean): boolean {
-  return index === 0 || (near && index <= reach + FETCH_AHEAD)
+export function loadsNow(
+  index: number,
+  reach: number,
+  near: boolean,
+  lowest = 0,
+  start = 0,
+): boolean {
+  return index === start || (near && index >= lowest - FETCH_AHEAD && index <= reach + FETCH_AHEAD)
 }
 
 /** What a screen reader hears after a move. */
@@ -356,6 +367,7 @@ function Slide({
  */
 export function Gallery({
   fill = false,
+  initialPage = 0,
   items,
   label,
   onOpen,
@@ -369,6 +381,8 @@ export function Gallery({
    * loads at once. For a full-screen view.
    */
   fill?: boolean
+  /** The slide it starts on, so the pictures around it load first and not the first picture's. */
+  initialPage?: number
   items: GalleryItem[]
   /** The accessible name of the gallery. */
   label: string
@@ -384,8 +398,10 @@ export function Gallery({
   const count = items.length
   const many = count > 1
   const hydrated = useHydrated()
-  const [page, setPage] = useState(0)
-  const [reach, setReach] = useState(0)
+  const start = Math.min(Math.max(0, initialPage), Math.max(0, count - 1))
+  const [page, setPage] = useState(start)
+  const [reach, setReach] = useState(start)
+  const [lowest, setLowest] = useState(start)
   const [near, setNear] = useState(fill)
   const [announcement, setAnnouncement] = useState('')
   const [parity, setParity] = useState<0 | 1 | undefined>(undefined)
@@ -426,6 +442,8 @@ export function Gallery({
     const sign = () => (getComputedStyle(strip).direction === 'rtl' ? -1 : 1)
     const offsetOf = (index: number) => sign() * index * pitch()
     const read = () => pageAtScroll(strip.scrollLeft, pitch(), count)
+    // A gallery that starts past the first slide begins there, unless the strip is already there.
+    if (start > 0 && read() === 0) strip.scrollLeft = offsetOf(start)
     let current = read()
     let settled = current
     const show = (next: number) => {
@@ -433,6 +451,7 @@ export function Gallery({
       current = next
       setPage(next)
       setReach((reached) => Math.max(reached, next))
+      setLowest((reached) => Math.min(reached, next))
     }
     // Where the strip really is wins over any counter: it may have scrolled before this ran, or
     // while the gallery was hidden, or the slides may have changed.
@@ -440,6 +459,7 @@ export function Gallery({
       setParity(undefined)
       setPage(current)
       setReach((reached) => Math.max(reached, current))
+      setLowest((reached) => Math.min(reached, current))
     }
     attach()
     // A scroll the reader makes moves focus off the slide it leaves, which is about to go inert.
@@ -564,7 +584,7 @@ export function Gallery({
       strip.style.removeProperty('scroll-snap-type')
       movesRef.current = null
     }
-  }, [count, many])
+  }, [count, many, start])
 
   const reported = Math.min(page, count - 1)
   useEffect(() => {
@@ -606,14 +626,14 @@ export function Gallery({
       disabled: shown === 0,
       delta: -1,
       icon: 'caret-left',
-      name: 'Previous page',
+      name: PREVIOUS_PAGE,
       side: styles.previous,
     },
     {
       disabled: shown === count - 1,
       delta: 1,
       icon: 'caret-right',
-      name: 'Next page',
+      name: NEXT_PAGE,
       side: styles.next,
     },
   ] as const
@@ -662,7 +682,13 @@ export function Gallery({
               item={item}
               key={item.key}
               onOpen={onOpen}
-              phase={loadsNow(index, reach, near) ? 'show' : hydrated ? 'wait' : 'fallback'}
+              phase={
+                loadsNow(index, reach, near, lowest, start)
+                  ? 'show'
+                  : hydrated
+                    ? 'wait'
+                    : 'fallback'
+              }
               priority={priority}
               sizes={sizes}
             />

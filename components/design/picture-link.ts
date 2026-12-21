@@ -12,6 +12,7 @@ interface LinkedPicture {
  */
 export function pictureAttributes(picture: LinkedPicture, caption?: string) {
   return {
+    'aria-haspopup': 'dialog' as const,
     'data-alt': picture.alt,
     'data-caption': caption,
     'data-height': picture.height,

@@ -119,7 +119,6 @@
       // These flag variables local to an effect, such as the `cancelled` flag in a cleanup.
       "files": [
         "components/islands/embed-facade.tsx",
-        "components/islands/gallery-lightbox.tsx",
         "components/islands/reddit-video.tsx",
         "components/islands/use-polling.ts"
       ],

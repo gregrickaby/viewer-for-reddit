@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 /* oxlint-disable nextjs/no-img-element -- a link around a plain picture, as a comment draws it */
+import { Activity } from 'react'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 
@@ -207,6 +208,10 @@ describe('PictureViewer clicks', () => {
     expect(expectOpen().getAttribute('aria-label')).toBe('From the label')
 
     closeLikeBrowser(expectOpen())
+    act(() => {
+      window.history.replaceState(null, '', '/')
+      window.dispatchEvent(new PopStateEvent('popstate'))
+    })
     fireEvent.click(screen.getByRole('link', { name: 'two' }))
     expect(expectOpen().getAttribute('aria-label')).toBe('Picture')
   })
@@ -280,6 +285,35 @@ describe('PictureViewer clicks', () => {
     expect(openDialog()).toBeNull()
   })
 
+  it('opens on the picture it was given: only it and its neighbors load, and its original shows', () => {
+    const links = Array.from({ length: 8 }, (_, n) => (
+      <a
+        data-alt={`Pic ${n + 1}`}
+        data-picture=""
+        data-src={`https://i.redd.it/${n}.jpg`}
+        href={POST}
+        key={n}
+      >
+        {`pic ${n + 1}`}
+      </a>
+    ))
+    render(
+      <>
+        <section aria-label="Trail" data-pictures="">
+          {links}
+        </section>
+        <PictureViewer />
+      </>,
+    )
+    fireEvent.click(screen.getByRole('link', { name: 'pic 7' }))
+    const dialog = expectOpen()
+    expect(within(dialog).getByRole('link', { name: 'Open original' }).getAttribute('href')).toBe(
+      'https://i.redd.it/6.jpg',
+    )
+    expect(within(dialog).queryByAltText('Pic 1')).toBeNull()
+    expect(within(dialog).getByAltText('Pic 7')).toBeTruthy()
+  })
+
   it('does not open a second viewer over the first', () => {
     render(
       <>
@@ -331,12 +365,14 @@ describe('PictureViewer in text', () => {
     expect(within(expectOpen()).getByRole('img', { name: 'Late one' })).toBeTruthy()
   })
 
-  it('leaves a comment open: the tap on its picture does not fold it or follow the link', () => {
+  it('leaves a comment open: the tap on its picture, in the header row, does not fold it', () => {
     render(
       <>
         <details open>
-          <summary>u/someone</summary>
-          <div>{picture}</div>
+          <summary>
+            u/someone
+            <span>{picture}</span>
+          </summary>
         </details>
         <PictureViewer />
       </>,
@@ -368,7 +404,7 @@ describe('PictureViewer history', () => {
     expect(back).toHaveBeenCalledTimes(1)
   })
 
-  it('ignores a popstate while closed, such as going forward to a #lightbox entry', () => {
+  it('leaves a dead #lightbox entry it lands on, such as going Forward after the close button', () => {
     render(
       <>
         <Photo />
@@ -378,7 +414,104 @@ describe('PictureViewer history', () => {
     window.history.replaceState(null, '', '/#lightbox')
     act(() => window.dispatchEvent(new PopStateEvent('popstate')))
     expect(openDialog()).toBeNull()
+    expect(back).toHaveBeenCalledTimes(1)
+  })
+
+  it('passes back through the entry a route change left behind', async () => {
+    const view = render(
+      <>
+        <Photo />
+        <PictureViewer />
+      </>,
+    )
+    fireEvent.click(screen.getByRole('link'))
+    route.pathname = '/r/other'
+    view.rerender(
+      <>
+        <Photo />
+        <PictureViewer />
+      </>,
+    )
+    await waitFor(() => expect(openDialog()).toBeNull())
     expect(back).not.toHaveBeenCalled()
+
+    // Back from the new page lands on the dead entry, which steps off it once.
+    act(() => window.dispatchEvent(new PopStateEvent('popstate')))
+    expect(back).toHaveBeenCalledTimes(1)
+
+    // The entry before it is a plain page.
+    act(() => {
+      window.history.replaceState(null, '', '/')
+      window.dispatchEvent(new PopStateEvent('popstate'))
+    })
+    expect(back).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not open a viewer, or follow the link, while its own Back is still on the way', () => {
+    render(
+      <>
+        <Photo />
+        <PictureViewer />
+      </>,
+    )
+    const link = screen.getByRole('link')
+    fireEvent.click(link)
+    fireEvent.click(within(expectOpen()).getByRole('button', { name: 'Close lightbox' }))
+    expect(openDialog()).toBeNull()
+    const length = window.history.length
+
+    expect(fireEvent.click(link)).toBe(false)
+    expect(openDialog()).toBeNull()
+    expect(window.history.length).toBe(length)
+
+    act(() => {
+      window.history.replaceState(null, '', '/')
+      window.dispatchEvent(new PopStateEvent('popstate'))
+    })
+    fireEvent.click(link)
+    expectOpen()
+  })
+
+  it('does not stay shut when its effects are torn down and run again mid-close', () => {
+    const ui = (mode: 'hidden' | 'visible') => (
+      <>
+        <Photo />
+        <Activity mode={mode}>
+          <PictureViewer />
+        </Activity>
+      </>
+    )
+    const view = render(ui('visible'))
+    const link = screen.getByRole('link')
+    fireEvent.click(link)
+    fireEvent.click(within(expectOpen()).getByRole('button', { name: 'Close lightbox' }))
+
+    view.rerender(ui('hidden'))
+    view.rerender(ui('visible'))
+    fireEvent.click(link)
+    expectOpen()
+  })
+
+  it('stops waiting for its Back when none arrives', () => {
+    vi.useFakeTimers()
+    try {
+      render(
+        <>
+          <Photo />
+          <PictureViewer />
+        </>,
+      )
+      const link = screen.getByRole('link')
+      fireEvent.click(link)
+      fireEvent.click(within(expectOpen()).getByRole('button', { name: 'Close lightbox' }))
+      act(() => {
+        vi.advanceTimersByTime(2000)
+      })
+      fireEvent.click(link)
+      expectOpen()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('opens nothing when the page loads on #lightbox, then works as usual', async () => {

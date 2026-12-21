@@ -94,6 +94,16 @@ describe('pure helpers', () => {
     expect(loadsNow(8, 8, true)).toBe(true)
   })
 
+  it('draws the picture it starts on, and its neighbors, not the first picture', () => {
+    expect(loadsNow(0, 6, true, 6, 6)).toBe(false)
+    expect(loadsNow(6, 6, true, 6, 6)).toBe(true)
+    expect(loadsNow(3, 6, true, 6, 6)).toBe(true)
+    expect(loadsNow(9, 6, true, 6, 6)).toBe(true)
+    expect(loadsNow(10, 6, true, 6, 6)).toBe(false)
+    expect(loadsNow(6, 6, false, 6, 6)).toBe(true)
+    expect(loadsNow(5, 6, false, 6, 6)).toBe(false)
+  })
+
   it('says the position as the live region does', () => {
     expect(positionText(3, 9)).toBe('Item 4 of 9')
   })
@@ -424,6 +434,45 @@ describe('Gallery', () => {
       expect(link.getAttribute('href')).toBe('/full/0.jpg')
       fireEvent.click(link)
       expect(onOpen).toHaveBeenCalledWith(0, expect.anything())
+    })
+
+    it('starts on `initialPage`: it reports that page and draws only that picture and its neighbors', () => {
+      const onPageChange = vi.fn()
+      render(
+        <Gallery
+          fill
+          initialPage={6}
+          items={items(12)}
+          label="Trail"
+          onPageChange={onPageChange}
+        />,
+      )
+      expect(onPageChange).toHaveBeenCalledWith(6)
+      expect(onPageChange).not.toHaveBeenCalledWith(0)
+      expect(screen.queryByAltText('Picture 1')).toBeNull()
+      expect(screen.queryByAltText('Picture 3')).toBeNull()
+      expect(screen.getByAltText('Picture 7')).toBeTruthy()
+      expect(screen.getByAltText('Picture 4')).toBeTruthy()
+      expect(screen.getByAltText('Picture 10')).toBeTruthy()
+      expect(screen.queryByAltText('Picture 11')).toBeNull()
+    })
+
+    it('hands each linked picture to the full-screen viewer, unless the caller opens its own', () => {
+      const { container, rerender } = render(
+        <Gallery items={items(2, (index) => ({ caption: `Caption ${index}` }))} label="Trail" />,
+      )
+      expect(container.querySelector('[data-pictures]')).not.toBeNull()
+      const link = container.querySelectorAll<HTMLAnchorElement>('a[data-picture]')[1]!
+      expect(link.getAttribute('aria-haspopup')).toBe('dialog')
+      expect(link.dataset).toMatchObject({
+        alt: 'Picture 2',
+        caption: 'Caption 1',
+        src: '/p/1.jpg',
+      })
+
+      rerender(<Gallery items={items(2)} label="Trail" onOpen={() => {}} />)
+      expect(container.querySelector('[data-pictures]')).toBeNull()
+      expect(container.querySelector('a[data-picture]')).toBeNull()
     })
 
     it('draws a clip the caller made, and a picture with no link', () => {

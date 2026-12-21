@@ -113,8 +113,10 @@ test.describe('the picture viewer', () => {
   })
 })
 
-test.describe('the viewer and the page scrollbar', () => {
-  test('keeps its close button 12px from the visible edge, and the page where it was', async ({
+test.describe('the viewer over a scrolled page', () => {
+  // Headless Chromium draws overlay scrollbars, so this cannot see a classic scrollbar's overlap:
+  // that was measured by hand with classic scrollbars at 1568px.
+  test('fills the width the page has, keeps its close button 12px in, and leaves the page where it was', async ({
     signedIn: page,
     mock,
   }) => {
@@ -128,7 +130,15 @@ test.describe('the viewer and the page scrollbar', () => {
       width: document.documentElement.clientWidth,
     }))
 
-    const link = page.locator('article a[data-picture]').first()
+    // A link well inside the viewport, so clicking it doesn't scroll the page.
+    const index = await page.locator('article a[data-picture]').evaluateAll((links) =>
+      links.findIndex((link) => {
+        const { bottom, top } = link.getBoundingClientRect()
+        return top > 150 && bottom < window.innerHeight - 50
+      }),
+    )
+    expect(index).toBeGreaterThanOrEqual(0)
+    const link = page.locator('article a[data-picture]').nth(index)
     const dialog = await open(page, link)
     const gaps = await page.evaluate(() => {
       const panel = document.querySelector('dialog[open]')!.getBoundingClientRect()

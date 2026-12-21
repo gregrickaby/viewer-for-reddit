@@ -84,7 +84,7 @@ describe('inlineMedia', () => {
     const id = String(image.id)
     const out = inlineMedia(bare(`https://preview.redd.it/${id}.jpg`), { [id]: image })
     expect(out).toMatch(
-      /^<span data-inline-media><a href="https:\/\/preview\.redd\.it\/[^"]+" target="_blank" rel="noopener noreferrer" data-picture="" data-src="https:\/\/preview\.redd\.it\/[^"]+" data-alt="Picture in the text" data-width="\d+" data-height="\d+"><img src="[^"]+" srcset="[^"]+" sizes="[^"]+" width="\d+" height="\d+" alt="Picture in the text" loading="lazy" decoding="async"><\/a><\/span>$/,
+      /^<span data-inline-media><a href="https:\/\/preview\.redd\.it\/[^"]+" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" data-picture="" data-src="https:\/\/preview\.redd\.it\/[^"]+" data-alt="Picture in the text" data-width="\d+" data-height="\d+"><img src="[^"]+" srcset="[^"]+" sizes="[^"]+" width="\d+" height="\d+" alt="Picture in the text" loading="lazy" decoding="async"><\/a><\/span>$/,
     )
   })
 

@@ -243,7 +243,7 @@ async function run(colorScheme: 'light' | 'dark') {
   if (galleryLink) {
     await page.waitForURL(/\/comments\/e2eh\//)
     const track = page.locator(
-      '[data-post-stack] section[data-gallery] ul[aria-roledescription="carousel"]',
+      '[data-post-stack] [aria-roledescription="carousel"] [role="group"][aria-label="Slides"]',
     )
     await track.waitFor()
     await track.evaluate((el) => el.scrollIntoView({ block: 'center' }))

@@ -25,7 +25,7 @@ const POSTS = [
   {
     name: 'gallery',
     url: '/r/Damnthatsinteresting/comments/e2eh/post_17',
-    media: '[data-gallery]',
+    media: '[aria-roledescription="carousel"]',
   },
 ]
 const STYLES = [

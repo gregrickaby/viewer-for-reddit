@@ -394,9 +394,26 @@ describe('useFeedSpot save', () => {
   })
 
   it('saves the post under the header when a card gap is at the point below it', async () => {
-    // Post b ends 4px below the header and c starts 13px below it, so 8px down is the gap.
-    await scrolled('c', ['b', 'c', 'd'], 13)
+    // Post b ends 20px below the header and c starts 29px below it, so 8px down is not the gap
+    // but 20px is, and b still shows enough to be the post at the top.
+    await scrolled('c', ['b', 'c', 'd'], 29)
     expect(stored()).toMatchObject({ after: 't3_a', count: 25, post: 't3_b' })
+  })
+
+  it('does not save a post with only a sliver showing under the header', async () => {
+    // Post b ends 4px below the header, so c, which starts 13px below it, is the post at the top.
+    await scrolled('c', ['b', 'c', 'd'], 13)
+    expect(stored()).toMatchObject({ after: 't3_b', count: 26, post: 't3_c' })
+  })
+
+  it('skips posts that have no layout box', async () => {
+    vi.spyOn(HTMLLIElement.prototype, 'getClientRects').mockImplementation(function (
+      this: HTMLLIElement,
+    ) {
+      return (this.dataset.fullname === 't3_b' ? [] : [{}]) as unknown as DOMRectList
+    })
+    await scrolled('b', ['b', 'c', 'd'])
+    expect(stored()).toMatchObject({ post: 't3_c' })
   })
 
   it("uses the server page's cursor for the first appended post", async () => {

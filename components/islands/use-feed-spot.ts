@@ -78,10 +78,14 @@ function headerBottom() {
   return Math.max(0, document.querySelector('header')?.getBoundingClientRect().bottom ?? 0)
 }
 
+/** A post showing less than this under the header is hardly on screen, so the next one is the spot. */
+const SLIVER = 8
+
 /**
- * The first appended post whose box ends below the header, so a post under or beside the
- * header counts and a gap between cards doesn't. Posts run top to bottom, so a binary search
- * reads a few boxes, not every card, on each scroll.
+ * The first appended post whose box ends more than `SLIVER` below the header, so a post under or
+ * beside the header counts and a gap between cards doesn't. A post with no layout box (hidden, or
+ * on a page that isn't shown) counts as above the screen. Posts run top to bottom, so a binary
+ * search reads a few boxes, not every card, on each scroll.
  */
 function topPost(list: HTMLElement, header: number): HTMLElement | null {
   const posts = list.children
@@ -89,7 +93,9 @@ function topPost(list: HTMLElement, header: number): HTMLElement | null {
   let high = posts.length
   while (low < high) {
     const middle = (low + high) >> 1
-    if (posts[middle]!.getBoundingClientRect().bottom > header) high = middle
+    const post = posts[middle]!
+    const shown = post.getClientRects().length > 0
+    if (shown && post.getBoundingClientRect().bottom > header + SLIVER) high = middle
     else low = middle + 1
   }
   const post = posts[low]

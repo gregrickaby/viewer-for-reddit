@@ -2,7 +2,13 @@
 
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 
-import { Gallery, GAP, type GalleryImage } from '@/components/design/gallery'
+import {
+  Gallery,
+  GAP,
+  NEXT_PAGE,
+  PREVIOUS_PAGE,
+  type GalleryImage,
+} from '@/components/design/gallery'
 import { Icon } from '@/components/design/icon'
 
 import styles from './picture-dialog.module.css'
@@ -16,10 +22,6 @@ export interface PictureDialogItem {
   /** The picture's own file, which opens in a new tab from "Open original". */
   original?: string
 }
-
-/** The names of the gallery's own arrows, which the arrow keys press. */
-const NEXT = 'Next page'
-const PREVIOUS = 'Previous page'
 
 /**
  * A native modal dialog that shows one picture, or a gallery, full screen. Each picture is drawn
@@ -76,7 +78,7 @@ export function PictureDialog({
     const rtl = getComputedStyle(event.currentTarget).direction === 'rtl'
     const forward = (event.key === 'ArrowRight') !== rtl
     const arrow = event.currentTarget.querySelector<HTMLButtonElement>(
-      `button[aria-label="${forward ? NEXT : PREVIOUS}"]`,
+      `button[aria-label="${forward ? NEXT_PAGE : PREVIOUS_PAGE}"]`,
     )
     if (!arrow) return
     event.preventDefault()
@@ -127,6 +129,7 @@ function Content({
       <div className={styles.stage}>
         <Gallery
           fill
+          initialPage={index}
           items={items.map(({ caption, image, key }) => ({ caption, image, key }))}
           label={label}
           onPageChange={setPage}

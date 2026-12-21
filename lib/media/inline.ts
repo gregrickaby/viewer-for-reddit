@@ -157,7 +157,7 @@ function render(inline: Inline, limit: number | null): string {
         : ''
     return (
       `<span data-inline-media><a href="${full}" target="_blank" rel="noopener noreferrer" ` +
-      `data-picture="" data-src="${full}" data-alt="${PICTURE_ALT}"${sizes}>` +
+      `aria-haspopup="dialog" data-picture="" data-src="${full}" data-alt="${PICTURE_ALT}"${sizes}>` +
       `<img src="${escape(inline.src)}"${srcSet}${size(inline, limit)} alt="${PICTURE_ALT}" loading="lazy" decoding="async"></a></span>`
     )
   }

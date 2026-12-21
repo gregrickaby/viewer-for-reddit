@@ -25,7 +25,7 @@ export function Toaster() {
   const root = useRef<HTMLDivElement>(null)
 
   // Reopening moves the region to the top of the top layer, so a toast shows
-  // above a dialog (the gallery lightbox) opened after the page loaded. A modal
+  // above a dialog (the full-screen picture viewer) opened after the page loaded. A modal
   // dialog leaves it inert, so there it can be read but not closed or paused.
   useEffect(() => {
     const element = root.current

@@ -8,6 +8,9 @@ import { PictureDialog, type PictureDialogItem } from '@/components/design/pictu
 /** The hash the viewer's history entry ends with. */
 const HASH = '#lightbox'
 
+/** How long a close waits for its popstate before it stops holding the viewer shut. */
+const CLOSING_MS = 1000
+
 /** The name a lone picture gets when its link has none. */
 const FALLBACK_LABEL = 'Picture'
 
@@ -68,10 +71,12 @@ function viewOf(link: HTMLAnchorElement): View | null {
 }
 
 /**
- * Opens a tapped picture full screen, in the one dialog the page shares. It listens for clicks
- * on links marked `data-picture` (`pictureAttributes`, or any link whose address is the picture),
- * so the cards stay server-rendered and a link works as before without JavaScript. The marked
- * links inside one `data-pictures` group are one gallery.
+ * Opens a tapped picture full screen, in the one dialog the page shares. It listens, in the
+ * capture phase, for clicks on `a[data-picture]` links (`pictureAttributes`, or a link in text
+ * whose address is the picture), so the cards stay server-rendered and a link works as before
+ * without JavaScript. A click another handler already cancelled is left alone, but only an
+ * earlier capture handler can have done that. The marked links inside one `data-pictures` group
+ * are one gallery.
  *
  * Opening adds one history entry, ending `#lightbox`. Back closes the viewer and nothing else:
  * the page, and a post open over it, stay as they were. The close button and Escape close it
@@ -84,6 +89,8 @@ export function PictureViewer() {
   const [view, setView] = useState<View | null>(null)
   /** True while the viewer's own history entry is the current one. */
   const entry = useRef(false)
+  /** Set from the close button's `history.back()` until its popstate, which can arrive late. */
+  const closing = useRef<ReturnType<typeof setTimeout> | null>(null)
   const opener = useRef<HTMLAnchorElement | null>(null)
   const openedAt = useRef(pathname)
   const here = useRef(pathname)
@@ -123,6 +130,8 @@ export function PictureViewer() {
       const next = viewOf(link)
       if (!next) return
       event.preventDefault()
+      // The viewer's own Back is still on the way: a viewer opened now would be closed by it.
+      if (closing.current !== null) return
       opener.current = link
       openedAt.current = here.current
       entry.current = true
@@ -130,9 +139,19 @@ export function PictureViewer() {
       setView(next)
     }
 
-    // Back, or a jump to another entry: the entry is gone already.
+    // Back, or a jump to another entry: the entry is gone already. A closed viewer's entry that
+    // history lands on (Forward after the close button, or Back from a page the viewer was left
+    // on) shows nothing, so it steps off it with `back()`, which a router that keeps its own
+    // state for each entry handles better than rewriting the entry's URL.
     function onPopState() {
-      if (!entry.current) return
+      if (closing.current !== null) {
+        clearTimeout(closing.current)
+        closing.current = null
+      }
+      if (!entry.current) {
+        if (window.location.hash === HASH) window.history.back()
+        return
+      }
       entry.current = false
       setView(null)
     }
@@ -140,6 +159,8 @@ export function PictureViewer() {
     document.addEventListener('click', onClick, true)
     window.addEventListener('popstate', onPopState)
     return () => {
+      if (closing.current !== null) clearTimeout(closing.current)
+      closing.current = null
       document.removeEventListener('click', onClick, true)
       window.removeEventListener('popstate', onPopState)
     }
@@ -156,6 +177,9 @@ export function PictureViewer() {
   function onClose() {
     if (entry.current) {
       entry.current = false
+      closing.current = setTimeout(() => {
+        closing.current = null
+      }, CLOSING_MS)
       window.history.back()
     }
     setView(null)

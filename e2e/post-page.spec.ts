@@ -116,8 +116,12 @@ test.describe('your own comment without JavaScript', () => {
     const response = await page.request.get(address)
     expect(response.ok()).toBe(true)
     const html = await response.text()
-    const start = html.indexOf(text)
+    // The comment's own markup: after `#comments`, and not inside a script, where the RSC payload repeats it.
+    const comments = html.indexOf('id="comments"')
+    expect(comments).toBeGreaterThan(-1)
+    const start = html.indexOf(text, comments)
     expect(start).toBeGreaterThan(-1)
+    expect(html.lastIndexOf('<script', start)).toBeLessThan(html.lastIndexOf('</script>', start))
     const mine = html.slice(start, start + 6000)
 
     expect(mine).toMatch(/<summary[^>]*>Edit<\/summary>/)
