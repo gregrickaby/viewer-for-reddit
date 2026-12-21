@@ -323,8 +323,9 @@
     overflow: hidden;
     display: -webkit-box;
     -webkit-box-orient: vertical;
+
+    /* The unprefixed line-clamp is left out: newer WebKit then leaves the cut lines out of scrollHeight, which the "more" button measures. */
     -webkit-line-clamp: 2;
-    line-clamp: 2;
     overflow-wrap: anywhere;
 
     &:focus-visible {
@@ -334,7 +335,6 @@
 
     .caption[data-single='true'] & {
       -webkit-line-clamp: 1;
-      line-clamp: 1;
     }
 
     .caption[data-expanded='true'] & {
@@ -349,11 +349,9 @@
       min-height: 0;
       overflow-y: auto;
       -webkit-line-clamp: none;
-      line-clamp: none;
 
       .caption[data-single='true'] & {
         -webkit-line-clamp: none;
-        line-clamp: none;
       }
     }
   }

@@ -165,7 +165,6 @@
     overflow-wrap: anywhere;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
-    line-clamp: 2;
   }
 
   /* One line, so the row's height never changes with the width; a long pair is cut with an ellipsis. */
