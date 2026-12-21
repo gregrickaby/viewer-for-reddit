@@ -1,0 +1,90 @@
+@layer components {
+  .row {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--space-2);
+    block-size: 56px;
+    padding: var(--space-2) var(--space-4);
+    box-sizing: border-box;
+  }
+
+  .shape {
+    display: block;
+    flex: none;
+    border-radius: var(--radius-pill);
+    background-color: var(--skeleton-fill);
+    background-image: var(--skeleton-shine);
+    background-size: 200% 100%;
+  }
+
+  .picture {
+    inline-size: 40px;
+    block-size: 40px;
+  }
+
+  .text {
+    display: grid;
+    gap: var(--space-2);
+    padding-inline-end: var(--space-4);
+  }
+
+  .name {
+    inline-size: 40%;
+    block-size: 12px;
+  }
+
+  .line {
+    inline-size: 75%;
+    block-size: 10px;
+  }
+
+  .action {
+    inline-size: 66px;
+    block-size: 32px;
+  }
+
+  /*
+   * One band sweeps across the shapes: it is fixed to the window, so where the browser honors
+   * that, each shape shows the part of the band that crosses its own box and they move in step.
+   * iOS Safari treats a fixed background as scroll, so there each shape runs its own band. The
+   * first frame has the band off screen, which is the still look. The resting position is off
+   * screen too, so a browser or tool that stops the animation shows the still look.
+   */
+  @media (prefers-reduced-motion: no-preference) {
+    .shape {
+      background-image: var(--skeleton-band), var(--skeleton-shine);
+      background-attachment: fixed, scroll;
+      background-repeat: no-repeat;
+      background-size:
+        100vw 100%,
+        200% 100%;
+      background-position:
+        -100vw 0,
+        0 0;
+      animation: sweep 1.5s linear infinite;
+    }
+  }
+
+  @keyframes sweep {
+    from {
+      background-position:
+        -100vw 0,
+        0 0;
+    }
+
+    to {
+      background-position:
+        100vw 0,
+        0 0;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .shape {
+      forced-color-adjust: none;
+      background: GrayText;
+      animation: none;
+    }
+  }
+}
