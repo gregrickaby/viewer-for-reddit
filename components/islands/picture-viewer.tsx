@@ -145,7 +145,7 @@ export function PictureViewer() {
 
     // A page that loads on `#lightbox` (a reload with the viewer open, or a pasted address) has
     // no viewer, so the hash goes and the entry becomes the plain page.
-    if (window.location.hash === HASH) {
+    if (!entry.current && window.location.hash === HASH) {
       const { [MARK]: _mark, ...state } = (window.history.state ?? {}) as Record<string, unknown>
       window.history.replaceState(state, '', window.location.pathname + window.location.search)
     }
@@ -153,7 +153,9 @@ export function PictureViewer() {
     // Which way the reader last moved through history, where the Navigation API says. Only a
     // traversal tells: a push or a replace (Next replaces the entry it lands on, and the replaced
     // entry's index is -1) says nothing about direction. A popstate always follows its own
-    // traversal, and the answer is cleared after it, so an old one never carries over.
+    // traversal, and the answer is cleared after it, so an old one never carries over. Without
+    // the Navigation API the step off is always `back()`, so Forward stops at the page before the
+    // dead entry.
     let forward = false
     function onEntryChange(event: Event) {
       const { from, navigationType } = event as Event & {

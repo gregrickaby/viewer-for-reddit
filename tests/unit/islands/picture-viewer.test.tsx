@@ -635,6 +635,25 @@ describe('PictureViewer history', () => {
     expectOpen()
   })
 
+  it('keeps its own entry when its effects are torn down and run again while it is open', () => {
+    const ui = (mode: 'hidden' | 'visible') => (
+      <>
+        <Photo />
+        <Activity mode={mode}>
+          <PictureViewer />
+        </Activity>
+      </>
+    )
+    const view = render(ui('visible'))
+    fireEvent.click(screen.getByRole('link'))
+    expectOpen()
+
+    view.rerender(ui('hidden'))
+    view.rerender(ui('visible'))
+    expect(window.location.hash).toBe('#lightbox')
+    expect(window.history.state).toMatchObject(MARK)
+  })
+
   it('stops waiting for its Back when none arrives', () => {
     vi.useFakeTimers()
     try {
