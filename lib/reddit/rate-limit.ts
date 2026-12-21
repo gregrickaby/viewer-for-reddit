@@ -1,5 +1,7 @@
 import 'server-only'
 
+import { RedditRateLimitError } from './errors'
+
 /*
  * Reddit allows ~100 requests/minute per OAuth client, shared by every user of
  * this app. We track the budget Reddit reports on each
@@ -33,6 +35,41 @@ export function secondsUntilAllowed(now = Date.now(), reserve = MIN_REMAINING): 
   if (!budget || budget.remaining >= reserve || budget.resetAt <= now) return 0
   return Math.ceil((budget.resetAt - now) / 1000)
 }
+
+const READER_WINDOW_MS = 60_000
+const MAX_READERS = 1000
+
+/**
+ * A limit on one kind of optional read. Each reader gets `limit` a minute, and they all stop
+ * while fewer than `reserve` requests remain in Reddit's window, leaving those to page loads.
+ */
+export function readerAllowance(limit: number, reserve: number) {
+  const readers = new Map<string, number[]>()
+  return {
+    /** Counts one Reddit read against the reader's allowance, or throws if it is spent. */
+    spend(username: string, now = Date.now()): void {
+      const wait = secondsUntilAllowed(now, reserve)
+      if (wait > 0) throw new RedditRateLimitError(wait)
+
+      const recent = (readers.get(username) ?? []).filter((at) => now - at < READER_WINDOW_MS)
+      if (recent.length >= limit) {
+        throw new RedditRateLimitError(Math.ceil((recent[0]! + READER_WINDOW_MS - now) / 1000))
+      }
+      recent.push(now)
+      // Re-inserted, so the Map stays ordered by last read and the oldest reader goes first.
+      readers.delete(username)
+      readers.set(username, recent)
+      while (readers.size > MAX_READERS) readers.delete(readers.keys().next().value!)
+    },
+    /** Test hook. */
+    clear(): void {
+      readers.clear()
+    },
+  }
+}
+
+/** The search box's suggestions: typing asks more often than hovering, with the hover cards' reserve. */
+export const suggestionAllowance = readerAllowance(20, 25)
 
 /** Test hook. */
 export function resetRateLimit(): void {

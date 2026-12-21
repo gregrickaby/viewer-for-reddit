@@ -9,12 +9,28 @@ const searchSubreddits = vi.fn(async (_q: string, _query: unknown) => ({
 }))
 vi.mock('@/lib/reddit/people', () => ({ searchSubreddits }))
 vi.mock('next/navigation', () => ({ redirect: vi.fn(), unstable_rethrow: vi.fn() }))
-vi.mock('@/lib/auth/session', () => ({ SessionUnavailableError: class extends Error {} }))
+const requireAuth = vi.fn(async () => ({ accessToken: 'tok', username: 'reader_one' }))
+vi.mock('@/lib/auth/session', () => ({
+  requireAuth,
+  SessionUnavailableError: class extends Error {},
+}))
 
 const { suggestCommunities } = await import('@/app/actions/search')
+const { recordRateLimit, resetRateLimit, suggestionAllowance } =
+  await import('@/lib/reddit/rate-limit')
 const { RedditNotFoundError } = await import('@/lib/reddit/errors')
 
-beforeEach(() => vi.clearAllMocks())
+beforeEach(() => {
+  vi.clearAllMocks()
+  resetRateLimit()
+  suggestionAllowance.clear()
+})
+
+function remaining(count: number) {
+  recordRateLimit(
+    new Headers({ 'x-ratelimit-remaining': String(count), 'x-ratelimit-reset': '300' }),
+  )
+}
 
 describe('suggestCommunities', () => {
   it('searches once and returns rows', async () => {
@@ -81,5 +97,27 @@ describe('suggestCommunities', () => {
       ok: false,
       error: { code: 'NOT_FOUND' },
     })
+  })
+
+  it('stops one reader after 20 searches a minute, without asking Reddit', async () => {
+    for (let index = 0; index < 20; index++) await suggestCommunities('pics')
+    const result = await suggestCommunities('pics')
+    expect(result).toMatchObject({ ok: false, error: { code: 'RATE_LIMITED' } })
+    expect(searchSubreddits).toHaveBeenCalledTimes(20)
+
+    requireAuth.mockResolvedValueOnce({ accessToken: 'other', username: 'reader_two' })
+    expect((await suggestCommunities('pics')).ok).toBe(true)
+  })
+
+  it('leaves the last of the budget to page loads', async () => {
+    remaining(24)
+    expect(await suggestCommunities('p')).toMatchObject({
+      ok: false,
+      error: { code: 'RATE_LIMITED' },
+    })
+    expect(searchSubreddits).not.toHaveBeenCalled()
+
+    remaining(25)
+    expect((await suggestCommunities('p')).ok).toBe(true)
   })
 })

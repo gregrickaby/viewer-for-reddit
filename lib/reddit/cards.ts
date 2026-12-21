@@ -3,10 +3,9 @@ import 'server-only'
 import { requireAuth } from '@/lib/auth/session'
 import type { SubredditView, UserView } from '@/lib/view-models'
 
-import { RedditRateLimitError } from './errors'
 import { mapSubreddit } from './mappers/community'
 import { getProfile } from './people'
-import { secondsUntilAllowed } from './rate-limit'
+import { readerAllowance } from './rate-limit'
 import { readSubreddit } from './reads'
 
 /*
@@ -36,16 +35,15 @@ const CARD_TTL_MS = 6 * 60 * 60 * 1000
 const CARD_MAX = 1000
 /** Reddit reads per reader per minute. */
 export const READER_LIMIT = 10
-const READER_WINDOW_MS = 60_000
 const CARD_RESERVE = 25
 
 const cards = new Map<string, { at: number; card: HoverCardData }>()
-const readers = new Map<string, number[]>()
+const allowance = readerAllowance(READER_LIMIT, CARD_RESERVE)
 
 /** Test hook. */
 export function clearHoverCards(): void {
   cards.clear()
-  readers.clear()
+  allowance.clear()
 }
 
 function cached(key: string, now: number): HoverCardData | null {
@@ -60,22 +58,6 @@ function remember(key: string, card: HoverCardData, now: number): void {
   // Oldest first: a Map iterates in insertion order.
   while (cards.size >= CARD_MAX) cards.delete(cards.keys().next().value!)
   cards.set(key, { at: now, card })
-}
-
-/** Counts one Reddit read against the reader's allowance, or throws if it is spent. */
-function spend(username: string, now: number): void {
-  const wait = secondsUntilAllowed(now, CARD_RESERVE)
-  if (wait > 0) throw new RedditRateLimitError(wait)
-
-  const recent = (readers.get(username) ?? []).filter((at) => now - at < READER_WINDOW_MS)
-  if (recent.length >= READER_LIMIT) {
-    throw new RedditRateLimitError(Math.ceil((recent[0]! + READER_WINDOW_MS - now) / 1000))
-  }
-  recent.push(now)
-  // Re-inserted, so the Map stays ordered by last read and the oldest reader goes first.
-  readers.delete(username)
-  readers.set(username, recent)
-  while (readers.size > CARD_MAX) readers.delete(readers.keys().next().value!)
 }
 
 async function readCard(
@@ -119,7 +101,7 @@ export async function getHoverCard(
   const hit = cached(key, now)
   if (hit) return hit
 
-  spend(username, now)
+  allowance.spend(username, now)
   const { card, shareable } = await readCard(kind, name)
   if (shareable) remember(key, card, now)
   return card
