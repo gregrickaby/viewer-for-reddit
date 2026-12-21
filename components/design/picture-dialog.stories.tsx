@@ -158,7 +158,10 @@ export const WidePicture = meta.story({
     await expect(close).toHaveFocus()
     await expect(canvasElement.querySelector('[class*="caption"]')).toBeNull()
     await expect(canvas.queryByRole('button', { name: /page/i })).toBeNull()
-    await expect(getComputedStyle(dialogOf(canvasElement)).dynamicRangeLimit).toBe('no-limit')
+    // WebKit on Linux has no `dynamic-range-limit`, so there is nothing to read there.
+    if (CSS.supports('dynamic-range-limit', 'no-limit')) {
+      await expect(getComputedStyle(dialogOf(canvasElement)).dynamicRangeLimit).toBe('no-limit')
+    }
     await expect(onClose).not.toHaveBeenCalled()
   },
 })

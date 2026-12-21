@@ -94,7 +94,8 @@ test.describe('the picture viewer', () => {
     const link = page
       .locator('main article[aria-labelledby="post-title-e2e0"] a[data-picture]')
       .first()
-    await expect(link).toHaveAttribute('href', /^https:\/\/i\.redd\.it\//)
+    // The full-size file the post offers: its preview source, which is as large as the original.
+    await expect(link).toHaveAttribute('href', /^https:\/\/preview\.redd\.it\/p5ljkdrstbsh1\.png/)
 
     await open(page, link)
     await page.goBack()
@@ -140,6 +141,10 @@ test.describe('the viewer over a scrolled page', () => {
     expect(index).toBeGreaterThanOrEqual(0)
     const link = page.locator('article a[data-picture]').nth(index)
     const dialog = await open(page, link)
+    // The panel grows in from 94% scale; measure it at full size.
+    await dialog.evaluate((element) =>
+      Promise.all(element.getAnimations().map((animation) => animation.finished)),
+    )
     const gaps = await page.evaluate(() => {
       const panel = document.querySelector('dialog[open]')!.getBoundingClientRect()
       const close = document

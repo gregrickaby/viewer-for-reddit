@@ -10,12 +10,14 @@ import { expect, test } from './fixtures'
 
 const posts = (page: Page) => page.locator('main li[data-fullname]')
 
-/** The first feed post still on screen below the sticky header. */
+/** The first feed post with more than a sliver on screen below the sticky header. */
 function topPost(page: Page) {
   return page.evaluate(() => {
     const header = Math.max(0, document.querySelector('header')!.getBoundingClientRect().bottom)
+    // The feed saves the next post when one shows 8px or less under the header (SLIVER).
+    const sliver = 8
     const post = [...document.querySelectorAll<HTMLElement>('main li[data-fullname]')].find(
-      (li) => li.getBoundingClientRect().bottom > header,
+      (li) => li.getBoundingClientRect().bottom > header + sliver,
     )
     return post?.dataset.fullname ?? null
   })

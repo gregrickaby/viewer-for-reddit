@@ -2,6 +2,12 @@ import type { Page } from '@playwright/test'
 
 import { expect, test } from './fixtures'
 
+/** A 1x1 PNG, for tests that need a picture to load. */
+const PIXEL = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+  'base64',
+)
+
 test.describe('feed', () => {
   // Nothing in a post (media, flair, long links) may widen the page past a phone.
   for (const path of ['/home', '/r/pics']) {
@@ -192,6 +198,10 @@ test.describe('HDR media', () => {
       'standard',
     )
 
+    // Media hosts are blocked, so a picture would fail and be swapped for its alt text. Serve one.
+    await page.route('https://preview.redd.it/**', (route) =>
+      route.fulfill({ body: PIXEL, contentType: 'image/png' }),
+    )
     await page.goto('/r/Damnthatsinteresting/comments/e2eh/post_17')
     const gallery = page.locator('main [role="group"][aria-roledescription="carousel"]').first()
     const picture = gallery.locator('[aria-roledescription="slide"] img:not([aria-hidden])').first()
