@@ -18,8 +18,12 @@ let ticks = 0
 let timer: ReturnType<typeof setInterval> | undefined
 const listeners = new Set<() => void>()
 
+function clockTicks() {
+  return Math.floor((Date.now() - started) / TICK_MS)
+}
+
 function tick() {
-  const current = Math.floor((Date.now() - started) / TICK_MS)
+  const current = clockTicks()
   if (document.hidden || current === ticks) return
   ticks = current
   const pending = [...listeners]
@@ -53,8 +57,9 @@ function getTicks() {
 /** The render time moved forward by the ticks since this mounted, so the first render matches the server's. */
 export function useLiveNow(now: number): number {
   const current = useSyncExternalStore(subscribe, getTicks, () => 0)
-  const [mountedAt] = useState(getTicks)
-  return now + (current - mountedAt) * TICK_MS
+  // The clock, not `ticks`, which stands still while no timestamp is mounted or the tab is hidden.
+  const [mountedAt] = useState(clockTicks)
+  return now + Math.max(0, current - mountedAt) * TICK_MS
 }
 
 /** A relative time that keeps counting after the server rendered it. `now` is the render time. */
