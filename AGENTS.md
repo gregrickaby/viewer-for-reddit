@@ -103,7 +103,7 @@ Architecture decision records live in `docs/adr/`, from `docs/adr/template.md`, 
 
 ## Review
 
-`code-review` reads this with the rules above. GitHub runs the same review when a PR opens, reopens, or leaves draft; comment `@claude review` for another pass, and answer its comments like any other. Details: `docs/shipping.md`.
+Local reviews and the GitHub review both follow [docs/review.md](docs/review.md), on top of the rules above, this section and `docs/code-standards.md`. The GitHub review runs when a PR opens, gets a push, reopens or leaves draft. Comment `@claude review` for another pass, and answer its comments like any other. Details: `docs/shipping.md`.
 
 - Review `.ts`, `.tsx`, and `.css`. Skip `*.module.css.d.ts`, `coverage/`, `test-results/`. Review the inputs and scripts behind `lib/reddit/schemas/generated.ts`, not the file.
 - Reddit budget: flag new calls per render, per poll, or per list item, and calls that could reuse data the page already has.
@@ -111,9 +111,9 @@ Architecture decision records live in `docs/adr/`, from `docs/adr/template.md`, 
 - ADR 0002's rules hold (page imports, `usePolling`). A new indexable page is in `PUBLIC_PAGES`.
 - Error handling covers rejected Server Action promises in islands.
 - Auth: report a needed flow change as a Blocker for the user.
-- Every Blocker, Suggestion, and Nit fails the review. Fix them and re-review until a round is clean.
-- Checks: see Definition of done.
-- QA: light and dark, real-size screenshots at 375, 768, and 1280px (never judge a downscaled image), the main interaction, console errors. Claude in Chrome is signed in, so check signed-out pages (landing, About, Donate) in a fresh Playwright context (`ignoreHTTPSErrors`) on `https://localhost:3000`. Save a screenshot of each visual change; list the paths.
+- Local review only: every Blocker, Suggestion, and Nit fails it. Fix them and re-review until a round is clean.
+- Checks (local review only): see Definition of done.
+- QA (local review only): light and dark, real-size screenshots at 375, 768, and 1280px (never judge a downscaled image), the main interaction, console errors. Claude in Chrome is signed in, so check signed-out pages (landing, About, Donate) in a fresh Playwright context (`ignoreHTTPSErrors`) on `https://localhost:3000`. Save a screenshot of each visual change; list the paths.
 - Copy: About is first person. Never claim "no analytics": Datadog RUM records page views, clicks, errors, and IP-based location.
 
 ## Commits
