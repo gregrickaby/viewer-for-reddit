@@ -248,6 +248,15 @@ describe('Gallery', () => {
     expect((strip as HTMLElement).scrollLeft).toBe(0)
   })
 
+  it('seeds the start scroll once: more slides later do not pull it back to `initialPage`', () => {
+    const view = render(<Gallery fill initialPage={2} items={items(5)} label="Trail" />)
+    expect(strip().scrollLeft).toBe(2 * PITCH)
+
+    strip().scrollLeft = 0
+    view.rerender(<Gallery fill initialPage={2} items={items(6)} label="Trail" />)
+    expect(strip().scrollLeft).toBe(0)
+  })
+
   it('is a labelled carousel of slides numbered N of M, with only the current one reachable', () => {
     render(<Gallery items={items(3)} label="Trail" />)
     expect(screen.getByRole('group', { name: 'Trail' }).getAttribute('aria-roledescription')).toBe(

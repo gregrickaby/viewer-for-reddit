@@ -15,6 +15,14 @@ const POST = 'https://example.com/r/pics/comments/abc/a_post'
 
 let back: MockInstance<typeof window.history.back>
 let go: MockInstance<typeof window.history.go>
+let forward: MockInstance<typeof window.history.forward>
+
+/** What the viewer writes into the state of its own history entry. */
+const MARK = { pictureViewer: true }
+
+function popTo(state: unknown) {
+  act(() => window.dispatchEvent(new PopStateEvent('popstate', { state })))
+}
 
 beforeEach(() => {
   route.pathname = '/r/pics/comments/abc/a_post'
@@ -54,6 +62,7 @@ beforeEach(() => {
   HTMLElement.prototype.scrollTo = vi.fn()
   back = vi.spyOn(window.history, 'back').mockImplementation(() => {})
   go = vi.spyOn(window.history, 'go').mockImplementation(() => {})
+  forward = vi.spyOn(window.history, 'forward').mockImplementation(() => {})
 })
 
 afterEach(() => {
@@ -411,10 +420,143 @@ describe('PictureViewer history', () => {
         <PictureViewer />
       </>,
     )
-    window.history.replaceState(null, '', '/#lightbox')
-    act(() => window.dispatchEvent(new PopStateEvent('popstate')))
+    window.history.replaceState(MARK, '', '/#lightbox')
+    popTo(MARK)
     expect(openDialog()).toBeNull()
     expect(back).toHaveBeenCalledTimes(1)
+    expect(forward).not.toHaveBeenCalled()
+  })
+
+  it('steps nowhere for a #lightbox entry the viewer did not push', () => {
+    render(
+      <>
+        <Photo />
+        <PictureViewer />
+      </>,
+    )
+    window.history.replaceState(null, '', '/#lightbox')
+    popTo(null)
+    expect(back).not.toHaveBeenCalled()
+    expect(forward).not.toHaveBeenCalled()
+  })
+
+  it('marks the entry it pushes, so only its own entries are stepped off', () => {
+    render(
+      <>
+        <Photo />
+        <PictureViewer />
+      </>,
+    )
+    fireEvent.click(screen.getByRole('link'))
+    expect(window.history.state).toMatchObject(MARK)
+  })
+
+  it('drops a #lightbox the page loaded on, and goes back once when the viewer closes', async () => {
+    window.history.replaceState(MARK, '', '/feed?sort=new#lightbox')
+    render(
+      <>
+        <Photo />
+        <PictureViewer />
+      </>,
+    )
+    expect(window.location.pathname + window.location.search + window.location.hash).toBe(
+      '/feed?sort=new',
+    )
+    expect(window.history.state).not.toMatchObject(MARK)
+
+    fireEvent.click(screen.getByRole('link'))
+    fireEvent.click(within(expectOpen()).getByRole('button', { name: 'Close lightbox' }))
+    await waitFor(() => expect(openDialog()).toBeNull())
+    expect(back).toHaveBeenCalledTimes(1)
+    // The Back it asked for lands on the page as it was, with the hash gone.
+    window.history.replaceState(null, '', '/feed?sort=new')
+    popTo(null)
+    expect(back).toHaveBeenCalledTimes(1)
+  })
+
+  describe('with the Navigation API', () => {
+    type Entry = (event: { from: { index: number }; navigationType: string }) => void
+    let changed: Entry[]
+    let current: { canGoForward: boolean; index: number }
+
+    beforeEach(() => {
+      changed = []
+      current = { canGoForward: true, index: 2 }
+      vi.stubGlobal('navigation', {
+        addEventListener: (_type: string, listener: Entry) => changed.push(listener),
+        removeEventListener: () => {},
+        get canGoForward() {
+          return current.canGoForward
+        },
+        currentEntry: {
+          get index() {
+            return current.index
+          },
+        },
+      })
+    })
+
+    function entryChange(from: number, navigationType: string) {
+      for (const listener of changed) listener({ from: { index: from }, navigationType })
+    }
+
+    /**
+     * What Chrome records for one traversal onto the dead entry: the traverse, then Next's
+     * `replaceState` on that entry, whose `from` entry has index -1, then the popstate.
+     */
+    function traverse(from: number) {
+      entryChange(from, 'traverse')
+      entryChange(-1, 'replace')
+      popTo(MARK)
+    }
+
+    function mounted() {
+      render(
+        <>
+          <Photo />
+          <PictureViewer />
+        </>,
+      )
+      window.history.replaceState(MARK, '', '/#lightbox')
+    }
+
+    it('steps on forward when the reader moved forward onto it, with an entry beyond', () => {
+      mounted()
+      traverse(0)
+      expect(forward).toHaveBeenCalledTimes(1)
+      expect(back).not.toHaveBeenCalled()
+    })
+
+    it('goes back when the reader moved back onto it, even after Next replaced the entry', () => {
+      mounted()
+      traverse(3)
+      expect(back).toHaveBeenCalledTimes(1)
+      expect(forward).not.toHaveBeenCalled()
+    })
+
+    it('goes back when nothing is ahead', () => {
+      mounted()
+      current.canGoForward = false
+      traverse(0)
+      expect(back).toHaveBeenCalledTimes(1)
+      expect(forward).not.toHaveBeenCalled()
+    })
+
+    it('does not carry one traversal over to the next', () => {
+      mounted()
+      traverse(0)
+      traverse(3)
+      expect(forward).toHaveBeenCalledTimes(1)
+      expect(back).toHaveBeenCalledTimes(1)
+    })
+
+    it('ignores entry changes that are not traversals', () => {
+      mounted()
+      entryChange(0, 'push')
+      popTo(MARK)
+      expect(back).toHaveBeenCalledTimes(1)
+      expect(forward).not.toHaveBeenCalled()
+    })
   })
 
   it('passes back through the entry a route change left behind', async () => {
@@ -436,7 +578,8 @@ describe('PictureViewer history', () => {
     expect(back).not.toHaveBeenCalled()
 
     // Back from the new page lands on the dead entry, which steps off it once.
-    act(() => window.dispatchEvent(new PopStateEvent('popstate')))
+    window.history.replaceState(MARK, '', '/#lightbox')
+    popTo(MARK)
     expect(back).toHaveBeenCalledTimes(1)
 
     // The entry before it is a plain page.

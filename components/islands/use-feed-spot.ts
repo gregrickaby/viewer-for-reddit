@@ -83,9 +83,9 @@ const SLIVER = 8
 
 /**
  * The first appended post whose box ends more than `SLIVER` below the header, so a post under or
- * beside the header counts and a gap between cards doesn't. A post with no layout box (hidden, or
- * on a page that isn't shown) counts as above the screen. Posts run top to bottom, so a binary
- * search reads a few boxes, not every card, on each scroll.
+ * beside the header counts and a gap between cards doesn't. A post with no layout box counts as
+ * above the screen: hidden posts are whole earlier pages, which come first. Posts run top to
+ * bottom, so a binary search reads a few boxes, not every card, on each scroll.
  */
 function topPost(list: HTMLElement, header: number): HTMLElement | null {
   const posts = list.children

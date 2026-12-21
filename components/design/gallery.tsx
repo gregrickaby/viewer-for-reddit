@@ -408,6 +408,7 @@ export function Gallery({
   const rootRef = useRef<HTMLDivElement>(null)
   const stripRef = useRef<HTMLDivElement>(null)
   const movesRef = useRef<Moves | null>(null)
+  const seeded = useRef(false)
 
   // The pictures wait until the gallery is within reach of the screen.
   useEffect(() => {
@@ -443,7 +444,10 @@ export function Gallery({
     const offsetOf = (index: number) => sign() * index * pitch()
     const read = () => pageAtScroll(strip.scrollLeft, pitch(), count)
     // A gallery that starts past the first slide begins there, unless the strip is already there.
-    if (start > 0 && read() === 0) strip.scrollLeft = offsetOf(start)
+    if (!seeded.current) {
+      seeded.current = true
+      if (start > 0 && read() === 0) strip.scrollLeft = offsetOf(start)
+    }
     let current = read()
     let settled = current
     const show = (next: number) => {

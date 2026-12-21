@@ -8,6 +8,9 @@ import { PictureDialog, type PictureDialogItem } from '@/components/design/pictu
 /** The hash the viewer's history entry ends with. */
 const HASH = '#lightbox'
 
+/** The key the viewer's own history entries carry in `history.state`. */
+const MARK = 'pictureViewer'
+
 /** How long a close waits for its popstate before it stops holding the viewer shut. */
 const CLOSING_MS = 1000
 
@@ -135,21 +138,51 @@ export function PictureViewer() {
       opener.current = link
       openedAt.current = here.current
       entry.current = true
-      window.history.pushState(null, '', HASH)
+      // Next's `pushState` adds its own keys to this state and keeps this one.
+      window.history.pushState({ [MARK]: true }, '', HASH)
       setView(next)
     }
 
-    // Back, or a jump to another entry: the entry is gone already. A closed viewer's entry that
-    // history lands on (Forward after the close button, or Back from a page the viewer was left
-    // on) shows nothing, so it steps off it with `back()`, which a router that keeps its own
-    // state for each entry handles better than rewriting the entry's URL.
-    function onPopState() {
+    // A page that loads on `#lightbox` (a reload with the viewer open, or a pasted address) has
+    // no viewer, so the hash goes and the entry becomes the plain page.
+    if (window.location.hash === HASH) {
+      const { [MARK]: _mark, ...state } = (window.history.state ?? {}) as Record<string, unknown>
+      window.history.replaceState(state, '', window.location.pathname + window.location.search)
+    }
+
+    // Which way the reader last moved through history, where the Navigation API says. Only a
+    // traversal tells: a push or a replace (Next replaces the entry it lands on, and the replaced
+    // entry's index is -1) says nothing about direction. A popstate always follows its own
+    // traversal, and the answer is cleared after it, so an old one never carries over.
+    let forward = false
+    function onEntryChange(event: Event) {
+      const { from, navigationType } = event as Event & {
+        from?: { index: number }
+        navigationType?: string
+      }
+      if (navigationType !== 'traverse') return
+      const index = window.navigation?.currentEntry?.index
+      forward = from !== undefined && index !== undefined && from.index < index
+    }
+    window.navigation?.addEventListener('currententrychange', onEntryChange)
+
+    // Back, or a jump to another entry: the entry is gone already. A closed viewer's own entry
+    // that history lands on (Forward after the close button, or Back from a page the viewer was
+    // left on) shows nothing, so it steps off it the way the reader was going, with `back()` or
+    // `forward()` and not by rewriting the entry's URL, which a router that keeps state for each
+    // entry handles worse. Entries the viewer did not push are never touched.
+    function onPopState(event: PopStateEvent) {
       if (closing.current !== null) {
         clearTimeout(closing.current)
         closing.current = null
       }
       if (!entry.current) {
-        if (window.location.hash === HASH) window.history.back()
+        const own = (event.state as Record<string, unknown> | null)?.[MARK] === true
+        if (own && window.location.hash === HASH) {
+          if (forward && window.navigation?.canGoForward) window.history.forward()
+          else window.history.back()
+        }
+        forward = false
         return
       }
       entry.current = false
@@ -161,6 +194,7 @@ export function PictureViewer() {
     return () => {
       if (closing.current !== null) clearTimeout(closing.current)
       closing.current = null
+      window.navigation?.removeEventListener('currententrychange', onEntryChange)
       document.removeEventListener('click', onClick, true)
       window.removeEventListener('popstate', onPopState)
     }
