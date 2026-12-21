@@ -1,7 +1,6 @@
 import { EmptyState } from '@/components/design/empty-state'
-import { ForbiddenPanel } from '@/components/feed/forbidden-panel'
+import { readFailure } from '@/components/feed/read-failure'
 import { getActiveThreads } from '@/lib/reddit/active'
-import { handleReadError } from '@/lib/reddit/read-errors'
 import { requestTime } from '@/lib/request-time'
 import { getSettings } from '@/lib/settings'
 import type { PostView } from '@/lib/view-models'
@@ -17,7 +16,7 @@ export async function ActiveSection() {
   try {
     threads = await getActiveThreads(now)
   } catch (error) {
-    return <ForbiddenPanel reason={handleReadError(error)} />
+    return readFailure(error)
   }
   const { blurNsfw, feedView } = await getSettings()
 

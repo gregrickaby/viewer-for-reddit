@@ -6,9 +6,9 @@ import { Icon } from '@/components/design/icon'
 import { LockedNotice } from '@/components/design/locked-notice'
 import { Notice } from '@/components/design/notice'
 import { PostCard } from '@/components/design/post-card'
-import { ForbiddenPanel } from '@/components/feed/forbidden-panel'
 import { mapPostCard, type PostCardSlots } from '@/components/feed/map-post-card'
 import { PostCardSkeleton } from '@/components/feed/post-card'
+import { readFailure } from '@/components/feed/read-failure'
 import { DesignCommentBox } from '@/components/islands/design-comment-box'
 import { DesignPostMenu } from '@/components/islands/design-post-menu'
 import { DesignSave } from '@/components/islands/design-save'
@@ -23,7 +23,6 @@ import { TranslateButton } from '@/components/islands/translate-button'
 import type { RevealReason } from '@/components/media/post-media'
 import { ContentReveal } from '@/components/motion/transitions'
 import { getUsername } from '@/lib/auth/session'
-import { handleReadError } from '@/lib/reddit/read-errors'
 import { getThread } from '@/lib/reddit/thread'
 import { bodyHashOf, cursorFromTree, WATCH_WINDOW_SECONDS } from '@/lib/reddit/thread-live'
 import { requestTime } from '@/lib/request-time'
@@ -134,7 +133,7 @@ export async function ThreadSection({ params, searchParams }: ThreadSectionProps
   try {
     thread = await getThread({ id, query, focusCommentId: rest?.[1] ?? null })
   } catch (error) {
-    return <ForbiddenPanel reason={handleReadError(error)} />
+    return readFailure(error)
   }
   const [{ blurNsfw }, now, me] = await Promise.all([getSettings(), requestTime(), getUsername()])
 

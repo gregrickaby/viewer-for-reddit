@@ -48,3 +48,10 @@ export function isoTime(utcSeconds: number): string {
 export function plural(count: number, noun: string): string {
   return `${compactNumber(count)} ${noun}${count === 1 ? '' : 's'}`
 }
+
+/** "1 second", "42 seconds", "2 minutes": how long to wait, rounded up to whole units. */
+export function waitTime(seconds: number): string {
+  const secs = Math.max(1, Math.ceil(seconds))
+  if (secs < 120) return `${secs} ${secs === 1 ? 'second' : 'seconds'}`
+  return `${Math.ceil(secs / 60)} minutes`
+}

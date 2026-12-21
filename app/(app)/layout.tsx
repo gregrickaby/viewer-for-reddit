@@ -4,6 +4,7 @@ import type { Metadata, Viewport } from 'next'
 import { Suspense } from 'react'
 
 import { HoverCardRoot } from '@/components/hover-card/hover-card-root'
+import { OfflineStatus } from '@/components/islands/offline-notice'
 import { PictureViewer } from '@/components/islands/picture-viewer'
 import { PopoverDismiss } from '@/components/islands/popover-dismiss'
 import { ScrollRestore } from '@/components/islands/scroll-restore'
@@ -39,6 +40,7 @@ export default function AppLayout({ children, post }: LayoutProps<'/'>) {
   return (
     <div className={styles.shell}>
       <AppHeader />
+      <OfflineStatus />
       <div className={styles.body}>
         <AppSidebar footer={<SidebarMore />} />
         <main className={styles.main}>

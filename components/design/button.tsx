@@ -1,3 +1,5 @@
+import type { Route } from 'next'
+import Link from 'next/link'
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes } from 'react'
 
 import styles from './button.module.css'
@@ -43,21 +45,46 @@ export function Button({
 }
 
 interface ButtonLinkProps extends Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'className'> {
-  /** Where the link goes. A plain link, so the browser makes a full page load. */
+  /**
+   * Where the link goes. An address inside the app (not under `/api/`) is a `next/link`, so it
+   * navigates without a full page load; anything else is a plain `a`.
+   */
   href: string
   /** The same two looks as `Button`. */
   variant?: 'primary' | 'secondary'
+  /** View transition types for an in-app link, such as `['nav-back']`. Ignored for other addresses. */
+  transitionTypes?: string[]
+}
+
+/** In the app and meant for the router: a path, not a protocol-relative or outside address, and not a route handler. */
+function isAppPage(href: string): boolean {
+  return href.startsWith('/') && !href.startsWith('//') && !href.startsWith('/api/')
 }
 
 /**
- * A link that looks like `Button`, for an action that leaves the page, such as signing in again.
- * It is an `a`, so it keeps the address as given, query string included.
+ * A link that looks like `Button`, for an action that goes somewhere, such as Home or signing in
+ * again. In-app pages navigate through the router; route handlers and outside addresses stay a
+ * plain `a`, which keeps the address as given, query string included.
  *
  * @summary a link drawn as a pill button
  */
-export function ButtonLink({ children, variant = 'primary', ...rest }: ButtonLinkProps) {
+export function ButtonLink({
+  children,
+  href,
+  transitionTypes,
+  variant = 'primary',
+  ...rest
+}: ButtonLinkProps) {
+  const className = `${styles.button} ${styles[variant]} ${styles.link}`
+  if (isAppPage(href)) {
+    return (
+      <Link className={className} href={href as Route} transitionTypes={transitionTypes} {...rest}>
+        {children}
+      </Link>
+    )
+  }
   return (
-    <a className={`${styles.button} ${styles[variant]} ${styles.link}`} {...rest}>
+    <a className={className} href={href} {...rest}>
       {children}
     </a>
   )

@@ -10,6 +10,7 @@ import { Tabs } from '@/components/design/tabs'
 import { ActivityList } from '@/components/feed/activity-list'
 import { ForbiddenPanel } from '@/components/feed/forbidden-panel'
 import { ListingBackLink } from '@/components/feed/listing-feed'
+import { rateLimited } from '@/components/feed/read-failure'
 import { FeedError } from '@/components/islands/feed-error'
 import { FeedOptionsMenu, type FeedOption } from '@/components/islands/feed-options-menu'
 import { InfiniteFeed } from '@/components/islands/infinite-feed'
@@ -20,7 +21,7 @@ import { getUsername } from '@/lib/auth/session'
 import { SORT_LABELS, TIME_RANGE_LABELS } from '@/lib/design-sorts'
 import { absoluteTime, compactNumber } from '@/lib/format'
 import { isOwnProfile, profileSection, redditAge } from '@/lib/profile'
-import { RedditAuthError } from '@/lib/reddit/errors'
+import { RedditAuthError, RedditRateLimitError } from '@/lib/reddit/errors'
 import { profileMember } from '@/lib/reddit/names'
 import { getProfile, getSaved, getUserListing } from '@/lib/reddit/people'
 import { handleReadError } from '@/lib/reddit/read-errors'
@@ -302,6 +303,9 @@ async function ProfileActivity({
   try {
     page = await activity
   } catch (error) {
+    if (error instanceof RedditRateLimitError) {
+      return rateLimited(error)
+    }
     const reason = handleReadError(error)
     if (saved) return <ForbiddenPanel reason={reason} />
     return (

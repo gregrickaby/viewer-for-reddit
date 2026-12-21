@@ -79,3 +79,15 @@ describe('absoluteTime', () => {
     expect(absoluteTime(utc('2026-12-15T01:18:00Z'))).toBe('Dec 15, 2026, 1:18 AM UTC')
   })
 })
+
+describe('waitTime', () => {
+  it('counts seconds, rounded up, then minutes', async () => {
+    const { waitTime } = await import('@/lib/format')
+    expect(waitTime(1)).toBe('1 second')
+    expect(waitTime(0)).toBe('1 second')
+    expect(waitTime(41.2)).toBe('42 seconds')
+    expect(waitTime(119)).toBe('119 seconds')
+    expect(waitTime(121)).toBe('3 minutes')
+    expect(waitTime(600)).toBe('10 minutes')
+  })
+})

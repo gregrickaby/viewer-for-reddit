@@ -6,15 +6,14 @@ import { FeedMore } from '@/components/design/feed-more'
 import { FeedSkeleton } from '@/components/design/feed-skeleton'
 import { Tabs } from '@/components/design/tabs'
 import { ActivityList } from '@/components/feed/activity-list'
-import { ForbiddenPanel } from '@/components/feed/forbidden-panel'
 import { ListingBackLink, ListingFeedSkeleton, ListingTitle } from '@/components/feed/listing-feed'
 import styles from '@/components/feed/listing-feed.module.css'
+import { readFailure } from '@/components/feed/read-failure'
 import { DesignViewMenu } from '@/components/islands/design-view-menu'
 import { FeedError } from '@/components/islands/feed-error'
 import { InfiniteFeed } from '@/components/islands/infinite-feed'
 import { ContentReveal, PageTransition } from '@/components/motion/transitions'
 import { getSaved } from '@/lib/reddit/people'
-import { handleReadError } from '@/lib/reddit/read-errors'
 import { requestTime } from '@/lib/request-time'
 import { getSettings } from '@/lib/settings'
 import {
@@ -52,7 +51,7 @@ async function SavedSection({ searchParams }: Pick<PageProps<'/saved'>, 'searchP
   try {
     page = await getSaved(type, query)
   } catch (error) {
-    return <ForbiddenPanel reason={handleReadError(error)} />
+    return readFailure(error)
   }
   const [{ blurNsfw, feedView }, now] = await Promise.all([getSettings(), requestTime()])
 

@@ -8,7 +8,7 @@ import { FeedSkeleton } from '@/components/design/feed-skeleton'
 import { SearchPanel, SearchPanelGroup } from '@/components/design/search-panel'
 import { SearchSection } from '@/components/design/search-section'
 import { Tabs } from '@/components/design/tabs'
-import { ForbiddenPanel } from '@/components/feed/forbidden-panel'
+import { readFailure } from '@/components/feed/read-failure'
 import { FeedError } from '@/components/islands/feed-error'
 import { InfiniteFeed } from '@/components/islands/infinite-feed'
 import { ContentReveal, PageTransition } from '@/components/motion/transitions'
@@ -27,7 +27,6 @@ import {
   searchPosts,
   searchSubreddits,
 } from '@/lib/reddit/people'
-import { handleReadError } from '@/lib/reddit/read-errors'
 import { getMyMultis } from '@/lib/reddit/reads'
 import { requestTime } from '@/lib/request-time'
 import { getSettings } from '@/lib/settings'
@@ -169,7 +168,7 @@ async function Results({ searchParams }: Pick<PageProps<'/search'>, 'searchParam
   try {
     found = await search(q, tab, query)
   } catch (error) {
-    return <ForbiddenPanel reason={handleReadError(error)} />
+    return readFailure(error)
   }
   const shownPosts = found.tab === 'all' || found.tab === 'posts'
   const [{ blurNsfw }, now] = shownPosts

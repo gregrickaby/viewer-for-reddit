@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { Suspense } from 'react'
 
 import { ListingBackLink, ListingFeed, ListingFeedSkeleton } from '@/components/feed/listing-feed'
-import { SectionError } from '@/components/islands/section-error'
+import { FeedError } from '@/components/islands/feed-error'
 import { Reveal, PageTransition, SkeletonExit } from '@/components/motion/transitions'
 import { SubredditHeader, SubredditHeaderSkeleton } from '@/components/subreddit/subreddit-header'
 import { isPseudoSubreddit } from '@/lib/feed-source'
@@ -18,7 +18,7 @@ function CommunityTop({ params }: Pick<PageProps<'/r/[subreddit]'>, 'params'>) {
   return (
     <>
       <ListingBackLink href="/home">Home</ListingBackLink>
-      <SectionError title="Couldn't load this community">
+      <FeedError title="Couldn't load this community">
         <Suspense
           fallback={
             <SkeletonExit>
@@ -30,7 +30,7 @@ function CommunityTop({ params }: Pick<PageProps<'/r/[subreddit]'>, 'params'>) {
             <SubredditHeader params={params} />
           </Reveal>
         </Suspense>
-      </SectionError>
+      </FeedError>
     </>
   )
 }

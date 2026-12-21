@@ -13,18 +13,17 @@ const meta = preview.meta({
 })
 
 /**
- * A slim bar that spans the width, with the text centered. It is a polite status. It only
- * displays: the page decides when to show it.
+ * A slim bar that spans the width, with the text centered. It only displays: the page
+ * decides when to show it and puts it in a live region.
  *
  * @summary the offline bar
  */
 export const Default = meta.story({
   play: async ({ canvas }) => {
-    const bar = canvas.getByRole('status')
+    const bar = canvas.getByText("You're offline. Changes and new pages wait until you're back.")
     await expect(bar.textContent).toBe(
       "You're offline. Changes and new pages wait until you're back.",
     )
-    await expect(bar).toHaveAttribute('aria-live', 'polite')
     await expect(getComputedStyle(bar).textAlign).toBe('center')
     await expect(boxOf(bar).height).toBeLessThanOrEqual(64)
   },
@@ -42,7 +41,7 @@ export const Narrow = meta.story({
     </div>
   ),
   play: async ({ canvas, canvasElement }) => {
-    await expect(canvas.getByRole('status')).toBeVisible()
+    await expect(canvas.getByText(/You're offline/)).toBeVisible()
     await expect(canvasElement.scrollWidth).toBeLessThanOrEqual(canvasElement.clientWidth)
   },
 })

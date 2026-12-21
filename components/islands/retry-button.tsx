@@ -1,0 +1,27 @@
+'use client'
+
+import { useRouter } from 'next/navigation'
+import { useTransition } from 'react'
+
+import { Button } from '@/components/design/button'
+
+/**
+ * Re-renders the page's server components, so a list that Reddit refused for a moment is asked
+ * for again.
+ *
+ * @summary the retry button under a server-drawn message
+ */
+export function RetryButton() {
+  const router = useRouter()
+  const [pending, startTransition] = useTransition()
+
+  return (
+    <Button
+      aria-disabled={pending || undefined}
+      onClick={() => startTransition(() => router.refresh())}
+      size="sm"
+    >
+      Try again
+    </Button>
+  )
+}

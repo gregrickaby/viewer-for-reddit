@@ -12,7 +12,6 @@ import { ContentReveal } from '@/components/motion/transitions'
 import { BackLink } from '@/components/ui/back-link'
 import { SORT_LABELS, TIME_RANGE_LABELS } from '@/lib/design-sorts'
 import { isCommunityFeed } from '@/lib/feed-source'
-import { handleReadError } from '@/lib/reddit/read-errors'
 import { getFeed, type FeedSource } from '@/lib/reddit/reads'
 import { requestTime } from '@/lib/request-time'
 import { getSettings, type FeedView } from '@/lib/settings'
@@ -31,11 +30,11 @@ import {
 } from '@/lib/url-state'
 import type { Page, PostView } from '@/lib/view-models'
 
-import { ForbiddenPanel } from './forbidden-panel'
 import { HomePosts } from './home-posts'
 import posts from './home-posts.module.css'
 import styles from './listing-feed.module.css'
 import { mapHighlight } from './map-post-card'
+import { readFailure } from './read-failure'
 
 export interface ListingFeedProps {
   /** Which feed to read, and the one `loadMoreFeed` reads the later pages of. */
@@ -221,7 +220,7 @@ async function ListingFeedPosts({
   try {
     page = await getFeed(source, query, { communityDetail: !own })
   } catch (error) {
-    return <ForbiddenPanel reason={handleReadError(error)} />
+    return readFailure(error)
   }
   const now = await requestTime()
 

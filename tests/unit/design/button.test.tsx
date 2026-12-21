@@ -73,3 +73,27 @@ describe('button link', () => {
     expect(screen.getByRole('link', { name: 'Back' }).className).toContain('secondary')
   })
 })
+
+describe('button link, in the app', () => {
+  it('is a router link for an app page, and keeps the button look', () => {
+    render(
+      <ButtonLink href="/home" transitionTypes={['nav-back']} variant="secondary">
+        Home
+      </ButtonLink>,
+    )
+    const link = screen.getByRole('link', { name: 'Home' })
+    expect(link.getAttribute('href')).toBe('/home')
+    expect(link.className).toContain('secondary')
+  })
+
+  it('stays a plain link for an outside address, without the transition types', () => {
+    render(
+      <ButtonLink href="https://example.com/x" transitionTypes={['nav-back']}>
+        Out
+      </ButtonLink>,
+    )
+    expect(screen.getByRole('link', { name: 'Out' }).getAttribute('href')).toBe(
+      'https://example.com/x',
+    )
+  })
+})

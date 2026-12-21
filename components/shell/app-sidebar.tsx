@@ -2,7 +2,7 @@ import { Suspense, type ReactNode } from 'react'
 
 import { NavList, type NavRow, type NavSection } from '@/components/design/nav-list'
 import { Sidebar } from '@/components/design/sidebar'
-import { SectionError } from '@/components/islands/section-error'
+import { FeedError } from '@/components/islands/feed-error'
 import { SidebarNav } from '@/components/islands/sidebar-nav'
 import { getUsername } from '@/lib/auth/session'
 import { handleReadError } from '@/lib/reddit/read-errors'
@@ -44,11 +44,11 @@ export function AppSidebar({
       <Suspense fallback={<NavList rows={TOP_ROWS} sections={NO_SECTIONS} />}>
         <SidebarNav path={path} rows={TOP_ROWS} sections={NO_SECTIONS} />
       </Suspense>
-      <SectionError title="Couldn't load your communities">
+      <FeedError title="Couldn't load your communities">
         <Suspense fallback={null}>
           <SidebarLists path={path} />
         </Suspense>
-      </SectionError>
+      </FeedError>
       {footer}
     </Sidebar>
   )

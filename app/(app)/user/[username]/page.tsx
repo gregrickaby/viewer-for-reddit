@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 
-import { SectionError } from '@/components/islands/section-error'
+import { FeedError } from '@/components/islands/feed-error'
 import { PageTransition, Reveal } from '@/components/motion/transitions'
 import styles from '@/components/profile/profile-page.module.css'
 import {
@@ -33,13 +33,13 @@ export default function ProfilePage({ params, searchParams }: Props) {
       <div className={styles.page}>
         <div className={styles.top}>
           <ProfileBackLink />
-          <SectionError title="Couldn't load this profile">
+          <FeedError title="Couldn't load this profile">
             <Suspense fallback={<ProfileTopFallback />}>
               <Reveal>
                 <ProfileTopSection params={params} read={read} />
               </Reveal>
             </Suspense>
-          </SectionError>
+          </FeedError>
         </div>
         <div className={styles.about}>
           <Suspense fallback={<ProfileAboutFallback />}>
@@ -47,13 +47,13 @@ export default function ProfilePage({ params, searchParams }: Props) {
           </Suspense>
         </div>
         <div className={styles.body}>
-          <SectionError title="Couldn't load posts and comments">
+          <FeedError title="Couldn't load posts and comments">
             <Suspense fallback={<ProfileBodyFallback />}>
               <Reveal>
                 <ProfileBodySection params={params} read={read} searchParams={searchParams} />
               </Reveal>
             </Suspense>
-          </SectionError>
+          </FeedError>
         </div>
       </div>
     </PageTransition>
