@@ -51,7 +51,7 @@ How code in this repo is written. `AGENTS.md` covers the architecture: the singl
 ## Errors
 
 - Reddit failures are the typed errors in `lib/reddit/errors.ts`. Reads hand them to `handleReadError()`; Server Actions wrap their work in `runAction()` and return an `ActionResult`.
-- `handleReadError()`: 401 signs out, 404 is `notFound()`, 403 gives `ForbiddenPanel` a reason, anything else reaches the section's `SectionError`.
+- `handleReadError()`: 401 signs out, 404 is `notFound()`, 403 gives `ForbiddenPanel` a reason, anything else reaches the section's `FeedError`.
 - Forms that must show errors without JavaScript use a `…Form` action with `ActionForm` (`useActionState`); optimistic islands use `useEnhancedForm`, which reports results as toasts (`lib/toasts.ts`).
 - Server Actions validate every input before doing anything, and return `invalid()` with a message a reader can act on.
 - Client code that awaits a Server Action also handles a rejected promise (a dropped connection, a 5xx from the proxy), so nothing stays stuck in a loading state.

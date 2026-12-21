@@ -24,7 +24,7 @@ const cookieOptions = {
 } as const
 
 /**
- * The no-JS path for the theme. With JavaScript, `ThemeToggle` applies the
+ * The no-JS path for the theme. With JavaScript, `ThemeSetting` applies the
  * theme and writes the cookie itself, so nothing needs re-rendering. A cookie
  * is all it touches, so it needs no session.
  */

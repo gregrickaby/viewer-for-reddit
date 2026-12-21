@@ -28,7 +28,6 @@ const addNextjsError = vi.fn()
 vi.mock('@datadog/browser-rum-nextjs', () => ({ addNextjsError }))
 vi.mock('@/app/actions/settings', () => ({ setTheme: vi.fn(), setBlurNsfw: vi.fn() }))
 
-const { ThemeToggle } = await import('@/components/islands/theme-toggle')
 const { PopoverDismiss } = await import('@/components/islands/popover-dismiss')
 const { LinkPendingHint } = await import('@/components/islands/link-pending-hint')
 
@@ -51,58 +50,6 @@ beforeEach(() => {
   document.cookie = 'rv_theme=; Max-Age=0; Path=/'
 })
 afterEach(cleanup)
-
-describe('ThemeToggle', () => {
-  it('mirrors the device while following it', () => {
-    deviceDark = true
-    render(<ThemeToggle theme="system" />)
-    expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('true')
-    expect(screen.getByText('Matches your device')).toBeTruthy()
-    expect(screen.queryByText('Match my device')).toBeNull()
-  })
-
-  it('starts from a saved choice, whatever the device says', () => {
-    deviceDark = true
-    render(<ThemeToggle theme="light" />)
-    expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('false')
-    expect(screen.getByText('Always light')).toBeTruthy()
-  })
-
-  it('applies the choice inside a view transition and remembers it', () => {
-    const startViewTransition = vi.fn((apply: () => void) => apply())
-    Object.assign(document, { startViewTransition })
-    render(<ThemeToggle theme="system" />)
-    fireEvent.click(screen.getByRole('switch'))
-    expect(startViewTransition).toHaveBeenCalledOnce()
-    expect(document.documentElement.dataset.theme).toBe('dark')
-    expect(document.cookie).toContain('rv_theme=dark')
-    expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('true')
-    expect(screen.getByText('Always dark')).toBeTruthy()
-  })
-
-  it('skips the crossfade under reduced motion, and can hand control back to the device', () => {
-    reducedMotion = true
-    const startViewTransition = vi.fn()
-    Object.assign(document, { startViewTransition })
-    render(<ThemeToggle theme="dark" />)
-    fireEvent.click(screen.getByRole('switch'))
-    expect(document.documentElement.dataset.theme).toBe('light')
-    fireEvent.click(screen.getByText('Match my device'))
-    expect(document.documentElement.dataset.theme).toBe('system')
-    expect(startViewTransition).not.toHaveBeenCalled()
-    expect(screen.queryByText('Match my device')).toBeNull()
-  })
-
-  it('follows the device when it changes while set to system', () => {
-    render(<ThemeToggle theme="system" />)
-    expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('false')
-    act(() => {
-      deviceDark = true
-      for (const listener of deviceListeners) listener()
-    })
-    expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('true')
-  })
-})
 
 describe('PopoverDismiss', () => {
   let open: HTMLElement

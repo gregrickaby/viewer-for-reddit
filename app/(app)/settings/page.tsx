@@ -3,8 +3,8 @@ import { Suspense } from 'react'
 
 import { SettingsSection } from '@/components/design/settings-section'
 import { SettingsSkeleton } from '@/components/design/settings-skeleton'
-import { ListingBackLink } from '@/components/feed/listing-feed'
 import listing from '@/components/feed/listing-feed.module.css'
+import { ListingBackLink, ListingTitle } from '@/components/feed/listing-heading'
 import { FeedError } from '@/components/islands/feed-error'
 import { SettingSwitch } from '@/components/islands/setting-switch'
 import { ThemeSetting } from '@/components/islands/theme-setting'
@@ -38,7 +38,7 @@ export default function SettingsPage() {
     <PageTransition>
       <div className={listing.page}>
         <ListingBackLink href="/home">Home</ListingBackLink>
-        <h1 className={styles.title}>Settings</h1>
+        <ListingTitle large title="Settings" />
         <FeedError title="Couldn't load your settings">
           <div className={styles.sections}>
             <Suspense fallback={<SettingsSkeleton />}>

@@ -10,7 +10,7 @@ import { SidebarButton } from '@/components/design/sidebar'
 import { SiteHeader } from '@/components/design/site-header'
 import { SettingSwitch } from '@/components/islands/setting-switch'
 import { SiteSearch } from '@/components/islands/site-search'
-import { ThemeToggle } from '@/components/islands/theme-toggle'
+import { ThemeSetting } from '@/components/islands/theme-setting'
 import { getUsername } from '@/lib/auth/session'
 import { getSettings } from '@/lib/settings'
 import { SITE } from '@/lib/site'
@@ -57,12 +57,12 @@ export function AppHeader({
   )
 }
 
-/** Dark mode and Blur NSFW media. */
+/** The display mode and Blur NSFW media. */
 async function Settings() {
   const settings = await getSettings()
   return (
     <QuickSettingsMenu id="app-settings">
-      <ThemeToggle theme={settings.theme} />
+      <ThemeSetting theme={settings.theme} />
       <SettingSwitch
         checked={settings.blurNsfw}
         description="Hides adult images and videos until you choose to show them"

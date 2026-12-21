@@ -1,11 +1,4 @@
 @layer components {
-  .title {
-    padding-inline: var(--space-4);
-    color: var(--text-body);
-    font: var(--type-large-title);
-    overflow-wrap: anywhere;
-  }
-
   /* The sections sit on the page, level with the heading above them. */
   .sections {
     padding-inline: var(--space-4);

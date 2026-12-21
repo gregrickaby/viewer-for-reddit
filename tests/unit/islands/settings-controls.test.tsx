@@ -77,4 +77,22 @@ describe('ThemeSetting', () => {
     expect(startViewTransition).toHaveBeenCalledOnce()
     expect(document.documentElement.dataset.theme).toBe('dark')
   })
+
+  it('checks the same mode in every copy on the page, without moving focus', () => {
+    render(
+      <>
+        <ThemeSetting theme="system" />
+        <ThemeSetting theme="system" />
+      </>,
+    )
+    const [first, second] = screen.getAllByRole('radio', { name: 'Dark' }) as HTMLInputElement[]
+    first!.focus()
+    fireEvent.click(first!)
+    expect(second!.checked).toBe(true)
+    expect(document.activeElement).toBe(first)
+    const systems = screen.getAllByRole('radio', { name: 'Match my device' }) as HTMLInputElement[]
+    fireEvent.click(systems[1]!)
+    expect(systems[0]!.checked).toBe(true)
+    expect(first!.checked).toBe(false)
+  })
 })
