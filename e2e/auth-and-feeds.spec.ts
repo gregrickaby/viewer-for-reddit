@@ -89,7 +89,7 @@ test.describe('feeds', () => {
     await page.locator('main article h2 a').first().click()
     await expect(page.getByRole('heading', { level: 1, name: title!.trim() })).toBeVisible()
     await expect(page.locator('#comments article').first()).toBeVisible()
-    await page.getByRole('link', { name: '← Home' }).click()
+    await page.getByRole('link', { name: 'Back to Home' }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible()
   })
 

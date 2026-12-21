@@ -93,7 +93,7 @@ async function breadcrumb(page: Page) {
   return (await page
     .getByRole('navigation', { name: 'Breadcrumb' })
     .getByRole('link')
-    .textContent())!
+    .getAttribute('aria-label'))!
 }
 
 async function main() {
@@ -107,13 +107,13 @@ async function main() {
     await page.evaluate(() => window.scrollTo(0, 0))
     await page.screenshot({ path: path.join(out, `post-${scheme}-${width}.png`) })
     await page.evaluate(() => window.scrollBy(0, 400))
-    record(`${scheme}: label from Home`, label === '← Home', label)
+    record(`${scheme}: label from Home`, label === 'Back to Home', label)
     await page
       .getByRole('link', { name: /comments$/ })
       .first()
       .click()
     await page.waitForURL(/#comments$/)
-    await page.getByRole('link', { name: '← Home' }).click()
+    await page.getByRole('link', { name: 'Back to Home' }).click()
     let back = await isPostInView(page, title)
     await page.screenshot({ path: path.join(out, `back-link-${scheme}-${width}.png`) })
     record(`${scheme}: back link lands on the same post`, back, title)
@@ -135,7 +135,7 @@ async function main() {
   await page.locator('main article h2 a').first().click()
   await page.waitForURL(/\/comments\//)
   let label = await breadcrumb(page)
-  record('label from a subreddit', label === `← r/${subreddit}`, label)
+  record('label from a subreddit', label === `Back to r/${subreddit}`, label)
 
   await page.goto('/saved')
   const saved = page.locator('main article h2 a').first()
@@ -143,7 +143,7 @@ async function main() {
     await saved.click()
     await page.waitForURL(/\/comments\//)
     label = await breadcrumb(page)
-    record('label from Saved', label === '← Saved', label)
+    record('label from Saved', label === 'Back to Saved', label)
   } else {
     record('label from Saved', false, 'the mock has no saved posts')
   }
@@ -153,7 +153,7 @@ async function main() {
   const linkHref = await page.getByRole('link', { name: label }).getAttribute('href')
   record(
     'post opened directly',
-    label === `← r/${subreddit}` && linkHref === `/r/${subreddit}`,
+    label === `Back to r/${subreddit}` && linkHref === `/r/${subreddit}`,
     `${label} -> ${linkHref}`,
   )
   await browser.close()

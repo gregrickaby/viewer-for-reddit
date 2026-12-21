@@ -1,6 +1,7 @@
 import { devices, type CDPSession, type Page } from '@playwright/test'
 
 import { expect, test } from './fixtures'
+import { chooseCommentSort } from './thread'
 
 /*
  * On a touch screen a post opened from the feed slides over it, and swiping right
@@ -89,8 +90,7 @@ test.describe('swiping back from a post on a touch screen', () => {
     const cdp = await page.context().newCDPSession(page)
     const left = await openPostMidFeed(page)
     const width = page.viewportSize()!.width
-    const sorts = strip(page).getByRole('navigation', { name: 'Sort comments' })
-    await sorts.getByRole('link', { name: 'New' }).click()
+    await chooseCommentSort(page, 'Best', 'New')
     await page.waitForURL(/sort=new/)
 
     await drag(cdp, page, 60, 60 + width * 0.7)
@@ -105,10 +105,9 @@ test.describe('swiping back from a post on a touch screen', () => {
   }) => {
     await page.goto('/r/mildlyinteresting/comments/e2e0/post_0')
     await expect(page.locator('#comments article').first()).toBeVisible()
-    const sorts = page.getByRole('navigation', { name: 'Sort comments' })
-    await sorts.getByRole('link', { name: 'New' }).click()
+    await chooseCommentSort(page, 'Best', 'New')
     await page.waitForURL(/sort=new/)
-    await expect(sorts.getByRole('link', { name: 'New' })).toHaveAttribute('aria-current', 'page')
+    await expect(page.getByRole('button', { name: 'Sort by New', exact: true })).toBeVisible()
     await expect(strip(page)).toHaveCount(0)
     await expect(page.locator('#comments')).toHaveCount(1)
   })
@@ -119,7 +118,7 @@ test.describe('swiping back from a post on a touch screen', () => {
     await page.goto('/r/mildlyinteresting/comments/e2e0/post_0')
     const first = page.locator('#comments article').first()
     await expect(first).toBeVisible()
-    await first.getByRole('link', { name: 'Link', exact: true }).click()
+    await first.locator('header a:has(time)').click()
     await page.waitForURL(/\/e2e0c0\/?$/)
     await expect(page.getByRole('link', { name: /View all comments/ })).toBeVisible()
     await expect(strip(page)).toHaveCount(0)

@@ -91,7 +91,7 @@ test.describe('going back from a post @webkit', () => {
       .first()
       .click()
     await page.waitForURL(/#comments$/)
-    await page.getByRole('link', { name: '← Home' }).click()
+    await page.getByRole('link', { name: 'Back to Home' }).click()
     await expectFeedAt(page, left)
   })
 
@@ -99,7 +99,7 @@ test.describe('going back from a post @webkit', () => {
     const href = await titles(page).first().getAttribute('href')
     const subreddit = /^\/r\/([^/]+)\//.exec(href!)![1]!
     await page.goto(href!)
-    const link = page.getByRole('link', { name: `← r/${subreddit}` })
+    const link = page.getByRole('link', { name: `Back to r/${subreddit}` })
     await expect(link).toHaveAttribute('href', `/r/${subreddit}`)
     await link.click()
     await page.waitForURL(new RegExp(`/r/${subreddit}$`))

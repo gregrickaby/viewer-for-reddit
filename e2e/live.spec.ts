@@ -12,9 +12,17 @@ test.describe('a game thread', () => {
     mock,
   }) => {
     await page.goto(GAME)
-    const tab = (name: string) => page.getByRole('link', { name, exact: true })
-    await expect(tab('New')).toHaveAttribute('aria-current', 'page')
-    await expect(tab('Best')).toHaveAttribute('href', `${GAME}?sort=confidence`)
+    await page.getByRole('button', { name: 'Sort by New', exact: true }).click()
+    const sorts = page.getByRole('dialog', { name: 'Sort by' })
+    await expect(sorts.getByRole('link', { name: 'New', exact: true })).toHaveAttribute(
+      'aria-current',
+      'true',
+    )
+    await expect(sorts.getByRole('link', { name: 'Best', exact: true })).toHaveAttribute(
+      'href',
+      `${GAME}?sort=confidence`,
+    )
+    await page.keyboard.press('Escape')
     await expect(page.getByText('Watching for new comments')).toBeVisible()
     await expect(page.getByText('Score: 0-0')).toBeVisible()
 
@@ -25,7 +33,7 @@ test.describe('a game thread', () => {
     await expect(stream.getByText('Goal for the home side')).toBeVisible(POLL)
     await expect(page.getByText('Score: 1-0')).toBeVisible()
     await expect(page.getByText('Score: 0-0')).toBeHidden()
-    await expect(stream.getByRole('link', { name: 'u/fan' })).toBeVisible()
+    await expect(stream.getByRole('link', { name: 'fan', exact: true })).toBeVisible()
   })
 
   test('pauses and resumes, and says what is paused', async ({ signedIn: page, mock }) => {

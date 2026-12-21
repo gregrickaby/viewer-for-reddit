@@ -154,12 +154,12 @@ test.describe('gallery', () => {
 
 // Chromium only: WebKit on Linux, where CI runs, has no `dynamic-range-limit`.
 test.describe('HDR media', () => {
-  // Post ids are the mock's sample index in base 36. A Home card names its title
-  // `post-title-<id>`; a post page names it `post-<id>-title`.
+  // Post ids are the mock's sample index in base 36. A post card, on Home or on its own
+  // page, names its title `post-title-<id>`.
   const card = (page: Page, id: string) =>
     page.locator(`article[aria-labelledby="post-title-${id}"]`)
   const post = (page: Page, id: string) =>
-    page.locator(`article[aria-labelledby="post-${id}-title"]`)
+    page.locator(`article[aria-labelledby="post-title-${id}"]`)
 
   test('feed media shows no brighter than the page white', async ({ signedIn: page }) => {
     await page.goto('/home')

@@ -103,11 +103,11 @@ async function main() {
       await page.getByRole('button', { name: 'Sign in with Reddit' }).first().click()
       await page.waitForURL('**/home', { timeout: 120_000 })
       await page.goto(`${APP_URL}${THREAD}`)
-      await page.locator('#comments time[title]').first().waitFor({ timeout: 120_000 })
+      await page.locator('#comments time[datetime]').first().waitFor({ timeout: 120_000 })
       // Hydration warnings arrive after the page has painted.
       await page.waitForLoadState('networkidle')
       await page.waitForTimeout(2000)
-      const titles = await page.locator('#comments time[title]').count()
+      const titles = await page.locator('#comments time[datetime]').count()
       console.log(`${width}px: ${titles} timestamps`)
       await page.close()
     }

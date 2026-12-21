@@ -95,6 +95,10 @@ const LIVE_EVENT_ID = 'e2elivethread1'
 /** An old thread with many comments, for tests that scroll a long post. */
 const LONG_ID = 'e2elong'
 const LONG_COMMENTS = 40
+/** An old thread whose one comment holds a spoiler and a table wider than any screen. */
+const RICH_ID = 'e2erich'
+const RICH_SPOILER = 'the butler did it'
+const RICH_COLUMNS = Array.from({ length: 10 }, (_, index) => `Column${index + 1}`)
 const SELF_POST = LINKS.find((link) => link.is_self === true && !link.removed_by_category)!
 
 const isoNow = () => Math.floor(Date.now() / 1000)
@@ -291,6 +295,34 @@ function longThread(): Json {
   return [listing('t3', [link]), listing('t1', comments)] as unknown as Json
 }
 
+function richThread(): Json {
+  const link = liveLink({
+    id: RICH_ID,
+    name: `t3_${RICH_ID}`,
+    permalink: `/r/pics/comments/${RICH_ID}/rich_thread/`,
+    title: 'A thread with formatted comments',
+    suggested_sort: null,
+    created_utc: isoNow() - 30 * 86_400,
+    num_comments: 1,
+  })
+  const head = RICH_COLUMNS.map((name) => `<th>${name}${'x'.repeat(24)}</th>`).join('')
+  const cells = RICH_COLUMNS.map((name) => `<td>${name}${'y'.repeat(24)}</td>`).join('')
+  const html =
+    `<div class="md"><p>Read this: <span class="md-spoiler-text">${RICH_SPOILER}</span></p>` +
+    `<table><thead><tr>${head}</tr></thead><tbody><tr>${cells}</tr></tbody></table></div>`
+  const comment = {
+    ...liveComment(0, 'Formatted comment', isoNow() - 30 * 86_400 + 60),
+    id: 'rich0',
+    name: 't1_rich0',
+    link_id: `t3_${RICH_ID}`,
+    parent_id: `t3_${RICH_ID}`,
+    body: `Read this: >!${RICH_SPOILER}!<`,
+    body_html: html,
+    permalink: `/r/pics/comments/${RICH_ID}/rich_thread/rich0/`,
+  }
+  return [listing('t3', [link]), listing('t1', [comment])] as unknown as Json
+}
+
 /** The game thread's comments, newest first. */
 function liveComments(): Json[] {
   const start = state.liveCreated
@@ -479,6 +511,7 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     return send(response, 200, { kind: 't5', data: subreddit(match[1]!) })
   if (p === `/comments/${LIVE_ID}`) return send(response, 200, liveThread())
   if (p === `/comments/${LONG_ID}`) return send(response, 200, longThread())
+  if (p === `/comments/${RICH_ID}`) return send(response, 200, richThread())
   if (p === `/live/${LIVE_EVENT_ID}/about`)
     return send(response, 200, {
       kind: 'LiveUpdateEvent',

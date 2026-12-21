@@ -39,12 +39,10 @@
   .hint {
     color: var(--text-3);
     font-size: var(--step-minus-2);
-  }
 
-  .error {
-    color: var(--danger);
-    font-size: var(--step-minus-1);
-    font-weight: 600;
+    @media (scripting: none) {
+      display: none;
+    }
   }
 
   .pendingList {

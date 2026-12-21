@@ -1,11 +1,6 @@
 'use client'
 
-import type { Route } from 'next'
-import Link from 'next/link'
-import { useSyncExternalStore } from 'react'
-
 import { backLabel, stepsBeforePost } from '@/lib/back-label'
-import { HOVER_CARD_ID, hoverCardTarget } from '@/lib/hover-card'
 
 /** The page a reader came from: its name, its address, and how many entries back it is. */
 export interface Previous {
@@ -42,47 +37,4 @@ export function previousSnapshot(postId: string): string | null {
   if (!label) return null
   const previous: Previous = { label, href: url.pathname + url.search, steps }
   return JSON.stringify(previous)
-}
-
-/**
- * The breadcrumb above a post. The server renders `← r/{subreddit}`, which works
- * without JavaScript. Once hydrated, if the reader came from a page in this tab,
- * it names that page and goes back in history to it, so a feed comes back where
- * they left it instead of opening fresh at the top.
- */
-export function ThreadBackLink({
-  subreddit,
-  postId,
-  className,
-}: {
-  subreddit: string
-  postId: string
-  className?: string
-}) {
-  const snapshot = useSyncExternalStore(
-    subscribe,
-    () => previousSnapshot(postId),
-    () => null,
-  )
-  const previous = snapshot ? (JSON.parse(snapshot) as Previous) : null
-  const href = previous?.href ?? `/r/${subreddit}`
-
-  return (
-    <Link
-      className={className}
-      href={href as Route}
-      // A card only for a link back to a subreddit or user, not to Home or a search.
-      interestfor={hoverCardTarget(href.split('?')[0]!) ? HOVER_CARD_ID : undefined}
-      onClick={(event) => {
-        // A modified or middle click opens `href` in a new tab, as any link would.
-        const modified = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
-        if (!previous || modified || event.button !== 0) return
-        event.preventDefault()
-        window.history.go(-previous.steps)
-      }}
-      transitionTypes={['nav-back']}
-    >
-      {`← ${previous?.label ?? `r/${subreddit}`}`}
-    </Link>
-  )
 }

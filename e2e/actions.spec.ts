@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures'
+import { openOptions } from './thread'
 
 /*
  * Optimistic writes: the UI answers before Reddit does, keeps
@@ -82,7 +83,8 @@ test.describe('comments', () => {
     await expect(mine).toBeVisible()
     await expect(page.getByText('sending…')).toHaveCount(0)
 
-    await mine.getByRole('button', { name: 'Delete' }).click()
+    await openOptions(mine)
+    await mine.getByRole('button', { name: 'Delete comment' }).click()
     const dialog = page.getByRole('dialog', { name: 'Delete comment' })
     await expect(dialog).toBeVisible()
     await dialog.getByRole('button', { name: 'Delete' }).click()
@@ -112,6 +114,7 @@ test.describe('copy as Markdown', () => {
     const postCard = page.locator('main article').first()
     const title = (await postCard.getByRole('heading').first().textContent())!.trim()
     const copiedToast = page.getByRole('status').getByText('Copied as Markdown', { exact: true })
+    await openOptions(postCard)
     await postCard.getByRole('button', { name: 'Copy as Markdown' }).click()
     await expect(copiedToast).toBeVisible()
     const post = await readClipboard()
@@ -121,6 +124,7 @@ test.describe('copy as Markdown', () => {
     await page.getByRole('status').getByRole('button', { name: 'Close notification' }).click()
     await expect(copiedToast).toBeHidden()
     const comment = page.locator('#comments article').first()
+    await openOptions(comment)
     await comment.getByRole('button', { name: 'Copy as Markdown' }).click()
     await expect(copiedToast).toBeVisible()
     const copied = await readClipboard()

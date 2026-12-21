@@ -90,6 +90,7 @@ describe('DesignThreadBackLink', () => {
     const link = renderLink()
     expect(link.getAttribute('aria-label')).toBe('Back to r/pics')
     expect(link.getAttribute('href')).toBe('/r/pics?sort=top')
+    expect(link.getAttribute('interestfor')).toBe('hover-card')
     expect(click(link).defaultPrevented).toBe(true)
     expect(go).toHaveBeenCalledWith(-1)
   })
@@ -98,7 +99,15 @@ describe('DesignThreadBackLink', () => {
     stubNavigation([here('/home'), here(POST)])
     const link = renderLink()
     expect(link.hasAttribute('interestfor')).toBe(false)
-    expect(click(link, { metaKey: true }).defaultPrevented).toBe(false)
+    for (const init of [
+      { metaKey: true },
+      { ctrlKey: true },
+      { shiftKey: true },
+      { altKey: true },
+      { button: 1 },
+    ]) {
+      expect(click(link, init).defaultPrevented).toBe(false)
+    }
     expect(go).not.toHaveBeenCalled()
   })
 })
