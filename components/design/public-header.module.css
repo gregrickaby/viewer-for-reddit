@@ -60,6 +60,13 @@
     display: none;
   }
 
+  /* Forced colors drops the pill's fill, so the current page is underlined. */
+  @media (forced-colors: active) {
+    .nav a[aria-current='page'] {
+      text-decoration: underline;
+    }
+  }
+
   /* A 44px tap area on touch screens, with no change to the 40px pill. */
   @media (pointer: coarse) {
     .nav a {

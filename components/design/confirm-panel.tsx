@@ -11,7 +11,7 @@ interface ConfirmPanelProps {
   id: string
   /** The question, such as `Leave r/PugLife?`. It names the panel for screen readers. */
   title: string
-  /** A line under the title, such as `This can't be undone.`. */
+  /** A line under the title, such as `This can't be undone.`. It describes the panel. */
   body?: string
   /**
    * The confirming control, which the page supplies: its own form and submit button, so the work
@@ -34,9 +34,15 @@ interface ConfirmPanelProps {
  * @summary the panel that asks before leaving or deleting
  */
 export function ConfirmPanel({ body, confirm, error, id, title }: ConfirmPanelProps) {
+  const bodyId = `${id}-body`
   return (
-    <MenuPanel id={id} placement="centered" title={title}>
-      {body ? <MenuPanelText>{` ${body}`}</MenuPanelText> : null}
+    <MenuPanel describedBy={body ? bodyId : undefined} id={id} placement="centered" title={title}>
+      {body ? (
+        <MenuPanelText>
+          {' '}
+          <span id={bodyId}>{body}</span>
+        </MenuPanelText>
+      ) : null}
       {error ? (
         <p className={styles.error} role="alert">
           <Icon name="alert" size={20} />

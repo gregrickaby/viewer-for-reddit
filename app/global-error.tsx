@@ -39,6 +39,7 @@ export default function GlobalError({
     <html lang="en" style={{ colorScheme: 'light dark' }}>
       <body>
         <title>Something went wrong · Reddit Viewer</title>
+        <meta content="width=device-width, initial-scale=1" name="viewport" />
         <style>{STYLES}</style>
         <main>
           <div role="alert">

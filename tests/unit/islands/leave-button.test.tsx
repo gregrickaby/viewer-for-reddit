@@ -71,6 +71,15 @@ describe('LeaveButton', () => {
     expect(submit('Leave').getAttribute('aria-busy')).toBe('false')
   })
 
+  it('sends nothing on a second press while the first is on its way', async () => {
+    render(<LeaveButton kind="community" name="pics" />)
+    await act(async () => fireEvent.click(submit('Leave')))
+    expect(submit('Leave').getAttribute('aria-disabled')).toBe('true')
+    await act(async () => fireEvent.click(submit('Leave')))
+    await act(async () => resolve({ ok: true, data: { subscribed: false } }))
+    expect(setSubscription).toHaveBeenCalledOnce()
+  })
+
   it('shows the reason when Reddit refuses and keeps the button', async () => {
     render(<LeaveButton kind="community" name="pics" />)
     await act(async () => fireEvent.click(submit('Leave')))

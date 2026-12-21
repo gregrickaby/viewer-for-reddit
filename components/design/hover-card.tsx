@@ -8,7 +8,8 @@ import styles from './hover-card.module.css'
 
 /**
  * The box of a hover card: a `hint` popover that opens 8px from the link that showed it, its
- * implicit anchor. The link points at `id` with `interestfor`.
+ * implicit anchor. The link points at `id` with `interestfor`. It has the tooltip role, since not
+ * every screen reader gets one from the browser.
  *
  * @summary the popover a hover card opens in
  */
@@ -22,7 +23,7 @@ export function HoverCardBox({
   ref?: Ref<HTMLDivElement>
 }) {
   return (
-    <div className={styles.popover} id={id} popover="hint" ref={ref}>
+    <div className={styles.popover} id={id} popover="hint" ref={ref} role="tooltip">
       {children}
     </div>
   )

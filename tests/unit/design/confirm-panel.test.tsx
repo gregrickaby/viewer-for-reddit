@@ -30,8 +30,18 @@ describe('a confirm panel', () => {
     expect(cancel.nextElementSibling).toBe(screen.getByText('Leave'))
   })
 
+  it('describes itself with the line under the question, so it is read when the panel opens', () => {
+    show("This can't be undone.")
+    const panel = screen.getByRole('dialog', { hidden: true })
+    const body = document.getElementById(panel.getAttribute('aria-describedby') ?? '')
+    expect(body?.textContent).toBe("This can't be undone.")
+  })
+
   it('has no line under the question without a body', () => {
     show()
     expect(document.querySelector('p')).toBeNull()
+    expect(screen.getByRole('dialog', { hidden: true }).hasAttribute('aria-describedby')).toBe(
+      false,
+    )
   })
 })

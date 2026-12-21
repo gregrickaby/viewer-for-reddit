@@ -41,6 +41,8 @@ type MenuPanelHandle =
 type MenuPanelProps = MenuPanelHandle & {
   /** The panel's id, which its trigger points at. It must be unique on the whole page. */
   id: string
+  /** The id of text in `children` that screen readers read with the panel's name. */
+  describedBy?: string
   /**
    * `anchored` is a small menu under its button from 768px; `dropdown` is the same small menu
    * at every width, phones included, opening from the button's start edge; `centered` is a
@@ -68,11 +70,20 @@ type MenuPanelProps = MenuPanelHandle & {
  *
  * @summary the popover sheet behind the menu and the report panel
  */
-export function MenuPanel({ children, handle, id, label, placement, title }: MenuPanelProps) {
+export function MenuPanel({
+  children,
+  describedBy,
+  handle,
+  id,
+  label,
+  placement,
+  title,
+}: MenuPanelProps) {
   const titleId = `${id}-title`
   const shown = title ?? label
   return (
     <dialog
+      aria-describedby={describedBy}
       aria-label={title === undefined ? label : undefined}
       aria-labelledby={title === undefined ? undefined : titleId}
       className={`${styles.panel} ${styles[placement]}`}

@@ -20,6 +20,7 @@ async function open(canvasElement: HTMLElement) {
     ;(box.showPopover as (options: { source: HTMLElement }) => void).call(box, { source: link })
   }
   await waitFor(() => expect(getComputedStyle(box).opacity).toBe('1'))
+  await expect(box).toHaveAttribute('role', 'tooltip')
   await expect(boxOf(box).width).toBeLessThanOrEqual(320)
   await expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth)
   for (const picture of box.querySelectorAll('img')) {

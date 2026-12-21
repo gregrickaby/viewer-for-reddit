@@ -56,7 +56,15 @@ export function LeaveButton({ kind, name }: { kind: 'community' | 'user'; name: 
             <input name="name" type="hidden" value={name} />
             <input name="kind" type="hidden" value={kind} />
             <input name="subscribe" type="hidden" value="false" />
-            <Button aria-busy={isPending} type="submit">
+            <Button
+              aria-busy={isPending}
+              aria-disabled={isPending}
+              // A second press while the first is on its way sends nothing.
+              onClick={(event) => {
+                if (isPending) event.preventDefault()
+              }}
+              type="submit"
+            >
               {verb}
             </Button>
           </form>

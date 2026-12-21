@@ -99,7 +99,8 @@ export const DeleteCustomFeed = meta.story({
     ),
   },
   play: async ({ canvas, canvasElement }) => {
-    const { sheet } = await expectConfirmPanel(canvasElement, 'Delete Cute Dogs?')
+    const { panel, sheet } = await expectConfirmPanel(canvasElement, 'Delete Cute Dogs?')
+    await expect(panel).toHaveAccessibleDescription("This can't be undone.")
     await expect(canvas.getByText("This can't be undone.")).toBeVisible()
     await expect(canvas.getByRole('button', { name: 'Delete' })).toBeVisible()
     await expectApprovedLook(canvasElement, 'confirm-panel-delete', {
