@@ -21,12 +21,12 @@ const CAPABILITIES = [
   {
     icon: 'read',
     title: 'Read',
-    text: 'Open your home feed, Popular, communities, multireddits, saved posts, and profiles. You can search for communities too.',
+    text: 'Open your home feed, Popular, communities, custom feeds, saved posts, and profiles. You can search for communities too.',
   },
   {
     icon: 'chat',
     title: 'Join in',
-    text: 'Vote, save, comment and reply, join communities, follow people, and build multireddits.',
+    text: 'Vote, save, comment and reply, join communities, follow people, and build custom feeds.',
   },
   {
     icon: 'sparkle',

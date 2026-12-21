@@ -5,7 +5,7 @@ const PAGES: Record<string, string> = {
   '/search': 'Search',
   '/active': 'Active threads',
   '/subreddits': 'Subscriptions',
-  '/multis': 'Multireddits',
+  '/multis': 'Custom feeds',
   '/settings': 'Settings',
 }
 

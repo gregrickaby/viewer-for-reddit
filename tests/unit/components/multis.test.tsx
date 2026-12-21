@@ -159,7 +159,8 @@ describe('/multis/[multi]', () => {
     expect(out).toContain('From your subscriptions')
     expect(out).toContain('aria-label="Add r/aww to News"')
     expect(out).not.toContain('r/<!-- -->spez')
-    expect(out).toContain('Delete <!-- -->News<!-- -->? This can&#x27;t be undone.')
+    expect(out).toContain('Delete News?')
+    expect(out).toContain('This can&#x27;t be undone.')
   })
 
   it('shows people as u/ links and removes them by member name', async () => {

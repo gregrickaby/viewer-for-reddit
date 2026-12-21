@@ -9,11 +9,11 @@ describe('backLabel', () => {
     expect(backLabel('/search')).toBe('Search')
     expect(backLabel('/active')).toBe('Active threads')
     expect(backLabel('/subreddits')).toBe('Subscriptions')
-    expect(backLabel('/multis')).toBe('Multireddits')
+    expect(backLabel('/multis')).toBe('Custom feeds')
     expect(backLabel('/settings')).toBe('Settings')
   })
 
-  it('names communities, multireddits, profiles, and live threads by their address', () => {
+  it('names communities, custom feeds, profiles, and live threads by their address', () => {
     expect(backLabel('/r/aww')).toBe('r/aww')
     expect(backLabel('/r/aww/')).toBe('r/aww')
     expect(backLabel('/m/cats')).toBe('m/cats')

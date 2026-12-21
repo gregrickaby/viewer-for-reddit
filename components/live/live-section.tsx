@@ -1,10 +1,9 @@
 import { FormattedText } from '@/components/design/formatted-text'
-import { ForbiddenPanel } from '@/components/feed/forbidden-panel'
+import { readFailure } from '@/components/feed/read-failure'
 import { LiveUpdates } from '@/components/islands/live-updates'
 import { RedditHtml } from '@/components/reddit-html'
 import { getLiveEvent, getLiveUpdates } from '@/lib/reddit/live'
 import { isLiveCursor } from '@/lib/reddit/names'
-import { handleReadError } from '@/lib/reddit/read-errors'
 import { requestTime } from '@/lib/request-time'
 import type { LiveEventView, LiveUpdateView, Page } from '@/lib/view-models'
 
@@ -31,7 +30,7 @@ export async function LiveSection({ params, searchParams }: LiveSectionProps) {
   try {
     ;[event, page] = await Promise.all([getLiveEvent(id), getLiveUpdates(id, { after })])
   } catch (error) {
-    return <ForbiddenPanel reason={handleReadError(error)} />
+    return readFailure(error)
   }
   const now = await requestTime()
   const items = <LiveUpdateItems now={now} updates={page.items} />

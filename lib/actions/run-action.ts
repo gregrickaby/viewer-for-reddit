@@ -27,9 +27,9 @@ const REDDIT_MESSAGES: Record<string, string> = {
   NO_TEXT: 'Write something first.',
   USER_REQUIRED: 'Reddit needs you to sign in again.',
   SUBREDDIT_NOEXIST: "That community doesn't exist.",
-  MULTI_EXISTS: 'You already have a multireddit with that name.',
+  MULTI_EXISTS: 'You already have a custom feed with that name.',
   BAD_MULTI_NAME: "That name won't work. Use letters, numbers, and underscores (2–50).",
-  MULTI_TOO_MANY: 'Reddit limits how many multireddits you can have.',
+  MULTI_TOO_MANY: 'Reddit limits how many custom feeds you can have.',
 }
 
 /** A text field from a form. A file or a missing field reads as an empty string. */

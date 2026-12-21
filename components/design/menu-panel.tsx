@@ -79,6 +79,7 @@ export function MenuPanel({ children, handle, id, label, placement, title }: Men
       data-sheet={placement}
       id={id}
       popover="auto"
+      role="dialog"
     >
       <div className={styles.sheet} tabIndex={-1}>
         {handle ? (

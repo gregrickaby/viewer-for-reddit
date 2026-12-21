@@ -5,6 +5,7 @@ import multis from '@/app/(app)/multis/multis.module.css'
 import { addToMultiForm, deleteMultiForm, updateMultiForm } from '@/app/actions/multis'
 import { Button, ButtonLink } from '@/components/design/button'
 import { Choice } from '@/components/design/choice'
+import { ConfirmPanel } from '@/components/design/confirm-panel'
 import { EmptyState } from '@/components/design/empty-state'
 import { ListRow, ListRows } from '@/components/design/list-row'
 import { ListRowSkeleton } from '@/components/design/list-row-skeleton'
@@ -12,14 +13,15 @@ import { SettingsSection } from '@/components/design/settings-section'
 import { TextField } from '@/components/design/text-field'
 import { ListingBackLink, ListingTitle } from '@/components/feed/listing-feed'
 import styles from '@/components/feed/listing-feed.module.css'
+import { readFailure } from '@/components/feed/read-failure'
 import { ActionForm } from '@/components/islands/action-form'
 import { DesignPendingButton } from '@/components/islands/design-pending-button'
 import { FeedError } from '@/components/islands/feed-error'
 import { FeedMemberButton } from '@/components/islands/feed-member-toggle'
 import { PageTransition, Reveal, SkeletonExit } from '@/components/motion/transitions'
+import { RedditForbiddenError } from '@/lib/reddit/errors'
 import { getMulti } from '@/lib/reddit/multis'
 import { memberDisplay } from '@/lib/reddit/names'
-import { handleReadError } from '@/lib/reddit/read-errors'
 import { getMySubscriptions } from '@/lib/reddit/reads'
 import type { MultiView, SubredditView } from '@/lib/view-models'
 
@@ -49,7 +51,7 @@ async function Editor({ params }: Pick<Props, 'params'>) {
   try {
     multi = await getMulti(name)
   } catch (error) {
-    handleReadError(error)
+    if (!(error instanceof RedditForbiddenError)) return readFailure(error)
     return (
       <EmptyState title="Reddit won't let you edit this custom feed">
         Only the person who made a custom feed can change it.
@@ -200,26 +202,17 @@ function DangerZone({ multi }: { multi: MultiView }) {
           Delete {multi.displayName}…
         </Button>
       </div>
-      <div
-        aria-label={`Delete ${multi.displayName}`}
-        className={multis.confirm}
-        id={id}
-        popover="auto"
-        role="dialog"
-      >
-        <p className={multis.confirmTitle}>
-          Delete {multi.displayName}? This can&apos;t be undone.
-        </p>
-        <div className={multis.confirmActions}>
-          <Button popoverTarget={id} popoverTargetAction="hide" variant="secondary">
-            Cancel
-          </Button>
+      <ConfirmPanel
+        body="This can't be undone."
+        confirm={
           <ActionForm action={deleteMultiForm}>
             <input name="name" type="hidden" value={multi.name} />
             <DesignPendingButton>Delete</DesignPendingButton>
           </ActionForm>
-        </div>
-      </div>
+        }
+        id={id}
+        title={`Delete ${multi.displayName}?`}
+      />
     </SettingsSection>
   )
 }

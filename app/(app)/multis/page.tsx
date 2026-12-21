@@ -8,14 +8,13 @@ import { ListRow, ListRows } from '@/components/design/list-row'
 import { ListRowSkeleton } from '@/components/design/list-row-skeleton'
 import { SettingsSection } from '@/components/design/settings-section'
 import { TextField } from '@/components/design/text-field'
-import { ForbiddenPanel } from '@/components/feed/forbidden-panel'
 import { ListingBackLink, ListingTitle } from '@/components/feed/listing-feed'
 import styles from '@/components/feed/listing-feed.module.css'
+import { readFailure } from '@/components/feed/read-failure'
 import { ActionForm } from '@/components/islands/action-form'
 import { DesignPendingButton } from '@/components/islands/design-pending-button'
 import { FeedError } from '@/components/islands/feed-error'
 import { PageTransition, Reveal, SkeletonExit } from '@/components/motion/transitions'
-import { handleReadError } from '@/lib/reddit/read-errors'
 import { getMyMultis } from '@/lib/reddit/reads'
 import type { MultiView } from '@/lib/view-models'
 
@@ -39,7 +38,7 @@ async function MultiList() {
   try {
     all = await getMyMultis()
   } catch (error) {
-    return <ForbiddenPanel reason={handleReadError(error)} />
+    return readFailure(error)
   }
   if (all.length === 0) {
     return (

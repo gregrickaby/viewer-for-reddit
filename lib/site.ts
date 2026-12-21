@@ -102,7 +102,7 @@ export const STEPS = [
   },
   {
     title: 'Choose what to read',
-    text: 'Open your home feed, a community, or a multireddit, then pick how to sort it.',
+    text: 'Open your home feed, a community, or a custom feed, then pick how to sort it.',
   },
   {
     title: 'Join in',

@@ -30,7 +30,7 @@ interface ConfirmPanelProps {
 export function ConfirmPanel({ body, confirm, id, title }: ConfirmPanelProps) {
   return (
     <MenuPanel id={id} placement="centered" title={title}>
-      {body ? <MenuPanelText>{body}</MenuPanelText> : null}
+      {body ? <MenuPanelText>{` ${body}`}</MenuPanelText> : null}
       <MenuPanelFooter>
         <Button popoverTarget={id} popoverTargetAction="hide" variant="secondary">
           Cancel

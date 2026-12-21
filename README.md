@@ -4,8 +4,8 @@ Browse Reddit without ads, algorithms, or age verification: **<https://reddit-vi
 
 Reddit Viewer is a Reddit client built with Next.js and React Server Components. You sign in through Reddit's official OAuth. The browser never calls Reddit's API. The server makes every read and write, through Server Components and Server Actions, then sends finished pages.
 
-- **Feeds:** home, popular, subreddits, multireddits, user profiles, saved posts, search.
-- **Actions:** vote, save, comment, reply, edit and delete, subscribe to communities and follow users, and create and edit multireddits. The page updates at once, and rolls back if Reddit refuses. You can also copy any post or comment as Markdown, to paste into your notes or an AI chat.
+- **Feeds:** home, popular, subreddits, custom feeds, user profiles, saved posts, search.
+- **Actions:** vote, save, comment, reply, edit and delete, subscribe to communities and follow users, and create and edit custom feeds. The page updates at once, and rolls back if Reddit refuses. You can also copy any post or comment as Markdown, to paste into your notes or an AI chat.
 - **Media:** images, galleries with a lightbox, GIF loops, Reddit video with sound (HLS), and click-to-load embeds (YouTube, Vimeo, Streamable, Twitch, Redgifs, Giphy, Imgur, TikTok, Spotify, SoundCloud), plus inline images and GIFs in comments.
 - **Live:** A thread sorted by New checks every 15 seconds for new comments and edits to the post, such as a score. Reddit live threads (`/live/…`) show updates as they're posted, and `/active` lists the busiest game, match, and daily threads. The server does the polling through Server Actions and caches public threads for 10 seconds, to stay inside Reddit's shared request limit.
 - **No age verification:** We won't ask you to verify your age before viewing NSFW posts.

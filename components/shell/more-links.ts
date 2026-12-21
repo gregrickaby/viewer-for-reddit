@@ -9,7 +9,7 @@ import { SITE } from '@/lib/site'
  */
 export const MORE_ROWS: NavRow[] = [
   { href: '/active', icon: 'new', label: 'Active threads' },
-  { href: '/multis', icon: 'communities', label: 'Multireddits' },
+  { href: '/multis', icon: 'communities', label: 'Custom feeds' },
   { href: '/about', icon: 'author', label: 'About', plain: true },
   { href: '/donate', icon: 'best', label: 'Donate', plain: true },
   { href: SITE.links.github, icon: 'external', label: 'GitHub', newTab: true, plain: true },

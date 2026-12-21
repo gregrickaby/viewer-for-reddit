@@ -27,7 +27,7 @@ describe('the links a phone has no sidebar for', () => {
       'Popular',
       'All',
       'Active threads',
-      'Multireddits',
+      'Custom feeds',
       'About',
       'Donate',
       'GitHub',

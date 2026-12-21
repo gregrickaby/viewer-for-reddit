@@ -29,24 +29,6 @@ type FormState = ActionResult<unknown> | null
 
 const VISIBILITIES: readonly MultiVisibility[] = ['private', 'public', 'hidden']
 
-/** Reddit's refusals of a custom feed write, in the words people read. */
-const FEED_MESSAGES: Record<string, string> = {
-  MULTI_EXISTS: 'You already have a custom feed with that name.',
-  BAD_MULTI_NAME: "That name won't work. Use letters, numbers, and underscores (2–50).",
-  MULTI_TOO_MANY: 'Reddit limits how many custom feeds you can have.',
-}
-
-/** Runs a custom feed write, naming Reddit's own refusals "custom feed", never by Reddit's old word. */
-async function namingFeeds<T>(work: () => Promise<T>): Promise<T> {
-  try {
-    return await work()
-  } catch (error) {
-    const message = error instanceof RedditApiError && error.code && FEED_MESSAGES[error.code]
-    if (!message) throw error
-    throw new RedditApiError(error.message, error.status, undefined, error.field, message)
-  }
-}
-
 function text(formData: FormData, key: string): string {
   return formText(formData, key).trim()
 }
@@ -77,7 +59,7 @@ export async function createMultiForm(_: FormState, formData: FormData): Promise
     return invalid('Use at least two letters or numbers in the name.')
   }
 
-  const result = await runAction(() => namingFeeds(() => createRedditMulti(details)), {
+  const result = await runAction(() => createRedditMulti(details), {
     write: true,
   })
   if (!result.ok) return result
@@ -94,7 +76,7 @@ export async function updateMultiForm(_: FormState, formData: FormData): Promise
 
   return runAction(
     async () => {
-      await namingFeeds(() => updateRedditMulti(name, { ...details, visibility }))
+      await updateRedditMulti(name, { ...details, visibility })
       refresh()
       return { saved: true }
     },

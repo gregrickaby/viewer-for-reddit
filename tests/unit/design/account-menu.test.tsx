@@ -108,7 +108,7 @@ describe('account menu', () => {
     expect(items[at + 1]?.textContent).toBe('Settings')
   })
 
-  it('is not an ARIA menu and has no Multireddits row', () => {
+  it('is not an ARIA menu and has no Custom feeds row', () => {
     const { container } = render(menu())
     expect(container.querySelector('[role="menu"], [role="menuitem"], [aria-haspopup]')).toBeNull()
     expect(container.textContent).not.toMatch(/multireddit|custom feed/i)
