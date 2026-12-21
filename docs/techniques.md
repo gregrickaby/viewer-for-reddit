@@ -62,3 +62,15 @@ Seen in the orange avatar in Comment Thread (about 150 pixels) and Single commen
 - **Adopted**: Hide the ring when the menu opens, until a key is pressed. WebKit treats focus moved by script after a mouse or tap open as keyboard focus.
   - Result: Sort, time range and View open on the current choice, with a ring only for keyboard use.
   - Where: 108745a0. Judged by: Claude, scripted.
+
+## Back goes to the wrong place around the full-screen picture viewer
+
+- **Adopted**: Pass over an entry a closed viewer left, in the direction the reader was going, and keep the open picture's entry when the viewer's effects run again.
+  - Result: Closing a picture on a loaded `#lightbox` address no longer goes back twice, and Back and Forward land on the right page.
+  - Where: a78d97df, 795fad5c. Judged by: Claude, scripted.
+
+## The "more" button disappears from long captions in newer WebKit
+
+- **Adopted**: Cut the text with `-webkit-line-clamp` only, wherever a script compares `scrollHeight` with `clientHeight`.
+  - Result: With the unprefixed `line-clamp`, the WebKit in Playwright 1.66 reports 40px for both heights. With only the prefixed property it reports 400px and 40px, so the button shows.
+  - Where: 5ca32d51. Judged by: Claude, scripted.
