@@ -31,7 +31,7 @@ export function DesignPostMenu({
       (caught: unknown) =>
         toast({
           tone: 'error',
-          message: caught instanceof Error ? caught.message : 'Could not copy.',
+          message: caught instanceof Error ? caught.message : "Couldn't copy.",
         }),
     )
   }

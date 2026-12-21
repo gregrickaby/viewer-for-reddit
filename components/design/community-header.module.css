@@ -105,6 +105,12 @@
     font: 400 12px/16px var(--font-ui);
   }
 
+  .status {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
   .nsfw {
     display: inline-flex;
     align-items: center;

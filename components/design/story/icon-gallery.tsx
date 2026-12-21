@@ -4,6 +4,7 @@ import styles from './icon-gallery.module.css'
 
 const USES: Record<IconName, string> = {
   'add-circle': 'Unfold a comment, on the plus circle of a folded comment',
+  alert: 'A failed message or confirmation, and a quarantined community',
   'subtract-circle': 'Fold a comment, on the minus circle beside its vote row',
   'admin-filled': 'Post distinguished by an admin',
   'archive-filled': 'An archived post',

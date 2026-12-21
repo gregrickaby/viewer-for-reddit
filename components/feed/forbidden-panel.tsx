@@ -1,5 +1,8 @@
+import { ButtonLink } from '@/components/design/button'
 import { EmptyState } from '@/components/design/empty-state'
+import { safeLinkUrl } from '@/lib/media/url'
 import type { ForbiddenReason } from '@/lib/reddit/errors'
+import { isSubredditName } from '@/lib/reddit/names'
 
 const COPY: Record<ForbiddenReason, { title: string; detail: string }> = {
   private: {
@@ -24,8 +27,34 @@ const COPY: Record<ForbiddenReason, { title: string; detail: string }> = {
   },
 }
 
-/** An inline page state for a 403 from Reddit. */
-export function ForbiddenPanel({ reason }: { reason: ForbiddenReason }) {
+/**
+ * An inline page state for a 403 from Reddit. A quarantined community can be opted into on
+ * reddit.com, so with its name it links there.
+ */
+export function ForbiddenPanel({
+  community,
+  reason,
+}: {
+  community?: string
+  reason: ForbiddenReason
+}) {
   const { title, detail } = COPY[reason]
-  return <EmptyState title={title}>{detail}</EmptyState>
+  const url =
+    reason === 'quarantined' && community && isSubredditName(community)
+      ? safeLinkUrl(`https://www.reddit.com/r/${community}`)
+      : null
+  return (
+    <EmptyState
+      action={
+        url ? (
+          <ButtonLink href={url} rel="noopener noreferrer" target="_blank" variant="secondary">
+            Open on Reddit
+          </ButtonLink>
+        ) : undefined
+      }
+      title={title}
+    >
+      {detail}
+    </EmptyState>
+  )
 }

@@ -1,7 +1,10 @@
 import type { ReactNode } from 'react'
 
 import { Button } from '@/components/design/button'
+import { Icon } from '@/components/design/icon'
 import { MenuPanel, MenuPanelFooter, MenuPanelText } from '@/components/design/menu-panel'
+
+import styles from './confirm-panel.module.css'
 
 interface ConfirmPanelProps {
   /** The panel's id, which the trigger points at. It must be unique on the whole page. */
@@ -12,9 +15,12 @@ interface ConfirmPanelProps {
   body?: string
   /**
    * The confirming control, which the page supplies: its own form and submit button, so the work
-   * runs without script. Cancel sits before it.
+   * runs without script. Cancel sits before it. While the work runs, give the button `aria-busy`
+   * and `aria-disabled` and say so in its label.
    */
   confirm: ReactNode
+  /** Why the last try failed. It shows under the body and is announced. */
+  error?: string | null
 }
 
 /**
@@ -27,10 +33,16 @@ interface ConfirmPanelProps {
  *
  * @summary the panel that asks before leaving or deleting
  */
-export function ConfirmPanel({ body, confirm, id, title }: ConfirmPanelProps) {
+export function ConfirmPanel({ body, confirm, error, id, title }: ConfirmPanelProps) {
   return (
     <MenuPanel id={id} placement="centered" title={title}>
       {body ? <MenuPanelText>{` ${body}`}</MenuPanelText> : null}
+      {error ? (
+        <p className={styles.error} role="alert">
+          <Icon name="alert" size={20} />
+          <span>{error}</span>
+        </p>
+      ) : null}
       <MenuPanelFooter>
         <Button popoverTarget={id} popoverTargetAction="hide" variant="secondary">
           Cancel

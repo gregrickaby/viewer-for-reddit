@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useSyncExternalStore, type FocusEvent } from 'react'
 
+import { Toast } from '@/components/design/toast'
 import {
   dismiss,
   getServerSnapshot,
@@ -9,7 +10,7 @@ import {
   pause,
   resume,
   subscribe,
-  type Toast,
+  type Toast as ToastData,
 } from '@/lib/toasts'
 
 import styles from './toaster.module.css'
@@ -48,35 +49,24 @@ export function Toaster() {
   )
 }
 
-function renderToast(item: Toast) {
+function renderToast(item: ToastData) {
   return <ToastItem item={item} key={item.id} />
 }
 
-function ToastItem({ item }: { item: Toast }) {
+function ToastItem({ item }: { item: ToastData }) {
   function onBlur(event: FocusEvent<HTMLDivElement>) {
     if (!event.currentTarget.contains(event.relatedTarget)) resume(item.id)
   }
 
   return (
-    <div
-      className={styles.toast}
-      data-tone={item.tone}
+    <Toast
+      message={item.message}
       onBlur={onBlur}
+      onClose={() => dismiss(item.id)}
       onFocus={() => pause(item.id)}
       onMouseEnter={() => pause(item.id)}
       onMouseLeave={() => resume(item.id)}
-    >
-      <p className={styles.message}>{item.message}</p>
-      <button
-        aria-label="Close notification"
-        className={styles.close}
-        onClick={() => dismiss(item.id)}
-        type="button"
-      >
-        <svg aria-hidden="true" focusable="false" height="14" viewBox="0 0 14 14" width="14">
-          <path d="M3 3l8 8M11 3l-8 8" />
-        </svg>
-      </button>
-    </div>
+      tone={item.tone}
+    />
   )
 }

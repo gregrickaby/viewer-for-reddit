@@ -5,7 +5,13 @@ import { Button } from '@/components/design/button'
 import { ConfirmPanel } from '@/components/design/confirm-panel'
 import { menuIn, openMenu, sheetOf } from '@/components/design/story/menu-play'
 import { MenuStage } from '@/components/design/story/menu-stage'
-import { boxOf, expectApprovedLook, expectTapArea, pressKey } from '@/components/design/story/play'
+import {
+  boxOf,
+  byTheme,
+  expectApprovedLook,
+  expectTapArea,
+  pressKey,
+} from '@/components/design/story/play'
 
 const meta = preview.meta({
   title: 'Molecules/Confirm panel',
@@ -148,6 +154,68 @@ export const Pending = meta.story({
     await expect(confirm).toHaveAttribute('aria-busy', 'true')
     await expect(confirm).not.toBeDisabled()
     await expect(canvas.getByRole('button', { name: 'Cancel' })).toBeVisible()
+  },
+})
+
+/**
+ * Deleting a comment, while it is on its way: Delete fades and says so, and Cancel still closes.
+ *
+ * @summary deleting a comment, working
+ */
+export const Deleting = meta.story({
+  name: 'Delete a comment, working',
+  args: {
+    title: 'Delete this comment?',
+    body: "This can't be undone.",
+    confirm: (
+      <form action="/delete" method="post">
+        <Button aria-busy="true" aria-disabled="true" type="submit">
+          Deleting…
+        </Button>
+      </form>
+    ),
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const { sheet } = await expectConfirmPanel(canvasElement, 'Delete this comment?')
+    const confirm = canvas.getByRole('button', { name: 'Deleting…' })
+    await expect(getComputedStyle(confirm).opacity).toBe('0.6')
+    await expectApprovedLook(canvasElement, 'confirm-panel-deleting', {
+      forcedStates: false,
+      element: sheet,
+    })
+  },
+})
+
+/**
+ * The try failed: the reason, with an alert icon, sits between the text and the buttons and is
+ * announced. The confirm button works again.
+ *
+ * @summary a failed delete, with the reason
+ */
+export const Failed = meta.story({
+  name: 'Delete a comment, failed',
+  args: {
+    title: 'Delete this comment?',
+    body: "This can't be undone.",
+    error: "Couldn't reach the server. Try again.",
+    confirm: (
+      <form action="/delete" method="post">
+        <Button type="submit">Delete</Button>
+      </form>
+    ),
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const { sheet } = await expectConfirmPanel(canvasElement, 'Delete this comment?')
+    await expect(canvas.getByRole('alert')).toHaveTextContent(
+      "Couldn't reach the server. Try again.",
+    )
+    await expect(getComputedStyle(canvas.getByRole('alert')).color).toBe(
+      byTheme('rgb(188, 1, 23)', 'rgb(255, 79, 64)'),
+    )
+    await expectApprovedLook(canvasElement, 'confirm-panel-failed', {
+      forcedStates: false,
+      element: sheet,
+    })
   },
 })
 

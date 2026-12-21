@@ -29,8 +29,9 @@ export function rateLimited(error: RedditRateLimitError) {
 /**
  * What a section does with a failed Reddit read, as something to render: a rate limit shows how
  * long to wait, a forbidden community its reason, and everything else is `handleReadError`'s.
+ * `community` is the one community the read was for, when it was for one.
  */
-export function readFailure(error: unknown) {
+export function readFailure(error: unknown, community?: string) {
   if (error instanceof RedditRateLimitError) return rateLimited(error)
-  return <ForbiddenPanel reason={handleReadError(error)} />
+  return <ForbiddenPanel community={community} reason={handleReadError(error)} />
 }

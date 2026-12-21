@@ -31,7 +31,7 @@ describe('HoverCardBody', () => {
       />,
     )
     expect(out).toContain('r/tiny')
-    expect(out).toContain('class="iconFallback"')
+    expect(out).toContain('class="noPicture"')
     expect(out).not.toContain('members')
     expect(out).not.toContain('class="title"')
     expect(out).not.toContain('class="description')
@@ -55,7 +55,7 @@ describe('HoverCardBody', () => {
       />,
     )
     expect(out).toContain('>NSFW</span>')
-    expect(out).toMatch(/<img [^>]*class="icon iconBlurred"/)
+    expect(out).toMatch(/<span class="blurred"><span [^>]*><img /)
     expect(out).toContain('1 karma')
     expect(out).toContain('Joined 3d ago')
   })

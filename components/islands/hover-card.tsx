@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 
 import { loadHoverCard } from '@/app/actions/hover-card'
-import styles from '@/components/hover-card/hover-card.module.css'
+import { HoverCardBox, PreviewNotice, PreviewSkeleton } from '@/components/design/hover-card'
 import { HOVER_CARD_ID, hoverCardTarget } from '@/lib/hover-card'
 
 /** Hover cards are for a mouse or trackpad. Touch keeps the plain links. */
@@ -90,19 +90,14 @@ function HoverCardPopover() {
 
   const state = current ? cards.get(current) : undefined
   return (
-    <div className={styles.popover} id={HOVER_CARD_ID} popover="hint" ref={popover}>
+    <HoverCardBox id={HOVER_CARD_ID} ref={popover}>
       {state?.status === 'ready' ? (
         state.node
       ) : state?.status === 'failed' ? (
-        <div className={styles.card}>
-          <p className={styles.notice}>{state.message}</p>
-        </div>
+        <PreviewNotice message={state.message} />
       ) : (
-        <div aria-busy="true" className={styles.card}>
-          <span className={`skeleton ${styles.skeletonLine}`} />
-          <span className={`skeleton ${styles.skeletonLine} ${styles.skeletonShort}`} />
-        </div>
+        <PreviewSkeleton />
       )}
-    </div>
+    </HoverCardBox>
   )
 }

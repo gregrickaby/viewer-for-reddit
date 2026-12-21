@@ -79,9 +79,9 @@ describe('editComment and deleteComment', () => {
     expect(waitForComment).not.toHaveBeenCalled()
   })
 
-  it('reports a failed delete to the confirmation form', async () => {
+  it('reports a failed delete to the confirmation panel', async () => {
     deleteComment.mockRejectedValueOnce(new RedditRateLimitError(3))
-    const result = await actions.deleteCommentForm(null, form({ thing: 't1_abc', post: 'p1' }))
+    const result = await actions.deleteComment(form({ thing: 't1_abc', post: 'p1' }))
     expect(result.ok).toBe(false)
     expect(refresh).not.toHaveBeenCalled()
   })

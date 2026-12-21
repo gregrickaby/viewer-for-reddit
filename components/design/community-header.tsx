@@ -1,7 +1,7 @@
 import Image from 'next/image'
 import type { ReactNode } from 'react'
 
-import { Icon } from '@/components/design/icon'
+import { Icon, type IconName } from '@/components/design/icon'
 import { plural } from '@/lib/format'
 
 import styles from './community-header.module.css'
@@ -17,6 +17,8 @@ interface CommunityHeaderProps {
   banner: string | null
   /** How many people have joined, or null when it isn't known. */
   members: number | null
+  /** Why the community can't be shown, such as Private. It takes the member count's place. */
+  status?: { icon: IconName; label: string }
   /** Shows the NSFW label next to the member count. */
   nsfw?: boolean
   /** The community's description, such as `FormattedText`. Shown in full, under the name. */
@@ -44,6 +46,7 @@ export function CommunityHeader({
   members,
   name,
   nsfw = false,
+  status,
 }: CommunityHeaderProps) {
   return (
     <header className={styles.root}>
@@ -69,8 +72,14 @@ export function CommunityHeader({
         </span>
         <div className={styles.info}>
           <h1 className={styles.name}>r/{name}</h1>
-          {members !== null || nsfw ? (
+          {members !== null || nsfw || status ? (
             <p className={styles.meta}>
+              {status ? (
+                <span className={styles.status}>
+                  <Icon name={status.icon} size={12} />
+                  {status.label}
+                </span>
+              ) : null}
               {members !== null ? <span>{plural(members, 'member')}</span> : null}
               {members !== null && nsfw ? <span className="visually-hidden">, </span> : null}
               {nsfw ? (

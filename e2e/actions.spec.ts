@@ -85,9 +85,9 @@ test.describe('comments', () => {
 
     await openOptions(mine)
     await mine.getByRole('button', { name: 'Delete comment' }).click()
-    const dialog = page.getByRole('dialog', { name: 'Delete comment' })
+    const dialog = page.getByRole('dialog', { name: 'Delete this comment?' })
     await expect(dialog).toBeVisible()
-    await dialog.getByRole('button', { name: 'Delete' }).click()
+    await dialog.getByRole('button', { name: 'Delete', exact: true }).click()
     await expect(mine).toHaveCount(0)
   })
 

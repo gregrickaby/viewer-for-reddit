@@ -11,6 +11,7 @@ import { InfiniteFeed } from '@/components/islands/infinite-feed'
 import { ContentReveal } from '@/components/motion/transitions'
 import { SORT_LABELS, TIME_RANGE_LABELS } from '@/lib/design-sorts'
 import { isCommunityFeed } from '@/lib/feed-source'
+import { RedditForbiddenError } from '@/lib/reddit/errors'
 import { getFeed, type FeedSource } from '@/lib/reddit/reads'
 import { requestTime } from '@/lib/request-time'
 import { getSettings, type FeedView } from '@/lib/settings'
@@ -141,10 +142,27 @@ async function ListingFeedBody({
   const query = parseFeedQuery(await searchParams, sorts)
   const { blurNsfw, feedView } = await getSettings()
 
+  const toolbar = (
+    <Toolbar base={base} feedView={feedView} idPrefix={idPrefix} query={query} sorts={sorts} />
+  )
+  // A community that refuses its posts has nothing to sort, so its menus are drawn with them.
+  const own = isCommunityFeed(source)
+
   return (
     <>
-      <Toolbar base={base} feedView={feedView} idPrefix={idPrefix} query={query} sorts={sorts} />
-      <Suspense fallback={<FeedSkeleton view={feedView} />}>
+      {own ? null : toolbar}
+      <Suspense
+        fallback={
+          own ? (
+            <>
+              {toolbar}
+              <FeedSkeleton view={feedView} />
+            </>
+          ) : (
+            <FeedSkeleton view={feedView} />
+          )
+        }
+      >
         <ListingFeedPosts
           base={base}
           blurNsfw={blurNsfw}
@@ -152,6 +170,7 @@ async function ListingFeedBody({
           query={query}
           sorts={sorts}
           source={source}
+          toolbar={own ? toolbar : null}
         />
       </Suspense>
     </>
@@ -181,7 +200,9 @@ async function ListingFeedPosts({
   query,
   sorts,
   source,
+  toolbar,
 }: Pick<ListingFeedProps, 'base' | 'sorts' | 'source'> & {
+  toolbar: ReactNode
   blurNsfw: boolean
   feedView: FeedView
   query: FeedQuery
@@ -193,7 +214,12 @@ async function ListingFeedPosts({
   try {
     page = await getFeed(source, query, { communityDetail: !own })
   } catch (error) {
-    return readFailure(error)
+    return (
+      <>
+        {error instanceof RedditForbiddenError ? null : toolbar}
+        {readFailure(error, own && source.type === 'subreddit' ? source.name : undefined)}
+      </>
+    )
   }
   const now = await requestTime()
 
@@ -208,13 +234,21 @@ async function ListingFeedPosts({
   const empty = first === undefined
 
   // Only pinned posts and no next page: the highlights are the whole feed.
-  if (empty && !page.after && row) return row
+  if (empty && !page.after && row) {
+    return (
+      <>
+        {toolbar}
+        {row}
+      </>
+    )
+  }
 
   if (empty && !page.after) {
     // Nothing on this page to anchor a cursor to, so Previous goes back to the first page.
     const start = { ...query, after: null, before: null, count: 0 }
     return (
       <>
+        {toolbar}
         {/* A reload restoring to a cursor that left the listing falls back on this marker. */}
         <div data-feed-empty>
           <EmptyState title="Nothing here yet">
@@ -267,6 +301,7 @@ async function ListingFeedPosts({
 
   return (
     <>
+      {toolbar}
       <PinnedAbove row={row}>
         <section aria-label="Posts" className={styles.feed}>
           {empty ? null : (

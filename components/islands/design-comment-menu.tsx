@@ -1,18 +1,16 @@
 'use client'
 
-import { startTransition, useOptimistic, useState, type FormEvent } from 'react'
+import { startTransition, useEffect, useOptimistic, useRef, useState, type FormEvent } from 'react'
 
-import { deleteCommentForm } from '@/app/actions/comments'
+import { deleteComment } from '@/app/actions/comments'
 import { setSaved } from '@/app/actions/things'
+import { Button } from '@/components/design/button'
 import { CommentMenu } from '@/components/design/comment-menu'
-import styles from '@/components/thread/comment-tree.module.css'
-import { Button } from '@/components/ui/button'
+import { ConfirmPanel } from '@/components/design/confirm-panel'
 import { formAction } from '@/lib/actions/form-action'
 import { toast } from '@/lib/toasts'
 
-import { ActionForm } from './action-form'
-import { PendingButton } from './pending-button'
-import { unreachable } from './use-enhanced-form'
+import { unreachable, useEnhancedForm } from './use-enhanced-form'
 import { writeMarkdown } from './write-markdown'
 import { trackWrite } from './writes-in-flight'
 
@@ -37,7 +35,7 @@ export interface DesignCommentMenuProps {
 /**
  * The redesign's "..." menu on a comment. Save posts a form, so it works without JavaScript and
  * shows its result at once with it. Copy as Markdown, Edit and Delete need the browser: Edit opens
- * the comment's edit form, Delete asks first in a native popover.
+ * the comment's edit form, Delete asks first.
  */
 export function DesignCommentMenu({
   id,
@@ -80,7 +78,7 @@ export function DesignCommentMenu({
       (caught: unknown) =>
         toast({
           tone: 'error',
-          message: caught instanceof Error ? caught.message : 'Could not copy.',
+          message: caught instanceof Error ? caught.message : "Couldn't copy.",
         }),
     )
   }
@@ -124,32 +122,53 @@ export function DesignCommentMenu({
           }
         />
       </span>
-      {mine ? (
-        <div
-          aria-label="Delete comment"
-          className={styles.confirm}
-          id={deleteId}
-          popover="auto"
-          role="dialog"
-        >
-          <p>Delete this comment? This can&apos;t be undone.</p>
-          <div className={styles.confirmActions}>
-            <Button
-              popoverTarget={deleteId}
-              popoverTargetAction="hide"
-              size="sm"
-              variant="secondary"
-            >
-              Cancel
-            </Button>
-            <ActionForm action={deleteCommentForm}>
-              <input name="thing" type="hidden" value={fullname} />
-              <input name="post" type="hidden" value={postId} />
-              <PendingButton variant="danger">Delete</PendingButton>
-            </ActionForm>
-          </div>
-        </div>
-      ) : null}
+      {mine ? <DeleteConfirm id={deleteId} postId={postId} thing={fullname} /> : null}
     </>
+  )
+}
+
+/**
+ * Asks before a comment is deleted. Its form posts without script; with it, the button says it is
+ * working and a failure shows in the panel.
+ */
+function DeleteConfirm({ id, postId, thing }: { id: string; postId: string; thing: string }) {
+  const form = useRef<HTMLFormElement>(null)
+  const { error, formProps, isPending } = useEnhancedForm(deleteComment, {
+    inlineError: true,
+    optimistic: () => {},
+    settled: (result) => {
+      if (result.ok) document.getElementById(id)?.hidePopover()
+    },
+  })
+
+  // A button only takes focus from a press in some browsers, so a failure puts it there.
+  useEffect(() => {
+    if (!isPending && error) form.current?.querySelector('button')?.focus()
+  }, [error, isPending])
+
+  return (
+    <ConfirmPanel
+      body="This can't be undone."
+      confirm={
+        <form {...formProps} aria-busy={isPending || undefined} ref={form}>
+          <input name="thing" type="hidden" value={thing} />
+          <input name="post" type="hidden" value={postId} />
+          <Button
+            aria-busy={isPending}
+            aria-disabled={isPending}
+            // A second press while the first is on its way sends nothing.
+            onClick={(event) => {
+              if (isPending) event.preventDefault()
+            }}
+            type="submit"
+          >
+            {isPending ? 'Deleting…' : 'Delete'}
+          </Button>
+        </form>
+      }
+      error={isPending ? null : error}
+      id={id}
+      title="Delete this comment?"
+    />
   )
 }

@@ -13,7 +13,7 @@ class ActionError extends Error {}
 export async function writeMarkdown(fullname: string, post: string | null): Promise<void> {
   try {
     if (typeof ClipboardItem === 'undefined' || !navigator.clipboard?.write) {
-      throw new Error('Could not copy.')
+      throw new Error("Couldn't copy.")
     }
     const blob = copyMarkdown(fullname, post).then((result) => {
       if (!result.ok) throw new ActionError(result.error.message)
@@ -23,6 +23,6 @@ export async function writeMarkdown(fullname: string, post: string | null): Prom
     blob.catch(() => {})
     await navigator.clipboard.write([new ClipboardItem({ 'text/plain': blob })])
   } catch (caught) {
-    throw new Error(caught instanceof ActionError ? caught.message : 'Could not copy.')
+    throw new Error(caught instanceof ActionError ? caught.message : "Couldn't copy.")
   }
 }

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 export const ICON_NAMES = [
   'add-circle',
   'admin-filled',
+  'alert',
   'all',
   'archive',
   'archive-filled',
@@ -291,6 +292,16 @@ const SHAPES: Record<IconName, ReactNode> = {
         d="M8.1 8.9a.9.9 0 0 1 .9.9v3.6a.9.9 0 0 1-1.8 0V9.8a.9.9 0 0 1 .9-.9Zm3.8 0a.9.9 0 0 1 .9.9v3.6a.9.9 0 0 1-1.8 0V9.8a.9.9 0 0 1 .9-.9Z"
         fill="currentColor"
       />
+    </g>
+  ),
+  alert: (
+    <g transform="scale(1.2)">
+      <path
+        d="M10 1a9 9 0 100 18 9 9 0 000-18Zm0 16.2a7.2 7.2 0 117.2-7.2 7.208 7.208 0 01-7.2 7.2Z"
+        fill="currentColor"
+      />
+      <rect fill="currentColor" height="6" rx="0.9" width="1.8" x="9.1" y="5.4" />
+      <circle cx="10" cy="13.7" fill="currentColor" r="1.1" />
     </g>
   ),
   'add-circle': (

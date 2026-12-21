@@ -70,6 +70,8 @@ export const LEVEL_ORDER: Record<string, Order> = {
     'Filter box',
     'Add to feed menu',
     'Confirm panel',
+    'Toast',
+    'Hover card',
     'Live status',
     'Live update',
     'Live skeleton',

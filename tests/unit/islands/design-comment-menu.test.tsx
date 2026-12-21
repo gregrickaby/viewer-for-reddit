@@ -7,7 +7,8 @@ import type { ActionResult } from '@/lib/actions/result'
 type Result = ActionResult<{ saved: boolean }>
 const setSaved = vi.fn<(formData: FormData) => Promise<Result>>()
 vi.mock('@/app/actions/things', () => ({ setSaved, copyMarkdown: vi.fn() }))
-vi.mock('@/app/actions/comments', () => ({ deleteCommentForm: vi.fn() }))
+const deleteComment = vi.fn<(formData: FormData) => Promise<ActionResult>>()
+vi.mock('@/app/actions/comments', () => ({ deleteComment }))
 const toast = vi.fn()
 vi.mock('@/lib/toasts', () => ({ toast }))
 const writeMarkdown = vi.fn<() => Promise<void>>()
@@ -31,6 +32,7 @@ beforeEach(() => {
   setSaved.mockReset()
   toast.mockReset()
   writeMarkdown.mockReset()
+  deleteComment.mockReset()
   HTMLElement.prototype.hidePopover = vi.fn()
   HTMLElement.prototype.showPopover = vi.fn()
 })
@@ -68,12 +70,12 @@ describe('DesignCommentMenu', () => {
   })
 
   it('reports a copy that fails', async () => {
-    writeMarkdown.mockRejectedValue(new Error('Could not copy.'))
+    writeMarkdown.mockRejectedValue(new Error("Couldn't copy."))
     render(<DesignCommentMenu {...base} />)
     await act(async () =>
       fireEvent.click(screen.getByRole('button', { hidden: true, name: 'Copy as Markdown' })),
     )
-    expect(toast).toHaveBeenCalledWith({ tone: 'error', message: 'Could not copy.' })
+    expect(toast).toHaveBeenCalledWith({ tone: 'error', message: "Couldn't copy." })
   })
 
   it('leaves out Save and Copy for a comment that is gone', () => {
@@ -96,8 +98,56 @@ describe('DesignCommentMenu', () => {
     expect(container.querySelector('details')!.open).toBe(true)
     fireEvent.click(screen.getByRole('button', { hidden: true, name: 'Delete comment' }))
     expect(HTMLElement.prototype.showPopover).toHaveBeenCalled()
-    expect(
-      screen.getByText('Delete this comment? This can\u2019t be undone.'.replace('\u2019', "'")),
-    ).toBeTruthy()
+    expect(document.getElementById('delete-c1')!.textContent).toContain("This can't be undone.")
+  })
+
+  const confirm = () => screen.getByRole('button', { hidden: true, name: /^Delet(e|ing…)$/ })
+
+  it('sends one delete for two presses, and says it is working', async () => {
+    // Settled at the end: React holds every later transition behind a pending one.
+    let answer!: (result: ActionResult) => void
+    deleteComment.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    render(<DesignCommentMenu {...base} mine />)
+    await act(async () => fireEvent.click(confirm()))
+    expect(confirm().textContent).toBe('Deleting…')
+    expect(confirm().getAttribute('aria-busy')).toBe('true')
+    expect(confirm().getAttribute('aria-disabled')).toBe('true')
+    await act(async () => fireEvent.click(confirm()))
+    expect(deleteComment).toHaveBeenCalledTimes(1)
+    expect(Object.fromEntries(deleteComment.mock.calls[0]![0])).toEqual({
+      thing: 't1_c1',
+      post: 'abc',
+    })
+    await act(async () => answer({ ok: true, data: undefined }))
+  })
+
+  it.each([
+    [
+      'the server refuses',
+      () =>
+        Promise.resolve<ActionResult>({
+          ok: false,
+          error: { code: 'REDDIT', message: "Couldn't reach the server. Try again." },
+        }),
+    ],
+    ['the connection drops', () => Promise.reject<ActionResult>(new Error('offline'))],
+  ])('shows why in the panel when %s, with Delete focused', async (_, answer) => {
+    deleteComment.mockImplementation(answer)
+    render(<DesignCommentMenu {...base} mine />)
+    await act(async () => fireEvent.click(confirm()))
+    expect(document.querySelector('#delete-c1 [role="alert"]')?.textContent).toBe(
+      "Couldn't reach the server. Try again.",
+    )
+    expect(confirm().textContent).toBe('Delete')
+    expect(document.activeElement).toBe(confirm())
+    expect(toast).not.toHaveBeenCalled()
+  })
+
+  it('closes the panel once the comment is deleted', async () => {
+    deleteComment.mockResolvedValue({ ok: true, data: undefined })
+    render(<DesignCommentMenu {...base} mine />)
+    vi.mocked(HTMLElement.prototype.hidePopover).mockClear()
+    await act(async () => fireEvent.click(confirm()))
+    expect(HTMLElement.prototype.hidePopover).toHaveBeenCalled()
   })
 })

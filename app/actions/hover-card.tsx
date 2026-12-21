@@ -3,7 +3,8 @@
 import type { ReactNode } from 'react'
 import * as z from 'zod'
 
-import { HoverCardBody, HoverCardNotice } from '@/components/hover-card/hover-card'
+import { PreviewNotice } from '@/components/design/hover-card'
+import { HoverCardBody } from '@/components/hover-card/hover-card'
 import type { ActionResult } from '@/lib/actions/result'
 import { invalid, runAction } from '@/lib/actions/run-action'
 import { getHoverCard, type HoverCardKind } from '@/lib/reddit/cards'
@@ -35,12 +36,12 @@ async function renderCard(kind: HoverCardKind, name: string): Promise<ReactNode>
     if (error instanceof RedditForbiddenError) {
       const reason = FORBIDDEN[error.reason]
       return (
-        <HoverCardNotice message={reason ? `${label} ${reason}` : `Reddit won't show ${label}.`} />
+        <PreviewNotice message={reason ? `${label} ${reason}` : `Reddit won't show ${label}.`} />
       )
     }
     if (error instanceof RedditNotFoundError) {
       const gone = kind === 'subreddit' ? 'was banned' : 'was deleted'
-      return <HoverCardNotice message={`${label} doesn't exist or ${gone}.`} />
+      return <PreviewNotice message={`${label} doesn't exist or ${gone}.`} />
     }
     throw error
   }

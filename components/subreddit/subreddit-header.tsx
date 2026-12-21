@@ -1,16 +1,26 @@
 import { CommunityHeader, CommunityHeaderSkeleton } from '@/components/design/community-header'
 import { FormattedText } from '@/components/design/formatted-text'
+import type { IconName } from '@/components/design/icon'
 import { ListingTitle } from '@/components/feed/listing-feed'
 import { SubscribeButton } from '@/components/islands/subscribe-button'
 import { AddToMultiMenu } from '@/components/multi/add-to-multi-menu'
 import { RedditHtml } from '@/components/reddit-html'
-import { RedditRateLimitError } from '@/lib/reddit/errors'
+import { RedditRateLimitError, type ForbiddenReason } from '@/lib/reddit/errors'
 import { optionalRead } from '@/lib/reddit/optional-read'
 import { handleReadError } from '@/lib/reddit/read-errors'
 import { getMyMultis, getSubreddit } from '@/lib/reddit/reads'
 import type { SubredditView } from '@/lib/view-models'
 
 import styles from './subreddit-header.module.css'
+
+/** The word and icon under a refused community's name. An unknown refusal has none. */
+const REFUSALS: Record<ForbiddenReason, { icon: IconName; label: string } | undefined> = {
+  private: { icon: 'lock', label: 'Private' },
+  banned: { icon: 'subtract-circle', label: 'Banned' },
+  quarantined: { icon: 'alert', label: 'Quarantined' },
+  gold_only: { icon: 'lock', label: 'Premium only' },
+  unknown: undefined,
+}
 
 /**
  * The community banner, icon, name, member count and actions. A sibling boundary of the feed,
@@ -23,10 +33,22 @@ export async function SubredditHeader({ params }: { params: Promise<{ subreddit:
     subreddit = await getSubreddit(name)
   } catch (error) {
     // The feed below shows why (private, quarantined, rate limited, …); the header just names it.
-    if (!(error instanceof RedditRateLimitError)) handleReadError(error)
+    if (error instanceof RedditRateLimitError) {
+      return (
+        <div className={styles.top}>
+          <ListingTitle title={`r/${name}`} />
+        </div>
+      )
+    }
     return (
       <div className={styles.top}>
-        <ListingTitle title={`r/${name}`} />
+        <CommunityHeader
+          banner={null}
+          icon={null}
+          members={null}
+          name={name}
+          status={REFUSALS[handleReadError(error)]}
+        />
       </div>
     )
   }

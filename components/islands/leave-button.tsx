@@ -56,7 +56,7 @@ export function LeaveButton({ kind, name }: { kind: 'community' | 'user'; name: 
             <input name="name" type="hidden" value={name} />
             <input name="kind" type="hidden" value={kind} />
             <input name="subscribe" type="hidden" value="false" />
-            <Button aria-busy={isPending} size="sm" type="submit">
+            <Button aria-busy={isPending} type="submit">
               {verb}
             </Button>
           </form>

@@ -34,6 +34,29 @@ describe('readFailure', () => {
     expect(logger.warn).not.toHaveBeenCalled()
   })
 
+  it('offers Open on Reddit for a quarantined community, and names it for the toolbar', async () => {
+    const html = await renderServer(readFailure(new RedditForbiddenError('quarantined'), 'pics'))
+    expect(html).toMatch(
+      /<a [^>]*href="https:\/\/www\.reddit\.com\/r\/pics"[^>]*>Open on Reddit<\/a>/,
+    )
+    expect(html).toContain('target="_blank"')
+  })
+
+  it.each(['private', 'banned', 'gold_only', 'unknown'] as const)(
+    'offers no way out of a %s community',
+    async (reason) => {
+      const html = await renderServer(readFailure(new RedditForbiddenError(reason), 'pics'))
+      expect(html).not.toContain('Open on Reddit')
+    },
+  )
+
+  it('builds no address from a name that is not a community', async () => {
+    for (const name of ['pics+aww', 'a/../b', undefined]) {
+      const html = await renderServer(readFailure(new RedditForbiddenError('quarantined'), name))
+      expect(html).not.toContain('Open on Reddit')
+    }
+  })
+
   it('rethrows what a section cannot show', () => {
     expect(() => readFailure(new RedditApiError('boom', 500))).toThrow('boom')
   })

@@ -139,6 +139,12 @@
     cursor: not-allowed;
   }
 
+  /* Working: faded, and still focusable, so focus stays put when the work fails. */
+  .button[aria-busy='true']:not(:disabled) {
+    opacity: 0.6;
+    cursor: default;
+  }
+
   /* A link drawn as a button: no underline, and the visited color doesn't take over. */
   .link {
     text-decoration: none;

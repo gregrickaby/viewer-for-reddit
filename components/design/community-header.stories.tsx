@@ -1,8 +1,10 @@
+import type { ComponentProps, ReactNode } from 'react'
 import { expect, waitFor } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
-import { Button } from '@/components/design/button'
+import { Button, ButtonLink } from '@/components/design/button'
 import { CommunityHeader, CommunityHeaderSkeleton } from '@/components/design/community-header'
+import { EmptyState } from '@/components/design/empty-state'
 import { FormattedText } from '@/components/design/formatted-text'
 import {
   boxOf,
@@ -425,4 +427,84 @@ export const NextToAHeader = meta.story({
       ).toBeLessThanOrEqual(1),
     )
   },
+})
+
+/** What a community that can't be shown draws: no picture, banner, count or actions. */
+const refused = {
+  banner: null,
+  color: null,
+  description: undefined,
+  icon: null,
+  members: null,
+}
+
+/** The header over the message that takes the posts' place. */
+function over(title: string, detail: string, action?: ReactNode) {
+  return (args: ComponentProps<typeof CommunityHeader>) => (
+    <>
+      <CommunityHeader {...args} />
+      <EmptyState action={action} title={title}>
+        {detail}
+      </EmptyState>
+    </>
+  )
+}
+
+/** Checks the header names the community and offers nothing, then compares its look. */
+function expectRefused(look: string) {
+  return async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    await expect(canvasElement.querySelector('h1')).toBeVisible()
+    await expect(canvasElement.querySelector('button')).toBeNull()
+    await expectApprovedLook(canvasElement, `community-header-${look}`, { forcedStates: false })
+  }
+}
+
+/** @summary a private community */
+export const Private = meta.story({
+  args: { ...refused, name: 'examplequiet', status: { icon: 'lock', label: 'Private' } },
+  render: over('This community is private', 'Only approved members can see its posts.'),
+  play: expectRefused('private'),
+})
+
+/** @summary a banned community */
+export const Banned = meta.story({
+  args: { ...refused, name: 'examplegone', status: { icon: 'subtract-circle', label: 'Banned' } },
+  render: over('This community was banned', "Reddit has banned it, so there's nothing to show."),
+  play: expectRefused('banned'),
+})
+
+/** @summary a quarantined community, with a link to opt in */
+export const Quarantined = meta.story({
+  args: { ...refused, name: 'examplecaution', status: { icon: 'alert', label: 'Quarantined' } },
+  render: over(
+    'This community is quarantined',
+    'Reddit requires opting in on reddit.com before its posts can be shown.',
+    <ButtonLink
+      href="https://www.reddit.com/r/examplecaution"
+      rel="noopener noreferrer"
+      target="_blank"
+      variant="secondary"
+    >
+      Open on Reddit
+    </ButtonLink>,
+  ),
+  play: expectRefused('quarantined'),
+})
+
+/** @summary a community for Premium members */
+export const PremiumOnly = meta.story({
+  name: 'Premium only',
+  args: { ...refused, name: 'examplelounge', status: { icon: 'lock', label: 'Premium only' } },
+  render: over(
+    'This community is for Reddit Premium members',
+    'Reddit only shows it to Premium accounts.',
+  ),
+  play: expectRefused('premium'),
+})
+
+/** @summary a refusal with no known reason */
+export const Refused = meta.story({
+  args: { ...refused, name: 'exampleother' },
+  render: over("Reddit won't show this", 'Reddit refused access to this page.'),
+  play: expectRefused('refused'),
 })
