@@ -59,6 +59,17 @@ describe('redditFetch', () => {
   })
 
   it.each([
+    ['an error status', '{}', { status: 500 }],
+    ['a page that is not JSON', '<html>', { status: 200 }],
+    ['a redirect', '', { status: 302 }],
+  ])('leaves the username out of the message for %s', async (_case, body, init) => {
+    respond(body, init)
+    await expect(
+      redditFetch('/api/multi/user/some-reader_1/m/plants', { token: 't', method: 'POST' }),
+    ).rejects.toThrow(/\/user\/:name\/m\/plants$/)
+  })
+
+  it.each([
     ['private', 'private'],
     ['quarantined', 'quarantined'],
     ['banned', 'banned'],

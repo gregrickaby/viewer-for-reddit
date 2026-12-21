@@ -343,7 +343,8 @@ describe('RedditVideo', () => {
     const { container } = render(<RedditVideo {...stream} mp4Fallback={null} />)
     show(container.firstElementChild!)
     await vi.waitFor(() =>
-      expect(warnLog).toHaveBeenCalledWith('[media:video_error]', expect.anything()),
+      // The kind of failure only: no address or id of what was being watched.
+      expect(warnLog).toHaveBeenCalledWith('[media:video_error]', { reason: 'no HLS support' }),
     )
     expect(screen.queryByText('No audio')).toBeNull()
   })

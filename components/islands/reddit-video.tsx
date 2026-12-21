@@ -54,10 +54,11 @@ export function RedditVideo({ hls, mp4Fallback, width, height, poster, label }: 
     let player: Hls | null = null
     let cancelled = false
 
-    const fallBack = (reason: unknown) => {
+    const fallBack = (reason: string) => {
       player?.destroy()
       player = null
-      datadogLogs.logger.warn('[media:video_error]', { hls, reason: String(reason) })
+      // Never the address: it says which video this reader was watching.
+      datadogLogs.logger.warn('[media:video_error]', { reason })
       if (mp4Fallback) {
         video.src = mp4Fallback
         setNoAudio(true)
@@ -85,7 +86,8 @@ export function RedditVideo({ hls, mp4Fallback, width, height, poster, label }: 
           fallBack('no HLS support')
         }
       })
-      .catch(fallBack)
+      // An error's text can hold an address, so only the kind of failure is kept.
+      .catch(() => fallBack('hls.js failed to start'))
 
     return () => {
       cancelled = true

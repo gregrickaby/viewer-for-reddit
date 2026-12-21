@@ -514,6 +514,17 @@ describe('mapCommentTree', () => {
     })
   })
 
+  it('logs malformed replies without the username in the path', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const [top] = samples('Comment')
+    top!.replies = { kind: 'Listing' }
+    mapCommentTree(listing([thing('t1', top!)]), '/r/u_some-reader_1/comments/x')
+
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(warn.mock.calls[0]![1]).toMatchObject({ endpoint: '/r/u_:name/comments/x' })
+    expect(JSON.stringify(warn.mock.calls)).not.toContain('some-reader_1')
+  })
+
   it('degrades malformed replies to none and drops bad children', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const [top, other] = samples('Comment')

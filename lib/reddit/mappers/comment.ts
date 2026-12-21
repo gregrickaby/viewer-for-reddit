@@ -1,6 +1,7 @@
 import 'server-only'
 
 import { logger } from '@/lib/logger'
+import { redactEndpoint } from '@/lib/reddit/errors'
 import { parseListing } from '@/lib/reddit/listing'
 import { isPostFullname } from '@/lib/reddit/names'
 import { sanitizeRedditHtml } from '@/lib/reddit/sanitize'
@@ -101,7 +102,7 @@ function mapReplies(replies: unknown, endpoint: string, viewer: string | null): 
     return mapCommentTree(replies, endpoint, viewer)
   } catch (error) {
     logger.warn('[reddit:schema] dropped malformed replies', {
-      endpoint,
+      endpoint: redactEndpoint(endpoint),
       error: error instanceof Error ? error.message : String(error),
     })
     return []

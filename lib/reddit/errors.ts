@@ -62,13 +62,22 @@ export class RedditApiError extends RedditError {
   }
 }
 
+/** An API path safe to log: no query, and no username in `/user/<name>` or `u_<name>`. */
+export function redactEndpoint(endpoint: string): string {
+  return endpoint.replace(/\?.*$/, '').replace(/(\/user\/|(?<=[/+])u_)[\w-]+/g, '$1:name')
+}
+
 /** An envelope (not an individual listing item) failed validation. */
 export class RedditSchemaError extends RedditError {
+  readonly endpoint: string
+
   constructor(
-    readonly endpoint: string,
+    endpoint: string,
     readonly issues: unknown,
   ) {
-    super(`Unexpected response shape from ${endpoint}`, 502)
+    const safe = redactEndpoint(endpoint)
+    super(`Unexpected response shape from ${safe}`, 502)
+    this.endpoint = safe
   }
 }
 

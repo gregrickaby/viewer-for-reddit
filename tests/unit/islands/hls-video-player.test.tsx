@@ -257,7 +257,6 @@ describe('HlsVideoPlayer', () => {
     expect(video.getAttribute('src')).toBe(MP4)
     expect(warnLog).toHaveBeenCalledTimes(1)
     expect(warnLog).toHaveBeenCalledWith('[media:video_error]', {
-      hls: HLS,
       reason: 'native HLS failed',
     })
   })
@@ -285,7 +284,6 @@ describe('HlsVideoPlayer', () => {
     approach(frame)
     await vi.waitFor(() => expect(video.getAttribute('src')).toBe(MP4))
     expect(warnLog).toHaveBeenCalledWith('[media:video_error]', {
-      hls: HLS,
       reason: 'no HLS support',
     })
     expect(play).toHaveBeenCalled()
@@ -297,8 +295,7 @@ describe('HlsVideoPlayer', () => {
     approach(frame)
     await vi.waitFor(() => expect(video.getAttribute('src')).toBe(MP4))
     expect(warnLog).toHaveBeenCalledWith('[media:video_error]', {
-      hls: HLS,
-      reason: 'Error: no worker',
+      reason: 'hls.js failed to start',
     })
   })
 
@@ -323,7 +320,6 @@ describe('HlsVideoPlayer', () => {
     expect(video.getAttribute('src')).toBe(MP4)
     expect(warnLog).toHaveBeenCalledTimes(1)
     expect(warnLog).toHaveBeenCalledWith('[media:video_error]', {
-      hls: HLS,
       reason: 'fragLoadError',
     })
   })

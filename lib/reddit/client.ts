@@ -12,6 +12,7 @@ import {
   RedditNotFoundError,
   RedditRateLimitError,
   RedditTimeoutError,
+  redactEndpoint,
   type ForbiddenReason,
 } from './errors'
 import { recordRateLimit, secondsUntilAllowed } from './rate-limit'
@@ -112,12 +113,12 @@ async function send(path: string, request: RedditRequest, signal: AbortSignal): 
   // Reddit redirects banned/nonexistent subreddits to HTML pages instead of 404ing.
   if (response.status >= 300 && response.status < 400) {
     if (method === 'GET') throw new RedditNotFoundError()
-    throw new RedditApiError(`Unexpected redirect from ${path}`, response.status)
+    throw new RedditApiError(`Unexpected redirect from ${redactEndpoint(path)}`, response.status)
   }
   if (!response.ok) {
     const body = ErrorBody.safeParse(await response.json().catch(() => ({})))
     throw new RedditApiError(
-      `Reddit returned ${response.status} for ${path}`,
+      `Reddit returned ${response.status} for ${redactEndpoint(path)}`,
       response.status,
       body.success ? body.data.reason : undefined,
       null,
@@ -131,6 +132,6 @@ async function send(path: string, request: RedditRequest, signal: AbortSignal): 
     return JSON.parse(text) as unknown
   } catch {
     if (method === 'GET') throw new RedditNotFoundError()
-    throw new RedditApiError(`Non-JSON response from ${path}`, response.status)
+    throw new RedditApiError(`Non-JSON response from ${redactEndpoint(path)}`, response.status)
   }
 }

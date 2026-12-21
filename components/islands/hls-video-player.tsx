@@ -102,7 +102,8 @@ export function HlsVideoPlayer({
     const logOnce = (reason: string) => {
       if (logged.current) return
       logged.current = true
-      datadogLogs.logger.warn('[media:video_error]', { hls, reason })
+      // Never the address: it says which video this reader was watching.
+      datadogLogs.logger.warn('[media:video_error]', { reason })
     }
 
     if (fallback !== undefined) {
@@ -172,7 +173,8 @@ export function HlsVideoPlayer({
         instance.attachMedia(video)
         loaded.current = true
       })
-      .catch((error: unknown) => giveUp(String(error)))
+      // An error's text can hold an address, so only the kind of failure is kept.
+      .catch(() => giveUp('hls.js failed to start'))
 
     // Cache Components hides a page the reader leaves and runs its effects again on return:
     // each run owns one Hls instance, and the cleanup frees it.
