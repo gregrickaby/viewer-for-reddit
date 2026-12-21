@@ -51,7 +51,7 @@
     "@evilmartians/lefthook": "^2.3.3",
     "@next/playwright": "^16.5.3",
     "@oxlint/plugins": "^1.98.0",
-    "@playwright/test": "^1.66.0",
+    "@playwright/test": "^1.66.1",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^26",
     "@types/react": "^19.3.4",
