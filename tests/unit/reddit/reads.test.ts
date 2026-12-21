@@ -87,8 +87,18 @@ describe('getFeed', () => {
     expect(redditFetch.mock.calls[1]![0]).toBe('/user/spez/m/news/top')
   })
 
+  it('reads several communities joined with a plus in one call, each once', async () => {
+    redditFetch.mockResolvedValue(listing('t3', []))
+    await getFeed({ type: 'subreddit', name: 'pics+aww+PICS' }, parseFeedQuery({}, LISTING_SORTS))
+    expect(redditFetch).toHaveBeenCalledTimes(1)
+    expect(redditFetch.mock.calls[0]![0]).toBe('/r/pics+aww/hot')
+  })
+
   it.each([
     { type: 'subreddit' as const, name: '../api' },
+    { type: 'subreddit' as const, name: 'pics++aww' },
+    { type: 'subreddit' as const, name: 'pics+../aww' },
+    { type: 'subreddit' as const, name: 'pics+' },
     { type: 'multi' as const, owner: 'a', name: 'news' },
     { type: 'multi' as const, owner: 'spez', name: 'x/y' },
   ])('refuses unsafe names before calling Reddit: %o', async (source) => {
@@ -98,6 +108,11 @@ describe('getFeed', () => {
 })
 
 describe('getSubreddit', () => {
+  it('refuses a joined name: only the listing read takes one', async () => {
+    await expect(getSubreddit('pics+aww')).rejects.toBeInstanceOf(RedditNotFoundError)
+    expect(redditFetch).not.toHaveBeenCalled()
+  })
+
   it('maps the about page', async () => {
     const about = sample('Subreddit', (v) => v.subreddit_type === 'public')
     redditFetch.mockResolvedValue({ kind: 't5', data: about })

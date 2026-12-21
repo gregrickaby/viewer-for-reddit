@@ -26,3 +26,54 @@ describe('thing ids', () => {
     expect(names.isCommentFullname('t1_ABC')).toBe(false)
   })
 })
+
+describe('joinedSubreddits', () => {
+  it('returns one community, or each of several joined with a plus', () => {
+    expect(names.joinedSubreddits('pics')).toEqual(['pics'])
+    expect(names.joinedSubreddits('pics+aww')).toEqual(['pics', 'aww'])
+    expect(names.joinedSubreddits('u_spez+aww_2')).toEqual(['u_spez', 'aww_2'])
+  })
+
+  it('keeps one of each community, ignoring letter case, in the order first written', () => {
+    expect(names.joinedSubreddits('Pics+aww+pics+AWW')).toEqual(['Pics', 'aww'])
+  })
+
+  it.each(['', '+', 'pics+', '+pics', 'pics++aww', 'pics+ aww', 'a+b', 'pics+../aww', 'pics/aww'])(
+    'refuses %j',
+    (value) => {
+      expect(names.joinedSubreddits(value)).toBeNull()
+    },
+  )
+
+  it('refuses path tricks, encoded or not', () => {
+    for (const value of [
+      'pics+..%2Faww',
+      'pics+aww/new',
+      'pics+aww?x=1',
+      'pics+aww#',
+      'pics+aww\n',
+    ]) {
+      expect(names.joinedSubreddits(value)).toBeNull()
+    }
+  })
+
+  it('takes up to the limit and refuses one more, counting repeats', () => {
+    const many = (count: number) =>
+      Array.from({ length: count }, (_, index) => `sub${String(index).padStart(2, '0')}`).join('+')
+    expect(names.joinedSubreddits(many(names.MAX_JOINED_SUBREDDITS))).toHaveLength(
+      names.MAX_JOINED_SUBREDDITS,
+    )
+    expect(names.joinedSubreddits(many(names.MAX_JOINED_SUBREDDITS + 1))).toBeNull()
+    expect(
+      names.joinedSubreddits(
+        Array(names.MAX_JOINED_SUBREDDITS + 1)
+          .fill('pics')
+          .join('+'),
+      ),
+    ).toBeNull()
+  })
+
+  it('leaves isSubredditName rejecting the plus, so no other read takes a joined name', () => {
+    expect(names.isSubredditName('pics+aww')).toBe(false)
+  })
+})

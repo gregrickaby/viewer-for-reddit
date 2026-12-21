@@ -27,6 +27,33 @@ export function isSubredditName(value: string): boolean {
   return SUBREDDIT.test(value) || memberUsername(value) !== null
 }
 
+/**
+ * How many communities one address may join. Reddit takes long lists, but each name adds up to
+ * 22 characters to the request path and a name to the page's heading, so 25 keeps the path under
+ * about 550 characters and the heading readable.
+ */
+export const MAX_JOINED_SUBREDDITS = 25
+
+/**
+ * The communities in a joined address, `pics+aww`, without repeats (names are not case
+ * sensitive; the first spelling stays), or null when any part is empty or isn't a community
+ * name, or there are more than `MAX_JOINED_SUBREDDITS` parts. A single name is a list of one.
+ * Only the listing read uses this: every other place checks with `isSubredditName`, which
+ * rejects the `+`.
+ */
+export function joinedSubreddits(value: string): string[] | null {
+  const parts = value.split('+')
+  if (parts.length > MAX_JOINED_SUBREDDITS) return null
+  if (!parts.every(isSubredditName)) return null
+  const seen = new Set<string>()
+  return parts.filter((part) => {
+    const key = part.toLowerCase()
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+}
+
 export function isUsername(value: string): boolean {
   return USERNAME.test(value)
 }

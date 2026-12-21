@@ -4,7 +4,6 @@ import type { ReactNode } from 'react'
 import * as z from 'zod'
 
 import { ActivityItems } from '@/components/feed/activity-list'
-import { FeedItems } from '@/components/feed/feed-items'
 import { HomePosts } from '@/components/feed/home-posts'
 import {
   SearchCommunityRows,
@@ -14,7 +13,8 @@ import {
 import type { ActionResult } from '@/lib/actions/result'
 import { invalid, runAction } from '@/lib/actions/run-action'
 import type { MoreSource } from '@/lib/feed-more'
-import { isCommunityFeed, usesListingFeed } from '@/lib/feed-source'
+import { isCommunityFeed } from '@/lib/feed-source'
+import { MAX_JOINED_SUBREDDITS, joinedSubreddits } from '@/lib/reddit/names'
 import { optionalRead } from '@/lib/reddit/optional-read'
 import {
   getSaved,
@@ -39,7 +39,14 @@ const Request = z.object({
   // Names are validated where the path is built (`getFeed`, `getUserListing`), like a URL segment.
   source: z.discriminatedUnion('type', [
     z.object({ type: z.literal('home') }),
-    z.object({ type: z.literal('subreddit'), name: z.string().max(50) }),
+    z.object({
+      type: z.literal('subreddit'),
+      // One name, or several joined with `+`: each part is checked again here.
+      name: z
+        .string()
+        .max(MAX_JOINED_SUBREDDITS * 22)
+        .refine((name) => !name.includes('+') || joinedSubreddits(name) !== null),
+    }),
     z.object({ type: z.literal('multi'), owner: z.string().max(50), name: z.string().max(50) }),
     z.object({ type: z.literal('saved'), filter: z.enum(SAVED_TYPES) }),
     z.object({ type: z.literal('user'), name: z.string().max(50), tab: z.enum(PROFILE_TABS) }),
@@ -62,11 +69,7 @@ export interface MoreFeed {
 }
 
 /** One page of `source`, drawn the way its first page was. */
-async function renderPage(
-  source: MoreSource,
-  query: FeedQuery,
-  showSubreddit: boolean,
-): Promise<MoreFeed> {
+async function renderPage(source: MoreSource, query: FeedQuery): Promise<MoreFeed> {
   if (source.type === 'search') {
     if (source.tab === 'communities' || source.tab === 'people') {
       const [page, multis] = await Promise.all([
@@ -95,27 +98,18 @@ async function renderPage(
   const { blurNsfw, feedView } = await getSettings()
   const now = Date.now()
   if (source.type === 'home' || source.type === 'subreddit' || source.type === 'multi') {
-    if (usesListingFeed(source)) {
-      // A community's own page names each post's author and doesn't ask for the community's look.
-      const own = isCommunityFeed(source)
-      const page = await getFeed(source, query, { communityDetail: !own })
-      return {
-        items: (
-          <HomePosts
-            blurNsfw={blurNsfw}
-            byline={own ? 'author' : 'community'}
-            now={now}
-            posts={page.items}
-            view={feedView}
-          />
-        ),
-        after: page.after,
-      }
-    }
-    const page = await getFeed(source, query)
+    // A community's own page names each post's author and doesn't ask for the community's look.
+    const own = isCommunityFeed(source)
+    const page = await getFeed(source, query, { communityDetail: !own })
     return {
       items: (
-        <FeedItems blurNsfw={blurNsfw} now={now} posts={page.items} showSubreddit={showSubreddit} />
+        <HomePosts
+          blurNsfw={blurNsfw}
+          byline={own ? 'author' : 'community'}
+          now={now}
+          posts={page.items}
+          view={feedView}
+        />
       ),
       after: page.after,
     }
@@ -137,7 +131,7 @@ async function renderPage(
 export async function loadMoreFeed(input: unknown): Promise<ActionResult<MoreFeed>> {
   const parsed = Request.safeParse(input)
   if (!parsed.success) return invalid()
-  const { source, sort, t, after, count, showSubreddit } = parsed.data
+  const { source, sort, t, after, count } = parsed.data
 
-  return runAction(() => renderPage(source, { sort, t, after, before: null, count }, showSubreddit))
+  return runAction(() => renderPage(source, { sort, t, after, before: null, count }))
 }

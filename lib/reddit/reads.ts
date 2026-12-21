@@ -12,7 +12,7 @@ import { RedditNotFoundError } from './errors'
 import { parseItems, parseListing, parseResponse } from './listing'
 import { mapMe, mapMulti, mapSubreddit } from './mappers/community'
 import { mapPost } from './mappers/post'
-import { isMultiName, isSubredditName, isUsername } from './names'
+import { isMultiName, isSubredditName, isUsername, joinedSubreddits } from './names'
 import { Me } from './schemas/account'
 import { LinkThing } from './schemas/link'
 import { MultiThing } from './schemas/multi'
@@ -29,13 +29,19 @@ export type FeedSource =
   | { type: 'subreddit'; name: string }
   | { type: 'multi'; owner: string; name: string }
 
+/** A community, or several joined with `+`, as a path segment; anything else is not found. */
+function listingNames(name: string): string {
+  const names = joinedSubreddits(name)
+  if (!names) throw new RedditNotFoundError()
+  return names.join('+')
+}
+
 function feedPath(source: FeedSource, sort: FeedQuery['sort']): string {
   switch (source.type) {
     case 'home':
       return `/${sort}`
     case 'subreddit':
-      if (!isSubredditName(source.name)) throw new RedditNotFoundError()
-      return `/r/${source.name}/${sort}`
+      return `/r/${listingNames(source.name)}/${sort}`
     case 'multi':
       if (!isUsername(source.owner) || !isMultiName(source.name)) throw new RedditNotFoundError()
       return `/user/${source.owner}/m/${source.name}/${sort}`

@@ -86,6 +86,34 @@ describe('loadMoreFeed', () => {
     expect(getFeed).not.toHaveBeenCalled()
   })
 
+  it('reads a page of several communities joined with a plus, once, with the posts of each', async () => {
+    const result = await loadMoreFeed({
+      ...request,
+      source: { type: 'subreddit', name: 'pics+aww' },
+    })
+    expect(getFeed).toHaveBeenCalledTimes(1)
+    expect(getFeed).toHaveBeenCalledWith(
+      { type: 'subreddit', name: 'pics+aww' },
+      { sort: 'hot', t: 'week', after: 't3_a', before: null, count: 25 },
+      { communityDetail: true },
+    )
+    if (!result.ok) throw new Error('expected success')
+    expect(await renderServer(<>{result.data.items}</>)).toContain('<article')
+  })
+
+  it.each([
+    'pics+',
+    '+aww',
+    'pics++aww',
+    'pics+../aww',
+    'pics+a b',
+    `${'ab+'.repeat(25)}ab`,
+    'x+'.repeat(300),
+  ])('refuses the joined name %j without calling Reddit', async (name) => {
+    expect((await loadMoreFeed({ ...request, source: { type: 'subreddit', name } })).ok).toBe(false)
+    expect(getFeed).not.toHaveBeenCalled()
+  })
+
   it('turns a failed read into an action error', async () => {
     getFeed.mockRejectedValueOnce(new RedditNotFoundError())
     expect(await loadMoreFeed(request)).toMatchObject({ ok: false })
