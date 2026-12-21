@@ -160,7 +160,7 @@ describe('settings and status pages', () => {
   it('shows both settings with their current values', async () => {
     expect(settingsMetadata).toEqual({ title: 'Settings' })
     const out = await renderServer(<SettingsPage />)
-    expect(out).toContain('Dark mode')
+    expect(out).toContain('Display mode')
     expect(out).toContain('Blur NSFW media')
   })
 

@@ -1,0 +1,80 @@
+// @vitest-environment happy-dom
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import type { ActionResult } from '@/lib/actions/result'
+
+const setBlurNsfw = vi.fn<(data: FormData) => Promise<ActionResult<{ blur: boolean }>>>()
+const toast = vi.fn()
+vi.mock('@/app/actions/settings', () => ({ setBlurNsfw, setTheme: vi.fn() }))
+vi.mock('@/lib/toasts', () => ({ toast }))
+vi.mock('next/navigation', () => ({ unstable_rethrow: vi.fn() }))
+
+const { SettingSwitch } = await import('@/components/islands/setting-switch')
+const { ThemeSetting } = await import('@/components/islands/theme-setting')
+
+beforeEach(() => {
+  setBlurNsfw.mockReset()
+  toast.mockClear()
+  document.documentElement.dataset.theme = 'system'
+  document.cookie = 'rv_theme=; Max-Age=0; Path=/'
+  Object.assign(document, { startViewTransition: undefined })
+  vi.stubGlobal('matchMedia', () => ({ matches: false }))
+})
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+describe('SettingSwitch', () => {
+  it('shows the failed save and puts the switch back', async () => {
+    setBlurNsfw.mockResolvedValue({
+      ok: false,
+      error: { code: 'UNAVAILABLE', message: "Couldn't save that. Try again." },
+    })
+    render(<SettingSwitch checked={false} label="Blur" />)
+    await act(async () => fireEvent.click(screen.getByRole('switch')))
+    expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('false')
+    expect(toast).toHaveBeenCalledWith({ tone: 'error', message: "Couldn't save that. Try again." })
+  })
+
+  it('shows a dropped connection the same way', async () => {
+    setBlurNsfw.mockRejectedValue(new Error('offline'))
+    render(<SettingSwitch checked label="Blur" />)
+    await act(async () => fireEvent.click(screen.getByRole('switch')))
+    expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('true')
+    expect(toast).toHaveBeenCalledWith({
+      tone: 'error',
+      message: "Couldn't reach the server. Try again.",
+    })
+  })
+})
+
+describe('ThemeSetting', () => {
+  it('checks the saved mode', () => {
+    render(<ThemeSetting theme="dark" />)
+    expect((screen.getByRole('radio', { name: 'Dark' }) as HTMLInputElement).checked).toBe(true)
+    expect((screen.getByRole('radio', { name: 'Light' }) as HTMLInputElement).checked).toBe(false)
+  })
+
+  it('applies a pick at once and remembers it', () => {
+    render(<ThemeSetting theme="system" />)
+    fireEvent.click(screen.getByRole('radio', { name: 'Dark' }))
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    expect(document.cookie).toContain('rv_theme=dark')
+    fireEvent.click(screen.getByRole('radio', { name: 'Match my device' }))
+    expect(document.documentElement.dataset.theme).toBe('system')
+  })
+
+  it('crossfades inside a view transition unless motion is reduced', () => {
+    const startViewTransition = vi.fn((apply: () => void) => apply())
+    Object.assign(document, { startViewTransition })
+    render(<ThemeSetting theme="system" />)
+    fireEvent.click(screen.getByRole('radio', { name: 'Light' }))
+    expect(startViewTransition).toHaveBeenCalledOnce()
+    vi.stubGlobal('matchMedia', () => ({ matches: true }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Dark' }))
+    expect(startViewTransition).toHaveBeenCalledOnce()
+    expect(document.documentElement.dataset.theme).toBe('dark')
+  })
+})
