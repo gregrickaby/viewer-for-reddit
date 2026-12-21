@@ -87,6 +87,7 @@ export const LEVEL_ORDER: Record<string, Order> = {
     'Picture dialog',
     'Video player',
     'Community header',
+    'Custom feed header',
     'Site header',
     'Sidebar',
     'Bottom tabs',

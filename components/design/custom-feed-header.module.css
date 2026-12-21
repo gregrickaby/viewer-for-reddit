@@ -1,0 +1,231 @@
+@layer components {
+  .root {
+    --icon-box: 48px;
+    --row-padding: var(--space-3);
+    --name-size: 18px;
+    --name-line: 24px;
+
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--space-2);
+    padding: var(--row-padding) var(--space-4);
+
+    @media (width >= 768px) {
+      --icon-box: 56px;
+      --name-size: 24px;
+      --name-line: 28px;
+    }
+
+    /* From 960px the picture, the text and the actions line up on the bottom edge. */
+    @media (width >= 960px) {
+      --icon-box: 88px;
+      --row-padding: var(--space-5);
+
+      align-items: end;
+    }
+  }
+
+  .icon {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    inline-size: var(--icon-box);
+    block-size: var(--icon-box);
+    overflow: hidden;
+    border-radius: 12px;
+    background: var(--action-fill);
+    color: var(--action-contrast);
+
+    & > svg {
+      flex: none;
+      inline-size: 62.5%;
+      block-size: 62.5%;
+    }
+  }
+
+  .picture {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+
+  .info {
+    min-inline-size: 0;
+  }
+
+  .name {
+    margin: 0;
+    color: var(--text-1);
+    font: 700 var(--name-size) / var(--name-line) var(--font-ui);
+    overflow-wrap: anywhere;
+  }
+
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--space-2);
+    margin: 0;
+    color: var(--text-2);
+    font: 400 14px/21px var(--font-ui);
+  }
+
+  .owner {
+    color: inherit;
+    font-weight: 600;
+    text-decoration: none;
+
+    &:visited {
+      color: inherit;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+
+    /* A 44px tap area on touch screens, with no change to the line's height. */
+    @media (pointer: coarse) {
+      position: relative;
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset: -12px -4px;
+      }
+    }
+  }
+
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  /* The merged page: the heading in the same type, in the page's side margins. */
+  .merged {
+    --name-size: 18px;
+    --name-line: 24px;
+
+    padding: var(--space-3) var(--space-4);
+
+    @media (width >= 768px) {
+      --name-size: 24px;
+      --name-line: 28px;
+    }
+  }
+
+  .community {
+    color: inherit;
+    text-decoration: none;
+
+    &:visited {
+      color: inherit;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+
+    /* A taller tap area on touch screens: 8px more above and below each name. */
+    @media (pointer: coarse) {
+      position: relative;
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset-block: -8px;
+        inset-inline: -2px;
+      }
+    }
+  }
+
+  /* The placeholder: the same boxes as the header, drawn as shapes. */
+  .shape {
+    display: block;
+    flex: none;
+    border-radius: var(--radius-pill);
+    background-color: var(--skeleton-fill);
+    background-image: var(--skeleton-shine);
+    background-size: 200% 100%;
+  }
+
+  .skeletonIcon {
+    border-radius: 12px;
+    background-color: var(--skeleton-fill);
+  }
+
+  .skeletonName {
+    inline-size: 12rem;
+    max-inline-size: 100%;
+    block-size: calc(var(--name-line) - 8px);
+    margin-block: 4px;
+  }
+
+  .skeletonMeta {
+    inline-size: 8rem;
+    max-inline-size: 100%;
+    block-size: 13px;
+    margin-block: 4px;
+  }
+
+  /*
+   * One band sweeps across the shapes: it is fixed to the window, so where the browser honors
+   * that, each shape shows the part of the band that crosses its own box and they move in step.
+   * iOS Safari treats a fixed background as scroll, so there each shape runs its own band. The
+   * resting position is off screen, so a browser or tool that stops the animation shows the
+   * still look.
+   */
+  @media (prefers-reduced-motion: no-preference) {
+    .shape {
+      background-image: var(--skeleton-band), var(--skeleton-shine);
+      background-attachment: fixed, scroll;
+      background-repeat: no-repeat;
+      background-size:
+        100vw 100%,
+        200% 100%;
+      background-position:
+        -100vw 0,
+        0 0;
+      animation: sweep 1.5s linear infinite;
+    }
+  }
+
+  @keyframes sweep {
+    from {
+      background-position:
+        -100vw 0,
+        0 0;
+    }
+
+    to {
+      background-position:
+        100vw 0,
+        0 0;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .shape {
+      forced-color-adjust: none;
+      background: GrayText;
+      animation: none;
+    }
+  }
+}
