@@ -127,6 +127,12 @@ describe('thread query', () => {
     expect(parseThreadQuery({ sort: 'hot' }).sort).toBeNull()
   })
 
+  it('keeps 13-character more ids and drops absurdly long ones', () => {
+    expect(parseThreadQuery({ more: `19ruo33ofgh8i,${'a'.repeat(21)}` }).more).toEqual([
+      '19ruo33ofgh8i',
+    ])
+  })
+
   it('builds sort links that collapse expansions', () => {
     expect(threadSortHref('/r/a/comments/x/t', 'confidence')).toBe('/r/a/comments/x/t')
     expect(threadSortHref('/r/a/comments/x/t', 'new')).toBe('/r/a/comments/x/t?sort=new')
@@ -191,9 +197,11 @@ describe('list state', () => {
 })
 
 describe('Fullname', () => {
-  it('caps the id part at 12 characters', async () => {
+  it('takes 13-character ids and caps the id part at 20 characters', async () => {
     const { Fullname } = await import('@/lib/url-state')
-    expect(Fullname.safeParse(`t3_${'a'.repeat(12)}`).success).toBe(true)
-    expect(Fullname.safeParse(`t3_${'a'.repeat(13)}`).success).toBe(false)
+    expect(Fullname.safeParse('t1_19ruo33ofgh8i').success).toBe(true)
+    expect(Fullname.safeParse(`t3_${'a'.repeat(20)}`).success).toBe(true)
+    expect(Fullname.safeParse(`t3_${'a'.repeat(21)}`).success).toBe(false)
+    expect(Fullname.safeParse('t3_').success).toBe(false)
   })
 })

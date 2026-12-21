@@ -1,5 +1,7 @@
 import 'server-only'
 
+import { THING_ID_BODY } from '@/lib/url-state'
+
 /*
  * Names and ids that end up in Reddit API paths or form bodies. Anything that
  * doesn't match is rejected before a request is made, so a crafted name can't
@@ -9,11 +11,11 @@ import 'server-only'
 const SUBREDDIT = /^[A-Za-z0-9_]{2,21}$/
 const USERNAME = /^[A-Za-z0-9_-]{3,20}$/
 const MULTI = /^[A-Za-z0-9_]{2,50}$/
-const VOTABLE = /^t[13]_[a-z0-9]{1,12}$/
-const COMMENT = /^t1_[a-z0-9]{1,12}$/
-const POST = /^t3_[a-z0-9]{1,12}$/
+const VOTABLE = new RegExp(`^t[13]_${THING_ID_BODY}$`)
+const COMMENT = new RegExp(`^t1_${THING_ID_BODY}$`)
+const POST = new RegExp(`^t3_${THING_ID_BODY}$`)
 /** Exported for Server Action schemas, which validate the same shapes with Zod. */
-export const THING_ID_PATTERN = /^[a-z0-9]{1,12}$/
+export const THING_ID_PATTERN = new RegExp(`^${THING_ID_BODY}$`)
 export const LIVE_ID_PATTERN = /^[a-z0-9]{10,16}$/
 export const LIVE_CURSOR_PATTERN = /^LiveUpdate_[0-9a-f-]{36}$/
 

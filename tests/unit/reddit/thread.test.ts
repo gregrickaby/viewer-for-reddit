@@ -112,6 +112,17 @@ describe('getThread', () => {
     expect(thread.focusCommentId).toBe('def')
   })
 
+  it('focuses a comment with a 13-character id', async () => {
+    redditFetch.mockResolvedValue([listing([{ kind: 't3', data: post }]), listing([])])
+    const thread = await getThread({
+      id: 'abc',
+      query: parseThreadQuery({}),
+      focusCommentId: '19ruo33ofgh8i',
+    })
+    expect(redditFetch.mock.calls[0]![1].query).toMatchObject({ comment: '19ruo33ofgh8i' })
+    expect(thread.focusCommentId).toBe('19ruo33ofgh8i')
+  })
+
   it('ignores a malformed focus id', async () => {
     redditFetch.mockResolvedValue([listing([{ kind: 't3', data: post }]), listing([])])
     const thread = await getThread({

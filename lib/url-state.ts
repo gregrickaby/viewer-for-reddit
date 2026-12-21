@@ -26,8 +26,11 @@ export interface FeedQuery {
 
 type SearchParams = Record<string, string | string[] | undefined>
 
+/** The id part of a post or comment: Reddit's older ids run to 7 characters, newer comment ids to 13. */
+export const THING_ID_BODY = '[a-z0-9]{1,20}'
+
 /** A Reddit fullname such as `t3_abc123`. */
-export const Fullname = z.string().regex(/^t[1-6]_[a-z0-9]{1,12}$/)
+export const Fullname = z.string().regex(new RegExp(`^t[1-6]_${THING_ID_BODY}$`))
 
 function first(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value
@@ -162,7 +165,7 @@ export interface ThreadQuery {
   more: string[]
 }
 
-const MORE_ID = /^[a-z0-9]{1,12}$/
+const MORE_ID = new RegExp(`^${THING_ID_BODY}$`)
 
 export function parseThreadQuery(params: SearchParams): ThreadQuery {
   const sort = first(params.sort)

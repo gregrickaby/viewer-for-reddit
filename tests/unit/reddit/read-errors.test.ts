@@ -37,9 +37,9 @@ describe('handleReadError', () => {
 })
 
 describe('names', () => {
-  it('caps the id part of a fullname at 12 characters', () => {
-    const ok = 'a'.repeat(12)
-    const long = 'a'.repeat(13)
+  it('caps the id part of a fullname at 20 characters', () => {
+    const ok = 'a'.repeat(20)
+    const long = 'a'.repeat(21)
     expect([
       isVotableFullname(`t3_${ok}`),
       isVotableFullname(`t3_${long}`),

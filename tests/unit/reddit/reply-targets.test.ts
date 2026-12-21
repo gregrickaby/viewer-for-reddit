@@ -38,6 +38,12 @@ describe('getReplyTargets', () => {
     expect(Object.fromEntries(names)).toEqual({ t1_p1: 'fernfan', t1_p2: 'ivydan' })
   })
 
+  it('resolves a parent with a 13-character id', async () => {
+    redditFetch.mockResolvedValue(listing([parent('19ruo33ofgh8i', 'fernfan')]))
+    const names = await getReplyTargets(['t1_19ruo33ofgh8i'])
+    expect(Object.fromEntries(names)).toEqual({ t1_19ruo33ofgh8i: 'fernfan' })
+  })
+
   it('makes no request when nothing is a comment parent', async () => {
     expect((await getReplyTargets([])).size).toBe(0)
     expect((await getReplyTargets(['t3_post1', 'not a name', 't1_'])).size).toBe(0)
