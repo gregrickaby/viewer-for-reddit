@@ -2,9 +2,13 @@ import type { Page } from '@playwright/test'
 
 import { expect, test } from './fixtures'
 
-/** A 1x1 PNG, for tests that need a picture to load. */
+/**
+ * A 16x16 gray PNG, for tests that need a picture to load. Not 1x1: the gallery's `srcset` has
+ * width descriptors wider than its slot, so Chromium scales the intrinsic size down and a 1px
+ * picture reads `naturalWidth` 0, which the gallery takes for a failed load.
+ */
 const PIXEL = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+  'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAAAAAA6mKC9AAAAD0lEQVR4nGNoQAMMI1sAAAUMgAFaSOXNAAAAAElFTkSuQmCC',
   'base64',
 )
 
