@@ -7,6 +7,7 @@ import { Fragment, startTransition, useEffect, useRef, useState, type ReactNode 
 import { loadMoreFeed } from '@/app/actions/feed'
 import { Button } from '@/components/design/button'
 import { FeedMore } from '@/components/design/feed-more'
+import results from '@/components/design/search-section.module.css'
 import styles from '@/components/feed/feed.module.css'
 import home from '@/components/feed/home-posts.module.css'
 import { LinkPendingHint } from '@/components/islands/link-pending-hint'
@@ -94,17 +95,24 @@ export function InfiniteFeed({ request, base, defaultSort, extra }: Props) {
   return (
     <>
       {pages.length === 0 ? null : kind === 'rows' ? (
-        <ul className={`${rows.list} ${rows.continued}`} role="list">
+        <ul
+          className={
+            request.source.type === 'search' ? results.list : `${rows.list} ${rows.continued}`
+          }
+          role="list"
+        >
           {appended}
         </ul>
       ) : (
         <ol
           className={
-            request.source.type === 'home'
-              ? home.appended
-              : kind === 'posts'
-                ? `${styles.items} ${styles.posts}`
-                : styles.items
+            request.source.type === 'search'
+              ? results.list
+              : request.source.type === 'home'
+                ? home.appended
+                : kind === 'posts'
+                  ? `${styles.items} ${styles.posts}`
+                  : styles.items
           }
           ref={list}
           role="list"

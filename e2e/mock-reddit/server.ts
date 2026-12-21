@@ -605,20 +605,30 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
       },
     })
   if (p === `/live/${LIVE_EVENT_ID}`) return send(response, 200, liveUpdates(q))
-  if (p === '/search')
-    return send(
-      response,
-      200,
-      listing('t3', [
-        liveLink(),
-        liveLink({
-          id: 'e2estale',
-          name: 't3_e2estale',
-          title: 'Game Thread: Old',
-          created_utc: isoNow() - 3 * 86_400,
-        }),
-      ]),
-    )
+  if (p === '/search') {
+    const types = (q.get('type') ?? '').split(',')
+    if (types.includes('user'))
+      return send(response, 200, listing('t2', [{ ...ACCOUNT, name: q.get('q') ?? 'someone' }]))
+    const posts = listing('t3', [
+      liveLink(),
+      liveLink({
+        id: 'e2estale',
+        name: 't3_e2estale',
+        title: 'Game Thread: Old',
+        created_utc: isoNow() - 3 * 86_400,
+      }),
+    ])
+    // Reddit answers communities and posts together with an array of two listings.
+    if (types.includes('sr'))
+      return send(response, 200, [
+        listing(
+          't5',
+          SUBREDDITS.slice(0, 3).map((sr) => subreddit(String(sr.display_name))),
+        ),
+        posts,
+      ])
+    return send(response, 200, posts)
+  }
   if (p === '/api/info') {
     const wanted = new Set((q.get('id') ?? '').split(','))
     const links = [...LINKS.map(withViewerState), liveLink()]

@@ -20,7 +20,7 @@ export function SiteSearch() {
   const searching = usePathname() === '/search'
   const params = useSearchParams()
   const q = searching ? parseText(params?.get('q') ?? undefined) : ''
-  const tab = searching ? pick(SEARCH_TABS, params?.get('tab') ?? undefined) : 'communities'
+  const tab = searching ? pick(SEARCH_TABS, params?.get('tab') ?? undefined) : 'all'
   const [suggestions, setSuggestions] = useState<SearchSuggestion[] | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const newest = useRef('')
@@ -84,7 +84,7 @@ export function SiteSearch() {
       onQueryChange={change}
       suggestions={suggestions}
     >
-      {tab === 'communities' ? null : <input name="tab" type="hidden" value={tab} />}
+      {tab === 'all' ? null : <input name="tab" type="hidden" value={tab} />}
     </SearchBox>
   )
 }

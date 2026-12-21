@@ -18,6 +18,8 @@ export interface SubscribeButtonProps {
   confirmLeave?: boolean
   /** Draws the button as the redesign's: Join filled, Joined outlined. Today's look without it. */
   design?: boolean
+  /** Leaves the button's name as its visible text. For a row that already names the community or person next to it. */
+  plain?: boolean
 }
 
 /**
@@ -30,6 +32,7 @@ export function SubscribeButton({
   subscribed,
   confirmLeave = false,
   design = false,
+  plain = false,
 }: SubscribeButtonProps) {
   const [confirmed, setConfirmed] = useState(subscribed)
   const [view, setView] = useOptimistic(confirmed)
@@ -104,7 +107,7 @@ export function SubscribeButton({
       ) : design ? (
         <DesignButton
           aria-busy={isPending}
-          aria-label={`${view ? on : off} ${label}`}
+          aria-label={plain ? undefined : `${view ? on : off} ${label}`}
           aria-pressed={view}
           type="submit"
           variant={view ? 'outlined' : 'primary'}

@@ -264,6 +264,8 @@ export interface SubredditView {
   kind: 'community' | 'user'
   description: SafeHtml | null
   subscribers: number | null
+  /** A person's total karma, on the rows of a people search. */
+  karma?: number
   icon: string | null
   banner: string | null
   color: string | null

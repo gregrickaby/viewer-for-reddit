@@ -1,62 +1,154 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 
-import styles from '@/app/(app)/feed-page.module.css'
-import feed from '@/components/feed/feed.module.css'
+import styles from '@/app/(app)/search/search-page.module.css'
+import { EmptyState } from '@/components/design/empty-state'
+import { FeedMore } from '@/components/design/feed-more'
+import { FeedSkeleton } from '@/components/design/feed-skeleton'
+import { SearchPanel, SearchPanelGroup } from '@/components/design/search-panel'
+import { SearchSection } from '@/components/design/search-section'
+import { Tabs } from '@/components/design/tabs'
 import { ForbiddenPanel } from '@/components/feed/forbidden-panel'
-import { firstFullname, ItemList } from '@/components/feed/item-list'
-import { Pagination } from '@/components/feed/pagination'
+import { FeedError } from '@/components/islands/feed-error'
 import { InfiniteFeed } from '@/components/islands/infinite-feed'
-import { SectionError } from '@/components/islands/section-error'
+import { ContentReveal, PageTransition } from '@/components/motion/transitions'
 import {
-  ContentReveal,
-  PageTransition,
-  Reveal,
-  SkeletonExit,
-} from '@/components/motion/transitions'
-import { SubredditRows, SubredditRowsSkeleton } from '@/components/subreddit/subreddit-row'
+  SearchCommunityRows,
+  SearchList,
+  SearchPersonRows,
+  SearchPostRows,
+} from '@/components/search/search-rows'
 import { BackLink } from '@/components/ui/back-link'
-import { Tabs } from '@/components/ui/tabs'
-import { searchPeople, searchPosts, searchSubreddits } from '@/lib/reddit/people'
+import {
+  searchAll,
+  searchPeople,
+  searchPeoplePreview,
+  searchPosts,
+  searchSubreddits,
+} from '@/lib/reddit/people'
 import { handleReadError } from '@/lib/reddit/read-errors'
 import { getMyMultis } from '@/lib/reddit/reads'
 import { requestTime } from '@/lib/request-time'
 import { getSettings } from '@/lib/settings'
 import {
   href,
+  nextHref,
   PAGE_SIZE,
   pageOffset,
   parseFeedQuery,
   parseText,
   pick,
+  prevHref,
   SEARCH_TABS,
   type FeedQuery,
+  type HrefQuery,
   type SearchTab,
 } from '@/lib/url-state'
-import type { ListItem, MultiView, Page, SubredditView } from '@/lib/view-models'
+import type { ListItem, MultiView, SubredditView } from '@/lib/view-models'
 
 export const metadata: Metadata = { title: 'Search' }
 
 const SORTS = ['new'] as const
 
 const LABELS: Record<SearchTab, string> = {
-  communities: 'Communities',
-  people: 'People',
+  all: 'All',
   posts: 'Posts',
+  communities: 'Communities',
+  people: 'Profiles',
+}
+
+/** What an empty tab says it found nothing of. */
+const NOUNS: Record<SearchTab, string> = {
+  all: 'results',
+  posts: 'posts',
+  communities: 'communities',
+  people: 'people',
+}
+
+/** The address of a search tab; All has no `tab`. */
+function tabHref(q: string, tab: SearchTab) {
+  return href('/search', { q, tab: tab === 'all' ? null : tab })
 }
 
 type Found =
-  | { tab: 'communities' | 'people'; page: Page<SubredditView>; multis?: MultiView[] }
-  | { tab: 'posts'; page: Page<ListItem> }
+  | { tab: 'all'; communities: SubredditView[]; posts: ListItem[]; after: string | null }
+  | { tab: 'posts'; posts: ListItem[]; after: string | null }
+  | { tab: 'communities'; rows: SubredditView[]; multis?: MultiView[]; after: string | null }
+  | { tab: 'people'; rows: SubredditView[]; after: string | null }
 
 async function search(q: string, tab: SearchTab, query: FeedQuery): Promise<Found> {
-  if (tab === 'people') return { tab, page: await searchPeople(q, query) }
-  if (tab === 'posts') return { tab, page: await searchPosts(q, query) }
-  const [results, multis] = await Promise.all([
+  if (tab === 'all') {
+    const { communities, posts } = await searchAll(q, query)
+    return { tab, communities, posts: posts.items, after: posts.after }
+  }
+  if (tab === 'posts') {
+    const page = await searchPosts(q, query)
+    return { tab, posts: page.items, after: page.after }
+  }
+  if (tab === 'people') {
+    const page = await searchPeople(q, query)
+    return { tab, rows: page.items, after: page.after }
+  }
+  const [page, multis] = await Promise.all([
     searchSubreddits(q, query),
     getMyMultis().catch(() => undefined),
   ])
-  return { tab, page: results, multis }
+  return { tab, rows: page.items, multis, after: page.after }
+}
+
+/** The fullname the Previous link anchors to: the first row on the page. */
+function firstOf(found: Found): string | undefined {
+  if (found.tab === 'all' || found.tab === 'posts') {
+    const first = found.posts.find((item) => item.kind === 'post')
+    return first?.kind === 'post' ? first.post.fullname : undefined
+  }
+  return found.rows[0]?.fullname
+}
+
+function isEmpty(found: Found): boolean {
+  if (found.tab === 'all') return found.posts.length === 0 && found.communities.length === 0
+  if (found.tab === 'posts') return found.posts.length === 0
+  return found.rows.length === 0
+}
+
+function PanelContents({
+  communities,
+  people,
+  q,
+}: {
+  communities: SubredditView[]
+  people: SubredditView[]
+  q: string
+}) {
+  if (communities.length === 0 && people.length === 0) return null
+  return (
+    <SearchPanel>
+      {communities.length > 0 ? (
+        <SearchPanelGroup
+          moreHref={tabHref(q, 'communities')}
+          moreLabel="See more communities"
+          title="Communities"
+        >
+          <SearchCommunityRows items={communities} panel />
+        </SearchPanelGroup>
+      ) : null}
+      {people.length > 0 ? (
+        <SearchPanelGroup
+          moreHref={tabHref(q, 'people')}
+          moreLabel="See more profiles"
+          title="People"
+        >
+          <SearchPersonRows items={people} panel />
+        </SearchPanelGroup>
+      ) : null}
+    </SearchPanel>
+  )
+}
+
+/** The panel's people come from their own request, so the results never wait for them; if it fails they are left out. */
+async function PanelWithPeople({ communities, q }: { communities: SubredditView[]; q: string }) {
+  const people = await searchPeoplePreview(q).catch(() => [])
+  return <PanelContents communities={communities} people={people} q={q} />
 }
 
 async function Results({ searchParams }: Pick<PageProps<'/search'>, 'searchParams'>) {
@@ -64,10 +156,9 @@ async function Results({ searchParams }: Pick<PageProps<'/search'>, 'searchParam
   const q = parseText(params.q)
   if (!q) {
     return (
-      <div className={feed.notice}>
-        <p className={feed.noticeTitle}>Find communities, people, and posts</p>
-        <p>Search by name or topic, like &quot;typescript&quot; or &quot;houseplants&quot;.</p>
-      </div>
+      <EmptyState title="Find communities, people, and posts">
+        Search by name or topic, like &quot;typescript&quot; or &quot;houseplants&quot;.
+      </EmptyState>
     )
   }
 
@@ -79,78 +170,125 @@ async function Results({ searchParams }: Pick<PageProps<'/search'>, 'searchParam
   } catch (error) {
     return <ForbiddenPanel reason={handleReadError(error)} />
   }
-  const [{ blurNsfw }, now] =
-    found.tab === 'posts'
-      ? await Promise.all([getSettings(), requestTime()])
-      : [{ blurNsfw: false }, 0]
-  const { items } = found.page
-  const first =
-    found.tab === 'posts' ? firstFullname(found.page.items) : found.page.items[0]?.fullname
-  const extra = { q, tab: tab === 'communities' ? null : tab }
-  const { after } = found.page
+  const shownPosts = found.tab === 'all' || found.tab === 'posts'
+  const [{ blurNsfw }, now] = shownPosts
+    ? await Promise.all([getSettings(), requestTime()])
+    : [{ blurNsfw: false }, 0]
+
+  const extra: HrefQuery = { q, tab: tab === 'all' ? null : tab }
+  const { after } = found
+  const first = firstOf(found)
+  const empty = isEmpty(found)
+  const cursor = query.after ?? query.before ?? 'first'
+  const hasPrevious = pageOffset(query) > 0
+  const previous = hasPrevious ? prevHref('/search', query, first ?? '', 'new', extra) : null
+  const nav = (
+    <nav aria-label="Pages" className={styles.pages}>
+      {previous ? (
+        <a className={styles.pageLink} href={previous} rel="prev">
+          ← Previous
+        </a>
+      ) : (
+        <span />
+      )}
+      {after ? (
+        // The island loads the next page; this link is for readers without JavaScript.
+        <noscript>
+          <a
+            className={styles.pageLink}
+            href={nextHref('/search', query, after, 'new', extra)}
+            rel="next"
+          >
+            Next →
+          </a>
+        </noscript>
+      ) : null}
+    </nav>
+  )
+
+  const communities = found.tab === 'all' ? found.communities : []
+  const posts =
+    found.tab === 'all' || found.tab === 'posts' ? (
+      <SearchPostRows blurNsfw={blurNsfw} items={found.posts} now={now} />
+    ) : null
 
   return (
-    <section aria-label={`${LABELS[tab]} matching ${q}`} className={feed.feed}>
-      <Tabs
-        label="Search types"
-        tabs={SEARCH_TABS.map((value) => ({
-          href: href('/search', { q, tab: value === 'communities' ? null : value }),
-          label: LABELS[value],
-          current: value === tab,
-        }))}
-      />
-      <ContentReveal contentKey={`${q}:${tab}:${query.after ?? query.before ?? 'first'}`}>
-        <div className={feed.list}>
-          {found.tab === 'posts' ? (
-            <ItemList
-              blurNsfw={blurNsfw}
-              empty={{
-                title: `No posts match "${q}"`,
-                detail: 'Try a shorter or different word.',
-              }}
-              items={found.page.items}
-              now={now}
-            />
-          ) : items.length > 0 ? (
-            <SubredditRows
-              items={found.page.items}
-              multis={found.tab === 'communities' ? found.multis : undefined}
-              showDescription
-            />
-          ) : (
-            <div className={feed.notice}>
-              <p className={feed.noticeTitle}>{`No ${LABELS[tab].toLowerCase()} match "${q}"`}</p>
-              <p>Try a shorter or different word.</p>
-            </div>
-          )}
+    <div className={styles.layout}>
+      <div className={styles.results}>
+        <div className={styles.tabs}>
+          <Tabs
+            label="Search types"
+            look="pill"
+            tabs={SEARCH_TABS.map((value) => ({
+              href: tabHref(q, value),
+              label: LABELS[value],
+              current: value === tab,
+            }))}
+          />
         </div>
-      </ContentReveal>
-      {after ? (
-        <InfiniteFeed
-          base="/search"
-          defaultSort="new"
-          extra={extra}
-          key={`${q}:${tab}:${query.after ?? query.before ?? 'first'}:${blurNsfw}`}
-          request={{
-            source: { type: 'search', q, tab },
-            sort: query.sort,
-            t: query.t,
-            after,
-            count: pageOffset(query) + PAGE_SIZE,
-            showSubreddit: true,
-          }}
-        />
+        <ContentReveal contentKey={`${q}:${tab}:${cursor}`}>
+          {empty ? (
+            <div data-feed-empty>
+              <EmptyState title={`No ${NOUNS[tab]} match "${q}"`}>
+                Try a shorter or different word.
+              </EmptyState>
+            </div>
+          ) : found.tab === 'all' ? (
+            <div>
+              {communities.length > 0 ? (
+                <SearchSection moreHref={tabHref(q, 'communities')} title="Communities">
+                  <SearchCommunityRows items={communities} />
+                </SearchSection>
+              ) : null}
+              {found.posts.length > 0 ? (
+                <SearchSection
+                  moreHref={cursor === 'first' ? tabHref(q, 'posts') : undefined}
+                  title="Posts"
+                >
+                  {posts}
+                </SearchSection>
+              ) : null}
+            </div>
+          ) : (
+            <SearchList>
+              {found.tab === 'posts' ? (
+                posts
+              ) : found.tab === 'communities' ? (
+                <SearchCommunityRows items={found.rows} multis={found.multis} />
+              ) : (
+                <SearchPersonRows items={found.rows} />
+              )}
+            </SearchList>
+          )}
+        </ContentReveal>
+        {empty ? null : after ? (
+          <InfiniteFeed
+            base="/search"
+            defaultSort="new"
+            extra={extra}
+            key={`${q}:${tab}:${cursor}:${blurNsfw}`}
+            request={{
+              source: { type: 'search', q, tab },
+              sort: query.sort,
+              t: query.t,
+              after,
+              count: pageOffset(query) + PAGE_SIZE,
+              showSubreddit: true,
+            }}
+          />
+        ) : (
+          <FeedMore state="end" />
+        )}
+        {previous ? nav : after ? <noscript>{nav}</noscript> : null}
+      </div>
+      {found.tab === 'all' ? (
+        <div className={styles.side}>
+          <Suspense fallback={<PanelContents communities={communities} people={[]} q={q} />}>
+            <PanelWithPeople communities={communities} q={q} />
+          </Suspense>
+        </div>
       ) : null}
-      <Pagination
-        after={after}
-        base="/search"
-        defaultSort="new"
-        extra={extra}
-        firstFullname={first}
-        infinite
-        query={query}
-      />
-    </section>
+    </div>
   )
 }
 
@@ -158,21 +296,15 @@ export default function SearchPage({ searchParams }: PageProps<'/search'>) {
   return (
     <PageTransition>
       <div className={styles.page}>
-        <BackLink href="/home">Home</BackLink>
-        <h1 className={styles.title}>Search</h1>
-        <SectionError title="Couldn't search Reddit">
-          <Suspense
-            fallback={
-              <SkeletonExit>
-                <SubredditRowsSkeleton />
-              </SkeletonExit>
-            }
-          >
-            <Reveal>
-              <Results searchParams={searchParams} />
-            </Reveal>
+        <div className={styles.back}>
+          <BackLink href="/home">Home</BackLink>
+        </div>
+        <h1 className="visually-hidden">Search</h1>
+        <FeedError title="Couldn't search Reddit">
+          <Suspense fallback={<FeedSkeleton />}>
+            <Results searchParams={searchParams} />
           </Suspense>
-        </SectionError>
+        </FeedError>
       </div>
     </PageTransition>
   )

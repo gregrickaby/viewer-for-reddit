@@ -6,8 +6,11 @@ import * as z from 'zod'
 import { ActivityItems } from '@/components/feed/activity-list'
 import { FeedItems } from '@/components/feed/feed-items'
 import { HomePosts } from '@/components/feed/home-posts'
-import { ListItems } from '@/components/feed/item-list'
-import { SubredditRowItems } from '@/components/subreddit/subreddit-row'
+import {
+  SearchCommunityRows,
+  SearchPersonRows,
+  SearchPostRows,
+} from '@/components/search/search-rows'
 import type { ActionResult } from '@/lib/actions/result'
 import { invalid, runAction } from '@/lib/actions/run-action'
 import type { MoreSource } from '@/lib/feed-more'
@@ -63,13 +66,25 @@ async function renderPage(
   query: FeedQuery,
   showSubreddit: boolean,
 ): Promise<MoreFeed> {
-  if (source.type === 'search' && source.tab !== 'posts') {
-    const [page, multis] = await Promise.all([
-      source.tab === 'people' ? searchPeople(source.q, query) : searchSubreddits(source.q, query),
-      source.tab === 'communities' ? getMyMultis().catch(() => undefined) : undefined,
-    ])
+  if (source.type === 'search') {
+    if (source.tab === 'communities' || source.tab === 'people') {
+      const [page, multis] = await Promise.all([
+        source.tab === 'people' ? searchPeople(source.q, query) : searchSubreddits(source.q, query),
+        source.tab === 'communities' ? getMyMultis().catch(() => undefined) : undefined,
+      ])
+      return {
+        items:
+          source.tab === 'people' ? (
+            <SearchPersonRows items={page.items} />
+          ) : (
+            <SearchCommunityRows items={page.items} multis={multis} />
+          ),
+        after: page.after,
+      }
+    }
+    const [{ blurNsfw }, page] = await Promise.all([getSettings(), searchPosts(source.q, query)])
     return {
-      items: <SubredditRowItems items={page.items} multis={multis} showDescription />,
+      items: <SearchPostRows blurNsfw={blurNsfw} items={page.items} now={Date.now()} />,
       after: page.after,
     }
   }
@@ -102,19 +117,12 @@ async function renderPage(
       after: page.after,
     }
   }
-  if (source.type === 'saved' || source.type === 'user') {
-    const page =
-      source.type === 'saved'
-        ? await getSaved(source.filter, query)
-        : await getUserListing(source.name, source.tab, query)
-    return {
-      items: <ActivityItems blurNsfw={blurNsfw} items={page.items} now={now} view={feedView} />,
-      after: page.after,
-    }
-  }
-  const page = await searchPosts(source.q, query)
+  const page =
+    source.type === 'saved'
+      ? await getSaved(source.filter, query)
+      : await getUserListing(source.name, source.tab, query)
   return {
-    items: <ListItems blurNsfw={blurNsfw} items={page.items} now={now} />,
+    items: <ActivityItems blurNsfw={blurNsfw} items={page.items} now={now} view={feedView} />,
     after: page.after,
   }
 }

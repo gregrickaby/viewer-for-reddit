@@ -13,7 +13,7 @@ import {
 import type { ListItem, Page, ProfileView, SubredditView } from '@/lib/view-models'
 
 import { redditFetch } from './client'
-import { RedditNotFoundError } from './errors'
+import { RedditApiError, RedditNotFoundError, RedditSchemaError } from './errors'
 import { parseListing, parseResponse } from './listing'
 import { mapComment } from './mappers/comment'
 import { mapAccountRow, mapSubreddit, mapUser } from './mappers/community'
@@ -141,4 +141,84 @@ export async function searchPosts(q: string, query: FeedQuery): Promise<Page<Lis
     after: listing.after,
     before: listing.before,
   }
+}
+
+/** How many communities the All tab and its side panel show. */
+const ALL_COMMUNITIES = 3
+
+/** How many people the side panel shows. */
+const PANEL_PEOPLE = 3
+
+export interface SearchAllResult {
+  communities: SubredditView[]
+  posts: Page<ListItem>
+}
+
+/** The kind of thing a listing holds, from its first child. An empty listing has none. */
+function listingKind(json: unknown): string | null {
+  const children = (json as { data?: { children?: { kind?: unknown }[] } } | null)?.data?.children
+  const kind = children?.[0]?.kind
+  return typeof kind === 'string' ? kind : null
+}
+
+/**
+ * Reddit answers a search for communities and posts together with an array of two listings, and
+ * a search it can't combine (a ":" in the query, or a cursor) with one plain listing of posts.
+ */
+function splitCombined(json: unknown, path: string): SearchAllResult {
+  const listings: unknown[] = Array.isArray(json) ? json : [json]
+  const communityListing = listings.find((listing) => listingKind(listing) === 't5')
+  const postListing =
+    listings.find((listing) => listingKind(listing) === 't3') ??
+    listings.find((listing) => listing !== communityListing && listingKind(listing) === null)
+  const posts = postListing
+    ? parseListing(postListing, LinkThing, path)
+    : { items: [], after: null, before: null }
+  return {
+    communities: communityListing
+      ? parseListing(communityListing, SubredditThing, path)
+          .items.slice(0, ALL_COMMUNITIES)
+          .map((thing) => mapSubreddit(thing.data))
+      : [],
+    posts: {
+      items: posts.items.map((thing): ListItem => ({ kind: 'post', post: mapPost(thing.data) })),
+      after: posts.after,
+      before: posts.before,
+    },
+  }
+}
+
+/**
+ * What the All tab shows: up to three communities and the first posts, from one call. A query
+ * with a ":" or a cursor asks for posts only, and so does the retry when Reddit rejects the
+ * combined call.
+ */
+export async function searchAll(q: string, query: FeedQuery): Promise<SearchAllResult> {
+  if (q.includes(':') || query.after || query.before) {
+    return { communities: [], posts: await searchPosts(q, query) }
+  }
+  const { accessToken } = await requireAuth()
+  const path = '/search'
+  try {
+    const json = await redditFetch(path, {
+      token: accessToken,
+      query: { ...cursors(query), q, type: 'sr,link', sort: 'relevance', include_over_18: 'on' },
+    })
+    return splitCombined(json, path)
+  } catch (error) {
+    if (!(error instanceof RedditApiError || error instanceof RedditSchemaError)) throw error
+    return { communities: [], posts: await searchPosts(q, query) }
+  }
+}
+
+/** The first few people matching `q`, for the side panel. */
+export async function searchPeoplePreview(q: string): Promise<SubredditView[]> {
+  const { accessToken } = await requireAuth()
+  const path = '/search'
+  const json = await redditFetch(path, {
+    token: accessToken,
+    query: { limit: PANEL_PEOPLE, q, type: 'user', sort: 'relevance', include_over_18: 'on' },
+  })
+  const listing = parseListing(json, ProfileThing, path)
+  return listing.items.flatMap(({ data }) => ('is_suspended' in data ? [] : [mapAccountRow(data)]))
 }

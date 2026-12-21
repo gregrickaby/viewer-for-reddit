@@ -26,6 +26,7 @@ export interface MoreFeedRequest {
 /** How a page's items are drawn: post cards, mixed posts and comments, or community rows. */
 export function listKind(source: MoreSource): 'posts' | 'items' | 'rows' {
   if (source.type === 'saved' || source.type === 'user') return 'items'
-  if (source.type === 'search') return source.tab === 'posts' ? 'items' : 'rows'
+  if (source.type === 'search')
+    return source.tab === 'communities' || source.tab === 'people' ? 'rows' : 'items'
   return 'posts'
 }

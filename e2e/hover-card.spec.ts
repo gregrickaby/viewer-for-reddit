@@ -80,17 +80,27 @@ test.describe('hover cards', () => {
         actions.push(request.postData()!)
       }
     })
-    // Search results are the old cards with both links: the community and the author.
-    await page.goto('/search?q=pics&tab=posts')
+    // Popular's cards name the community; opening one goes to that community, whose cards name
+    // the author. The card cache outlives the navigation, so going back asks for nothing new.
+    await page.goto('/r/popular')
     await expect(page.locator('main article').first()).toBeVisible()
     await expect(page.locator(CARD)).toBeAttached()
 
+    const community = page.locator(SUBREDDIT_LINK).first()
+    const target = await community.getAttribute('href')
     await expect(await openCard(page, SUBREDDIT_LINK)).toContainText('members')
     await moveAway(page)
+    await community.click()
+    await expect(page).toHaveURL(new RegExp(`${target}/?$`))
+    await expect(page.locator('main article').first()).toBeVisible()
+    await expect(page.locator(CARD)).toBeAttached()
     await expect(await openCard(page, USER_LINK)).toContainText('karma')
     await moveAway(page)
     expect(actions).toHaveLength(2)
 
+    await page.goBack()
+    await expect(page.locator('main article').first()).toBeVisible()
+    await expect(page.locator(CARD)).toBeAttached()
     await expect(await openCard(page, SUBREDDIT_LINK)).toContainText('members')
     expect(actions).toHaveLength(2)
   })

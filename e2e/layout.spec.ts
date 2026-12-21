@@ -245,17 +245,19 @@ test.describe('search results', () => {
     expect(scroll).toBeLessThanOrEqual(client)
   })
 
-  test('switches between communities, people, and posts', async ({ signedIn: page }) => {
+  test('switches between all, communities, profiles, and posts', async ({ signedIn: page }) => {
     await page.goto('/search?q=pics')
     const header = page.getByRole('combobox', { name: 'Search Reddit' })
     await expect(header).toHaveValue('pics')
     await expect(page.getByRole('main').getByRole('combobox')).toHaveCount(0)
     const tabs = page.getByRole('navigation', { name: 'Search types' })
-    await expect(tabs.getByRole('link', { name: 'Communities' })).toHaveAttribute(
+    await expect(tabs.getByRole('link', { name: 'All', exact: true })).toHaveAttribute(
       'aria-current',
       'page',
     )
-    await tabs.getByRole('link', { name: 'People' }).click()
+    await tabs.getByRole('link', { name: 'Communities' }).click()
+    await expect(page).toHaveURL(/tab=communities/)
+    await tabs.getByRole('link', { name: 'Profiles' }).click()
     await expect(page).toHaveURL(/tab=people/)
     await expect(header).toHaveValue('pics')
     await header.fill('spez')
@@ -264,7 +266,7 @@ test.describe('search results', () => {
     await expect(page.getByRole('link', { name: 'u/spez' })).toBeVisible()
     await tabs.getByRole('link', { name: 'Posts' }).click()
     await expect(page).toHaveURL(/tab=posts/)
-    await expect(page.getByRole('article').first()).toBeVisible()
+    await expect(page.getByRole('main').getByRole('heading', { level: 3 }).first()).toBeVisible()
   })
 })
 

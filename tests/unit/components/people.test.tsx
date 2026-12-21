@@ -64,12 +64,16 @@ const getProfile = vi.fn(async () => {
 const searchSubreddits = vi.fn(async () => state.search)
 const searchPeople = vi.fn(async () => state.search)
 const searchPosts = vi.fn(async (): Promise<Page<ListItem>> => state.saved)
+const searchAll = vi.fn(async () => ({ communities: state.search.items, posts: state.saved }))
+const searchPeoplePreview = vi.fn(async (): Promise<SubredditView[]> => [])
 vi.mock('@/lib/reddit/people', () => ({
   getSaved,
   getUserListing,
   getProfile,
+  searchAll,
   searchSubreddits,
   searchPeople,
+  searchPeoplePreview,
   searchPosts,
 }))
 vi.mock('@/lib/reddit/reads', () => ({
@@ -493,12 +497,14 @@ describe('/search', () => {
     const out = await renderServer(
       <searchPage.default
         params={Promise.resolve({})}
-        searchParams={search({ q: 'typescript' })}
+        searchParams={search({ q: 'typescript', tab: 'communities' })}
       />,
     )
     expect(searchSubreddits).toHaveBeenLastCalledWith('typescript', expect.any(Object))
     expect(out).toContain('r/<!-- -->typescript')
-    expect(out).toContain('href="/search?q=typescript&amp;after=t5_ts&amp;count=25"')
+    expect(out).toContain(
+      'href="/search?q=typescript&amp;tab=communities&amp;after=t5_ts&amp;count=25"',
+    )
     expect(out).toContain('<noscript><nav')
     expect(out).toContain('aria-label="Add r/typescript to a multireddit"')
   })
@@ -513,7 +519,7 @@ describe('/search', () => {
     const out = await renderServer(
       <searchPage.default
         params={Promise.resolve({})}
-        searchParams={search({ q: 'typescript' })}
+        searchParams={search({ q: 'typescript', tab: 'communities' })}
       />,
     )
     expect(out).toContain('r/<!-- -->typescript')
@@ -570,7 +576,7 @@ describe('/search', () => {
     const out = await renderServer(
       <searchPage.default params={Promise.resolve({})} searchParams={search({ q: 'zzz' })} />,
     )
-    expect(out).toContain('No communities match &quot;zzz&quot;')
+    expect(out).toContain('No results match &quot;zzz&quot;')
   })
 })
 
@@ -590,7 +596,7 @@ describe('failed reads', () => {
     },
     {
       name: '/search',
-      read: searchSubreddits,
+      read: searchAll,
       render: () =>
         renderServer(<searchPage.default params={empty} searchParams={search({ q: 'x' })} />),
     },

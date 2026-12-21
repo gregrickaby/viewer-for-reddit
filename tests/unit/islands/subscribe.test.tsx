@@ -37,6 +37,17 @@ describe('SubscribeButton', () => {
     expect(toast).toHaveBeenCalledWith({ tone: 'success', message: 'Joined r/typescript' })
   })
 
+  it('names the button by its text alone when the row already names who it is for', () => {
+    render(<SubscribeButton design kind="community" name="typescript" plain subscribed={false} />)
+    const button = screen.getByRole('button', { name: 'Join' })
+    expect(button.getAttribute('aria-label')).toBeNull()
+  })
+
+  it('keeps the full name on a design button by default', () => {
+    render(<SubscribeButton design kind="community" name="typescript" subscribed={false} />)
+    expect(screen.getByRole('button', { name: 'Join r/typescript' })).toBeTruthy()
+  })
+
   it.each([
     ['community', 'pics', true, 'Left r/pics'],
     ['user', 'spez', true, 'Unfollowed u/spez'],

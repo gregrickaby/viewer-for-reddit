@@ -96,7 +96,6 @@ describe('loadMoreFeed', () => {
   it.each([
     [{ type: 'saved', filter: 'links' }, getSaved, ['links', cursor]],
     [{ type: 'user', name: 'spez', tab: 'comments' }, getUserListing, ['spez', 'comments', cursor]],
-    [{ type: 'search', q: 'cats', tab: 'posts' }, searchPosts, ['cats', cursor]],
   ] as const)('renders %o as a mixed list', async (source, read, args) => {
     const result = await loadMoreFeed({ ...request, source })
     expect(read).toHaveBeenCalledWith(...args)
@@ -185,15 +184,20 @@ describe('loadMoreFeed', () => {
     }
   })
 
-  it('keeps the old rows for post search', async () => {
-    const result = await loadMoreFeed({
-      ...request,
-      source: { type: 'search', q: 'cats', tab: 'posts' },
-    })
-    if (!result.ok) throw new Error('expected success')
-    expect(await renderServer(<>{result.data.items}</>)).toContain('<article')
-    expect(getReplyTargets).not.toHaveBeenCalled()
-  })
+  it.each(['all', 'posts'] as const)(
+    'renders the %s search tab as post rows, with no vote or save',
+    async (tab) => {
+      const result = await loadMoreFeed({ ...request, source: { type: 'search', q: 'cats', tab } })
+      expect(searchPosts).toHaveBeenCalledWith('cats', cursor)
+      if (!result.ok) throw new Error('expected success')
+      expect(result.data.after).toBe('t3_c')
+      const out = await renderServer(<>{result.data.items}</>)
+      expect(out).toMatch(/<li\b/)
+      expect(out).not.toContain('<article')
+      expect(getReplyTargets).not.toHaveBeenCalled()
+      expect(out).not.toMatch(/aria-label="(Upvote|Save)/)
+    },
+  )
 
   it('renders community and people search pages as rows, with multis for communities', async () => {
     const communities = await loadMoreFeed({

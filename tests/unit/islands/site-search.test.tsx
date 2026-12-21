@@ -74,7 +74,7 @@ describe('SiteSearch', () => {
 
   it('sends no tab for the first one, and replaces typed text when the query changes', () => {
     nav.pathname = '/search'
-    nav.params = new URLSearchParams('q=one&tab=communities')
+    nav.params = new URLSearchParams('q=one&tab=all')
     const { container, rerender } = render(<SiteSearch />)
     expect(container.querySelector('input[name="tab"]')).toBeNull()
     nav.params = new URLSearchParams('q=two')

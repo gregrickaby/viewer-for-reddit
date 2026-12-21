@@ -62,6 +62,7 @@ export function mapAccountRow(account: RedditAccount): SubredditView {
     kind: 'user',
     description: null,
     subscribers: null,
+    karma: account.total_karma ?? account.link_karma + account.comment_karma,
     icon: userIcon(account),
     banner: null,
     color: null,

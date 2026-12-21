@@ -139,16 +139,19 @@ test.describe('communities', () => {
     signedIn: page,
     mock,
   }) => {
-    await page.goto('/search?q=anything')
-    const firstJoin = page
-      .locator('main')
-      .getByRole('button', { name: /^Join r\// })
+    await page.goto('/search?q=anything&tab=communities')
+    // A row's Join button is named by its text; the row's link names the community.
+    const firstRow = page
+      .locator('main li')
+      .filter({ has: page.getByRole('button', { name: 'Join', exact: true }) })
       .first()
-    const name = (await firstJoin.getAttribute('aria-label'))!.replace('Join ', '')
+    const name = (await firstRow.getByRole('link', { name: /^r\// }).first().innerText()).trim()
     // Pin the row by name: after joining it no longer has a Join button.
     const row = page.locator('main li', { has: page.getByRole('link', { name, exact: true }) })
-    await row.getByRole('button', { name: `Join ${name}` }).click()
-    await expect(row.getByRole('button', { name: `Joined ${name}` })).toBeVisible({ timeout: 300 })
+    await row.getByRole('button', { name: 'Join', exact: true }).click()
+    await expect(row.getByRole('button', { name: 'Joined', exact: true })).toBeVisible({
+      timeout: 300,
+    })
     await expect
       .poll(async () => (await mock.state()).subscribed)
       .toContain(name.slice(2).toLowerCase())

@@ -265,6 +265,24 @@ describe('InfiniteFeed', () => {
     expect(list.className.includes('posts')).toBe(posts)
   })
 
+  it.each(['all', 'posts', 'communities', 'people'] as const)(
+    'appends search %s pages in the search results list, whatever the tag',
+    async (tab) => {
+      loadMoreFeed.mockResolvedValue({ ok: true, data: { items: <li>more</li>, after: null } })
+      render(
+        <InfiniteFeed
+          base="/search"
+          defaultSort="new"
+          request={{ ...request, source: { type: 'search', q: 'cats', tab } }}
+        />,
+      )
+      await scrollToEnd()
+      const list = screen.getByText('more').parentElement!
+      expect(list.className).not.toContain('continued')
+      expect(list.className).not.toContain('items')
+    },
+  )
+
   it('pads the next-page link on Home only, where the cards run to the screen edge', async () => {
     const nav = async (source: MoreFeedRequest['source']) => {
       let page = 0
