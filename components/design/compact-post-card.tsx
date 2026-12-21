@@ -313,7 +313,7 @@ export function CompactPostCard(props: CompactPostCardProps) {
             poster ? ({ '--poster': `url(${JSON.stringify(poster)})` } as CSSProperties) : undefined
           }
         >
-          <PostMedia {...props} gate={gate} label={label} />
+          <PostMedia {...props} gate={gate} href={href} label={label} />
         </div>
       ) : null}
     </article>

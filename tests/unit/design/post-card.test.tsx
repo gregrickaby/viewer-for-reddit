@@ -80,7 +80,7 @@ describe('post card', () => {
     expect(images).toHaveLength(2)
     expect(images[0]?.getAttribute('aria-hidden')).toBe('true')
     expect(images[0]?.getAttribute('alt')).toBe('')
-    const box = images[1]?.parentElement as HTMLElement
+    const box = images[1]?.closest('div') as HTMLElement
     expect(box.style.aspectRatio).toBe('1000 / 800')
   })
 

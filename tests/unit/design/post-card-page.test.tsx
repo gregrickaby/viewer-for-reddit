@@ -105,3 +105,22 @@ describe('post card on a post page', () => {
     expect(feed.every((props) => props.prefetch === undefined)).toBe(true)
   })
 })
+
+describe('PostCard photo link', () => {
+  const image = { alt: 'A trail', height: 480, src: 'https://i.redd.it/trail.jpg', width: 640 }
+
+  it('opens the post from a feed photo, marked for the full-screen viewer', () => {
+    render(<PostCard {...base} image={image} kind="image" />)
+    const link = screen.getByAltText('A trail').closest('a')!
+    expect(link.getAttribute('href')).toBe('/r/PugLife/comments/abc/a_title')
+    expect(link.dataset).toMatchObject({ alt: 'A trail', src: image.src, width: '640' })
+    expect(link.hasAttribute('data-picture')).toBe(true)
+  })
+
+  it('goes to the full-size file from the post page, which is already open', () => {
+    render(<PostCard {...base} author={author} image={image} kind="image" layout="post" />)
+    const link = screen.getByAltText('A trail').closest('a')!
+    expect(link.getAttribute('href')).toBe(image.src)
+    expect(link.hasAttribute('data-picture')).toBe(true)
+  })
+})

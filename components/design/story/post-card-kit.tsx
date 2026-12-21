@@ -793,7 +793,9 @@ export async function expectShape(root: HTMLElement, kind: 'image' | 'video', ke
   const card = root.querySelector('article')!
   const media = card.querySelector('video') ?? card.querySelector('img:not([alt=""])')!
   const box = (
-    card.querySelector('video') ? card.querySelector('[class*="videoBox"]')! : media.parentElement!
+    card.querySelector('video')
+      ? card.querySelector('[class*="videoBox"]')!
+      : media.closest('a')!.parentElement!
   ) as HTMLElement
   const backdrop = card.querySelector('img[aria-hidden="true"]')
   const [phone, desktop] = BOX_HEIGHTS[key]

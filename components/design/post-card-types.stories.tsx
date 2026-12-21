@@ -90,10 +90,15 @@ const checkImage: Check = async ({ canvas, canvasElement, userEvent }) => {
   const wide = isWide()
   const reached = recordClicks(canvasElement)
   const picture = canvas.getByRole('img', { name: ratioOf('4-3').alt })
-  const box = picture.parentElement!
+  const link = picture.closest('a')!
+  const box = link.parentElement!
   const title = canvas.getByRole('heading', { level: 2 })
   const footer = canvasElement.querySelector('footer')!
   await expect(canvasElement.querySelectorAll('img')).toHaveLength(3)
+  // The picture's link covers the box and hands the picture to the full-screen viewer.
+  await expect(boxOf(link)).toEqual(boxOf(box))
+  await expect(link.hasAttribute('data-picture')).toBe(true)
+  await expect(link.dataset.src).toBe(picture.getAttribute('src'))
   // Box: the content width, 16px corners, 4:3.
   const width = wide ? 588 : window.innerWidth - 32
   await expect(boxOf(box).width).toBe(width)

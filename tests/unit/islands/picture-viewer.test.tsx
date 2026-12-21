@@ -1,0 +1,468 @@
+// @vitest-environment happy-dom
+/* oxlint-disable nextjs/no-img-element -- a link around a plain picture, as a comment draws it */
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
+
+const route = vi.hoisted(() => ({ pathname: '/r/pics/comments/abc/a_post' }))
+vi.mock('next/navigation', () => ({ usePathname: () => route.pathname }))
+
+const { PictureViewer } = await import('@/components/islands/picture-viewer')
+const { PostStack } = await import('@/components/islands/post-stack')
+
+const PHOTO = 'https://i.redd.it/photo.jpg'
+const POST = 'https://example.com/r/pics/comments/abc/a_post'
+
+let back: MockInstance<typeof window.history.back>
+let go: MockInstance<typeof window.history.go>
+
+beforeEach(() => {
+  route.pathname = '/r/pics/comments/abc/a_post'
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      disconnect() {}
+      observe() {}
+      unobserve() {}
+    },
+  )
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      disconnect() {}
+      observe() {}
+    },
+  )
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    addEventListener() {},
+    matches: query === '(pointer: coarse)',
+    removeEventListener() {},
+  }))
+  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
+    this.setAttribute('open', '')
+  }
+  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
+    this.removeAttribute('open')
+    this.dispatchEvent(new Event('close'))
+  }
+  Object.defineProperty(HTMLDialogElement.prototype, 'open', {
+    configurable: true,
+    get(this: HTMLDialogElement) {
+      return this.hasAttribute('open')
+    },
+  })
+  HTMLElement.prototype.scrollTo = vi.fn()
+  back = vi.spyOn(window.history, 'back').mockImplementation(() => {})
+  go = vi.spyOn(window.history, 'go').mockImplementation(() => {})
+})
+
+afterEach(() => {
+  act(() => {
+    for (const dialog of document.querySelectorAll('dialog')) dialog.removeAttribute('open')
+  })
+  cleanup()
+  document.body.replaceChildren()
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+  window.history.replaceState(null, '', '/')
+})
+
+function openDialog(): HTMLDialogElement | null {
+  return [...document.querySelectorAll('dialog')].find((dialog) => dialog.open) ?? null
+}
+
+function expectOpen(): HTMLDialogElement {
+  const dialog = openDialog()
+  expect(dialog).not.toBeNull()
+  return dialog as HTMLDialogElement
+}
+
+/** The link a card draws around a photo. */
+function Photo({
+  src = PHOTO,
+  ...rest
+}: {
+  src?: string
+  [attribute: string]: string | undefined
+}) {
+  return (
+    <a data-alt="A post" data-picture="" data-src={src} href={POST} {...rest}>
+      photo
+    </a>
+  )
+}
+
+function closeLikeBrowser(dialog: HTMLDialogElement) {
+  act(() => {
+    dialog.dispatchEvent(new Event('cancel', { cancelable: true }))
+    dialog.removeAttribute('open')
+    dialog.dispatchEvent(new Event('close'))
+  })
+}
+
+describe('PictureViewer clicks', () => {
+  it.each([
+    ['Alt', { altKey: true }],
+    ['the middle button', { button: 1 }],
+    ['the right button', { button: 2 }],
+  ])('leaves a click with %s to the browser', (_name, init) => {
+    render(
+      <>
+        <Photo />
+        <PictureViewer />
+      </>,
+    )
+    const proceeded = fireEvent.click(screen.getByRole('link'), init)
+    expect(proceeded).toBe(true)
+    expect(openDialog()).toBeNull()
+  })
+
+  it('leaves a click that something earlier already handled', () => {
+    const handled = (event: Event) => event.preventDefault()
+    document.addEventListener('click', handled, true)
+    try {
+      render(
+        <>
+          <Photo />
+          <PictureViewer />
+        </>,
+      )
+      fireEvent.click(screen.getByRole('link'))
+      expect(openDialog()).toBeNull()
+    } finally {
+      document.removeEventListener('click', handled, true)
+    }
+  })
+
+  it('ignores a click that is not on a marked link', () => {
+    render(
+      <>
+        <a href={POST}>plain</a>
+        <p>text</p>
+        <PictureViewer />
+      </>,
+    )
+    expect(fireEvent.click(screen.getByRole('link'))).toBe(true)
+    fireEvent.click(screen.getByText('text'))
+    fireEvent.click(document)
+    expect(openDialog()).toBeNull()
+  })
+
+  it.each([
+    ['an http file', 'http://i.redd.it/photo.jpg'],
+    ['another host with credentials', 'https://user:pass@i.redd.it/photo.jpg'],
+    ['a file that is not a URL', 'not a url'],
+  ])('follows the link when its picture is %s', (_name, src) => {
+    render(
+      <>
+        <Photo src={src} />
+        <PictureViewer />
+      </>,
+    )
+    expect(fireEvent.click(screen.getByRole('link'))).toBe(true)
+    expect(openDialog()).toBeNull()
+    expect(window.location.hash).toBe('')
+  })
+
+  it('follows a link with no picture address of its own to its href', () => {
+    render(
+      <>
+        <a data-picture="" href="mailto:me@example.com">
+          no file
+        </a>
+        <PictureViewer />
+      </>,
+    )
+    expect(fireEvent.click(screen.getByRole('link'))).toBe(true)
+    expect(openDialog()).toBeNull()
+  })
+
+  it('opens a link whose own address is the picture, named by its image', () => {
+    render(
+      <>
+        <a data-picture="" href={PHOTO}>
+          <img alt="Inside" src="https://i.redd.it/small.jpg" />
+        </a>
+        <PictureViewer />
+      </>,
+    )
+    expect(fireEvent.click(screen.getByRole('link'))).toBe(false)
+    const dialog = expectOpen()
+    expect(within(dialog).getByRole('img', { name: 'Inside' }).getAttribute('src')).toBe(PHOTO)
+    expect(dialog.getAttribute('aria-label')).toBe('Inside')
+  })
+
+  it('names a picture by its link when there is no alt text, and falls back to "Picture"', () => {
+    render(
+      <>
+        <a aria-label="From the label" data-picture="" href={PHOTO}>
+          one
+        </a>
+        <a data-picture="" href="https://i.redd.it/two.jpg">
+          two
+        </a>
+        <PictureViewer />
+      </>,
+    )
+    fireEvent.click(screen.getByRole('link', { name: 'From the label' }))
+    expect(expectOpen().getAttribute('aria-label')).toBe('From the label')
+
+    closeLikeBrowser(expectOpen())
+    fireEvent.click(screen.getByRole('link', { name: 'two' }))
+    expect(expectOpen().getAttribute('aria-label')).toBe('Picture')
+  })
+
+  it('opens a gallery on the clicked picture and leaves out pictures it cannot show', () => {
+    render(
+      <>
+        <section aria-label="Trail" data-pictures="">
+          <a data-alt="One" data-picture="" data-src="https://i.redd.it/1.jpg" href={POST}>
+            one
+          </a>
+          <a data-alt="Skipped" data-picture="" data-src="http://i.redd.it/2.jpg" href={POST}>
+            skipped
+          </a>
+          <a
+            data-alt="Three"
+            data-caption="The third"
+            data-height="300"
+            data-picture=""
+            data-src="https://i.redd.it/3.jpg"
+            data-width="400"
+            href={POST}
+          >
+            three
+          </a>
+        </section>
+        <PictureViewer />
+      </>,
+    )
+    fireEvent.click(screen.getByRole('link', { name: 'three' }))
+
+    const dialog = expectOpen()
+    expect(dialog.getAttribute('aria-label')).toBe('Trail')
+    expect(
+      within(dialog)
+        .getAllByRole('img')
+        .map((img) => img.getAttribute('alt')),
+    ).toEqual(['One', 'Three'])
+    const third = within(dialog).getByRole('img', { name: 'Three' })
+    expect(third.getAttribute('width')).toBe('400')
+    expect(third.getAttribute('height')).toBe('300')
+    expect(within(dialog).getByText('The third')).toBeTruthy()
+    expect(HTMLElement.prototype.scrollTo).toHaveBeenLastCalledWith(
+      expect.objectContaining({ left: expect.any(Number) }),
+    )
+  })
+
+  it('gives a picture with a bad size no size at all', () => {
+    render(
+      <>
+        <Photo data-height="-4" data-width="wide" />
+        <PictureViewer />
+      </>,
+    )
+    fireEvent.click(screen.getByRole('link'))
+    const picture = within(expectOpen()).getByRole('img')
+    expect(picture.getAttribute('width')).toBe('0')
+    expect(picture.getAttribute('height')).toBe('0')
+  })
+
+  it('opens nothing for a link in a gallery that has no usable picture', () => {
+    render(
+      <>
+        <section data-pictures="">
+          <Photo src="http://i.redd.it/photo.jpg" />
+        </section>
+        <PictureViewer />
+      </>,
+    )
+    expect(fireEvent.click(screen.getByRole('link'))).toBe(true)
+    expect(openDialog()).toBeNull()
+  })
+
+  it('does not open a second viewer over the first', () => {
+    render(
+      <>
+        <Photo />
+        <PictureViewer />
+      </>,
+    )
+    const length = window.history.length
+    const link = screen.getByRole('link')
+    fireEvent.click(link)
+    fireEvent.click(link)
+    expect(window.history.length).toBe(length + 1)
+  })
+})
+
+describe('PictureViewer history', () => {
+  it('goes back once for the close button and never again for the popstate that follows', async () => {
+    render(
+      <>
+        <Photo />
+        <PictureViewer />
+      </>,
+    )
+    fireEvent.click(screen.getByRole('link'))
+    fireEvent.click(within(expectOpen()).getByRole('button', { name: 'Close lightbox' }))
+    await waitFor(() => expect(openDialog()).toBeNull())
+    expect(back).toHaveBeenCalledTimes(1)
+
+    act(() => {
+      window.history.replaceState(null, '', '/')
+      window.dispatchEvent(new PopStateEvent('popstate'))
+    })
+    expect(back).toHaveBeenCalledTimes(1)
+  })
+
+  it('ignores a popstate while closed, such as going forward to a #lightbox entry', () => {
+    render(
+      <>
+        <Photo />
+        <PictureViewer />
+      </>,
+    )
+    window.history.replaceState(null, '', '/#lightbox')
+    act(() => window.dispatchEvent(new PopStateEvent('popstate')))
+    expect(openDialog()).toBeNull()
+    expect(back).not.toHaveBeenCalled()
+  })
+
+  it('opens nothing when the page loads on #lightbox, then works as usual', async () => {
+    window.history.replaceState(null, '', '/#lightbox')
+    render(
+      <>
+        <Photo />
+        <PictureViewer />
+      </>,
+    )
+    expect(openDialog()).toBeNull()
+    expect(back).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('link'))
+    expectOpen()
+    act(() => {
+      window.history.replaceState(null, '', '/')
+      window.dispatchEvent(new PopStateEvent('popstate'))
+    })
+    await waitFor(() => expect(openDialog()).toBeNull())
+    expect(back).not.toHaveBeenCalled()
+  })
+
+  it('closes without going back when the reader navigates away', async () => {
+    const view = render(
+      <>
+        <Photo />
+        <PictureViewer />
+      </>,
+    )
+    const link = screen.getByRole('link')
+    const focus = vi.spyOn(link, 'focus')
+    fireEvent.click(link)
+    expectOpen()
+
+    route.pathname = '/r/other'
+    view.rerender(
+      <>
+        <Photo />
+        <PictureViewer />
+      </>,
+    )
+    await waitFor(() => expect(openDialog()).toBeNull())
+    expect(back).not.toHaveBeenCalled()
+    expect(focus).not.toHaveBeenCalled()
+  })
+
+  it('stays open while the path stays the same', () => {
+    const view = render(
+      <>
+        <Photo />
+        <PictureViewer />
+      </>,
+    )
+    fireEvent.click(screen.getByRole('link'))
+    view.rerender(
+      <>
+        <Photo />
+        <PictureViewer />
+      </>,
+    )
+    expectOpen()
+  })
+
+  it('does not throw when a poll replaced the link that opened it', async () => {
+    render(
+      <>
+        <div id="feed">
+          <Photo />
+        </div>
+        <PictureViewer />
+      </>,
+    )
+    const link = screen.getByRole('link')
+    fireEvent.click(link)
+    const dialog = expectOpen()
+    act(() => link.remove())
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Close lightbox' }))
+    await waitFor(() => expect(openDialog()).toBeNull())
+    expect(back).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('PictureViewer over a post', () => {
+  function overPost() {
+    const ui = () => (
+      <>
+        <main>
+          <PostStack>
+            <Photo />
+          </PostStack>
+          <div id="feed">The feed</div>
+        </main>
+        <PictureViewer />
+      </>
+    )
+    return render(ui())
+  }
+
+  it('closes only the viewer on Back: the post stays open and the stack never steps back', async () => {
+    const view = overPost()
+    const stack = view.container.querySelector('[data-post-stack]')
+    expect(stack).not.toBeNull()
+    const before = window.location.href
+
+    fireEvent.click(screen.getByRole('link'))
+    expectOpen()
+    expect(window.location.href).toBe(`${before}#lightbox`)
+
+    act(() => {
+      window.history.replaceState(null, '', before)
+      window.dispatchEvent(new PopStateEvent('popstate'))
+    })
+    await waitFor(() => expect(openDialog()).toBeNull())
+
+    expect(view.container.querySelector('[data-post-stack]')).toBe(stack)
+    expect(screen.getByRole('link', { name: 'photo' })).toBeTruthy()
+    expect(go).not.toHaveBeenCalled()
+    expect(back).not.toHaveBeenCalled()
+  })
+
+  it('leaves the post to a second Back, which the viewer ignores', async () => {
+    overPost()
+    fireEvent.click(screen.getByRole('link'))
+    act(() => {
+      window.history.replaceState(null, '', '/')
+      window.dispatchEvent(new PopStateEvent('popstate'))
+    })
+    await waitFor(() => expect(openDialog()).toBeNull())
+
+    route.pathname = '/home'
+    act(() => {
+      window.history.replaceState(null, '', '/home')
+      window.dispatchEvent(new PopStateEvent('popstate'))
+    })
+    expect(openDialog()).toBeNull()
+    expect(back).not.toHaveBeenCalled()
+  })
+})

@@ -225,7 +225,9 @@ const kindCases: Case[] = [
         canvasElement,
         IMAGE_CROSSPOST,
       )
-      const media = canvasElement.querySelector('img[alt]:not([alt=""])')!.parentElement!
+      const media = canvasElement
+        .querySelector('img[alt]:not([alt=""])')!
+        .closest('a')!.parentElement!
       const mediaRect = media.getBoundingClientRect()
       // The picture's box: the outer width, over both side borders, square, with no edge line, 12 under the title.
       await expect(mediaRect.left).toBe(boxRect.left)
@@ -247,7 +249,7 @@ const kindCases: Case[] = [
       await expect(canvas.getByRole('article', { name: postTitle })).toBe(card)
       const hit = hitOnPicture(canvasElement.querySelector('img[alt]:not([alt=""])')!)
       await expect(hit.closest('a')?.getAttribute('href')).toBe(base.href)
-      // Tab order: "...", the shared post's link (its title hidden), the community, the original's title, the vote.
+      // Tab order: "...", the shared post's link (its title hidden), the community, the original's title, the picture, the vote.
       canvas.getByRole('button', { name: 'More' }).focus()
       const hidden = card.querySelector(`a[id="post-title-${postId}"]`)!
       await userEvent.tab()
@@ -264,6 +266,8 @@ const kindCases: Case[] = [
       )
       await userEvent.tab()
       await expect(document.activeElement).toBe(title.querySelector('a'))
+      await userEvent.tab()
+      await expect(document.activeElement).toBe(hit.closest('a'))
       await userEvent.tab()
       await expect(document.activeElement?.getAttribute('aria-label')).toMatch(/^Upvote/)
       await expectCrossLinks(canvasElement, userEvent, box, card, base.href, IMAGE_CROSSPOST)

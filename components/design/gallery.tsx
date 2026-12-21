@@ -17,6 +17,7 @@ import {
 } from 'react'
 
 import { Icon } from '@/components/design/icon'
+import { pictureAttributes } from '@/components/design/picture-link'
 
 import styles from './gallery.module.css'
 
@@ -207,12 +208,15 @@ function isInApp(href: string) {
 /** A slide's picture link: `next/link` for a page in the app, so a post opens over the page, else a plain link. */
 function PictureLink({
   children,
+  extra,
   href,
   label,
   onClick,
   zoom,
 }: {
   children: ReactNode
+  /** The attributes that hand the picture to the full-screen viewer. */
+  extra: ReturnType<typeof pictureAttributes> | undefined
   href: string
   label: string | undefined
   onClick: (event: MouseEvent<HTMLAnchorElement>) => void
@@ -220,11 +224,17 @@ function PictureLink({
 }) {
   const className = zoom ? `${styles.hit} ${styles.zoom}` : styles.hit
   return isInApp(href) ? (
-    <Link aria-label={label} className={className} href={href as Route} onClick={onClick}>
+    <Link
+      aria-label={label}
+      className={className}
+      href={href as Route}
+      onClick={onClick}
+      {...extra}
+    >
       {children}
     </Link>
   ) : (
-    <a aria-label={label} className={className} href={href} onClick={onClick}>
+    <a aria-label={label} className={className} href={href} onClick={onClick} {...extra}>
       {children}
     </a>
   )
@@ -257,14 +267,16 @@ function Slide({
   const pictureRef = useRef<HTMLImageElement>(null)
   const image = item.image
 
-  // A picture that failed before the page hydrated never reports it.
+  // A picture that failed before the page hydrated never reports it. A full-screen view is
+  // only ever drawn on the client, so its pictures report through `onError`.
   const shown = phase === 'show'
   useEffect(() => {
+    if (fill) return
     const picture = pictureRef.current
     if (picture && picture.complete && picture.naturalWidth === 0 && picture.currentSrc) {
       setBroken(true)
     }
-  }, [shown])
+  }, [fill, shown])
 
   const shared = {
     decoding: 'async' as const,
@@ -319,6 +331,7 @@ function Slide({
       ) : null}
       {image && item.href ? (
         <PictureLink
+          extra={onOpen ? undefined : pictureAttributes(image, item.caption)}
           href={item.href}
           label={shown ? undefined : image.alt}
           onClick={(event) => onOpen?.(index, event)}
@@ -611,6 +624,7 @@ export function Gallery({
       aria-roledescription={many ? 'carousel' : undefined}
       className={styles.root}
       data-fill={fill ? true : undefined}
+      data-pictures={onOpen ? undefined : ''}
       ref={rootRef}
       role="group"
     >

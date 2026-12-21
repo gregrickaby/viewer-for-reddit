@@ -4,6 +4,7 @@ import type { Metadata, Viewport } from 'next'
 import { Suspense } from 'react'
 
 import { HoverCardRoot } from '@/components/hover-card/hover-card-root'
+import { PictureViewer } from '@/components/islands/picture-viewer'
 import { PopoverDismiss } from '@/components/islands/popover-dismiss'
 import { ScrollRestore } from '@/components/islands/scroll-restore'
 import { ScrollToTop } from '@/components/islands/scroll-to-top'
@@ -54,6 +55,7 @@ export default function AppLayout({ children, post }: LayoutProps<'/'>) {
       <Suspense fallback={null}>
         <PopoverDismiss />
         <ScrollRestore />
+        <PictureViewer />
       </Suspense>
     </div>
   )

@@ -9,6 +9,7 @@ import { Avatar } from '@/components/design/avatar'
 import { Community } from '@/components/design/community'
 import { Icon } from '@/components/design/icon'
 import { Notice } from '@/components/design/notice'
+import { pictureAttributes } from '@/components/design/picture-link'
 
 import styles from './post-card.module.css'
 
@@ -436,11 +437,51 @@ function Gate({
 }
 
 /**
- * The media box of an image, gallery, embed, GIF or video post, behind its NSFW or spoiler cover
- * when `gate` is set. Other kinds draw nothing. The card and the compact card share it.
+ * A photo's link, over the whole box. In a feed it opens the post, and the full-screen viewer
+ * opens over the page instead. On the post's own page it goes to the full-size file.
  */
-export function PostMedia(props: { gate: boolean; label: string } & PostCardContentProps) {
-  const { gate, label } = props
+function PhotoLink({
+  children,
+  href,
+  image,
+  layout,
+}: {
+  children: ReactNode
+  href: string
+  image: { alt: string; height: number; src: string; width: number }
+  layout: 'feed' | 'post'
+}) {
+  const attributes = pictureAttributes(image)
+  return layout === 'post' ? (
+    <a className={styles.pictureLink} href={image.src} {...attributes}>
+      {children}
+    </a>
+  ) : (
+    <Link
+      className={styles.pictureLink}
+      href={href as Route}
+      transitionTypes={['nav-forward']}
+      {...attributes}
+    >
+      {children}
+    </Link>
+  )
+}
+
+/**
+ * The media box of an image, gallery, embed, GIF or video post, behind its NSFW or spoiler cover
+ * when `gate` is set. Other kinds draw nothing. The card and the compact card share it. `href` is
+ * the post a photo opens in a feed.
+ */
+export function PostMedia(
+  props: {
+    gate: boolean
+    href: string
+    label: string
+    layout?: 'feed' | 'post'
+  } & PostCardContentProps,
+) {
+  const { gate, href, label, layout = 'feed' } = props
   return (
     <>
       {props.kind === 'image' ? (
@@ -460,14 +501,16 @@ export function PostMedia(props: { gate: boolean; label: string } & PostCardCont
                 unoptimized
               />
             </div>
-            <Image
-              alt={props.image.alt}
-              className={styles.picture}
-              fill
-              sizes="620px"
-              src={props.image.src}
-              unoptimized
-            />
+            <PhotoLink href={href} image={props.image} layout={layout}>
+              <Image
+                alt={props.image.alt}
+                className={styles.picture}
+                fill
+                sizes="620px"
+                src={props.image.src}
+                unoptimized
+              />
+            </PhotoLink>
           </Gate>
         </div>
       ) : null}
@@ -620,7 +663,9 @@ export function PostCard(props: PostCardProps) {
         </Gate>
       ) : null}
 
-      {!removal ? <PostMedia {...props} gate={gate} label={label} /> : null}
+      {!removal ? (
+        <PostMedia {...props} gate={gate} href={href} label={label} layout={layout} />
+      ) : null}
     </>
   )
 

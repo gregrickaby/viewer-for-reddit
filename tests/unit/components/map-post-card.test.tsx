@@ -304,6 +304,37 @@ describe('gallery posts', () => {
     expect(container.querySelectorAll('video').length).toBeGreaterThanOrEqual(2)
   })
 
+  it('marks every picture for the full-screen viewer, in one group named by the title', () => {
+    const items = [1, 2].map((n) => ({
+      media: { type: 'image' as const, image: imageSet({ src: `https://i.redd.it/${n}.jpg` }) },
+      caption: n === 1 ? 'First' : null,
+      outboundUrl: null,
+    }))
+    const { container } = show(postView({ media: { type: 'gallery', items } }))
+    const group = container.querySelector('[data-pictures]')
+    expect(group?.getAttribute('aria-label')).toBe('A post')
+    const links = [...container.querySelectorAll<HTMLAnchorElement>('a[data-picture]')]
+    expect(links.map((link) => link.dataset.src)).toEqual([
+      'https://i.redd.it/1.jpg',
+      'https://i.redd.it/2.jpg',
+    ])
+    expect(links[0]?.dataset).toMatchObject({ alt: 'First', caption: 'First', width: '640' })
+    expect(links[1]?.dataset.alt).toBe('A post, image 2 of 2')
+    expect(links[1]?.dataset.caption).toBeUndefined()
+  })
+
+  it('links each picture to its full-size file on the post page', () => {
+    const items = [1, 2].map((n) => ({
+      media: { type: 'image' as const, image: imageSet({ src: `https://i.redd.it/${n}.jpg` }) },
+      caption: null,
+      outboundUrl: null,
+    }))
+    const { container } = show(postView({ media: { type: 'gallery', items } }), { layout: 'post' })
+    expect(
+      [...container.querySelectorAll('a[data-picture]')].map((link) => link.getAttribute('href')),
+    ).toEqual(['https://i.redd.it/1.jpg', 'https://i.redd.it/2.jpg'])
+  })
+
   it('draws an empty gallery without breaking the card', () => {
     show(postView({ media: { type: 'gallery', items: [] } }))
     expect(screen.getByRole('link', { name: 'A post' })).toBeTruthy()

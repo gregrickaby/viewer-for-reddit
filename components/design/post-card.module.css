@@ -463,6 +463,20 @@
     }
   }
 
+  /* The photo's link covers the box above the card's link, and takes the clicks back from it. */
+  .pictureLink {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: block;
+    pointer-events: auto;
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: -2px;
+    }
+  }
+
   /* What a slot's view sits in, and nothing more: the view draws its own box. */
   .slotView {
     position: relative;

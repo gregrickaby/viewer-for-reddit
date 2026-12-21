@@ -59,6 +59,11 @@ export interface MapPostCardOptions {
   byline?: 'community' | 'author'
   /** Loads a gallery's first picture at once and with high priority: the post at the top of a page. */
   priority?: boolean
+  /**
+   * `post` is the post on its own page: a gallery's pictures link to their full-size files, since
+   * the post is already open. `feed` (the default) links them to the post.
+   */
+  layout?: 'feed' | 'post'
 }
 
 const ENTITIES: Record<string, string> = {
@@ -147,13 +152,17 @@ function hostOf(url: string): string {
   return URL.parse(url)?.hostname.replace(/^www\./, '') || url
 }
 
-/** One slide of a gallery. Every picture opens the post, as the card's own link does. */
+/**
+ * One slide of a gallery. In a feed every picture opens the post, as the card's own link does;
+ * on the post's page it goes to its full-size file.
+ */
 function slideOf(
   item: GalleryItem,
   index: number,
   count: number,
   post: Pick<PostView, 'id' | 'permalink' | 'title'>,
   gate: boolean,
+  layout: 'feed' | 'post',
 ): DesignGalleryItem {
   const key = `${post.id}-${index}`
   const link = item.outboundUrl
@@ -165,7 +174,7 @@ function slideOf(
     const { width, height } = sizeOf(media.image.width, media.image.height)
     return {
       caption,
-      href: post.permalink,
+      href: layout === 'post' ? media.image.src : post.permalink,
       image: {
         alt: item.caption ?? `${post.title}, image ${index + 1} of ${count}`,
         height,
@@ -195,7 +204,12 @@ function firstImageOf(media: GalleryItem['media']): ImageSet | null {
  * The card's content: its `kind` and the props that kind takes. Media with nothing to show
  * (an animated post with no file, a removed post) falls back to a text post with no preview.
  */
-function contentOf(post: PostView, gate: boolean, priority: boolean): Content {
+function contentOf(
+  post: PostView,
+  gate: boolean,
+  priority: boolean,
+  layout: 'feed' | 'post',
+): Content {
   const media: PostMedia = post.media
   const text = { kind: 'text', preview: previewText(post.body) } as const
 
@@ -238,7 +252,7 @@ function contentOf(post: PostView, gate: boolean, priority: boolean): Content {
           view: (
             <Gallery
               items={media.items.map((item, index) =>
-                slideOf(item, index, media.items.length, post, gate),
+                slideOf(item, index, media.items.length, post, gate, layout),
               )}
               label={post.title}
               priority={priority}
@@ -339,6 +353,7 @@ export function mapPostCard(
   {
     blurNsfw,
     byline = 'community',
+    layout = 'feed',
     lazyMedia = false,
     now,
     priority = false,
@@ -350,7 +365,7 @@ export function mapPostCard(
   const vote = post.likes === 1 ? 'up' : post.likes === -1 ? 'down' : 'none'
 
   return {
-    ...contentOf(post, gate || lazyMedia, priority),
+    ...contentOf(post, gate || lazyMedia, priority, layout),
     archived: flags.archived,
     commentCount: designCount(post.numComments),
     commentLabel: designPlural(post.numComments, 'comment'),

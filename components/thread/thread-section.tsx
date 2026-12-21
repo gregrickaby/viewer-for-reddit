@@ -88,7 +88,13 @@ function PostPageCard({
   now: number
   reveal: RevealReason
 }) {
-  const card = mapPostCard(post, { blurNsfw, now, priority: true, slots: slotsOf(post) })
+  const card = mapPostCard(post, {
+    blurNsfw,
+    layout: 'post',
+    now,
+    priority: true,
+    slots: slotsOf(post),
+  })
   const props = card.kind === 'text' ? { ...card, preview: undefined } : card
   return (
     <PostCardHost fullname={post.fullname} id={post.id}>
