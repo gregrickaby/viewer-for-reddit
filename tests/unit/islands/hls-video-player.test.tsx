@@ -210,14 +210,25 @@ describe('HlsVideoPlayer', () => {
     expect(hls.startLevel).toBe(-1)
   })
 
-  it('keeps automatic quality on: no level is forced', async () => {
+  it('keeps automatic quality on: the start level follows the cap and no level is forced', async () => {
     const { frame } = setup()
     approach(frame)
     const hls = await attached()
     hls.autoLevelCapping = 1
     act(() => hls.handlers.hlsManifestParsed!('hlsManifestParsed'))
+    expect(hls.startLevel).toBe(1)
     expect(hls.manual).toEqual([])
     expect(hls.config).toEqual({ capLevelToPlayerSize: true })
+  })
+
+  it('leaves startLevel unset and forces no level while autoLevelCapping is -1', async () => {
+    const { frame } = setup()
+    approach(frame)
+    const hls = await attached()
+    expect(hls.autoLevelCapping).toBe(-1)
+    act(() => hls.handlers.hlsManifestParsed!('hlsManifestParsed'))
+    expect(hls.startLevel).toBe(-1)
+    expect(hls.manual).toEqual([])
   })
 
   it('does not start playing after a pause that came before the stream was ready', async () => {

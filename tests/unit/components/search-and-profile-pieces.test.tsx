@@ -83,10 +83,10 @@ describe('SearchPost', () => {
 })
 
 describe('SearchPostRows', () => {
-  const rows = (items: ListItem[], now = 1_700_000_000_000 + 5 * 86_400_000) =>
+  const rows = (items: ListItem[], now = 1_700_000_000_000 + 5 * 86_400_000, blurNsfw = true) =>
     renderServer(
       <ul>
-        <SearchPostRows blurNsfw items={items} now={now} />
+        <SearchPostRows blurNsfw={blurNsfw} items={items} now={now} />
       </ul>,
     )
 
@@ -112,13 +112,28 @@ describe('SearchPostRows', () => {
     expect(out).toContain('12 comments')
   })
 
-  it('covers a thumbnail of an NSFW post when blurring is on', async () => {
-    const post = postView({
+  const nsfwPost = () =>
+    postView({
       flags: { nsfw: true, spoiler: false, stickied: false, locked: false, archived: false },
       media: { type: 'image', image: imageSet() },
     })
-    const out = await rows([{ kind: 'post', post }])
+
+  it('covers a thumbnail of an NSFW post when blurring is on', async () => {
+    const out = await rows([{ kind: 'post', post: nsfwPost() }])
     expect(out).toContain('NSFW')
+    expect(out).toContain('class="coverFrame"')
+    expect(out).toContain('class="scrim"')
+    expect(out).toContain('class="warning"')
+  })
+
+  it('draws the thumbnail of an NSFW post uncovered when blurring is off', async () => {
+    const out = await rows([{ kind: 'post', post: nsfwPost() }], undefined, false)
+    expect(out).toContain('NSFW')
+    expect(out).toContain('class="thumbnail"')
+    expect(out).toContain('<img')
+    expect(out).not.toContain('coverFrame')
+    expect(out).not.toContain('class="scrim"')
+    expect(out).not.toContain('class="warning"')
   })
 })
 
@@ -301,6 +316,8 @@ describe('ActivityComment', () => {
       />,
     )
     expect(screen.getByText('OP')).toBeTruthy()
+    expect(screen.getByRole('img', { name: 'Comment distinguished by moderator' })).toBeTruthy()
+    expect(screen.getByText('MOD')).toBeTruthy()
     expect(screen.getByRole('img', { name: 'Locked comment' })).toBeTruthy()
     expect(screen.getByText('Gardener')).toBeTruthy()
   })
@@ -323,6 +340,8 @@ describe('ActivityComment', () => {
     expect(screen.getByText('[deleted]')).toBeTruthy()
     expect(screen.queryByRole('link', { name: '[deleted]' })).toBeNull()
     expect(screen.queryByText('OP')).toBeNull()
+    expect(screen.queryByRole('img', { name: /distinguished/ })).toBeNull()
+    expect(screen.queryByText('ADMIN')).toBeNull()
     expect(screen.queryByText('Gardener')).toBeNull()
   })
 
