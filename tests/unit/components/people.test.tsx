@@ -363,7 +363,7 @@ describe('/search', () => {
       'href="/search?q=typescript&amp;tab=communities&amp;after=t5_ts&amp;count=25"',
     )
     expect(out).toContain('<noscript><nav')
-    expect(out).toContain('aria-label="Add r/typescript to a multireddit"')
+    expect(out).toContain('aria-label="+ Multi: Add r/typescript to a custom feed"')
   })
 
   it('still shows results when multis fail to load', async () => {
@@ -380,7 +380,7 @@ describe('/search', () => {
       />,
     )
     expect(out).toContain('r/<!-- -->typescript')
-    expect(out).not.toContain('to a multireddit')
+    expect(out).not.toContain('to a custom feed')
   })
 
   it('searches people and posts from their tabs, and keeps the tab in its links', async () => {
@@ -397,7 +397,7 @@ describe('/search', () => {
     )
     expect(searchPeople).toHaveBeenLastCalledWith('spez', expect.any(Object))
     expect(people).toContain('u/<!-- -->spez')
-    expect(people).not.toContain('to a multireddit')
+    expect(people).not.toContain('to a custom feed')
 
     state.saved = { items: [{ kind: 'post', post: postView() }], after: null, before: null }
     const posts = await renderServer(

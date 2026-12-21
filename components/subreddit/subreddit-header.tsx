@@ -38,7 +38,6 @@ export async function SubredditHeader({ params }: { params: Promise<{ subreddit:
           <>
             {multis ? (
               <AddToMultiMenu
-                design
                 label={`r/${subreddit.name}`}
                 member={subreddit.name}
                 multis={multis}

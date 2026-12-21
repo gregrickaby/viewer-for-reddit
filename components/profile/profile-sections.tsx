@@ -154,7 +154,6 @@ export async function ProfileAboutSection({ read }: { read: Promise<ProfileRead>
               />
               {multis ? (
                 <AddToMultiMenu
-                  design
                   label={`u/${user.name}`}
                   member={profileMember(user.name)}
                   multis={multis}

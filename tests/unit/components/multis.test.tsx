@@ -66,10 +66,10 @@ describe('AddToMultiMenu', () => {
         ]}
       />,
     )
-    expect(out).toContain('aria-label="Add r/News to a multireddit"')
-    expect(out).toContain('Add <!-- -->r/News<!-- --> to…')
-    expect(out).toMatch(/aria-pressed="true"[^>]*>.*News/)
-    expect(out).toMatch(/aria-pressed="false"[^>]*>.*Dev/)
+    expect(out).toContain('aria-label="+ Multi: Add r/News to a custom feed"')
+    expect(out).toContain('Add r/News to')
+    expect(out).toMatch(/aria-checked="true"[^>]*>.*News/)
+    expect(out).toMatch(/aria-checked="false"[^>]*>.*Dev/)
     expect(out).not.toContain('Theirs')
     expect(out).toContain('href="/multis"')
   })
@@ -85,16 +85,16 @@ describe('AddToMultiMenu', () => {
         ]}
       />,
     )
-    expect(out).toContain('aria-label="Add u/spez to a multireddit"')
-    expect(out).toContain('Add <!-- -->u/spez<!-- --> to…')
+    expect(out).toContain('aria-label="+ Multi: Add u/spez to a custom feed"')
+    expect(out).toContain('Add u/spez to')
     expect(out).toContain('value="u_spez"')
-    expect(out).toMatch(/aria-pressed="true"[^>]*>.*News/)
+    expect(out).toMatch(/aria-checked="true"[^>]*>.*News/)
   })
 
   it('says when there are no multis', async () => {
     expect(
       await renderServer(<AddToMultiMenu label="r/pics" member="pics" multis={[]} />),
-    ).toContain('You don&#x27;t have any multireddits yet.')
+    ).toContain('You don&#x27;t have any custom feeds yet.')
   })
 })
 
@@ -116,17 +116,17 @@ describe('/multis', () => {
         canEdit: false,
       }),
     ]
-    expect(listPage.metadata).toEqual({ title: 'Multireddits' })
+    expect(listPage.metadata).toEqual({ title: 'Custom feeds' })
     const out = await renderServer(<listPage.default />)
-    expect(out).toContain('2<!-- --> <!-- -->communities<!-- --> ·<!-- --> <!-- -->Private')
-    expect(out).toContain('1<!-- --> <!-- -->community<!-- --> ·<!-- --> <!-- -->Public')
+    expect(out).toContain('2 communities · Private')
+    expect(out).toContain('1 community · Public')
     expect(out).toContain('href="/multis/news"')
     expect(out).not.toContain('href="/multis/shared"')
     expect(out).toContain('name="displayName"')
   })
 
   it('explains multis when there are none', async () => {
-    expect(await renderServer(<listPage.default />)).toContain('No multireddits yet')
+    expect(await renderServer(<listPage.default />)).toContain('No custom feeds yet')
   })
 
   it('shows why Reddit refused the list', async () => {
@@ -154,7 +154,7 @@ describe('/multis/[multi]', () => {
     expect(out).toContain('href="/m/news"')
     expect(out).toContain('value="News"')
     expect(out).toMatch(/value="private" checked=""|checked="" value="private"/)
-    expect(out).toContain('Communities (<!-- -->2<!-- -->)')
+    expect(out).toContain('Communities (2)')
     expect(out).toContain('aria-label="Remove r/news from News"')
     expect(out).toContain('From your subscriptions')
     expect(out).toContain('aria-label="Add r/aww to News"')
@@ -166,9 +166,9 @@ describe('/multis/[multi]', () => {
     state.multi = multiView({ subreddits: ['news', 'u_funsized-fucktoy'] })
     const out = await render()
     expect(out).toContain('href="/user/funsized-fucktoy"')
-    expect(out).toContain('>u/funsized-fucktoy</a>')
+    expect(out).toContain('u/funsized-fucktoy</span>')
     expect(out).toContain('aria-label="Remove u/funsized-fucktoy from News"')
-    expect(out).toContain('placeholder="r/… or u/…"')
+    expect(out).toContain('Like r/pics or u/spez')
   })
 
   it('handles an empty multi and missing subscriptions', async () => {
@@ -181,7 +181,7 @@ describe('/multis/[multi]', () => {
 
   it("refuses multis the viewer can't edit, and 404s missing ones", async () => {
     state.multiError = new errors.RedditForbiddenError('unknown')
-    expect(await render()).toContain('Reddit won&#x27;t let you edit this multireddit.')
+    expect(await render()).toContain('Reddit won&#x27;t let you edit this custom feed')
     state.multiError = new errors.RedditNotFoundError()
     vi.spyOn(console, 'error').mockImplementation(() => {})
     // The section's error boundary receives the 404, and Next renders the not-found page.

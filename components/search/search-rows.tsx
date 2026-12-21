@@ -56,7 +56,7 @@ export function SearchPostRows({
 }
 
 /**
- * The community rows. Each has Join; `multis` adds the "add to a multireddit" menu, on the tab
+ * The community rows. Each has Join; `multis` adds the "+ Multi" menu, on the tab
  * that lists communities.
  */
 export function SearchCommunityRows({
@@ -76,7 +76,7 @@ export function SearchCommunityRows({
       join={
         <div className={styles.actions}>
           {multis ? (
-            <AddToMultiMenu design label={`r/${item.name}`} member={item.name} multis={multis} />
+            <AddToMultiMenu label={`r/${item.name}`} member={item.name} multis={multis} />
           ) : null}
           <SubscribeButton
             design

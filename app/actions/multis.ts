@@ -19,7 +19,7 @@ import { getProfile } from '@/lib/reddit/people'
 import { getSubreddit } from '@/lib/reddit/reads'
 
 /*
- * Multireddit actions. Each validates its
+ * Custom feed actions. Each validates its
  * input, lets the data layer derive the multipath from the session, and
  * re-renders. The `…Form` variants take `useActionState`'s previous state
  * first, so `ActionForm` can show errors with or without JavaScript.
@@ -28,6 +28,24 @@ import { getSubreddit } from '@/lib/reddit/reads'
 type FormState = ActionResult<unknown> | null
 
 const VISIBILITIES: readonly MultiVisibility[] = ['private', 'public', 'hidden']
+
+/** Reddit's refusals of a custom feed write, in the words people read. */
+const FEED_MESSAGES: Record<string, string> = {
+  MULTI_EXISTS: 'You already have a custom feed with that name.',
+  BAD_MULTI_NAME: "That name won't work. Use letters, numbers, and underscores (2–50).",
+  MULTI_TOO_MANY: 'Reddit limits how many custom feeds you can have.',
+}
+
+/** Runs a custom feed write, naming Reddit's own refusals "custom feed", never by Reddit's old word. */
+async function namingFeeds<T>(work: () => Promise<T>): Promise<T> {
+  try {
+    return await work()
+  } catch (error) {
+    const message = error instanceof RedditApiError && error.code && FEED_MESSAGES[error.code]
+    if (!message) throw error
+    throw new RedditApiError(error.message, error.status, undefined, error.field, message)
+  }
+}
 
 function text(formData: FormData, key: string): string {
   return formText(formData, key).trim()
@@ -59,7 +77,9 @@ export async function createMultiForm(_: FormState, formData: FormData): Promise
     return invalid('Use at least two letters or numbers in the name.')
   }
 
-  const result = await runAction(() => createRedditMulti(details), { write: true })
+  const result = await runAction(() => namingFeeds(() => createRedditMulti(details)), {
+    write: true,
+  })
   if (!result.ok) return result
   redirect(`/multis/${result.data.name}`)
 }
@@ -74,7 +94,7 @@ export async function updateMultiForm(_: FormState, formData: FormData): Promise
 
   return runAction(
     async () => {
-      await updateRedditMulti(name, { ...details, visibility })
+      await namingFeeds(() => updateRedditMulti(name, { ...details, visibility }))
       refresh()
       return { saved: true }
     },

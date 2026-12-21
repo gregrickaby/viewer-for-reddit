@@ -101,7 +101,7 @@ describe('createMultiForm', () => {
     createMulti.mockRejectedValueOnce(new RedditApiError('conflict', 409, 'MULTI_EXISTS'))
     expect(await actions.createMultiForm(null, form({ displayName: 'News' }))).toEqual({
       ok: false,
-      error: { code: 'REDDIT', message: 'You already have a multireddit with that name.' },
+      error: { code: 'REDDIT', message: 'You already have a custom feed with that name.' },
     })
   })
 })

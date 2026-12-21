@@ -294,11 +294,11 @@ describe('SubredditHeader', () => {
   })
 
   it("offers + Multi when the multis load, and still works when they don't", async () => {
-    expect(await header('pics')).toContain('aria-label="Add r/pics to a multireddit"')
+    expect(await header('pics')).toContain('aria-label="+ Multi: Add r/pics to a custom feed"')
     getMyMultis.mockRejectedValueOnce(new Error('rate limited'))
     const out = await header('pics')
     expect(out).toMatch(/<h1[^>]*>r\/pics<\/h1>/)
-    expect(out).not.toContain('to a multireddit')
+    expect(out).not.toContain('to a custom feed')
   })
 
   it('offers Join in the redesign look, and Joined outlined', async () => {

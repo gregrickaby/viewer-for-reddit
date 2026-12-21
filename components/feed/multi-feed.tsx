@@ -1,10 +1,16 @@
 import { Suspense } from 'react'
 
-import { PageTransition } from '@/components/motion/transitions'
+import { ButtonLink } from '@/components/design/button'
+import { CustomFeedHeader, CustomFeedHeaderSkeleton } from '@/components/design/custom-feed-header'
+import { FeedSkeleton } from '@/components/design/feed-skeleton'
+import { PageTransition, Reveal, SkeletonExit } from '@/components/motion/transitions'
 import { getUsername } from '@/lib/auth/session'
+import { getMyMultis } from '@/lib/reddit/reads'
 import { LISTING_SORTS } from '@/lib/url-state'
+import type { MultiView } from '@/lib/view-models'
 
-import { ListingFeed, ListingFeedSkeleton, ListingTitle } from './listing-feed'
+import { ListingFeed, ListingTitle } from './listing-feed'
+import styles from './listing-feed.module.css'
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>
 
@@ -15,6 +21,57 @@ interface MultiFeedProps {
   searchParams: SearchParams
 }
 
+/**
+ * The feed's own details come from the viewer's list of custom feeds, which the shell has
+ * already asked for, so the header adds no call of its own on a full page load. A feed that
+ * isn't in it (someone else's public feed) is named from its address.
+ */
+async function MultiHeader({
+  name,
+  ownerName,
+  own,
+}: {
+  name: string
+  ownerName: string
+  own: boolean
+}) {
+  const all: MultiView[] | null = await getMyMultis().catch(() => null)
+  const found = all?.find(
+    (multi) =>
+      multi.name.toLowerCase() === name.toLowerCase() &&
+      multi.owner.toLowerCase() === ownerName.toLowerCase(),
+  )
+  if (!found) return <ListingTitle owner={own ? undefined : ownerName} title={`m/${name}`} />
+
+  return (
+    <CustomFeedHeader
+      actions={
+        found.canEdit ? (
+          <ButtonLink href={`/multis/${found.name}`} variant="secondary">
+            Edit
+          </ButtonLink>
+        ) : undefined
+      }
+      communityCount={found.subreddits.length}
+      icon={found.icon}
+      name={found.displayName}
+      owner={{ name: found.owner, href: `/user/${found.owner}` }}
+    />
+  )
+}
+
+function MultiFeedSkeleton() {
+  return (
+    <div className={styles.page}>
+      <CustomFeedHeaderSkeleton />
+      <div aria-hidden="true" className={styles.toolbar}>
+        <span className={`skeleton ${styles.toolbarSkeleton}`} />
+      </div>
+      <FeedSkeleton />
+    </div>
+  )
+}
+
 async function MultiFeed({ multi, owner, searchParams }: MultiFeedProps) {
   const [name, ownerName] = await Promise.all([multi, owner ?? getUsername()])
   if (!ownerName) return null
@@ -23,7 +80,19 @@ async function MultiFeed({ multi, owner, searchParams }: MultiFeedProps) {
     <ListingFeed
       base={owner ? `/user/${ownerName}/m/${name}` : `/m/${name}`}
       errorTitle="Couldn't load this custom feed"
-      header={<ListingTitle owner={owner ? ownerName : undefined} title={`m/${name}`} />}
+      header={
+        <Suspense
+          fallback={
+            <SkeletonExit>
+              <CustomFeedHeaderSkeleton />
+            </SkeletonExit>
+          }
+        >
+          <Reveal>
+            <MultiHeader name={name} own={owner === null} ownerName={ownerName} />
+          </Reveal>
+        </Suspense>
+      }
       idPrefix="multi"
       searchParams={searchParams}
       sorts={LISTING_SORTS}
@@ -36,7 +105,7 @@ async function MultiFeed({ multi, owner, searchParams }: MultiFeedProps) {
 export function MultiFeedPage(props: MultiFeedProps) {
   return (
     <PageTransition>
-      <Suspense fallback={<ListingFeedSkeleton owned={props.owner !== null} titled />}>
+      <Suspense fallback={<MultiFeedSkeleton />}>
         <MultiFeed {...props} />
       </Suspense>
     </PageTransition>

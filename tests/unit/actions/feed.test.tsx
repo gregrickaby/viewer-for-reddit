@@ -206,7 +206,7 @@ describe('loadMoreFeed', () => {
     })
     expect(searchSubreddits).toHaveBeenCalledWith('cats', cursor)
     if (!communities.ok) throw new Error('expected success')
-    expect(await renderServer(<>{communities.data.items}</>)).toContain('to a multireddit')
+    expect(await renderServer(<>{communities.data.items}</>)).toContain('to a custom feed')
 
     getMyMultis.mockRejectedValueOnce(new Error('down'))
     const fallback = await loadMoreFeed({

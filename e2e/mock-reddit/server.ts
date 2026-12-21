@@ -699,7 +699,7 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     if (method === 'POST' && state.multis.has(name)) {
       return send(response, 409, {
         reason: 'MULTI_EXISTS',
-        explanation: 'That multireddit already exists.',
+        explanation: 'That custom feed already exists.',
       })
     }
     const model = JSON.parse(String(form.model)) as {
