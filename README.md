@@ -65,7 +65,7 @@ Requirements: Node 26 and npm.
 | `npm run types:generate`             | Regenerates `lib/reddit/schemas/generated.ts` from the committed samples in `tests/fixtures/reddit/things`                                  |
 | `npm run media:corpus`               | Rebuilds `tests/media/corpus` from local raw captures                                                                                       |
 
-Before running e2e for the first time, install the browser with `npx playwright install chromium`. For the Storybook tests, install `npx playwright install chromium webkit`.
+Before running e2e for the first time, install the browsers with `npx playwright install chromium webkit`. The Storybook tests use the same two.
 
 ## Fixtures and types
 
@@ -81,7 +81,7 @@ Curated schemas in `lib/reddit/schemas` sit on top of the generated ones.
 - **Unit tests** (Vitest, in `tests/unit`) render Server Components to HTML with `prerender`, and test client islands in happy-dom.
 - **End-to-end tests** (Playwright, in `e2e/`) run against `e2e/mock-reddit/server.ts`. It is an in-memory Reddit that records writes and can inject latency and failures. The tests use it to check optimistic updates and their rollback.
 - **Storybook tests** run every story in `components/design` with its `play` function, plus axe checks, in Chromium and WebKit.
-- **GitHub Actions:** `ci.yml` runs the checks and e2e on every push and PR, four Storybook jobs that split `test:storybook` by theme and device, and a job that builds Storybook. The screenshot comparison runs only on macOS.
+- **GitHub Actions:** `ci.yml` runs the checks and e2e on each PR and push to `main` (changes only to Markdown, `docs/`, or `.claude/` skip e2e and Storybook), four Storybook jobs that split `test:storybook` by theme and device, and a job that builds Storybook. The screenshot comparison runs only on macOS.
 
 ## Security
 

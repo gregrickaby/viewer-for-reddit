@@ -11,7 +11,7 @@ Reddit allows about 100 requests a minute per OAuth client, shared by every read
 
 ## Decision
 
-`redditFetch()` in `lib/reddit/client.ts` is the only code that calls Reddit. It adds auth, the User-Agent, and `raw_json=1`, tracks the rate-limit budget (`lib/reddit/rate-limit.ts`), and throws typed errors (`lib/reddit/errors.ts`). Callers validate the JSON with a Zod schema (`lib/reddit/schemas/`) and map it to view models (`lib/view-models.ts`).
+`redditFetch()` in `lib/reddit/client.ts` is the only code that calls Reddit, except sign-in: `lib/auth/oauth.ts` calls the token, revoke, and `/api/v1/me` endpoints with its own `fetch`. `redditFetch()` adds auth, the User-Agent, and `raw_json=1`, tracks the rate-limit budget (`lib/reddit/rate-limit.ts`), and throws typed errors (`lib/reddit/errors.ts`). Callers validate the JSON with a Zod schema (`lib/reddit/schemas/`) and map it to view models (`lib/view-models.ts`).
 
 The session derives the token. Reads and writes call `requireAuth()` themselves, so no caller can act as someone else. Every name or id from the URL or a form is validated with `lib/reddit/names.ts` before it reaches an API path.
 

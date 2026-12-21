@@ -21,7 +21,7 @@ const POSTS = [
     url: '/r/mildlyinteresting/comments/e2e0/post_0',
     media: '[style*="aspect-ratio"] > img',
   },
-  { name: 'video', url: '/r/interestingasfuck/comments/e2e6/post_6', media: 'video[controls]' },
+  { name: 'video', url: '/r/interestingasfuck/comments/e2e6/post_6', media: 'video' },
   {
     name: 'gallery',
     url: '/r/Damnthatsinteresting/comments/e2eh/post_17',

@@ -8,7 +8,7 @@
  *   npx tsx tools/qa/view-transitions.ts [engine: webkit|chromium] [width] [--reuse] [--flows=open-post,back,subreddit-link,back-link,sort]
  *
  * Starts the mock Reddit on port 4013 and `next dev` on port 3103. Saves a screenshot
- * taken mid-transition per flow and engine (375 light, 1280 dark) under /tmp/s838/qa/.
+ * taken mid-transition per flow and engine (375 light, 1280 dark) under test-results/qa/.
  * Prints one line per flow and combination, then `ok` or what failed.
  */
 import { spawn, type ChildProcess } from 'node:child_process'
@@ -22,7 +22,7 @@ const APP_PORT = 3103
 const MOCK_PORT = 4013
 const APP_URL = `http://localhost:${APP_PORT}`
 const MOCK_URL = `http://localhost:${MOCK_PORT}`
-const OUT = '/tmp/s838/qa'
+const OUT = 'test-results/qa'
 
 const ENGINES: Record<string, BrowserType> = { webkit, chromium }
 const argv = process.argv.slice(2)

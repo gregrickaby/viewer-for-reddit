@@ -21,7 +21,7 @@ How code in this repo is written. `AGENTS.md` covers the architecture: the singl
 ## Functions and components
 
 - Top-level functions are function declarations (lint). Arrow functions are for callbacks, inline handlers, and consts with a type annotation (`const spoiler: sanitizeHtml.Transformer = ...`).
-- Server Components by default. Client code lives in `components/islands/` and never fetches (lint).
+- Server Components by default. Client code lives in `components/islands/`, or in `components/design/` when it only displays, and never fetches (lint).
 - Type props inline in the signature. Name them with an `interface` (`PostCardProps`) only when another module uses the type.
 - A component file may also export its skeleton (`PostCardSkeleton`) and the small pure helpers its tests need.
 - No `memo()`, `useCallback()`, or `useMemo()`: the React Compiler handles it.
@@ -45,7 +45,7 @@ How code in this repo is written. `AGENTS.md` covers the architecture: the singl
 ## Styles
 
 - CSS Modules, with every rule inside `@layer components` (lint).
-- Colors come from the tokens in `app/styles/tokens.css` (lint). `light-dark()` handles the themes.
+- Colors come from the tokens in `app/styles/tokens.css` and `app/styles/redesign-tokens.css` (lint). `light-dark()` handles the themes.
 - Inline `style` only for values computed from data, such as an aspect ratio or a flair color.
 
 ## Errors
