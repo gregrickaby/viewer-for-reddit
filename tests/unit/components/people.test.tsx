@@ -102,6 +102,7 @@ vi.mock('@/lib/request-time', () => ({ requestTime: vi.fn(async () => 1_700_003_
 vi.mock('@/app/actions/settings', () => ({ setFeedView: vi.fn() }))
 vi.mock('@/app/actions/things', () => ({ vote: vi.fn(), setSaved: vi.fn() }))
 vi.mock('@/app/actions/subscriptions', () => ({ setSubscription: vi.fn() }))
+vi.mock('@/app/actions/settings', () => ({ setFeedView: vi.fn() }))
 vi.mock('next/navigation', () => ({
   redirect: vi.fn(),
   notFound: vi.fn(() => {

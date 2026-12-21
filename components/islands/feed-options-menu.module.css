@@ -1,0 +1,62 @@
+@layer components {
+  /* An outlined pill, 32px tall: the filter icon and the label, or on a list with no sort the View icon and a caret. */
+  .trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    box-sizing: border-box;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    block-size: 32px;
+    padding-inline: 9px;
+    border: 1px solid var(--action-outline);
+    border-radius: var(--radius-pill);
+    background: none;
+    color: var(--text-1);
+    font: var(--type-action);
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:has(+ :popover-open),
+    &:active {
+      background: var(--action-fill);
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--action-fill-hover);
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    @media (pointer: coarse) {
+      position: relative;
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset-block: -6px;
+        inset-inline: 0;
+      }
+    }
+  }
+
+  @media (forced-colors: active) {
+    .trigger {
+      border-color: ButtonText;
+    }
+  }
+
+  /* A group's name inside the panel, level with the rows' text. */
+  .heading {
+    margin: 0;
+    padding: var(--space-2) var(--space-2) var(--space-1);
+    color: var(--text-2);
+    font: var(--type-action);
+    list-style: none;
+  }
+}

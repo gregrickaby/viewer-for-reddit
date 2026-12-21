@@ -1,0 +1,363 @@
+import { Suspense } from 'react'
+
+import { EmptyState } from '@/components/design/empty-state'
+import { FeedMore } from '@/components/design/feed-more'
+import { FeedSkeleton } from '@/components/design/feed-skeleton'
+import { ProfileAbout } from '@/components/design/profile-about'
+import { ProfileHeader, ProfileHeaderSkeleton } from '@/components/design/profile-header'
+import { Tabs } from '@/components/design/tabs'
+import { ActivityList } from '@/components/feed/activity-list'
+import { ForbiddenPanel } from '@/components/feed/forbidden-panel'
+import { ListingBackLink } from '@/components/feed/listing-feed'
+import { FeedError } from '@/components/islands/feed-error'
+import { FeedOptionsMenu, type FeedOption } from '@/components/islands/feed-options-menu'
+import { InfiniteFeed } from '@/components/islands/infinite-feed'
+import { SubscribeButton } from '@/components/islands/subscribe-button'
+import { ContentReveal, Reveal, SkeletonExit } from '@/components/motion/transitions'
+import { AddToMultiMenu } from '@/components/multi/add-to-multi-menu'
+import { getUsername } from '@/lib/auth/session'
+import { SORT_LABELS, TIME_RANGE_LABELS } from '@/lib/design-sorts'
+import { absoluteTime, compactNumber } from '@/lib/format'
+import { isOwnProfile, profileSection, redditAge } from '@/lib/profile'
+import { profileMember } from '@/lib/reddit/names'
+import { getProfile, getSaved, getUserListing } from '@/lib/reddit/people'
+import { handleReadError } from '@/lib/reddit/read-errors'
+import { getMyMultis } from '@/lib/reddit/reads'
+import { requestTime } from '@/lib/request-time'
+import { getSettings } from '@/lib/settings'
+import {
+  feedKey,
+  href,
+  nextHref,
+  PAGE_SIZE,
+  pageOffset,
+  parseFeedQuery,
+  prevHref,
+  PROFILE_SORTS,
+  PROFILE_TABS,
+  sortHref,
+  TIME_RANGES,
+  usesTimeRange,
+  type FeedQuery,
+  type FeedSort,
+  type ProfileTab,
+} from '@/lib/url-state'
+import type { ListItem, Page, ProfileView } from '@/lib/view-models'
+
+import styles from './profile-page.module.css'
+
+type SearchParams = Promise<Record<string, string | string[] | undefined>>
+
+/** The About panel and the header share one read of the profile, so it is taken once per page. */
+export type ProfileRead = { ok: true; profile: ProfileView } | { ok: false; error: unknown }
+
+/** Reads the profile once and settles into a value, so a boundary never sees a bare rejection. */
+export async function readProfile(params: Promise<{ username: string }>): Promise<ProfileRead> {
+  const { username } = await params
+  try {
+    return { ok: true, profile: await getProfile(username) }
+  } catch (error) {
+    return { ok: false, error }
+  }
+}
+
+const TAB_LABELS: Record<ProfileTab, string> = {
+  overview: 'Overview',
+  submitted: 'Posts',
+  comments: 'Comments',
+}
+
+/** The order of the Feed options menu; the first of `PROFILE_SORTS` stays the default. */
+const SORT_ORDER: FeedSort[] = ['hot', 'new', 'top']
+const DEFAULT_SORT = PROFILE_SORTS[0]
+
+/** The back link and the header: the person's picture, name and `u/name`. */
+export async function ProfileTopSection({
+  params,
+  read,
+}: {
+  params: Promise<{ username: string }>
+  read: Promise<ProfileRead>
+}) {
+  const [{ username }, result] = await Promise.all([params, read])
+  if (!result.ok) {
+    // Forbidden: the activity below says why, and the header still names the person.
+    handleReadError(result.error)
+    return <ProfileHeader avatar={null} name={username} />
+  }
+  const { profile } = result
+  if (profile.kind === 'suspended') {
+    return (
+      <ProfileHeader
+        avatar={null}
+        name={profile.name}
+        note="This account has been suspended by Reddit."
+      />
+    )
+  }
+  const { user } = profile
+  return <ProfileHeader avatar={user.icon} name={user.name} nsfw={user.nsfw} />
+}
+
+export function ProfileTopFallback() {
+  return (
+    <SkeletonExit>
+      <ProfileHeaderSkeleton />
+    </SkeletonExit>
+  )
+}
+
+export function ProfileBackLink() {
+  return <ListingBackLink href="/home">Home</ListingBackLink>
+}
+
+/** Name, Follow, Karma, Reddit Age and the bio: a side panel from 768px, a folded box under it. */
+export async function ProfileAboutSection({ read }: { read: Promise<ProfileRead> }) {
+  const result = await read
+  if (!result.ok || result.profile.kind === 'suspended') return null
+  const { user } = result.profile
+  const viewer = await getUsername()
+  const own = isOwnProfile(viewer, user.name)
+  const [multis, now] = await Promise.all([
+    own ? null : getMyMultis().catch(() => null),
+    requestTime(),
+  ])
+
+  return (
+    <Reveal>
+      <ProfileAbout
+        bio={user.bio ?? undefined}
+        cakeDay={absoluteTime(user.createdUtc)}
+        follow={
+          own ? undefined : (
+            <>
+              <SubscribeButton
+                design
+                key={String(user.followed)}
+                kind="user"
+                name={user.name}
+                subscribed={user.followed}
+              />
+              {multis ? (
+                <AddToMultiMenu
+                  design
+                  label={`u/${user.name}`}
+                  member={profileMember(user.name)}
+                  multis={multis}
+                />
+              ) : null}
+            </>
+          )
+        }
+        karma={compactNumber(user.karma.total)}
+        karmaDetail={`${user.karma.post.toLocaleString('en')} post karma, ${user.karma.comment.toLocaleString('en')} comment karma`}
+        name={user.name}
+        redditAge={redditAge(user.createdUtc, now)}
+      />
+    </Reveal>
+  )
+}
+
+export function ProfileAboutFallback() {
+  return <div aria-hidden="true" className={`skeleton ${styles.aboutSkeleton}`} />
+}
+
+function ToolbarFallback() {
+  return (
+    <>
+      <div aria-hidden="true" className={styles.toolbar}>
+        <span className={`skeleton ${styles.toolbarSkeleton}`} />
+      </div>
+      <FeedSkeleton />
+    </>
+  )
+}
+
+export function ProfileBodyFallback() {
+  return (
+    <SkeletonExit>
+      <ToolbarFallback />
+    </SkeletonExit>
+  )
+}
+
+/**
+ * The tabs, the Feed options button and one page of activity. Saved is a tab only on your own
+ * profile, and its address on anyone else's opens Overview without asking Reddit for saved items.
+ */
+export async function ProfileBodySection({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ username: string }>
+  searchParams: SearchParams
+}) {
+  const [{ username }, search, viewer] = await Promise.all([params, searchParams, getUsername()])
+  const own = isOwnProfile(viewer, username)
+  const section = profileSection(search.tab, own)
+  const saved = section.kind === 'saved'
+  const tab = saved ? 'saved' : section.tab
+  const base = `/user/${username}`
+  const extra = { tab: tab === 'overview' ? null : tab }
+  const query = parseFeedQuery(search, PROFILE_SORTS)
+  const { feedView } = await getSettings()
+
+  const tabs = [
+    ...PROFILE_TABS.map((value) => ({
+      href: href(base, { tab: value === 'overview' ? null : value }),
+      label: TAB_LABELS[value],
+      current: value === tab,
+    })),
+    ...(own ? [{ href: href(base, { tab: 'saved' }), label: 'Saved', current: saved }] : []),
+  ]
+
+  const sorts: FeedOption[] | null = saved
+    ? null
+    : SORT_ORDER.filter((sort) =>
+        PROFILE_SORTS.includes(sort as (typeof PROFILE_SORTS)[number]),
+      ).map((sort) => ({
+        label: SORT_LABELS[sort],
+        href: sortHref(base, sort, query.t, DEFAULT_SORT, extra),
+        on: sort === query.sort,
+      }))
+  const ranges: FeedOption[] | null =
+    saved || !usesTimeRange(query.sort)
+      ? null
+      : TIME_RANGES.map((range) => ({
+          label: TIME_RANGE_LABELS[range],
+          href: sortHref(base, query.sort, range, DEFAULT_SORT, extra),
+          on: range === query.t,
+        }))
+
+  return (
+    <>
+      <div className={styles.tabs}>
+        <Tabs label="Profile sections" look="pill" tabs={tabs} />
+      </div>
+      <div className={styles.toolbar}>
+        <FeedOptionsMenu id="profile-options" ranges={ranges} sorts={sorts} view={feedView} />
+      </div>
+      <FeedError title="Couldn't load posts and comments">
+        <Suspense fallback={<FeedSkeleton view={feedView} />}>
+          <ProfileActivity
+            base={base}
+            extra={extra}
+            feedView={feedView}
+            query={query}
+            section={saved ? 'saved' : section.tab}
+            username={username}
+          />
+        </Suspense>
+      </FeedError>
+    </>
+  )
+}
+
+async function ProfileActivity({
+  base,
+  extra,
+  feedView,
+  query,
+  section,
+  username,
+}: {
+  base: string
+  extra: { tab: string | null }
+  feedView: 'card' | 'compact'
+  query: FeedQuery
+  section: ProfileTab | 'saved'
+  username: string
+}) {
+  const saved = section === 'saved'
+  let page: Page<ListItem>
+  try {
+    page = saved ? await getSaved('all', query) : await getUserListing(username, section, query)
+  } catch (error) {
+    const reason = handleReadError(error)
+    if (saved) return <ForbiddenPanel reason={reason} />
+    return (
+      <EmptyState title="Reddit won't show this profile's activity">
+        Reddit refused access to this page.
+      </EmptyState>
+    )
+  }
+  const [{ blurNsfw }, now] = await Promise.all([getSettings(), requestTime()])
+
+  const first = page.items[0]
+  const firstName = first
+    ? first.kind === 'post'
+      ? first.post.fullname
+      : first.comment.fullname
+    : ''
+  const hasPrevious = pageOffset(query) > 0 && firstName !== ''
+  const previous = hasPrevious
+    ? prevHref(base, query, firstName, DEFAULT_SORT, extra)
+    : pageOffset(query) > 0
+      ? prevHref(base, { ...query, after: null, before: null, count: 0 }, '', DEFAULT_SORT, extra)
+      : null
+  const nav = (
+    <nav aria-label="Pages" className={styles.pages}>
+      {previous ? (
+        <a className={styles.pageLink} href={previous} rel="prev">
+          ← Previous
+        </a>
+      ) : (
+        <span />
+      )}
+      {page.after ? (
+        // The island loads the next page; this link is for readers without JavaScript.
+        <noscript>
+          <a
+            className={styles.pageLink}
+            href={nextHref(base, query, page.after, DEFAULT_SORT, extra)}
+            rel="next"
+          >
+            Next →
+          </a>
+        </noscript>
+      ) : null}
+    </nav>
+  )
+
+  return (
+    <section aria-label="Activity" className={styles.feed}>
+      <ContentReveal contentKey={`${section}:${feedKey(query)}`}>
+        <ActivityList
+          blurNsfw={blurNsfw}
+          empty={
+            saved
+              ? {
+                  title: 'Nothing saved yet',
+                  detail: 'Save posts and comments to find them here.',
+                }
+              : { title: 'Nothing here yet', detail: "This account hasn't posted anything here." }
+          }
+          items={page.items}
+          now={now}
+          view={feedView}
+        />
+      </ContentReveal>
+      {page.after ? (
+        <InfiniteFeed
+          base={base}
+          defaultSort={DEFAULT_SORT}
+          extra={extra}
+          key={`${section}:${feedKey(query)}:${blurNsfw}:${feedView}`}
+          request={{
+            source: saved
+              ? { type: 'saved', filter: 'all' }
+              : { type: 'user', name: username, tab: section },
+            sort: query.sort,
+            t: query.t,
+            after: page.after,
+            count: pageOffset(query) + PAGE_SIZE,
+            showSubreddit: true,
+          }}
+        />
+      ) : page.items.length > 0 ? (
+        <FeedMore state="end" />
+      ) : null}
+      {previous ? nav : page.after ? <noscript>{nav}</noscript> : null}
+    </section>
+  )
+}
