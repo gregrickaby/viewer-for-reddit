@@ -24,7 +24,7 @@ echo "::warning::'$*' failed or timed out after ${limit}s; trying once more"
 if [ -n "${CI:-}" ] && command -v sudo > /dev/null; then
   sudo pkill -KILL -x 'apt|apt-get|dpkg' || true
   timeout 60 sh -c 'while pgrep -x "apt|apt-get|dpkg" > /dev/null; do sleep 1; done' || true
-  sudo dpkg --configure -a || true
+  sudo timeout --kill-after=15 60 dpkg --configure -a || true
 fi
 
 attempt "$@"
