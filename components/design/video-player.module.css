@@ -20,6 +20,20 @@
     object-fit: contain;
   }
 
+  /* Rendered only without JavaScript, over the picture and the controls that can't work then. */
+  .noScript {
+    position: absolute;
+    inset: 0;
+    background: var(--video-fill);
+
+    & > video {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+  }
+
   /* Over everything: the picture, the controls and the captions. */
   .error {
     position: absolute;

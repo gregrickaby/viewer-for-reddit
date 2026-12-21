@@ -177,6 +177,8 @@ interface VideoPlayerProps {
   label: string
   /** Starts over at the end, as a short silent loop does. */
   loop?: boolean
+  /** A player with the browser's own controls, which covers this one when JavaScript is off. */
+  noScript?: ReactNode
   /** Called with the new choice when someone turns captions on or off. */
   onCaptionsChange?: (on: boolean) => void
   /** Called with a quality label such as `720p`, or `null` for Auto, when someone chooses one. */
@@ -218,6 +220,7 @@ export function VideoPlayer({
   initialVolume = RESTORED_VOLUME,
   label,
   loop,
+  noScript,
   onCaptionsChange,
   onQualityChange,
   onVolumeChange,
@@ -901,6 +904,11 @@ export function VideoPlayer({
           />
         </>
       )}
+      {noScript ? (
+        <noscript>
+          <div className={styles.noScript}>{noScript}</div>
+        </noscript>
+      ) : null}
     </div>
   )
 }

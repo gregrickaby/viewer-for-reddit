@@ -193,6 +193,13 @@ export function HlsVideoPlayer({
   return (
     <VideoPlayer
       label={label}
+      noScript={
+        // oxlint-disable-next-line jsx-a11y/media-has-caption -- Reddit gives its videos no captions file
+        <video aria-label={label} controls playsInline poster={poster} preload="none">
+          <source src={hls} type={NATIVE_HLS} />
+          {mp4Fallback ? <source src={mp4Fallback} type="video/mp4" /> : null}
+        </video>
+      }
       ownsReload={fallback === undefined}
       poster={poster}
       preload={preload}

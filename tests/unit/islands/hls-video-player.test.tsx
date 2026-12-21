@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { Activity } from 'react'
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
+import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const warnLog = vi.fn()
@@ -431,5 +432,34 @@ describe('HlsVideoPlayer', () => {
     })
     expect(pause).toHaveBeenCalled()
     expect(first.video).not.toBe(second.video)
+  })
+})
+
+describe('without JavaScript', () => {
+  const server = (mp4Fallback: string | null) =>
+    renderToString(
+      <HlsVideoPlayer
+        gate={false}
+        hls="https://v.redd.it/abc/HLSPlaylist.m3u8"
+        label="A clip"
+        mp4Fallback={mp4Fallback}
+        poster="https://preview.redd.it/abc.jpg"
+        preload="metadata"
+      />,
+    )
+
+  it('plays with native controls, the stream with sound first and the MP4 after it', () => {
+    const video = server('https://v.redd.it/abc/CMAF_480.mp4').match(
+      /<noscript>.*?(<video [^>]*>)(.*?)<\/video>.*?<\/noscript>/s,
+    )
+    expect(video?.[1]).toMatch(/ controls=""/)
+    expect(video?.[1]).toMatch(/ poster="https:\/\/preview\.redd\.it\/abc\.jpg"/)
+    expect(video?.[2]).toMatch(/HLSPlaylist\.m3u8.*CMAF_480\.mp4/)
+  })
+
+  it('offers the stream alone when there is no MP4', () => {
+    const html = server(null)
+    expect(html).toMatch(/<source [^>]*HLSPlaylist\.m3u8/)
+    expect(html).not.toContain('video/mp4')
   })
 })
