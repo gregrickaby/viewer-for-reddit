@@ -19,6 +19,7 @@ import {
   SearchPostRows,
 } from '@/components/search/search-rows'
 import { BackLink } from '@/components/ui/back-link'
+import { optionalRead } from '@/lib/reddit/optional-read'
 import {
   searchAll,
   searchPeople,
@@ -91,7 +92,7 @@ async function search(q: string, tab: SearchTab, query: FeedQuery): Promise<Foun
   }
   const [page, multis] = await Promise.all([
     searchSubreddits(q, query),
-    getMyMultis().catch(() => undefined),
+    optionalRead('search-multis', getMyMultis, undefined),
   ])
   return { tab, rows: page.items, multis, after: page.after }
 }
@@ -147,7 +148,7 @@ function PanelContents({
 
 /** The panel's people come from their own request, so the results never wait for them; if it fails they are left out. */
 async function PanelWithPeople({ communities, q }: { communities: SubredditView[]; q: string }) {
-  const people = await searchPeoplePreview(q).catch(() => [])
+  const people = await optionalRead('search-people-preview', () => searchPeoplePreview(q), [])
   return <PanelContents communities={communities} people={people} q={q} />
 }
 

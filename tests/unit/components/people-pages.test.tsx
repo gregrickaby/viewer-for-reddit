@@ -41,6 +41,8 @@ const redditFetch = vi.fn(async (path: string, options?: unknown): Promise<unkno
 })
 vi.mock('@/lib/reddit/client', () => ({ redditFetch }))
 vi.mock('next/cache', () => ({ cacheLife: vi.fn() }))
+const warn = vi.fn()
+vi.mock('@/lib/logger', () => ({ logger: { warn, info: vi.fn(), error: vi.fn() } }))
 vi.mock('@/lib/settings', () => ({
   getSettings: vi.fn(async () => ({
     theme: 'system',
@@ -74,6 +76,7 @@ const { default: SearchPage } = await import('@/app/(app)/search/page')
 const { default: ProfilePage } = await import('@/app/(app)/user/[username]/page')
 const { RedditAuthError, RedditForbiddenError, RedditApiError } =
   await import('@/lib/reddit/errors')
+const { loadMoreFeed } = await import('@/app/actions/feed')
 
 // ── Reddit replies ──────────────────────────────────────────────────────────
 
@@ -233,6 +236,7 @@ const renderProfile = (query: Query = {}, username = 'fernfan') =>
 
 beforeEach(() => {
   redditFetch.mockClear()
+  warn.mockClear()
   vi.spyOn(console, 'error').mockImplementation(() => {})
   world.viewer = 'bob'
   world.about = aboutReply('fernfan')
@@ -404,5 +408,56 @@ describe('a comment with a hidden score', () => {
     expect(text(out)).toContain('Water them weekly')
     expect(out).not.toContain('4242')
     expect(out).not.toContain('4.2k')
+  })
+})
+
+describe('reads a search can do without', () => {
+  const secret = 'zzsecretquery'
+  const logged = () => JSON.stringify(warn.mock.calls)
+
+  it('logs one warning when the multis fail on the communities tab, and still lists communities', async () => {
+    world.communities = listing('t5', [sample('Subreddit')])
+    world.multis = new RedditApiError(`down ${secret}`, 500)
+    const out = await renderSearch({ q: secret, tab: 'communities' })
+
+    expect(out).not.toContain("Reddit won't show this")
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(warn).toHaveBeenCalledWith('[reddit:search-multis] read failed', {
+      error: 'RedditApiError',
+    })
+    expect(logged()).not.toContain(secret)
+  })
+
+  it('logs one warning when the people preview fails, and still shows the communities', async () => {
+    world.combined = [listing('t5', [sample('Subreddit')]), postListing([])]
+    world.userSearch = new RedditApiError(`down ${secret}`, 500)
+    const out = await renderSearch({ q: secret })
+
+    expect(out).not.toContain("Reddit won't show this")
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(warn).toHaveBeenCalledWith('[reddit:search-people-preview] read failed', {
+      error: 'RedditApiError',
+    })
+    expect(logged()).not.toContain(secret)
+  })
+
+  it('logs one warning when the multis fail on load more, and still returns the rows', async () => {
+    world.communities = listing('t5', [sample('Subreddit')], 't5_next')
+    world.multis = new RedditApiError(`down ${secret}`, 500)
+    const result = await loadMoreFeed({
+      source: { type: 'search', q: secret, tab: 'communities' },
+      sort: 'new',
+      t: 'all',
+      after: 't5_prev',
+      count: 25,
+      showSubreddit: false,
+    })
+
+    expect(result.ok).toBe(true)
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(warn).toHaveBeenCalledWith('[reddit:feed-multis] read failed', {
+      error: 'RedditApiError',
+    })
+    expect(logged()).not.toContain(secret)
   })
 })

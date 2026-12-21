@@ -15,6 +15,7 @@ import type { ActionResult } from '@/lib/actions/result'
 import { invalid, runAction } from '@/lib/actions/run-action'
 import type { MoreSource } from '@/lib/feed-more'
 import { isCommunityFeed, usesListingFeed } from '@/lib/feed-source'
+import { optionalRead } from '@/lib/reddit/optional-read'
 import {
   getSaved,
   getUserListing,
@@ -70,7 +71,9 @@ async function renderPage(
     if (source.tab === 'communities' || source.tab === 'people') {
       const [page, multis] = await Promise.all([
         source.tab === 'people' ? searchPeople(source.q, query) : searchSubreddits(source.q, query),
-        source.tab === 'communities' ? getMyMultis().catch(() => undefined) : undefined,
+        source.tab === 'communities'
+          ? optionalRead('feed-multis', getMyMultis, undefined)
+          : undefined,
       ])
       return {
         items:
