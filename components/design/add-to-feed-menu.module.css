@@ -1,0 +1,39 @@
+@layer components {
+  /* Under the rows, which scroll above it: a line, then a 44px link in line with the rows' text. */
+  .footer {
+    flex: none;
+    padding: var(--space-2) var(--space-4) calc(var(--space-2) + env(safe-area-inset-bottom));
+    border-block-start: 1px solid var(--border);
+  }
+
+  .manage {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    min-block-size: 44px;
+    padding: var(--space-2);
+    border-radius: var(--radius-2);
+    color: var(--text-1);
+    font: var(--type-label);
+    text-decoration: underline;
+
+    &:visited {
+      color: var(--text-1);
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--surface-hover);
+      }
+    }
+
+    &:active {
+      background: var(--surface-hover);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: -2px;
+    }
+  }
+}
