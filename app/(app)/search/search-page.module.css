@@ -7,6 +7,7 @@
    */
   .page {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-4);
     margin-inline: calc(-1 * var(--main-pad-inline, 0px));
     padding-inline: max(0px, calc(env(safe-area-inset-left) - var(--space-4)))
@@ -35,6 +36,7 @@
 
   .results {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     align-content: start;
     gap: var(--space-4);
     min-width: 0;

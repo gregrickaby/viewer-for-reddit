@@ -8,6 +8,7 @@
    */
   .page {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-4);
     max-inline-size: 620px;
     margin-inline: max(calc(-1 * var(--main-pad-inline, 0px)), (100% - 620px) / 2);
