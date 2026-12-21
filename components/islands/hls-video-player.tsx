@@ -162,7 +162,12 @@ export function HlsVideoPlayer({
         instance.on(Hls.Events.FRAG_LOADED, () => {
           network = 0
         })
-        instance.on(Hls.Events.MANIFEST_PARSED, () => resume(video))
+        instance.on(Hls.Events.MANIFEST_PARSED, () => {
+          // The size cap is set before this runs and the first segment is chosen after it, so the
+          // stream starts at the top level the player fits. Without a cap, hls.js picks.
+          if (instance.autoLevelCapping >= 0) instance.startLevel = instance.maxAutoLevel
+          resume(video)
+        })
         instance.loadSource(hls)
         instance.attachMedia(video)
         loaded.current = true

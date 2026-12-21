@@ -47,6 +47,11 @@ interface FakeHls {
   attachMedia: ReturnType<typeof vi.fn>
   startLoad: ReturnType<typeof vi.fn>
   recoverMediaError: ReturnType<typeof vi.fn>
+  startLevel: number
+  /** The index the player-size cap allows, or -1 while the player has no size. */
+  autoLevelCapping: number
+  maxAutoLevel: number
+  manual: string[]
 }
 const instances: FakeHls[] = []
 const hlsState = { supported: true, throws: false }
@@ -66,6 +71,22 @@ vi.mock('hls.js', () => {
     attachMedia = vi.fn()
     startLoad = vi.fn()
     recoverMediaError = vi.fn()
+    startLevel = -1
+    autoLevelCapping = -1
+    levels = [{ height: 480 }, { height: 720 }]
+    manual: string[] = []
+    get maxAutoLevel() {
+      return this.autoLevelCapping === -1 ? this.levels.length - 1 : this.autoLevelCapping
+    }
+    set currentLevel(_level: number) {
+      this.manual.push('currentLevel')
+    }
+    set nextLevel(_level: number) {
+      this.manual.push('nextLevel')
+    }
+    set loadLevel(_level: number) {
+      this.manual.push('loadLevel')
+    }
     constructor(config: unknown) {
       if (hlsState.throws) throw new Error('no worker')
       this.config = config
@@ -161,6 +182,42 @@ describe('HlsVideoPlayer', () => {
     play.mockClear()
     act(() => hls.handlers.hlsManifestParsed!('hlsManifestParsed'))
     expect(play).toHaveBeenCalledTimes(1)
+  })
+
+  it('starts at the highest level the player size allows, not the first in the manifest', async () => {
+    const { frame } = setup()
+    approach(frame)
+    const hls = await attached()
+    hls.autoLevelCapping = 1
+    act(() => hls.handlers.hlsManifestParsed!('hlsManifestParsed'))
+    expect(hls.startLevel).toBe(1)
+  })
+
+  it('starts below the top level when the player fits only the lower one', async () => {
+    const { frame } = setup()
+    approach(frame)
+    const hls = await attached()
+    hls.autoLevelCapping = 0
+    act(() => hls.handlers.hlsManifestParsed!('hlsManifestParsed'))
+    expect(hls.startLevel).toBe(0)
+  })
+
+  it('leaves the start level to hls.js while the player has no size to cap by', async () => {
+    const { frame } = setup()
+    approach(frame)
+    const hls = await attached()
+    act(() => hls.handlers.hlsManifestParsed!('hlsManifestParsed'))
+    expect(hls.startLevel).toBe(-1)
+  })
+
+  it('keeps automatic quality on: no level is forced', async () => {
+    const { frame } = setup()
+    approach(frame)
+    const hls = await attached()
+    hls.autoLevelCapping = 1
+    act(() => hls.handlers.hlsManifestParsed!('hlsManifestParsed'))
+    expect(hls.manual).toEqual([])
+    expect(hls.config).toEqual({ capLevelToPlayerSize: true })
   })
 
   it('does not start playing after a pause that came before the stream was ready', async () => {
