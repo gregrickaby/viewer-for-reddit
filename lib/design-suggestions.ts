@@ -1,5 +1,5 @@
 import type { SearchSuggestion } from '@/components/design/search-box'
-import { designPlural } from '@/lib/design-format'
+import { plural } from '@/lib/format'
 import type { SubredditView } from '@/lib/view-models'
 
 /** The most communities the search box lists. */
@@ -14,7 +14,7 @@ export function mapSuggestion(community: SubredditView): SearchSuggestion {
     color: community.color,
     nsfw: community.nsfw,
     quarantined: community.quarantined,
-    detail: community.subscribers === null ? null : designPlural(community.subscribers, 'member'),
+    detail: community.subscribers === null ? null : plural(community.subscribers, 'member'),
   }
 }
 

@@ -1,6 +1,6 @@
 /*
- * Times and counts as the redesign writes them, like reddit.com: "3 hr. ago", "1.2K".
- * `lib/format.ts` keeps the live pages' own style of times.
+ * Times as the redesign writes them, like reddit.com: "3 hr. ago". `lib/format.ts` has the
+ * counts, and the live pages' own style of times.
  */
 
 const MINUTE = 60
@@ -22,18 +22,6 @@ export function designTimeAgo(utcSeconds: number, nowMs: number): string {
   if (elapsed < MONTH) return ago(Math.floor(elapsed / DAY), 'day', 'days')
   if (elapsed < YEAR) return ago(Math.floor(elapsed / MONTH), 'mo.')
   return ago(Math.floor(elapsed / YEAR), 'yr.')
-}
-
-const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 })
-
-/** 999, 1K, 1.2K, 999.9K, 1M. */
-export function designCount(value: number): string {
-  return Math.abs(value) < 1000 ? String(value) : compact.format(value)
-}
-
-/** "1 comment", "1.2K comments". */
-export function designPlural(count: number, noun: string): string {
-  return `${designCount(count)} ${noun}${count === 1 ? '' : 's'}`
 }
 
 /** A video's length: 0:07, 10:00, 1:02:03. */

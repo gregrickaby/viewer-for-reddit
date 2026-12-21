@@ -47,6 +47,12 @@ describe('sort menu', () => {
     expect(trigger.className).not.toContain('fillOpen')
   })
 
+  it('names its click Sort for Datadog, whatever the choice', () => {
+    render(sort('new'))
+    const trigger = screen.getByRole('button', { name: 'Sort by New', hidden: true })
+    expect(trigger.getAttribute('data-dd-action-name')).toBe('Sort')
+  })
+
   it('opens a popover named Sort by with no visible title of its own', () => {
     const { container } = render(sort())
     const panel = container.querySelector<HTMLElement>('[popover]')!

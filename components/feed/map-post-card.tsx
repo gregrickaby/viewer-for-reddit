@@ -7,8 +7,8 @@ import { GifMedia } from '@/components/design/gif-media'
 import type { PostCard } from '@/components/design/post-card'
 import { VotePost } from '@/components/design/vote'
 import { HlsVideoPlayer } from '@/components/islands/hls-video-player'
-import { designCount, designDuration, designPlural, designTimeAgo } from '@/lib/design-format'
-import { isoTime } from '@/lib/format'
+import { designDuration, designTimeAgo } from '@/lib/design-format'
+import { compactNumber, isoTime, plural } from '@/lib/format'
 import { HOVER_CARD_ID } from '@/lib/hover-card'
 import type {
   AnimatedMedia,
@@ -312,13 +312,13 @@ function crosspostOf(post: PostView, now: number): DesignCardProps['crosspost'] 
   const from = post.crosspostFrom
   if (!from || from.title === undefined || from.createdUtc === undefined) return null
   return {
-    comments: designPlural(from.numComments ?? 0, 'comment'),
+    comments: plural(from.numComments ?? 0, 'comment'),
     community: { href: `/r/${from.subreddit}`, name: from.subreddit },
     dateTime: isoTime(from.createdUtc),
     href: from.permalink,
     time: designTimeAgo(from.createdUtc, now),
     title: from.title,
-    upvotes: from.hideScore ? 'Score hidden' : designPlural(from.score ?? 0, 'upvote'),
+    upvotes: from.hideScore ? 'Score hidden' : plural(from.score ?? 0, 'upvote'),
   }
 }
 
@@ -368,8 +368,8 @@ export function mapPostCard(
   return {
     ...contentOf(post, gate || lazyMedia, priority, layout),
     archived: flags.archived,
-    commentCount: designCount(post.numComments),
-    commentLabel: designPlural(post.numComments, 'comment'),
+    commentCount: compactNumber(post.numComments),
+    commentLabel: plural(post.numComments, 'comment'),
     ...whoOf(post, byline),
     crosspost: crosspostOf(post, now),
     dateTime: isoTime(post.createdUtc),
@@ -396,7 +396,7 @@ export function mapPostCard(
     title: post.title,
     vote: slots.vote ?? (
       <VotePost
-        count={post.hideScore ? '•' : designCount(post.score)}
+        count={post.hideScore ? '•' : compactNumber(post.score)}
         disabled
         score={post.hideScore ? 'hidden' : post.score}
         vote={vote}

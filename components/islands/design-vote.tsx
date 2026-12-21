@@ -1,7 +1,7 @@
 'use client'
 
 import { VoteComment, VotePost, type VoteState } from '@/components/design/vote'
-import { designCount } from '@/lib/design-format'
+import { compactNumber } from '@/lib/format'
 import type { Vote } from '@/lib/view-models'
 
 import styles from './design-form.module.css'
@@ -40,7 +40,7 @@ export function DesignVote({
       <input name="id" type="hidden" value={fullname} />
       <input name="current" type="hidden" value={view.likes} />
       <Control
-        count={hideScore ? '•' : designCount(view.score)}
+        count={hideScore ? '•' : compactNumber(view.score)}
         disabled={disabled}
         score={hideScore ? 'hidden' : view.score}
         vote={STATES[view.likes]}

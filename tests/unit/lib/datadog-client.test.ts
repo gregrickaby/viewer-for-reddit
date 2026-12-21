@@ -12,6 +12,7 @@ vi.mock('@datadog/browser-rum-slim', () => ({
 }))
 
 const URL_WITH_SEARCH = 'https://reddit-viewer.com/search?q=pandas&tab=posts'
+const PROFILE_URL = 'https://reddit-viewer.com/user/pandafan'
 
 /** Starts Datadog the way the site does and returns what each SDK was given. */
 async function start(userAgent = 'Mozilla/5.0 Safari') {
@@ -78,6 +79,53 @@ describe('RUM events', () => {
     expect(sent).toContain('redacted')
   })
 
+  const profile = { url: PROFILE_URL, referrer: '/r/u_pandafan', name: '/user/[username]' }
+
+  // Every field here is one the SDK lets `beforeSend` change.
+  it.each([
+    ['view', { view: { ...profile, performance: { lcp: { resource_url: PROFILE_URL } } } }],
+    ['action', { view: profile, action: { target: { name: '/r/u_pandafan /u/pandafan' } } }],
+    ['resource', { view: profile, resource: { url: `${PROFILE_URL}/m/plants?_rsc=1` } }],
+    [
+      'error',
+      {
+        view: profile,
+        error: {
+          source: 'network',
+          message: `Failed ${PROFILE_URL}`,
+          stack: `at ${PROFILE_URL}:1:2`,
+          handling_stack: `at ${PROFILE_URL}`,
+          resource: { url: PROFILE_URL, status_code: 500 },
+        },
+      },
+    ],
+    [
+      'view',
+      {
+        view: profile,
+        context: {
+          page_load: { previous: { path: '/user/pandafan' } },
+          from: '/?next=%2Fuser%2Fpandafan',
+        },
+      },
+    ],
+  ])('sends a %s event without the username', async (type, event) => {
+    const { kept, sent } = await sendRum(structuredClone({ type, ...event }))
+    expect(kept).toBe(true)
+    expect(sent).not.toContain('pandafan')
+    expect(sent).toContain('redacted')
+    // The view's name is the route pattern, which RUM groups by.
+    expect(sent).toContain('"name":"/user/[username]"')
+  })
+
+  it.each([{ message: PROFILE_URL }, { message: 'x', stack: 'at /r/u_pandafan' }])(
+    'drops an error whose cause holds a username: %o',
+    async (cause) => {
+      const error = { source: 'custom', message: 'boom', causes: [cause] }
+      expect((await sendRum({ type: 'error', error })).kept).toBe(false)
+    },
+  )
+
   // The SDK throws away changes to `causes`, so such an error can only be dropped.
   it.each([{ message: URL_WITH_SEARCH }, { message: 'x', stack: `at ${URL_WITH_SEARCH}` }])(
     'drops an error whose cause holds searched words: %o',
@@ -117,6 +165,21 @@ describe('browser logs', () => {
     expect(kept).toBe(true)
     expect(sent).not.toContain('pandas')
     expect(sent).toContain('tab=posts')
+  })
+
+  it('sends no username in any field', async () => {
+    const { kept, sent } = await sendLog({
+      status: 'warn',
+      origin: 'logger',
+      message: `[x] ${PROFILE_URL}`,
+      error: { stack: `at ${PROFILE_URL}` },
+      http: { url: `${PROFILE_URL}?tab=comments` },
+      view: { url: PROFILE_URL, referrer: '/?next=%2Fuser%2Fpandafan' },
+      page_load: { previous: { path: '/user/pandafan/m/plants' } },
+    })
+    expect(kept).toBe(true)
+    expect(sent).not.toContain('pandafan')
+    expect(sent).toContain('tab=comments')
   })
 
   it('never sends the body of a failed response, which can hold page text', async () => {

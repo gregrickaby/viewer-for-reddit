@@ -10,7 +10,7 @@ import {
   isThirdPartyError,
 } from '@gregrickaby/next-datadog/client'
 
-import { scrubSearch, scrubStrings } from '@/lib/scrub-search'
+import { scrubStrings, scrubText } from '@/lib/scrub-private'
 
 interface DatadogOptions {
   applicationId?: string
@@ -26,7 +26,7 @@ interface DatadogOptions {
 /**
  * Starts browser RUM and logs, unless the ids are missing or a bot is visiting. It drops noise
  * with the package's filters, and calls the SDKs itself because `initDatadog` takes no privacy
- * options: no page text in click names, and no searched words in what is sent.
+ * options: no page text in click names, and no usernames or searched words in what is sent.
  */
 export function startDatadog({ applicationId, clientToken, context, ...options }: DatadogOptions) {
   if (!applicationId || !clientToken || isBot(navigator)) return
@@ -65,10 +65,10 @@ export function startDatadog({ applicationId, clientToken, context, ...options }
           isResizeObserverLoop(event.error.message) ||
           isIntervention(event.error.source, event.error.message) ||
           isThirdPartyError(event.error.source, event.error.stack, location.origin) ||
-          // The SDK throws away changes to `causes`, so one holding searched words is dropped.
+          // The SDK throws away changes to `causes`, so one holding a name or searched words is dropped.
           event.error.causes?.some(({ message, stack = '' }) => {
             const text = `${message}\n${stack}`
-            return scrubSearch(text) !== text
+            return scrubText(text) !== text
           }))
       ) {
         return false

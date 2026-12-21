@@ -42,6 +42,11 @@ describe('DesignSave', () => {
     expect(container.querySelector<HTMLInputElement>('input[name=saved]')!.value).toBe('true')
   })
 
+  it.each([false, true])('names its click Save for Datadog (saved: %s)', (saved) => {
+    render(<DesignSave fullname="t3_abc" saved={saved} />)
+    expect(button().getAttribute('data-dd-action-name')).toBe('Save')
+  })
+
   it('saves at once and confirms', async () => {
     render(<DesignSave fullname="t3_abc" saved={false} />)
     await act(async () => fireEvent.click(button()))

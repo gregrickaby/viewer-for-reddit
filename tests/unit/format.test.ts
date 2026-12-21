@@ -7,7 +7,15 @@ describe('compactNumber', () => {
     [0, '0'],
     [950, '950'],
     [-12, '-12'],
+    [999, '999'],
+    [1000, '1K'],
     [1200, '1.2K'],
+    [1204, '1.2K'],
+    [12_345, '12.3K'],
+    [999_949, '999.9K'],
+    [999_950, '1M'],
+    [1_000_000, '1M'],
+    [2_100_000, '2.1M'],
     [34_000, '34K'],
     [1_500_000, '1.5M'],
   ])('%d → %s', (value, expected) => {
@@ -46,6 +54,7 @@ describe('timestamps and plurals', () => {
     expect(plural(1, 'comment')).toBe('1 comment')
     expect(plural(0, 'comment')).toBe('0 comments')
     expect(plural(2300, 'comment')).toBe('2.3K comments')
+    expect(plural(1204, 'upvote')).toBe('1.2K upvotes')
   })
 })
 
