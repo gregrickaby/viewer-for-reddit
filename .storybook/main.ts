@@ -65,6 +65,8 @@ export default defineMain({
     mergeConfig(config, {
       plugins: [dropViewTransitionTypes, linkWithoutTransitionTypes],
       resolve: { alias: { '@': fileURLToPath(new URL('../', import.meta.url)) } },
+      // lightningcss rejects the `@container anchored()` rule in tooltip.module.css; Storybook does not ship CSS minified.
+      build: { cssMinify: false },
     }),
   storySorts: [
     {
