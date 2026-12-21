@@ -29,7 +29,9 @@ function countLabel(count: number) {
  * The top of a custom feed's page: a square picture with 12px corners (48px on a phone, 56px from
  * 768px, 88px from 960px), the feed's name as the one `h1`, a "Created by" line with the owner's
  * link and the community count under it, and the actions at the end of the row. Either detail
- * under the name can be missing. From 960px the picture, text and actions share a bottom edge.
+ * under the name can be missing. The line stays one line: a long owner name is cut with an
+ * ellipsis, and the count is out of sight when it doesn't fit (screen readers still read it).
+ * From 960px the picture, text and actions share a bottom edge.
  * The space below the header belongs to the page.
  *
  * @summary the picture, name, owner, community count and actions of a custom feed page
@@ -55,15 +57,17 @@ export function CustomFeedHeader({
         {owner || communityCount !== null ? (
           <p className={styles.meta}>
             {owner ? (
-              <span>
+              <span className={styles.byline}>
                 Created by{' '}
                 <Link className={styles.owner} href={owner.href as Route}>
-                  u/{owner.name}
+                  <span className={styles.ownerName}>u/{owner.name}</span>
                 </Link>
               </span>
             ) : null}
             {owner && communityCount !== null ? <span className="visually-hidden">, </span> : null}
-            {communityCount !== null ? <span>{countLabel(communityCount)}</span> : null}
+            {communityCount !== null ? (
+              <span className={styles.count}>{countLabel(communityCount)}</span>
+            ) : null}
           </p>
         ) : null}
       </div>

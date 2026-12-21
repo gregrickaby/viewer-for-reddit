@@ -7,7 +7,7 @@ import {
   CustomFeedHeader,
   CustomFeedHeaderSkeleton,
 } from '@/components/design/custom-feed-header'
-import { boxOf, byTheme, expectSteadyLook } from '@/components/design/story/play'
+import { boxOf, byTheme, expectSteadyLook, expectTapArea } from '@/components/design/story/play'
 import { sampleAvatar } from '@/components/design/story/sample-media'
 
 const meta = preview.meta({
@@ -239,6 +239,70 @@ export const LongName = meta.story({
     await expect(rel(h1).right).toBeLessThanOrEqual(rel(actions).left)
     await expectNoOverflow(header)
     await expectSteadyLook(canvasElement, 'custom-feed-header-long-name')
+  },
+})
+
+/**
+ * A 20-character owner in a 360px column: the details stay on one line, the owner is cut with an
+ * ellipsis and the header keeps its height.
+ *
+ * @summary a custom feed's header with a long owner name
+ */
+export const LongOwner = meta.story({
+  name: 'Long owner',
+  args: { owner: { name: 'WWWWWWWWWWWWWWWWWWWW', href: '/user/w' }, actions: edit },
+  render: (args) => (
+    <div style={{ maxWidth: 360 }}>
+      <CustomFeedHeader {...args} />
+    </div>
+  ),
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const size = sizes()
+    const { header, meta, rel } = partsOf(canvasElement)
+    await expect(header.getBoundingClientRect().height).toBe(size.icon + 2 * size.padding)
+    await expect(rel(meta).height).toBe(21)
+
+    const link = canvas.getByRole('link', { name: `u/${'W'.repeat(20)}` })
+    const name = link.querySelector('span')!
+    await expect(getComputedStyle(name).textOverflow).toBe('ellipsis')
+    await expect(name.scrollWidth).toBeGreaterThan(name.clientWidth)
+    await expect(rel(link).right).toBeLessThanOrEqual(rel(meta).right)
+    await expectTapArea(link)
+    await userEvent.tab()
+    await expect(link).toHaveFocus()
+    await expect(getComputedStyle(link).outlineStyle).toBe('solid')
+    link.blur()
+  },
+})
+
+/**
+ * A short owner in a column too narrow for the count as well: the owner stays whole and the count
+ * is left out of sight, still read by screen readers.
+ *
+ * @summary a custom feed's header with no room for the community count
+ */
+export const NoRoomForCount = meta.story({
+  name: 'No room for the count',
+  args: { owner: { name: 'fern', href: '/user/fern' }, communityCount: 100_000, actions: edit },
+  render: (args) => (
+    <div style={{ maxWidth: 340 }}>
+      <CustomFeedHeader {...args} />
+    </div>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const size = sizes()
+    const { header, meta, rel } = partsOf(canvasElement)
+    await expect(header.getBoundingClientRect().height).toBe(size.icon + 2 * size.padding)
+    await expect(rel(meta).height).toBe(21)
+
+    const name = canvas.getByRole('link', { name: 'u/fern' }).querySelector('span')!
+    await expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth)
+
+    // The count wraps below the area the line shows, which reaches 12px under it for taps.
+    const count = canvas.getByText('100K communities')
+    await expect(rel(count).top).toBeGreaterThanOrEqual(rel(meta).bottom + 12)
+    const box = count.getBoundingClientRect()
+    await expect(document.elementFromPoint(box.left + 4, box.top + box.height / 2)).not.toBe(count)
   },
 })
 

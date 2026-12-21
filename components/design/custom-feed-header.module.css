@@ -64,16 +64,30 @@
     overflow-wrap: anywhere;
   }
 
+  /*
+   * One line high: a count that doesn't fit wraps out of sight and stays readable to screen
+   * readers. The clip leaves room for the owner's focus ring and tap area, and the row gap puts
+   * the wrapped count past it. `overflow` would cut both.
+   */
   .meta {
     display: flex;
     flex-wrap: wrap;
-    column-gap: var(--space-2);
+    gap: var(--space-5) var(--space-2);
+    block-size: 21px;
+    clip-path: inset(-12px -4px);
     margin: 0;
     color: var(--text-2);
     font: 400 14px/21px var(--font-ui);
   }
 
+  .byline {
+    display: flex;
+    min-inline-size: 0;
+    white-space: pre;
+  }
+
   .owner {
+    min-inline-size: 0;
     color: inherit;
     font-weight: 600;
     text-decoration: none;
@@ -103,6 +117,16 @@
         inset: -12px -4px;
       }
     }
+  }
+
+  .ownerName {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .count {
+    white-space: nowrap;
   }
 
   .actions {
