@@ -21,7 +21,7 @@ import { Icon } from '@/components/design/icon'
 import styles from './gallery.module.css'
 
 /** The space between two slides. */
-const GAP = 8
+export const GAP = 8
 
 /** How long one move takes, in milliseconds. */
 const MOVE_MS = 250
@@ -232,6 +232,7 @@ function PictureLink({
 
 function Slide({
   count,
+  fill,
   index,
   inert,
   item,
@@ -241,6 +242,8 @@ function Slide({
   sizes,
 }: {
   count: number
+  /** Draws no blurred copy behind the picture. */
+  fill: boolean
   index: number
   inert: boolean
   item: GalleryItem
@@ -283,11 +286,12 @@ function Slide({
       ref={pictureRef}
     />
   ) : null
-  const blurred = image ? (
-    <div aria-hidden="true" className={styles.backdropFrame}>
-      <img {...shared} alt="" aria-hidden="true" className={styles.backdrop} />
-    </div>
-  ) : null
+  const blurred =
+    image && !fill ? (
+      <div aria-hidden="true" className={styles.backdropFrame}>
+        <img {...shared} alt="" aria-hidden="true" className={styles.backdrop} />
+      </div>
+    ) : null
   const picture = image ? (
     broken ? (
       phase === 'show' && <span className={styles.alt}>{image.alt}</span>
@@ -338,17 +342,27 @@ function Slide({
  * rests on is read from the strip, so they never disagree. The dots only show where it is.
  */
 export function Gallery({
+  fill = false,
   items,
   label,
   onOpen,
+  onPageChange,
   priority = false,
   sizes = '(min-width: 768px) 620px, 100vw',
 }: {
+  /**
+   * Fills the box it is in, with no round corners or edge line, and draws each picture whole at
+   * no more than its own size over the box's own color. Every picture near the current one
+   * loads at once. For a full-screen view.
+   */
+  fill?: boolean
   items: GalleryItem[]
   /** The accessible name of the gallery. */
   label: string
   /** Runs when a slide's picture link is clicked; call `preventDefault()` to open your own view. */
   onOpen?: (index: number, event: MouseEvent<HTMLAnchorElement>) => void
+  /** Runs with the page in view, at first and after every move. */
+  onPageChange?: (page: number) => void
   /** Loads the first picture at once and with high priority. */
   priority?: boolean
   /** The `sizes` hint for each picture's `srcSet`. */
@@ -359,7 +373,7 @@ export function Gallery({
   const hydrated = useHydrated()
   const [page, setPage] = useState(0)
   const [reach, setReach] = useState(0)
-  const [near, setNear] = useState(false)
+  const [near, setNear] = useState(fill)
   const [announcement, setAnnouncement] = useState('')
   const [parity, setParity] = useState<0 | 1 | undefined>(undefined)
   const rootRef = useRef<HTMLDivElement>(null)
@@ -539,6 +553,11 @@ export function Gallery({
     }
   }, [count, many])
 
+  const reported = Math.min(page, count - 1)
+  useEffect(() => {
+    if (count > 0) onPageChange?.(reported)
+  }, [count, onPageChange, reported])
+
   if (count === 0) return null
 
   function step(delta: number) {
@@ -591,6 +610,7 @@ export function Gallery({
       aria-label={label}
       aria-roledescription={many ? 'carousel' : undefined}
       className={styles.root}
+      data-fill={fill ? true : undefined}
       ref={rootRef}
       role="group"
     >
@@ -622,6 +642,7 @@ export function Gallery({
           {items.map((item, index) => (
             <Slide
               count={count}
+              fill={fill}
               index={index}
               inert={hydrated && many && index !== shown}
               item={item}
