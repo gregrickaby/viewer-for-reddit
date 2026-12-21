@@ -51,12 +51,12 @@ export function mapUser(account: RedditAccount): UserView {
   }
 }
 
-/** A people-search result as a row. `fullname` only keys the row: the account's id, not a `t5`. */
+/** A people-search result as a row. `fullname` keys the row and is the Previous link's cursor. */
 export function mapAccountRow(account: RedditAccount): SubredditView {
   const profile = account.subreddit
   return {
     name: account.name,
-    fullname: `t5_${account.id}`,
+    fullname: `t2_${account.id}`,
     title: profile?.title?.trim() ?? '',
     href: `/user/${account.name}`,
     kind: 'user',

@@ -326,6 +326,14 @@ describe('SubredditHeader', () => {
     await expect(header('gone')).rejects.toThrow('NEXT_NOT_FOUND')
   })
 
+  it('only names a rate-limited community, leaving the wait to the feed below', async () => {
+    state.subredditError = new errors.RedditRateLimitError(90)
+    const out = await header('pics')
+    state.subredditError = null
+    expect(out).toMatch(/<h1[^>]*>r\/pics<\/h1>/)
+    expect(out).not.toContain('Reddit is asking us to slow down')
+  })
+
   it('has a skeleton', async () => {
     expect(await renderServer(<SubredditHeaderSkeleton />)).toContain('Loading community…')
   })

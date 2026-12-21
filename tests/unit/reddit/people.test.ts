@@ -126,6 +126,8 @@ describe('searchPeople', () => {
     expect(redditFetch.mock.calls[0]![1].query).toMatchObject({ q: 'spez', include_over_18: 'on' })
     expect(page.items[0]).toMatchObject({ kind: 'user', name: account.name })
     expect(page.items[0]!.href).toBe(`/user/${account.name}`)
+    // The cursor the Previous link sends, so it has to be the account's own fullname.
+    expect(page.items[0]!.fullname).toBe(`t2_${account.id}`)
     expect(page.after).toBe('t2_next')
   })
 

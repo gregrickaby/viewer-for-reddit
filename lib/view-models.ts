@@ -257,7 +257,8 @@ export interface LiveUpdateView {
 
 export interface SubredditView {
   name: string
-  fullname: `t5_${string}`
+  /** `t5_` for a subreddit; `t2_` for an account from a people search. */
+  fullname: `t5_${string}` | `t2_${string}`
   title: string
   /** App-internal path: /r/name, or /user/name for a followed user's profile. */
   href: string

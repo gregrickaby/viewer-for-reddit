@@ -73,6 +73,9 @@ function isOpen(id: string): boolean {
  * own thank-you with it. The card's controls reach it through `usePostActions`. A panel is
  * mounted only once it is asked for, and again only after it closes.
  *
+ * The Follow state always starts as not followed: after a reload, a followed post offers
+ * "Follow post" again.
+ *
  * Hide and Undo go through a queue (`useToggleQueue`): one request at a time, so fast presses
  * never send a request twice and the card never ends up differing from Reddit.
  */

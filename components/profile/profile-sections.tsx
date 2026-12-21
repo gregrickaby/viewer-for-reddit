@@ -98,8 +98,8 @@ export async function ProfileTopSection({
 }) {
   const [{ username }, result] = await Promise.all([params, read])
   if (!result.ok) {
-    // Forbidden: the activity below says why, and the header still names the person.
-    handleReadError(result.error)
+    // The activity below says why (forbidden, rate limited), and the header still names the person.
+    if (!(result.error instanceof RedditRateLimitError)) handleReadError(result.error)
     return <ProfileHeader avatar={null} name={username} />
   }
   const { profile } = result

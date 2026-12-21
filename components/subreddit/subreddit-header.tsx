@@ -4,6 +4,7 @@ import { ListingTitle } from '@/components/feed/listing-feed'
 import { SubscribeButton } from '@/components/islands/subscribe-button'
 import { AddToMultiMenu } from '@/components/multi/add-to-multi-menu'
 import { RedditHtml } from '@/components/reddit-html'
+import { RedditRateLimitError } from '@/lib/reddit/errors'
 import { optionalRead } from '@/lib/reddit/optional-read'
 import { handleReadError } from '@/lib/reddit/read-errors'
 import { getMyMultis, getSubreddit } from '@/lib/reddit/reads'
@@ -21,8 +22,8 @@ export async function SubredditHeader({ params }: { params: Promise<{ subreddit:
   try {
     subreddit = await getSubreddit(name)
   } catch (error) {
-    // The feed below shows why (private, quarantined, …); the header just names it.
-    handleReadError(error)
+    // The feed below shows why (private, quarantined, rate limited, …); the header just names it.
+    if (!(error instanceof RedditRateLimitError)) handleReadError(error)
     return (
       <div className={styles.top}>
         <ListingTitle title={`r/${name}`} />

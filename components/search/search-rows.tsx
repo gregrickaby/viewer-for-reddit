@@ -57,7 +57,7 @@ export function SearchPostRows({
 
 /**
  * The community rows. Each has Join; `multis` adds the "+ Multi" menu, on the tab
- * that lists communities.
+ * that lists communities. A person's profile in the results is drawn as a person row.
  */
 export function SearchCommunityRows({
   items,
@@ -68,33 +68,37 @@ export function SearchCommunityRows({
   multis?: MultiView[]
   panel?: boolean
 }) {
-  return items.map((item) => (
-    <CommunityRow
-      color={item.color}
-      description={previewText(item.description)}
-      href={item.href}
-      join={
-        <div className={styles.actions}>
-          {multis ? (
-            <AddToMultiMenu label={`r/${item.name}`} member={item.name} multis={multis} />
-          ) : null}
-          <SubscribeButton
-            design
-            key={String(item.subscribed)}
-            kind="community"
-            name={item.name}
-            plain
-            subscribed={item.subscribed}
-          />
-        </div>
-      }
-      key={item.fullname}
-      members={item.subscribers}
-      name={item.name}
-      panel={panel}
-      src={item.icon}
-    />
-  ))
+  return items.map((item) =>
+    item.kind === 'user' ? (
+      <SearchPersonRows items={[item]} key={item.fullname} panel={panel} />
+    ) : (
+      <CommunityRow
+        color={item.color}
+        description={previewText(item.description)}
+        href={item.href}
+        join={
+          <div className={styles.actions}>
+            {multis ? (
+              <AddToMultiMenu label={`r/${item.name}`} member={item.name} multis={multis} />
+            ) : null}
+            <SubscribeButton
+              design
+              key={String(item.subscribed)}
+              kind="community"
+              name={item.name}
+              plain
+              subscribed={item.subscribed}
+            />
+          </div>
+        }
+        key={item.fullname}
+        members={item.subscribers}
+        name={item.name}
+        panel={panel}
+        src={item.icon}
+      />
+    ),
+  )
 }
 
 /** The person rows. The side panel's rows have no Follow button, as reddit.com's rail has none. */

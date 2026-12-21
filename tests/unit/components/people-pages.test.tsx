@@ -74,7 +74,7 @@ vi.mock('next/navigation', async (importOriginal) => ({
 
 const { default: SearchPage } = await import('@/app/(app)/search/page')
 const { default: ProfilePage } = await import('@/app/(app)/user/[username]/page')
-const { RedditAuthError, RedditForbiddenError, RedditApiError } =
+const { RedditAuthError, RedditForbiddenError, RedditApiError, RedditRateLimitError } =
   await import('@/lib/reddit/errors')
 const { loadMoreFeed } = await import('@/app/actions/feed')
 
@@ -305,6 +305,15 @@ describe('the add-to-multi menu on a profile', () => {
 })
 
 describe('profile when one of its reads is refused', () => {
+  it('names the person, and shows one wait panel, when both reads are rate limited', async () => {
+    world.about = new RedditRateLimitError(90)
+    world.activity = new RedditRateLimitError(90)
+    const out = await renderProfile()
+
+    expect(text(out).split('Reddit is asking us to slow down')).toHaveLength(2)
+    expect(out).toMatch(/<h1[^>]*>[^<]*fernfan/)
+  })
+
   it('still lists the activity when the profile is forbidden', async () => {
     world.about = new RedditForbiddenError('unknown')
     world.activity = commentListing([{ id: 'c1', body: 'Water them weekly' }])
@@ -459,5 +468,60 @@ describe('reads a search can do without', () => {
       error: 'RedditApiError',
     })
     expect(logged()).not.toContain(secret)
+  })
+})
+
+describe('a person among community results', () => {
+  const profileSubreddit = () => ({
+    ...sample('Subreddit'),
+    subreddit_type: 'user',
+    display_name: 'u_carol',
+    display_name_prefixed: 'u/carol',
+    user_is_subscriber: false,
+  })
+
+  const expectPerson = (out: string) => {
+    expect(hrefs(out)).toContain('/user/carol')
+    // Not preceded by a letter, so that "user/carol" doesn't count.
+    expect(out).not.toMatch(/(?<![a-z])r\/carol/)
+    expect(out).not.toContain('to a custom feed')
+  }
+
+  const followKinds = (out: string) =>
+    [...out.matchAll(/<input[^>]*name="kind"[^>]*>/g)].map((match) => attr(match[0], 'value'))
+
+  it('is drawn as a person with Follow on the Communities tab', async () => {
+    world.communities = listing('t5', [profileSubreddit()])
+    const out = await renderSearch({ q: 'carol', tab: 'communities' })
+
+    expectPerson(out)
+    expect(followKinds(out)).toEqual(['user'])
+    expect(buttons(out).map((button) => button.name)).toContain('Follow')
+  })
+
+  it('is drawn as a person on the All tab, with no Follow button in the side panel', async () => {
+    world.combined = [listing('t5', [profileSubreddit()]), postListing([])]
+    const out = await renderSearch({ q: 'carol' })
+
+    expectPerson(out)
+    // One form: the results row. The panel's row has none.
+    expect(followKinds(out)).toEqual(['user'])
+  })
+
+  it('is drawn as a person on a page the infinite feed appends', async () => {
+    world.communities = listing('t5', [profileSubreddit()])
+    const result = await loadMoreFeed({
+      source: { type: 'search', q: 'carol', tab: 'communities' },
+      sort: 'new',
+      t: 'all',
+      after: 't5_prev',
+      count: 25,
+      showSubreddit: false,
+    })
+    if (!result.ok) throw new Error('expected success')
+    const out = await show(<>{result.data.items}</>)
+
+    expectPerson(out)
+    expect(followKinds(out)).toEqual(['user'])
   })
 })
