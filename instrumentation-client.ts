@@ -1,11 +1,10 @@
-import { initDatadog } from '@gregrickaby/next-datadog/client'
-
+import { startDatadog } from '@/lib/datadog-client'
 import { pageLoadContext, trackPageState } from '@/lib/page-load'
 
 export { onRouterTransitionStart } from '@gregrickaby/next-datadog/client'
 
 /* The values come from `next.config.ts`, which inlines them at build time. */
-initDatadog({
+startDatadog({
   applicationId: process.env.DD_APPLICATION_ID,
   clientToken: process.env.DD_CLIENT_TOKEN,
   site: process.env.DD_SITE,

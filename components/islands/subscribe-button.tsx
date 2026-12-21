@@ -67,12 +67,13 @@ export function SubscribeButton({
       {view && confirmLeave ? (
         <>
           {design ? (
-            <DesignButton popoverTarget={confirmId} variant="outlined">
+            <DesignButton data-dd-action-name={on} popoverTarget={confirmId} variant="outlined">
               {on}
             </DesignButton>
           ) : (
             <button
               className={`${styles.button} ${styles.on}`}
+              data-dd-action-name={on}
               popoverTarget={confirmId}
               type="button"
             >
@@ -109,6 +110,7 @@ export function SubscribeButton({
           aria-busy={isPending}
           aria-label={plain ? undefined : `${view ? on : off} ${label}`}
           aria-pressed={view}
+          data-dd-action-name={view ? on : off}
           type="submit"
           variant={view ? 'outlined' : 'primary'}
         >
@@ -120,6 +122,7 @@ export function SubscribeButton({
           aria-label={`${view ? on : off} ${label}`}
           aria-pressed={view}
           className={`${styles.button} ${view ? styles.on : styles.off}`}
+          data-dd-action-name={view ? on : off}
           type="submit"
         >
           {view ? on : off}

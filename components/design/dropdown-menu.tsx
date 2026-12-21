@@ -17,6 +17,8 @@ type DropdownProps = MenuPanelName & {
   children: ReactNode
   /** Fills the trigger gray while its panel is open, as the home feed's sort buttons do. */
   fillOpen?: boolean
+  /** What a click on the trigger is called in analytics: a fixed string, never page text. */
+  actionName?: string
 }
 
 /**
@@ -26,6 +28,7 @@ type DropdownProps = MenuPanelName & {
  * navigation, not an ARIA menu: no `role="menu"`, no `aria-haspopup`.
  */
 function Dropdown({
+  actionName,
   children,
   fillOpen = false,
   id,
@@ -38,6 +41,7 @@ function Dropdown({
       <button
         aria-label={triggerLabel}
         className={fillOpen ? `${styles.trigger} ${styles.fillOpen}` : styles.trigger}
+        data-dd-action-name={actionName}
         popoverTarget={id}
         type="button"
       >
@@ -98,6 +102,7 @@ export function SortMenu<Value extends string>({
   if (variant === 'feed') {
     return (
       <Dropdown
+        actionName="Sort"
         fillOpen
         id={id}
         title="Sort by"
@@ -124,6 +129,7 @@ export function SortMenu<Value extends string>({
     <span className={styles.group}>
       <span className={styles.label}>Sort by:</span>
       <Dropdown
+        actionName="Sort"
         id={id}
         label="Sort by"
         trigger={<span className={styles.current}>{name}</span>}

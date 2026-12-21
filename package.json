@@ -17,7 +17,7 @@
   "scripts": {
     "dev": "next dev --experimental-https",
     "build": "next build",
-    "start": "NODE_OPTIONS=\"$NODE_OPTIONS --require dd-trace/init\" next start",
+    "start": "DD_TRACE_OBFUSCATION_QUERY_STRING_REGEXP='.*' NODE_OPTIONS=\"$NODE_OPTIONS --require dd-trace/init\" next start",
     "lint": "oxlint --deny-warnings && stylelint \"**/*.css\"",
     "format": "oxfmt",
     "format:check": "oxfmt --check",

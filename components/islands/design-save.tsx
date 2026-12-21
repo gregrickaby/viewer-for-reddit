@@ -19,6 +19,7 @@ export function DesignSave({ fullname, saved }: { fullname: string; saved: boole
       <Action
         aria-label="Save"
         aria-pressed={view}
+        data-dd-action-name="Save"
         icon={view ? 'saved-filled' : 'saved'}
         label={view ? 'Saved' : 'Save'}
         place="post"
