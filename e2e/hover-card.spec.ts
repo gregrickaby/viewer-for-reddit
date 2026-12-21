@@ -70,7 +70,7 @@ test.describe('hover cards', () => {
     expect(actions).toHaveLength(2)
   })
 
-  test('a community card, a user card, then the community card again asks once per name', async ({
+  test('a community card, a user card, then the community card after going back asks once per page and name', async ({
     signedIn: page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 900 })
@@ -81,7 +81,8 @@ test.describe('hover cards', () => {
       }
     })
     // Popular's cards name the community; opening one goes to that community, whose cards name
-    // the author. The card cache outlives the navigation, so going back asks for nothing new.
+    // the author. Each page starts with no cards (ADR 0002), so coming back asks for the community
+    // again, once, however often it is hovered on that page.
     await page.goto('/r/popular')
     await expect(page.locator('main article').first()).toBeVisible()
     await expect(page.locator(CARD)).toBeAttached()
@@ -102,7 +103,14 @@ test.describe('hover cards', () => {
     await expect(page.locator('main article').first()).toBeVisible()
     await expect(page.locator(CARD)).toBeAttached()
     await expect(await openCard(page, SUBREDDIT_LINK)).toContainText('members')
-    expect(actions).toHaveLength(2)
+    expect(actions).toHaveLength(3)
+    expect(actions[2]).toBe(actions[0])
+
+    // A second hover of the same name on this page is answered from its cards.
+    await moveAway(page)
+    await expect(await openCard(page, SUBREDDIT_LINK)).toContainText('members')
+    await page.waitForTimeout(500)
+    expect(actions).toHaveLength(3)
   })
 })
 
