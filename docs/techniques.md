@@ -83,3 +83,9 @@ Seen in the orange avatar in Comment Thread (about 150 pixels) and Single commen
 - **Adopted**: The `HlsVideoPlayer` island plays the HLS stream through hls.js, and falls back to the MP4 when the stream fails. The player leaves loading and errors to the island (`ownsReload`).
   - Result: On the same post, Chrome plays a `blob:` source, unmuted, with 101,774 bytes of audio decoded after 6 seconds. WebKit plays it too, but doesn't report audio bytes, so sound there is not proven.
   - Where: `components/islands/hls-video-player.tsx`. Judged by: Claude, in Chrome and scripted.
+
+## Off-screen skipping on the redesigned feed cards
+
+- **Tried, left out**: `content-visibility: auto`, `contain-intrinsic-block-size: auto 40rem` (outside WebKit) and `contain: layout paint` on the post list items, as the old feed had ([docs/archive/techniques-phase-0.md](archive/techniques-phase-0.md)). The card's margins and hairline had to move into the item's padding so containment didn't clip them.
+  - Result: no gain. `e2e/feed-scroll.ts perf` (Chromium at 4x, 200 posts), task time: 4437, 4645 and 4920ms without it, 6136 and 4555ms with it. Not measured on an iPhone, where the old feed's gain from `contain` was.
+  - Where: branch `redesign`, not committed. Judged by: Claude, scripted.
