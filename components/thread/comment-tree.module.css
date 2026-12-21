@@ -39,12 +39,14 @@
     }
   }
 
-  /* An open reply or edit form takes the full row under the actions. */
-  .inline[open] {
+  /* An open edit box takes the text's place. */
+  .own:has(details[open]) > .text {
+    display: none;
+  }
+
+  .edit[open] {
     display: grid;
     flex-basis: 100%;
     gap: var(--space-2);
-    order: 1;
-    padding-block: var(--space-2);
   }
 }

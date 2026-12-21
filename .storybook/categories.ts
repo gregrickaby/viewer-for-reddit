@@ -51,6 +51,8 @@ export const LEVEL_ORDER: Record<string, Order> = {
     'Comment menu',
     'Comment sort row',
     'Comment box',
+    'Sending comment',
+    'Thread summary',
     'Sort menu',
     'View menu',
     'Quick settings menu',

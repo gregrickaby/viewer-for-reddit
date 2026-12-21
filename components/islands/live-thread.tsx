@@ -13,10 +13,12 @@ import {
 } from 'react'
 
 import { pollThreadLive, type LiveItem } from '@/app/actions/thread-live'
+import { Button } from '@/components/design/button'
+import { LiveStatus, type LiveState } from '@/components/design/live-status'
 import { ThreadMeProvider } from '@/components/islands/thread-me'
+import { holdsInput, useHandover } from '@/components/islands/use-handover'
 import { POLL_MS, usePolling } from '@/components/islands/use-polling'
 import styles from '@/components/live/live.module.css'
-import { Button } from '@/components/ui/button'
 import { compactNumber, plural } from '@/lib/format'
 import { scrollRoot } from '@/lib/scroll-root'
 
@@ -29,6 +31,12 @@ const SPREAD_MS = POLL_MS * 0.8
 const MAX_GAP_MS = 400
 /** New comments kept on the page. A game thread can add thousands in an evening. */
 export const MAX_LIVE_COMMENTS = 200
+
+const WATCH_WORDS: Partial<Record<LiveState, string>> = {
+  live: 'Watching for new comments',
+  paused: 'Not watching for new comments',
+  unreachable: "Couldn't reach Reddit. Pause and resume to try again.",
+}
 
 interface Cursor {
   since: number
@@ -53,6 +61,10 @@ export function paceComments(items: LiveItem[]): number[] {
   })
 }
 
+function isHeld(id: string): boolean {
+  return [...document.querySelectorAll(`[id="c-${id}"]`)].some(holdsInput)
+}
+
 interface Watch {
   /** The comments shown so far, newest first, at most `MAX_LIVE_COMMENTS`. */
   comments: LiveItem[]
@@ -65,6 +77,8 @@ interface Watch {
   paused: boolean
   setPaused: (paused: boolean) => void
   gaveUp: boolean
+  /** Why watching stopped for good, when the reader's session ended. */
+  signedOut: string | null
 }
 
 const WatchContext = createContext<Watch | null>(null)
@@ -89,6 +103,7 @@ export function LiveThread({ id, cursor, bodyHash, me = '', children }: Props) {
   const [paused, setPaused] = useState(false)
   const [numComments, setNumComments] = useState<number | null>(null)
   const [trimmed, setTrimmed] = useState(false)
+  const [signedOut, setSignedOut] = useState<string | null>(null)
   const shown = useRef(0)
   const cursorRef = useRef(cursor)
   const hashRef = useRef(bodyHash)
@@ -113,7 +128,10 @@ export function LiveThread({ id, cursor, bodyHash, me = '', children }: Props) {
       const show = () => {
         shown.current += 1
         startTransition(() => {
-          setComments((current) => [item, ...current].slice(0, MAX_LIVE_COMMENTS))
+          // The cap never drops a comment the reader is writing in.
+          setComments((current) =>
+            [item, ...current].filter(({ id }, index) => index < MAX_LIVE_COMMENTS || isHeld(id)),
+          )
           if (shown.current > MAX_LIVE_COMMENTS) setTrimmed(true)
         })
       }
@@ -133,7 +151,12 @@ export function LiveThread({ id, cursor, bodyHash, me = '', children }: Props) {
       cursor: cursorRef.current,
       bodyHash: hashRef.current,
     })
-    if (!result.ok) return 'fail'
+    if (!result.ok) {
+      if (result.error.code !== 'SIGNED_OUT') return 'fail'
+      setSignedOut(result.error.message)
+      return 'stop'
+    }
+    setSignedOut(null)
 
     const {
       items,
@@ -159,6 +182,7 @@ export function LiveThread({ id, cursor, bodyHash, me = '', children }: Props) {
     paused,
     setPaused,
     gaveUp,
+    signedOut,
   }
 
   return (
@@ -203,10 +227,11 @@ export function LiveCount({
  * anchoring holds it where supported, and this scrolls by what was added where it isn't
  * (Safari).
  */
-export function LiveComments() {
+export function LiveComments({ rendered = [] }: { rendered?: string[] }) {
   const watch = useContext(WatchContext)
   const root = useRef<HTMLDivElement>(null)
   const height = useRef<number | null>(null)
+  const kept = useHandover(root, watch?.comments.map(({ id }) => id) ?? [], rendered)
 
   useLayoutEffect(() => {
     const next = root.current?.offsetHeight ?? 0
@@ -222,22 +247,23 @@ export function LiveComments() {
   })
 
   if (!watch) return null
-  const { comments, trimmed, paused, setPaused, gaveUp } = watch
+  const { trimmed, paused, setPaused, gaveUp, signedOut } = watch
+  // Once a refreshed page draws a streamed comment, the page's copy takes over.
+  const comments = watch.comments.filter(({ id }) => !rendered.includes(id) || kept.has(id))
 
   return (
     <div className={styles.watch} ref={root}>
-      <p className={styles.status}>
-        <span aria-hidden="true" className={paused ? styles.dotOff : styles.dot} />
-        {paused ? 'Not watching for new comments' : 'Watching for new comments'}
-        <Button onClick={() => setPaused(!paused)} size="sm" variant="ghost">
-          {paused ? 'Resume' : 'Pause'}
-        </Button>
-      </p>
-      {gaveUp ? (
-        <p className={styles.banner} role="alert">
-          Couldn&apos;t reach Reddit. Pause and resume to try again.
-        </p>
-      ) : null}
+      <LiveStatus
+        action={
+          <Button onClick={() => setPaused(!paused)} size="sm" variant="secondary">
+            {paused ? 'Resume' : 'Pause'}
+          </Button>
+        }
+        beside
+        // Paused wins: a poll loop that gave up stays so until it resumes.
+        state={paused ? 'paused' : signedOut || gaveUp ? 'unreachable' : 'live'}
+        words={signedOut ? { ...WATCH_WORDS, unreachable: signedOut } : WATCH_WORDS}
+      />
       {comments.length > 0 ? (
         <ol className={styles.updates} role="list">
           {comments.map((comment) => (
@@ -246,7 +272,7 @@ export function LiveComments() {
         </ol>
       ) : null}
       {trimmed ? (
-        <p className={styles.status}>
+        <p className={styles.trimmed}>
           Showing the newest {MAX_LIVE_COMMENTS} new comments. Reload the page to see the rest.
         </p>
       ) : null}

@@ -57,7 +57,12 @@ export function useEnhancedForm<T>(serverAction: ServerAction<T>, handlers: Hand
     })
   }
 
-  return { formProps: { action: formAction(serverAction), onSubmit }, isPending, error }
+  return {
+    formProps: { action: formAction(serverAction), onSubmit },
+    isPending,
+    error,
+    clearError: () => setError(null),
+  }
 }
 
 /**

@@ -311,6 +311,25 @@
     flex: none;
   }
 
+  .replyToggle {
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+  }
+
+  /* The reply box has its own row, level with the buttons, so the fold circle stays beside them. */
+  .replyBox {
+    display: none;
+    margin-block-end: var(--space-3);
+    margin-inline-start: calc(var(--avatar) + var(--space-2));
+  }
+
+  .actions:has([data-reply][open]) + .replyBox {
+    display: block;
+  }
+
   .share {
     display: none;
 
@@ -321,8 +340,14 @@
 }
 
 @layer components {
-  .details {
+  .details,
+  .leaf {
     display: block;
+  }
+
+  /* A comment with no replies yet has nothing to fold. */
+  .noFold {
+    display: none;
   }
 
   /*
@@ -484,12 +509,14 @@
 
     .details > .body,
     .details > .actions,
+    .details > .replyBox,
     .details > .gone {
       position: relative;
     }
 
     .details > .body::before,
     .details > .actions::before,
+    .details > .replyBox::before,
     .details > .gone::before,
     .replies > li:not(:last-child)::after {
       content: '';
@@ -511,6 +538,11 @@
 
     .details > .actions::before {
       inset-block-end: calc(-1 * var(--space-1));
+      inset-inline-start: calc(-1 * (var(--avatar) / 2 + var(--space-2) + 0.5px));
+    }
+
+    .details > .replyBox::before {
+      inset-block-end: calc(-1 * var(--space-3));
       inset-inline-start: calc(-1 * (var(--avatar) / 2 + var(--space-2) + 0.5px));
     }
 
@@ -812,7 +844,7 @@
       }
 
       /* With no action row, the box ends under the text. */
-      &:has(> .bodyOnly, > .details > .bodyOnly)::before {
+      &:has(> .bodyOnly, > :is(.details, .leaf) > .bodyOnly)::before {
         inset-block-end: calc(anchor(--body bottom) - var(--space-1));
       }
 
@@ -823,14 +855,14 @@
 
       /* The row keeps its place: 12px of padding at its end, and 1px left under the box. */
       & > :is(.actions, .gone),
-      & > .details > :is(.actions, .gone) {
+      & > :is(.details, .leaf) > :is(.actions, .gone) {
         padding-inline-end: 12px;
         margin-block-end: calc(var(--space-1) + 1px);
       }
 
       /* With no action row, the text's end is the box's, and 1px is left under it. */
       & > .bodyOnly,
-      & > .details > .bodyOnly {
+      & > :is(.details, .leaf) > .bodyOnly {
         margin-block-end: calc(var(--space-1) + 1px);
       }
 
@@ -861,17 +893,17 @@
     .comment:is([data-focus], :target) {
       & > .header,
       & > :is(.body, .actions, .gone),
-      & > .details > :is(.body, .actions, .gone) {
+      & > :is(.details, .leaf) > :is(.body, .actions, .gone) {
         background: var(--surface-linked);
       }
 
       & > :is(.body, .gone),
-      & > .details > :is(.body, .gone) {
+      & > :is(.details, .leaf) > :is(.body, .gone) {
         box-shadow: calc(-1 * var(--avatar)) 0 0 var(--surface-linked);
       }
 
       & > .actions,
-      & > .details > .actions {
+      & > :is(.details, .leaf) > .actions {
         box-shadow: calc(-1 * var(--avatar) - var(--space-2)) 0 0 var(--surface-linked);
       }
 

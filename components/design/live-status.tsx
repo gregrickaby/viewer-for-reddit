@@ -20,6 +20,10 @@ interface LiveStatusProps {
   viewers?: number | null
   /** The Pause or Resume control, as a slot at the end of the line. */
   action?: ReactNode
+  /** Other words for a state, such as a comment thread's. */
+  words?: Partial<Record<LiveState, string>>
+  /** Lets a long sentence wrap beside the control instead of pushing it to the next line. */
+  beside?: boolean
 }
 
 /**
@@ -29,15 +33,15 @@ interface LiveStatusProps {
  *
  * @summary the status line of a live thread
  */
-export function LiveStatus({ state, viewers = null, action }: LiveStatusProps) {
+export function LiveStatus({ state, viewers = null, action, words, beside }: LiveStatusProps) {
   const showViewers = viewers && (state === 'live' || state === 'paused')
 
   return (
-    <div className={styles.root}>
+    <div className={beside ? `${styles.root} ${styles.beside}` : styles.root}>
       <p aria-live="polite" className={styles.status} role="status">
         {state === 'live' ? <span aria-hidden="true" className={styles.dot} /> : null}
         {state === 'paused' ? <span aria-hidden="true" className={styles.dotOff} /> : null}
-        {WORDS[state]}
+        {words?.[state] ?? WORDS[state]}
       </p>
       {showViewers ? <span className={styles.viewers}>· {plural(viewers, 'viewer')}</span> : null}
       {action ? <div className={styles.action}>{action}</div> : null}

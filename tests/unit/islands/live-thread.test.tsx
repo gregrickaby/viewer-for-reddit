@@ -265,15 +265,149 @@ describe('LiveThread', () => {
     expect(pollThreadLive).toHaveBeenCalledTimes(1)
   })
 
-  it('says so when Reddit keeps failing, and recovers on resume', async () => {
+  it('says so in place of watching when Reddit keeps failing, and recovers on resume', async () => {
     pollThreadLive.mockResolvedValue({ ok: false, error: { code: 'REDDIT', message: 'no' } })
     thread()
     await tick(600_000)
-    expect(screen.getByRole('alert').textContent).toContain("Couldn't reach Reddit")
+    expect(screen.getByRole('status').textContent).toBe(
+      "Couldn't reach Reddit. Pause and resume to try again.",
+    )
+    expect(screen.queryByText('Watching for new comments')).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
+    expect(screen.getByRole('status').textContent).toBe('Not watching for new comments')
+    pollThreadLive.mockResolvedValue(result(['back']))
     fireEvent.click(screen.getByRole('button', { name: 'Resume' }))
-    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.getByRole('status').textContent).toBe('Watching for new comments')
+    await tick()
+    expect(screen.getAllByText('back')[0]).toBeTruthy()
+  })
+})
+
+describe('a session that has ended', () => {
+  it('stops polling and says to sign in again', async () => {
+    const message = 'Reddit needs you to sign in again.'
+    pollThreadLive.mockResolvedValue({ ok: false, error: { code: 'SIGNED_OUT', message } })
+    thread()
+    await tick()
+    expect(screen.getByRole('status').textContent).toBe(message)
+    await tick(600_000)
+    expect(pollThreadLive).toHaveBeenCalledOnce()
+  })
+})
+
+describe('a streamed comment with something of the reader in it', () => {
+  const streamed = (id: string) => (
+    <li>
+      <article id={`c-${id}`}>
+        <details data-reply="">
+          <summary>Reply</summary>
+        </details>
+        <textarea aria-label={`Reply to ${id}`} />
+        <ol data-sending="" />
+      </article>
+    </li>
+  )
+  const stream = (ids: string[]) =>
+    result([], {
+      items: ids.map((id, index) => ({ id, createdUtc: 200 - index, node: streamed(id) })),
+    })
+  const page = (rendered: string[]) => (
+    <section>
+      <LiveThread bodyHash="h1" cursor={cursor} id="abc123">
+        <LiveComments rendered={rendered} />
+      </LiveThread>
+      {rendered.map((id) => (
+        <article data-testid={`page-${id}`} id={`c-${id}`} key={id}>
+          <details data-reply="">
+            <summary>Reply</summary>
+          </details>
+        </article>
+      ))}
+    </section>
+  )
+
+  async function setUp() {
+    pollThreadLive.mockResolvedValueOnce(stream(['mine'])).mockResolvedValue(result([]))
+    const view = render(page([]))
+    await tick()
+    await tick()
+    const field = screen.getByLabelText<HTMLTextAreaElement>('Reply to mine')
+    return { view, field, copy: field.closest('article')! }
+  }
+  /** Lets the observer and the listeners report. */
+  const settle = () => act(() => vi.advanceTimersByTimeAsync(0))
+
+  it.each([
+    [
+      'a draft',
+      (copy: HTMLElement) =>
+        fireEvent.input(copy.querySelector('textarea')!, { target: { value: 'Half' } }),
+      (copy: HTMLElement) =>
+        fireEvent.input(copy.querySelector('textarea')!, { target: { value: '' } }),
+    ],
+    [
+      'an open box',
+      (copy: HTMLElement) => (copy.querySelector('details')!.open = true),
+      (copy: HTMLElement) => (copy.querySelector('details')!.open = false),
+    ],
+    [
+      'a send on its way',
+      (copy: HTMLElement) => copy.querySelector('ol')!.append(document.createElement('li')),
+      (copy: HTMLElement) => copy.querySelector('ol')!.replaceChildren(),
+    ],
+  ])('stays in place of the page copy while it holds %s', async (_, hold, release) => {
+    const { view, copy } = await setUp()
+    hold(copy)
+    view.rerender(page(['mine']))
+    await settle()
+    expect(copy.isConnected).toBe(true)
+    expect(screen.getByTestId('page-mine').style.display).toBe('none')
+
+    release(copy)
+    await settle()
+    expect(copy.isConnected).toBe(false)
+    expect(screen.getByTestId('page-mine').style.display).toBe('')
+  })
+
+  it('hands focus to the page copy when it leaves', async () => {
+    const { view, copy } = await setUp()
+    copy.querySelector('summary')!.focus()
+    view.rerender(page(['mine']))
+    await settle()
+    expect(document.activeElement).toBe(screen.getByTestId('page-mine').querySelector('summary'))
+  })
+
+  it('is not dropped by the cap while it holds a draft', async () => {
+    const newer = Array.from({ length: MAX_LIVE_COMMENTS }, (_, index) => `n${index}`)
+    pollThreadLive
+      .mockResolvedValueOnce(stream(['mine']))
+      .mockResolvedValueOnce(stream(newer))
+      .mockResolvedValue(result([]))
+    render(page([]))
+    await tick()
+    fireEvent.input(screen.getByLabelText('Reply to mine'), { target: { value: 'Half' } })
+    await tick(60_000)
+    expect(screen.getByLabelText('Reply to n0')).toBeTruthy()
+    expect(screen.getByLabelText<HTMLTextAreaElement>('Reply to mine').value).toBe('Half')
+  })
+})
+
+describe('a streamed comment the refreshed page draws', () => {
+  it('leaves the stream, so it shows once, and the others stay', async () => {
+    pollThreadLive.mockResolvedValueOnce(result(['mine', 'other'])).mockResolvedValue(result([]))
+    const page = (rendered: string[]) => (
+      <LiveThread bodyHash="h1" cursor={cursor} id="abc123">
+        <LiveComments rendered={rendered} />
+      </LiveThread>
+    )
+    const view = render(page([]))
+    await tick()
+    await tick()
+    expect(screen.getByText('mine')).toBeTruthy()
+    view.rerender(page(['mine']))
+    expect(screen.queryByText('mine')).toBeNull()
+    expect(screen.getByText('other')).toBeTruthy()
   })
 })
 

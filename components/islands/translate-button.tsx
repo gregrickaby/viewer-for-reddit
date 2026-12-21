@@ -6,8 +6,6 @@ import { datadogLogs } from '@datadog/browser-logs'
 import { Action } from '@/components/design/action'
 import { toast } from '@/lib/toasts'
 
-import styles from './translate-button.module.css'
-
 // Chrome's built-in AI APIs. Only the parts used here are declared.
 type Availability = 'unavailable' | 'downloadable' | 'downloading' | 'available'
 
@@ -208,16 +206,7 @@ const LABELS: Record<Phase, string> = {
  * Translator and LanguageDetector APIs. It swaps the text of the item's `data-translate`
  * regions node by node, so links and formatting stay. Elsewhere it renders nothing.
  */
-export function TranslateButton({
-  fullname,
-  iconOnly = false,
-  place,
-}: {
-  fullname: string
-  iconOnly?: boolean
-  /** Draws the button as the design's `Action` on a post or a comment. */
-  place?: 'post' | 'comment'
-}) {
+export function TranslateButton({ fullname }: { fullname: string }) {
   const ref = useRef<HTMLSpanElement>(null)
   const [source, setSource] = useState<string | null>(null)
   const [phase, setPhase] = useState<Phase>('idle')
@@ -245,7 +234,8 @@ export function TranslateButton({
   async function onClick() {
     const apis = getApis()
     const article = ref.current?.closest('article')
-    if (!apis || !article || !source) return
+    // Marked busy, not disabled, so it can still be pressed.
+    if (!apis || !article || !source || busy) return
 
     const done = swap.current
     if (done && [...done.originals.keys()].every((node) => node.isConnected)) {
@@ -299,33 +289,19 @@ export function TranslateButton({
   const busy = phase === 'downloading' || phase === 'translating'
   const label = phase === 'downloading' ? `${LABELS.downloading} ${percent}%` : LABELS[phase]
 
+  // `display: contents`: an item without a button keeps its spacing.
   return (
-    <span className={styles.root} ref={ref}>
-      {source && place ? (
+    <span ref={ref} style={{ display: 'contents' }}>
+      {source ? (
         <Action
           aria-busy={busy || undefined}
+          aria-disabled={busy || undefined}
           aria-label={label}
-          disabled={busy}
           label={label}
           onClick={onClick}
-          place={place}
+          place="comment"
           title={phase === 'idle' ? `Translate from ${getLanguageName(source)}` : label}
         />
-      ) : source ? (
-        <button
-          aria-busy={busy || undefined}
-          className={styles.button}
-          disabled={busy}
-          onClick={onClick}
-          title={phase === 'idle' ? `Translate from ${getLanguageName(source)}` : label}
-          type="button"
-        >
-          <svg aria-hidden="true" focusable="false" height="16" viewBox="0 0 20 20" width="16">
-            <path d="M2.5 4.5h8M6.5 2.5v2M8.5 4.5c0 3.5-2.5 6.5-6 8M4.5 7.5c1 2 3 3.5 5 4" />
-            <path d="M10.5 17.5l3-7.5 3 7.5M11.5 15h4" />
-          </svg>
-          <span className={iconOnly && !busy ? 'visually-hidden' : undefined}>{label}</span>
-        </button>
       ) : null}
     </span>
   )

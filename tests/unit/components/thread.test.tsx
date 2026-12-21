@@ -131,10 +131,24 @@ describe('CommentTree', () => {
     expect(out).toContain('>1 hr. ago</time>')
     expect(out).toContain('<p>Hello</p>')
     expect(out).toContain('aria-label="Upvote comment, score 42"')
-    expect(out).toContain('<summary class="action">Reply</summary>')
+    expect(out).toContain('<span>Reply</span></summary>')
     expect(out).not.toContain('Edit comment')
     expect(out).not.toContain('Delete comment')
     expect(out).toContain('href="/r/pics/comments/abc/a_post/c1"')
+  })
+
+  it('posts each reply form to its own comment without script', async () => {
+    const out = await tree([
+      node(commentView(), [node(commentView({ id: 'c2', fullname: 't1_c2' }))]),
+    ])
+    const forms = (out.match(/<form[\s\S]*?<\/form>/g) ?? []).filter((form) =>
+      form.includes('name="parent"'),
+    )
+    expect(forms.map((form) => /name="parent" value="([^"]+)"/.exec(form)?.[1])).toEqual([
+      't1_c1',
+      't1_c2',
+    ])
+    for (const form of forms) expect(form).toContain('type="submit"')
   })
 
   it('keeps spoilers, code blocks and tables out of the fold control', async () => {
@@ -216,7 +230,7 @@ describe('CommentTree', () => {
     expect(out).toContain('Comment removed')
     expect(out).toContain('id="c-c2"')
     // Only the live reply (c2) can be answered.
-    expect(out.match(/>Reply<\/summary>/g)).toHaveLength(1)
+    expect(out.match(/<span>Reply<\/span><\/summary>/g)).toHaveLength(1)
   })
 
   it('marks readable comments for the thread summary, leaving removed ones and hidden scores out', async () => {
@@ -261,7 +275,7 @@ describe('CommentTree', () => {
 
   it('disables voting and replies on read-only threads', async () => {
     const out = await tree([node(commentView())], { readOnly: true })
-    expect(out).not.toContain('>Reply</summary>')
+    expect(out).not.toContain('<span>Reply</span></summary>')
     expect(out).toMatch(/<button[^>]*disabled/)
   })
 

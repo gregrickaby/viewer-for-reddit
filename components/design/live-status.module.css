@@ -18,6 +18,10 @@
     overflow-wrap: anywhere;
   }
 
+  .beside {
+    flex-wrap: nowrap;
+  }
+
   .viewers {
     font: var(--type-small);
   }
@@ -52,6 +56,10 @@
 
   .action {
     margin-inline-start: auto;
+  }
+
+  .beside .action {
+    flex: none;
   }
 
   @keyframes ping {

@@ -1,0 +1,130 @@
+@layer components {
+  .start {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    font-family: var(--font-ui);
+  }
+
+  .note {
+    margin: 0;
+    color: var(--text-2);
+    font: var(--type-small);
+  }
+
+  .panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4) var(--space-4);
+    border-radius: 16px;
+    background: var(--surface-panel);
+    color: var(--text-1);
+    font: 400 14px/20px var(--font-ui);
+    overflow-wrap: anywhere;
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  .title {
+    margin: 0;
+    font: 700 16px/20px var(--font-ui);
+
+    &:focus {
+      outline: none;
+    }
+  }
+
+  .close {
+    position: relative;
+    display: grid;
+    place-items: center;
+    inline-size: 32px;
+    block-size: 32px;
+    margin-inline-end: calc(-1 * var(--space-2));
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: none;
+    color: var(--text-1);
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--action-fill-hover);
+      }
+    }
+
+    @media (pointer: coarse) {
+      &::after {
+        content: '';
+        position: absolute;
+        inset: -6px;
+      }
+    }
+  }
+
+  .download {
+    display: grid;
+    gap: var(--space-2);
+
+    & p {
+      margin: 0;
+      color: var(--text-body);
+    }
+  }
+
+  .progress {
+    display: block;
+    inline-size: 100%;
+    block-size: 4px;
+    border: 0;
+    border-radius: var(--radius-pill);
+    appearance: none;
+    background: var(--action-fill);
+    overflow: hidden;
+
+    &::-webkit-progress-bar {
+      background: var(--action-fill);
+    }
+
+    &::-webkit-progress-value {
+      border-radius: var(--radius-pill);
+      background: var(--primary-fill);
+    }
+
+    &::-moz-progress-bar {
+      border-radius: var(--radius-pill);
+      background: var(--primary-fill);
+    }
+
+    @media (forced-colors: active) {
+      appearance: auto;
+    }
+  }
+
+  .points {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding-inline-start: 20px;
+    color: var(--text-body);
+    list-style: disc;
+  }
+
+  .working {
+    margin: 0;
+    color: var(--text-body);
+  }
+}

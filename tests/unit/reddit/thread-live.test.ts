@@ -6,13 +6,14 @@ import { sample, samples } from '@/tests/helpers/fixtures'
 const redditFetch = vi.fn()
 vi.mock('@/lib/reddit/client', () => ({ redditFetch }))
 vi.mock('@/lib/auth/session', () => ({
+  getUsername: vi.fn(async (): Promise<string | null> => 'fixture_user'),
   requireAuth: vi.fn(async () => ({ accessToken: 'tok', username: 'fixture_user' })),
 }))
 
 const { bodyHashOf, clearThreadCache, cursorFromTree, pollThread } =
   await import('@/lib/reddit/thread-live')
 const session = await import('@/lib/auth/session')
-const { RedditNotFoundError } = await import('@/lib/reddit/errors')
+const { RedditAuthError, RedditNotFoundError } = await import('@/lib/reddit/errors')
 
 const post = sample('Link', (v) => v.is_self === true && !v.removed_by_category)
 const [template] = samples('Comment')
@@ -258,5 +259,19 @@ describe('bodyHashOf', () => {
     expect(bodyHashOf('<p>1-0</p>')).toBe(bodyHashOf('<p>1-0</p>'))
     expect(bodyHashOf('<p>1-0</p>')).not.toBe(bodyHashOf('<p>2-0</p>'))
     expect(bodyHashOf(null)).toBe(bodyHashOf(''))
+  })
+})
+
+describe('pollThread with no session left', () => {
+  beforeEach(() => redditFetch.mockClear())
+
+  it('throws rather than signing the reader out: the poll is not theirs to press', async () => {
+    vi.mocked(session.getUsername).mockResolvedValueOnce(null)
+    vi.mocked(session.requireAuth).mockClear()
+    await expect(pollThread('abc123', { since: 0, seen: [] })).rejects.toBeInstanceOf(
+      RedditAuthError,
+    )
+    expect(session.requireAuth).not.toHaveBeenCalled()
+    expect(redditFetch).not.toHaveBeenCalled()
   })
 })

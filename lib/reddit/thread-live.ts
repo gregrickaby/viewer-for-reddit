@@ -2,11 +2,11 @@ import 'server-only'
 
 import { createHash } from 'node:crypto'
 
-import { requireAuth } from '@/lib/auth/session'
+import { getUsername, requireAuth } from '@/lib/auth/session'
 import type { CommentNode, CommentView, PostView } from '@/lib/view-models'
 
 import { redditFetch } from './client'
-import { RedditNotFoundError } from './errors'
+import { RedditAuthError, RedditNotFoundError } from './errors'
 import { parseItems, parseListing, parseResponse } from './listing'
 import { mapComment } from './mappers/comment'
 import { mapPost } from './mappers/post'
@@ -169,6 +169,8 @@ async function load(id: string, token: string): Promise<Snapshot> {
 
 export async function pollThread(id: string, cursor: WatchCursor): Promise<ThreadPoll> {
   if (!isThingId(id)) throw new RedditNotFoundError()
+  // A timer asks, not the reader, so a session that ended must not sign them out mid-sentence.
+  if (!(await getUsername())) throw new RedditAuthError()
   // The session is checked even when the answer comes from the cache.
   const { accessToken, username } = await requireAuth()
 

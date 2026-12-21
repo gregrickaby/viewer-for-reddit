@@ -29,7 +29,7 @@ import { requestTime } from '@/lib/request-time'
 import { getSettings } from '@/lib/settings'
 import { countSummarizable } from '@/lib/thread-summary'
 import { COMMENT_SORTS, parseThreadQuery, threadSortHref, type CommentSort } from '@/lib/url-state'
-import type { PostView, ThreadView } from '@/lib/view-models'
+import type { CommentNode, PostView, ThreadView } from '@/lib/view-models'
 
 import { CommentTree } from './comment-tree'
 import { bodyReveal, PostBodyText } from './post-body'
@@ -44,6 +44,13 @@ const SORTS: Record<CommentSort, Pick<SortOption, 'label' | 'icon'>> = {
   qa: { label: 'Q&A', icon: 'author' },
 }
 
+/** Every comment the page draws, replies included. */
+function commentIds(nodes: CommentNode[]): string[] {
+  return nodes.flatMap((node) =>
+    node.kind === 'comment' ? [node.comment.id, ...commentIds(node.replies)] : [],
+  )
+}
+
 /** The post card's controls, as the feeds wire them. */
 function slotsOf(post: PostView): PostCardSlots {
   return {
@@ -56,12 +63,7 @@ function slotsOf(post: PostView): PostCardSlots {
       />
     ),
     save: <DesignSave fullname={post.fullname} key={String(post.saved)} saved={post.saved} />,
-    share: (
-      <>
-        <DesignShare permalink={post.permalink} title={post.title} />
-        {post.removal ? null : <TranslateButton fullname={post.fullname} iconOnly place="post" />}
-      </>
-    ),
+    share: <DesignShare permalink={post.permalink} title={post.title} />,
     vote: (
       <DesignVote
         disabled={post.flags.archived}
@@ -104,11 +106,16 @@ function PostPageCard({
           name: post.author ?? '[deleted]',
         }}
         body={
-          post.body && !post.removal ? (
-            <LiveBody>
-              <PostBodyText html={post.body} reveal={reveal} />
-            </LiveBody>
-          ) : undefined
+          post.removal || !post.body ? undefined : (
+            <>
+              <LiveBody>
+                <PostBodyText html={post.body} reveal={reveal} />
+              </LiveBody>
+              <div className={styles.translate}>
+                <TranslateButton fullname={post.fullname} />
+              </div>
+            </>
+          )
         }
         layout="post"
       />
@@ -196,7 +203,7 @@ export async function ThreadSection({ params, searchParams }: ThreadSectionProps
           <DesignCommentBox label="Comment" me={me} parent={post.fullname} />
         )}
 
-        {watching ? <LiveComments /> : null}
+        {watching ? <LiveComments rendered={commentIds(comments)} /> : null}
 
         <ContentReveal contentKey={current}>
           <div className={styles.tree}>

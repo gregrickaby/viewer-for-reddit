@@ -47,38 +47,41 @@ export async function pollThreadLive(input: unknown): Promise<ActionResult<Threa
   if (!parsed.success) return invalid()
   const { id, cursor, bodyHash } = parsed.data
 
-  return runAction(async () => {
-    const [poll, { blurNsfw }] = await Promise.all([pollThread(id, cursor), getSettings()])
-    const now = Date.now()
-    const changed = poll.bodyHash !== bodyHash
-    return {
-      items: poll.comments.map(({ comment, replyTo }) => ({
-        id: comment.id,
-        createdUtc: comment.createdUtc,
-        node: (
-          <ViewTransition default="none" enter="slide-up">
-            <li>
-              <ThreadComment
-                comment={comment}
-                depth={0}
-                now={now}
-                readOnly={false}
-                replyTo={replyTo}
-              />
-            </li>
-          </ViewTransition>
-        ),
-      })),
-      cursor: poll.cursor,
-      bodyHash: poll.bodyHash,
-      body: changed
-        ? {
-            node: poll.post.body ? (
-              <PostBodyText html={poll.post.body} reveal={bodyReveal(poll.post, blurNsfw)} />
-            ) : null,
-          }
-        : null,
-      numComments: poll.post.numComments,
-    }
-  })
+  return runAction(
+    async () => {
+      const [poll, { blurNsfw }] = await Promise.all([pollThread(id, cursor), getSettings()])
+      const now = Date.now()
+      const changed = poll.bodyHash !== bodyHash
+      return {
+        items: poll.comments.map(({ comment, replyTo }) => ({
+          id: comment.id,
+          createdUtc: comment.createdUtc,
+          node: (
+            <ViewTransition default="none" enter="slide-up">
+              <li>
+                <ThreadComment
+                  comment={comment}
+                  depth={0}
+                  now={now}
+                  readOnly={false}
+                  replyTo={replyTo}
+                />
+              </li>
+            </ViewTransition>
+          ),
+        })),
+        cursor: poll.cursor,
+        bodyHash: poll.bodyHash,
+        body: changed
+          ? {
+              node: poll.post.body ? (
+                <PostBodyText html={poll.post.body} reveal={bodyReveal(poll.post, blurNsfw)} />
+              ) : null,
+            }
+          : null,
+        numComments: poll.post.numComments,
+      }
+    },
+    { keepPage: true },
+  )
 }

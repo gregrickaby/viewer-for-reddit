@@ -41,7 +41,7 @@ vi.mock('@/app/actions/settings', () => ({ setTheme: sent.action }))
 const { DesignCommentBox } = await import('@/components/islands/design-comment-box')
 const { DesignVote } = await import('@/components/islands/design-vote')
 const { DesignCommentMenu } = await import('@/components/islands/design-comment-menu')
-const { ComposerForm } = await import('@/components/thread/composer-form')
+const { DesignCommentEdit } = await import('@/components/islands/design-comment-edit')
 const { PostCardHost, usePostActions } = await import('@/components/islands/post-card-host')
 
 const MORE_THAN_A_MINUTE = CHECK_EVERY_MS + 1000
@@ -438,7 +438,7 @@ describe('AppUpdater', () => {
     })
 
     it('waits for an edit, whose new text stays in the box while it sends', async () => {
-      await show(<ComposerForm initial="old" mode="edit" thing="t1_c1" />)
+      await show(<DesignCommentEdit initial="old" thing="t1_c1" />)
       fireEvent.change(screen.getByLabelText('Edit comment'), { target: { value: 'new text' } })
       await press('Save edit')
       expect(sent.waiting).toHaveLength(1)

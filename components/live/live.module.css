@@ -1,65 +1,4 @@
 @layer components {
-  .status {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    color: var(--text-2);
-    font-size: var(--step-minus-1);
-    font-weight: 700;
-  }
-
-  /* A radar ping: the ring spreads from the dot and fades, so "watching" reads as active. */
-  .dot {
-    position: relative;
-    flex: none;
-    inline-size: 0.6rem;
-    block-size: 0.6rem;
-    border-radius: var(--radius-pill);
-    background: var(--success);
-
-    @media (prefers-reduced-motion: no-preference) {
-      &::after {
-        content: '';
-        position: absolute;
-        inset: 0;
-        border-radius: inherit;
-        background: var(--success);
-        animation: ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
-      }
-    }
-  }
-
-  @keyframes ping {
-    0% {
-      opacity: 0.6;
-      transform: scale(1);
-    }
-
-    75%,
-    100% {
-      opacity: 0;
-      transform: scale(3.2);
-    }
-  }
-
-  /* The same dot with the ping and the color taken out, so pausing doesn't move the text. */
-  .dotOff {
-    flex: none;
-    inline-size: 0.6rem;
-    block-size: 0.6rem;
-    border-radius: var(--radius-pill);
-    background: var(--text-3);
-  }
-
-  .banner {
-    padding: var(--space-2) var(--space-3);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-2);
-    background: var(--surface-sunken);
-    color: var(--text-2);
-    font-size: var(--step-minus-1);
-  }
-
   .watch {
     display: grid;
     gap: var(--space-3);
@@ -67,9 +6,16 @@
 
   .updates {
     display: grid;
-    gap: var(--space-3);
+    gap: var(--space-4);
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+
+  .trimmed {
+    margin: 0;
+    color: var(--text-2);
+    font: var(--type-small);
+    text-align: center;
   }
 }

@@ -86,15 +86,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function Comment({
-  id = 't1_es',
-  iconOnly = false,
-  place,
-}: {
-  id?: string
-  iconOnly?: boolean
-  place?: 'post' | 'comment'
-}) {
+function Comment({ id = 't1_es' }: { id?: string }) {
   return (
     <article>
       <h1 data-translate="">Una pregunta sobre libros</h1>
@@ -108,7 +100,7 @@ function Comment({
         </pre>
       </div>
       <footer>
-        <TranslateButton fullname={id} iconOnly={iconOnly} place={place} />
+        <TranslateButton fullname={id} />
       </footer>
       <article>
         <div data-translate="">
@@ -268,19 +260,22 @@ describe('TranslateButton', () => {
       await new Promise<void>((resolve) => (finish = resolve))
       return { translate: (text: string) => translate(text) }
     })
-    render(<Comment iconOnly />)
+    render(<Comment />)
     await nearViewport()
     await tap('Translate')
     await act(async () => {
       progress!(Object.assign(new Event('downloadprogress'), { loaded: 0.42 }))
     })
     expect(screen.getByRole('button').textContent).toContain('Downloading 42%')
+    // Still pressable while busy, so a second press must do nothing.
+    await act(async () => fireEvent.click(screen.getByRole('button')))
+    expect(create).toHaveBeenCalledTimes(1)
     await act(async () => finish())
     expect(screen.getByRole('button', { name: 'Show original' }).title).toBe('Show original')
   })
 
-  it('shows the word Translate with no icon as a design action, even when icon-only', async () => {
-    render(<Comment iconOnly place="comment" />)
+  it('shows the word Translate with no icon as a design action', async () => {
+    render(<Comment />)
     await nearViewport()
     const button = screen.getByRole('button', { name: 'Translate' })
     expect(button.textContent).toBe('Translate')

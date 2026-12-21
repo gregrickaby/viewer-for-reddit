@@ -11,6 +11,7 @@ export type ActionErrorCode =
   | 'NOT_FOUND'
   | 'UNAVAILABLE'
   | 'REDDIT'
+  | 'SIGNED_OUT'
   | 'UNKNOWN'
 
 export interface ActionError {

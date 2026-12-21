@@ -52,7 +52,7 @@ vi.mock('next/navigation', () => ({ redirect: vi.fn(), unstable_rethrow: vi.fn()
 vi.mock('@/lib/auth/session', () => ({ SessionUnavailableError: class extends Error {} }))
 
 const { pollThreadLive } = await import('@/app/actions/thread-live')
-const { RedditNotFoundError } = await import('@/lib/reddit/errors')
+const { RedditAuthError, RedditNotFoundError } = await import('@/lib/reddit/errors')
 
 const request = { id: 'abc123', cursor: { since: 100, seen: ['a'] }, bodyHash: 'hash-before' }
 
@@ -94,6 +94,15 @@ describe('pollThreadLive', () => {
     const result = await pollThreadLive(request)
     if (!result.ok) throw new Error('expected success')
     expect(result.data.body).toEqual({ node: null })
+  })
+
+  it('says the session ended instead of signing out, so the page and its text stay', async () => {
+    pollThread.mockRejectedValueOnce(new RedditAuthError())
+    expect(await pollThreadLive(request)).toEqual({
+      ok: false,
+      error: { code: 'SIGNED_OUT', message: 'Reddit needs you to sign in again.' },
+    })
+    expect(vi.mocked((await import('next/navigation')).redirect)).not.toHaveBeenCalled()
   })
 
   it('returns a typed error when the thread is gone', async () => {

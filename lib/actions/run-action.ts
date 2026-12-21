@@ -42,21 +42,29 @@ export function invalid(message = "That request wasn't valid."): ActionResult<ne
   return { ok: false, error: { code: 'INVALID', message } }
 }
 
+/** For a call that must not sign the reader out, so what they typed stays on the page. */
+export function sessionEnded(): ActionResult<never> {
+  return { ok: false, error: { code: 'SIGNED_OUT', message: REDDIT_MESSAGES.USER_REQUIRED! } }
+}
+
 /**
- * Runs a Server Action's work and turns every failure into an `ActionResult`
- *: nothing raw reaches the client. An expired session signs the
- * user out; Next's own control-flow errors pass through. A `write` that times out may
+ * Runs a Server Action's work and turns every failure into an `ActionResult`: nothing raw
+ * reaches the client. An expired session signs the user out, unless `keepPage` asks for a
+ * result instead; Next's own control-flow errors pass through. A `write` that times out may
  * still have gone through, and its message says so.
  */
 export async function runAction<T>(
   work: () => Promise<T>,
-  { write = false }: { write?: boolean } = {},
+  { write = false, keepPage = false }: { write?: boolean; keepPage?: boolean } = {},
 ): Promise<ActionResult<T>> {
   try {
     return { ok: true, data: await work() }
   } catch (error) {
     unstable_rethrow(error)
-    if (error instanceof RedditAuthError) redirect('/api/auth/signout?reason=expired')
+    if (error instanceof RedditAuthError) {
+      if (keepPage) return sessionEnded()
+      redirect('/api/auth/signout?reason=expired')
+    }
     return { ok: false, error: describe(error, write) }
   }
 }

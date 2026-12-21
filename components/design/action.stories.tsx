@@ -204,3 +204,25 @@ export const AllStates = meta.story({
     )
   },
 })
+
+/**
+ * Working, such as while a comment is translated: it stays in the text color, not faded.
+ *
+ * @summary a busy action
+ */
+export const Busy = meta.story({
+  args: {
+    'aria-busy': true,
+    'aria-disabled': true,
+    icon: undefined,
+    label: 'Translating…',
+    place: 'comment',
+  },
+  play: async ({ canvas }) => {
+    const button = canvas.getByRole('button', { name: 'Translating…' })
+    await expect(getComputedStyle(button).cursor).toBe('progress')
+    await expect(getComputedStyle(button).color).toBe(
+      byTheme('rgb(92, 108, 116)', 'rgb(139, 162, 173)'),
+    )
+  },
+})

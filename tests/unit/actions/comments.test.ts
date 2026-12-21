@@ -8,11 +8,22 @@ const waitForComment = vi.fn(async () => {})
 vi.mock('@/lib/reddit/thread', () => ({ waitForComment }))
 vi.mock('@/lib/reddit/writes', () => ({ submitComment, editComment, deleteComment }))
 vi.mock('next/cache', () => ({ refresh }))
-vi.mock('next/navigation', () => ({ redirect: vi.fn(), unstable_rethrow: vi.fn() }))
-vi.mock('@/lib/auth/session', () => ({ SessionUnavailableError: class extends Error {} }))
+/** A scripted call names its action in a header; a plain form post has none. */
+const posted = { scripted: true }
+vi.mock('next/headers', () => ({
+  headers: async () => new Headers(posted.scripted ? { 'next-action': 'abc' } : {}),
+}))
+const redirect = vi.fn()
+vi.mock('next/navigation', () => ({ redirect, unstable_rethrow: vi.fn() }))
+const getUsername = vi.fn(async (): Promise<string | null> => 'spez')
+vi.mock('@/lib/auth/session', () => ({
+  getUsername,
+  SessionUnavailableError: class extends Error {},
+}))
 
 const actions = await import('@/app/actions/comments')
-const { RedditApiError, RedditRateLimitError } = await import('@/lib/reddit/errors')
+const { RedditApiError, RedditAuthError, RedditRateLimitError } =
+  await import('@/lib/reddit/errors')
 
 const form = (values: Record<string, string>) => {
   const data = new FormData()
@@ -100,5 +111,56 @@ describe('editComment and deleteComment', () => {
     expect((await actions.deleteComment(form({ thing: 'abc' }))).ok).toBe(false)
     expect(editComment).not.toHaveBeenCalled()
     expect(deleteComment).not.toHaveBeenCalled()
+  })
+})
+
+describe('a comment write with an expired session', () => {
+  const ended = {
+    ok: false,
+    error: { code: 'SIGNED_OUT', message: 'Reddit needs you to sign in again.' },
+  }
+  const writes = [
+    ['postComment', () => actions.postComment(form({ parent: 't3_abc', text: 'x' }))],
+    ['editComment', () => actions.editComment(form({ thing: 't1_abc', text: 'x' }))],
+  ] as const
+
+  it.each(writes)('%s answers instead of leaving the page, with no session', async (_, send) => {
+    getUsername.mockResolvedValueOnce(null)
+    expect(await send()).toEqual(ended)
+    expect(submitComment).not.toHaveBeenCalled()
+    expect(editComment).not.toHaveBeenCalled()
+    expect(redirect).not.toHaveBeenCalled()
+  })
+
+  it.each(writes)('%s answers instead of signing out when Reddit says 401', async (name, send) => {
+    const write = name === 'postComment' ? submitComment : editComment
+    write.mockRejectedValueOnce(new RedditAuthError())
+    expect(await send()).toEqual(ended)
+    expect(redirect).not.toHaveBeenCalled()
+  })
+})
+
+describe('a form posted without script, with no session', () => {
+  beforeEach(() => {
+    posted.scripted = false
+    redirect.mockClear()
+    return () => void (posted.scripted = true)
+  })
+
+  it('signs out, since a result would be thrown away', async () => {
+    getUsername.mockResolvedValueOnce(null)
+    await actions.postComment(form({ parent: 't3_abc', text: 'Hi' }))
+    getUsername.mockResolvedValueOnce(null)
+    await actions.editComment(form({ thing: 't1_abc', text: 'Hi' }))
+    expect(redirect.mock.calls).toEqual([
+      ['/api/auth/signout?reason=expired'],
+      ['/api/auth/signout?reason=expired'],
+    ])
+  })
+
+  it('signs out when Reddit rejects the session too', async () => {
+    submitComment.mockRejectedValueOnce(new RedditAuthError())
+    await actions.postComment(form({ parent: 't3_abc', text: 'Hi' }))
+    expect(redirect).toHaveBeenCalledWith('/api/auth/signout?reason=expired')
   })
 })

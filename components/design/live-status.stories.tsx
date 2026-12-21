@@ -181,3 +181,36 @@ export const Narrow = meta.story({
     await expectSteadyLook(canvasElement, 'live-status-narrow')
   },
 })
+
+/**
+ * A comment thread sorted by new, when Reddit can't be reached: its own words, no dot, and a
+ * long sentence that wraps beside Pause.
+ *
+ * @summary a comment thread that can't reach Reddit
+ */
+export const ThreadUnreachable = meta.story({
+  name: 'Thread unreachable',
+  args: {
+    state: 'unreachable',
+    beside: true,
+    words: { unreachable: "Couldn't reach Reddit. Pause and resume to try again." },
+    action: (
+      <Button size="sm" variant="secondary">
+        Pause
+      </Button>
+    ),
+  },
+  render: (args) => (
+    <div style={{ width: 320 }}>
+      <LiveStatus {...args} />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const status = canvas.getByRole('status')
+    await expect(status.textContent).toBe("Couldn't reach Reddit. Pause and resume to try again.")
+    const button = canvas.getByRole('button', { name: 'Pause' })
+    await expect(button.getBoundingClientRect().top).toBeLessThan(
+      status.getBoundingClientRect().bottom,
+    )
+  },
+})

@@ -3,7 +3,8 @@ import { expect, userEvent } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { Action } from '@/components/design/action'
-import { Comment } from '@/components/design/comment'
+import { Comment, ReplyToggle } from '@/components/design/comment'
+import { CommentBox } from '@/components/design/comment-box'
 import { CommentMenu } from '@/components/design/comment-menu'
 import { CommentMore } from '@/components/design/comment-more'
 import { CommentThread, SingleThreadNotice } from '@/components/design/comment-thread'
@@ -3147,5 +3148,33 @@ export const LinkedNoActions = meta.story({
     const reply = articleOf(canvasElement, 'na3').getBoundingClientRect()
     const tint = tintOf(articleOf(canvasElement, 'na2'))
     await expectNear(reply.top - tint.bottom, 1, 0.5)
+  },
+})
+
+/**
+ * Reply opens the box on its own row under the buttons, level with them, so the fold circle
+ * stays beside the votes.
+ *
+ * @summary a comment with its reply box open
+ */
+export const ReplyOpen = meta.story({
+  name: 'Reply open',
+  args: {
+    ...base,
+    replies: <Comment {...base} depth={1} id="k3x9b" more={undefined} />,
+    reply: <ReplyToggle />,
+    replyBox: <CommentBox action={noop} id="reply" label="Reply" placeholder="Write a reply…" />,
+  },
+  play: async ({ canvas }) => {
+    const textbox = () => canvas.queryByRole('textbox', { name: 'Reply' })
+    await expect(textbox()).toBeNull()
+    const actions = canvas.getAllByRole('group', { name: 'Comment actions' })[0]!
+    const height = boxOf(actions).height
+    await userEvent.click(canvas.getByText('Reply', { selector: 'summary span' }))
+    await expect(textbox()).toBeVisible()
+    await expect(boxOf(actions).height).toBe(height)
+    await expect(textbox()!.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      actions.getBoundingClientRect().bottom,
+    )
   },
 })

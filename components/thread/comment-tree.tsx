@@ -1,22 +1,26 @@
 import type { ReactElement, ReactNode } from 'react'
 
-import { Comment } from '@/components/design/comment'
+import { postComment } from '@/app/actions/comments'
+import { Comment, ReplyToggle } from '@/components/design/comment'
+import { CommentBox } from '@/components/design/comment-box'
 import { CommentMore } from '@/components/design/comment-more'
 import { CommentThread } from '@/components/design/comment-thread'
 import { FormattedText } from '@/components/design/formatted-text'
+import { COMMENT_MAX_CHARS, placeholderFor } from '@/components/islands/composer-copy'
+import { DesignCommentEdit } from '@/components/islands/design-comment-edit'
 import { DesignCommentMenu } from '@/components/islands/design-comment-menu'
 import { DesignLiveTime } from '@/components/islands/design-live-time'
-import { DesignReplyDetails } from '@/components/islands/design-reply-details'
+import { DesignReplyBox } from '@/components/islands/design-reply-box'
 import { DesignVote } from '@/components/islands/design-vote'
 import { LinkPendingHint } from '@/components/islands/link-pending-hint'
 import { TranslateButton } from '@/components/islands/translate-button'
 import { RedditHtml } from '@/components/reddit-html'
+import { formAction } from '@/lib/actions/form-action'
 import { absoluteTime, isoTime } from '@/lib/format'
 import { expandMoreHref, type ThreadQuery } from '@/lib/url-state'
 import type { CommentNode, CommentView, MoreNode } from '@/lib/view-models'
 
 import styles from './comment-tree.module.css'
-import { ComposerForm } from './composer-form'
 
 export interface TreeContext {
   /** The post's own path, for "continue this thread" links. */
@@ -74,7 +78,7 @@ function postIdOf(comment: CommentView): string {
 }
 
 /**
- * One comment on the design `Comment`, with its islands as slots: the vote, a Reply panel that
+ * One comment on the design `Comment`, with its islands as slots: the vote, a reply box that
  * posts a form, and the options menu.
  */
 export function ThreadComment({
@@ -112,21 +116,19 @@ export function ThreadComment({
       authorHref={comment.author ? `/user/${comment.author}` : undefined}
       body={
         comment.body ? (
-          <>
-            <FormattedText>
-              {replyTo ? <p>Replying to u/{replyTo}</p> : null}
-              <RedditHtml html={comment.body} translatable />
-            </FormattedText>
+          <div className={styles.own}>
+            <div className={styles.text}>
+              <FormattedText>
+                {replyTo ? <p>Replying to u/{replyTo}</p> : null}
+                <RedditHtml html={comment.body} translatable />
+              </FormattedText>
+            </div>
             {canEdit || comment.mine ? (
               <div className={styles.owner}>
                 {canEdit ? (
-                  <details className={styles.inline} id={editId}>
+                  <details className={styles.edit} id={editId}>
                     <summary className={`${styles.action} ${styles.editSummary}`}>Edit</summary>
-                    <ComposerForm
-                      initial={comment.bodyMarkdown!}
-                      mode="edit"
-                      thing={comment.fullname}
-                    />
+                    <DesignCommentEdit initial={comment.bodyMarkdown!} thing={comment.fullname} />
                   </details>
                 ) : null}
                 {comment.mine ? (
@@ -142,7 +144,7 @@ export function ThreadComment({
                 ) : null}
               </div>
             ) : null}
-          </>
+          </div>
         ) : null
       }
       collapsed={comment.flags.collapsed}
@@ -161,9 +163,6 @@ export function ThreadComment({
       locked={comment.flags.locked}
       more={
         <>
-          {comment.body ? (
-            <TranslateButton fullname={comment.fullname} iconOnly place="comment" />
-          ) : null}
           <DesignCommentMenu
             editPanelId={canEdit ? editId : null}
             fullname={comment.fullname}
@@ -176,6 +175,7 @@ export function ThreadComment({
             postId={postIdOf(comment)}
             saved={comment.saved}
           />
+          {comment.body ? <TranslateButton fullname={comment.fullname} /> : null}
         </>
       }
       op={comment.flags.isSubmitter}
@@ -183,10 +183,21 @@ export function ThreadComment({
       prefetch={false}
       removal={comment.removal}
       replies={replies}
-      reply={
+      reply={canReply ? <ReplyToggle /> : null}
+      replyBox={
         canReply ? (
-          <DesignReplyDetails
-            fallback={<ComposerForm label="Reply" me={me} mode="reply" parent={comment.fullname} />}
+          <DesignReplyBox
+            fallback={
+              <CommentBox
+                action={formAction(postComment)}
+                fields={<input name="parent" type="hidden" value={comment.fullname} />}
+                id={`text-${comment.fullname}`}
+                label="Reply"
+                maxLength={COMMENT_MAX_CHARS}
+                placeholder={placeholderFor(comment.fullname)}
+                submitLabel="Reply"
+              />
+            }
             me={me}
             parent={comment.fullname}
           />

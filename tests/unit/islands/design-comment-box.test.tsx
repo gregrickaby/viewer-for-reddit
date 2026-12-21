@@ -1,3 +1,4 @@
+import { Activity } from 'react'
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -43,12 +44,15 @@ describe('DesignCommentBox', () => {
     expect(screen.getByRole('alert').textContent).toBe('Locked.')
   })
 
-  it('closes the reply details it sits in once the comment posts', async () => {
+  it('closes the reply details of its comment once the comment posts', async () => {
     postComment.mockResolvedValue({ ok: true, data: { id: 'x' } })
     const { container } = render(
-      <details open>
+      <article>
+        <details data-reply="" open>
+          <summary>Reply</summary>
+        </details>
         <DesignCommentBox label="Reply" me="spez" parent="t1_c1" />
-      </details>,
+      </article>,
     )
     fireEvent.change(screen.getByLabelText('Reply'), { target: { value: 'Hi' } })
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Reply' })))
@@ -65,7 +69,149 @@ describe('DesignCommentBox', () => {
     )
     fireEvent.change(screen.getByLabelText('Reply'), { target: { value: 'Hi' } })
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Reply' })))
-    expect(screen.getByText('u/spez · sending…')).toBeTruthy()
+    expect(screen.getByText('u/spez').parentElement!.textContent).toBe('u/spez · sending…')
     await act(async () => settle({ ok: true, data: { id: 'x' } }))
+  })
+
+  it('keeps both drafts when one fails after more was typed', async () => {
+    let settle!: (result: Result) => void
+    postComment.mockImplementation(() => new Promise<Result>((resolve) => (settle = resolve)))
+    render(<DesignCommentBox label="Comment" me="spez" parent="t3_abc" />)
+    type('First')
+    await act(async () => fireEvent.click(submit()))
+    type('Second')
+    await act(async () =>
+      settle({ ok: false, error: { code: 'REDDIT', message: 'This thread is locked.' } }),
+    )
+    expect(screen.getByLabelText<HTMLTextAreaElement>('Comment').value).toBe('First\n\nSecond')
+    expect(screen.getByRole('alert').textContent).toBe('This thread is locked.')
+  })
+
+  it('sends the same text once while it is on its way', async () => {
+    postComment.mockClear()
+    let settle!: (result: Result) => void
+    postComment.mockImplementation(() => new Promise<Result>((resolve) => (settle = resolve)))
+    render(<DesignCommentBox label="Comment" me="spez" parent="t3_abc" />)
+    type('Once')
+    await act(async () => fireEvent.click(submit()))
+    type('Once')
+    await act(async () => fireEvent.click(submit()))
+    expect(postComment).toHaveBeenCalledTimes(1)
+    await act(async () => settle({ ok: true, data: { id: 'x' } }))
+  })
+
+  it.each([
+    ['the session has expired', 'Reddit needs you to sign in again.'],
+    ['the thread was locked while typing', 'This thread is locked.'],
+  ])('keeps the text when %s', async (_, message) => {
+    postComment.mockResolvedValue({ ok: false, error: { code: 'REDDIT', message } })
+    render(<DesignCommentBox label="Comment" me="spez" parent="t3_abc" />)
+    type('Draft')
+    await act(async () => fireEvent.click(submit()))
+    expect(screen.getByLabelText<HTMLTextAreaElement>('Comment').value).toBe('Draft')
+    expect(screen.getByRole('alert').textContent).toBe(message)
+  })
+
+  it('moves focus to the field when a send fails', async () => {
+    postComment.mockResolvedValue({ ok: false, error: { code: 'REDDIT', message: 'No.' } })
+    render(<DesignCommentBox label="Comment" me="spez" parent="t3_abc" />)
+    type('Draft')
+    submit().focus()
+    await act(async () => fireEvent.click(submit()))
+    expect(document.activeElement).toBe(screen.getByLabelText('Comment'))
+  })
+
+  it('keeps the text when the browser is offline', async () => {
+    postComment.mockRejectedValue(new TypeError('Failed to fetch'))
+    render(<DesignCommentBox label="Comment" me="spez" parent="t3_abc" />)
+    type('Draft')
+    await act(async () => fireEvent.click(submit()))
+    expect(screen.getByLabelText<HTMLTextAreaElement>('Comment').value).toBe('Draft')
+    expect(screen.getByRole('alert').textContent).toBe("Couldn't reach the server. Try again.")
+  })
+
+  it('puts the early draft in once, never over newer text or a box already sent', async () => {
+    postComment.mockResolvedValue({ ok: true, data: { id: 'x' } })
+    const page = (mode: 'visible' | 'hidden') => (
+      <Activity mode={mode}>
+        <DesignCommentBox draft="Early" label="Comment" me="spez" parent="t3_abc" />
+      </Activity>
+    )
+    const view = render(page('visible'))
+    const hideAndShow = async () => {
+      await act(async () => view.rerender(page('hidden')))
+      await act(async () => view.rerender(page('visible')))
+    }
+    type('Newer')
+    await hideAndShow()
+    expect(screen.getByLabelText<HTMLTextAreaElement>('Comment').value).toBe('Newer')
+    await act(async () => fireEvent.click(submit()))
+    await hideAndShow()
+    expect(screen.getByLabelText<HTMLTextAreaElement>('Comment').value).toBe('')
+  })
+
+  it('has its live region in the page before anything is sending', () => {
+    render(<DesignCommentBox label="Comment" me="spez" parent="t3_abc" />)
+    const list = screen.getByRole('list')
+    expect(list.getAttribute('aria-live')).toBe('polite')
+    expect(list.childElementCount).toBe(0)
+  })
+
+  const reply = () =>
+    render(
+      <article>
+        <details data-reply="" open>
+          <summary>Reply</summary>
+        </details>
+        <DesignCommentBox label="Reply" me="spez" parent="t1_c1" />
+      </article>,
+    )
+  const field = () => screen.getByLabelText<HTMLTextAreaElement>('Reply')
+  async function sendReply(text: string) {
+    fireEvent.change(field(), { target: { value: text } })
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Reply' })))
+  }
+  function held() {
+    const settlers: ((result: Result) => void)[] = []
+    postComment.mockReset()
+    postComment.mockImplementation(() => new Promise<Result>((resolve) => settlers.push(resolve)))
+    return settlers
+  }
+  const ok: Result = { ok: true, data: { id: 'x' } }
+  const refused: Result = { ok: false, error: { code: 'REDDIT', message: 'No.' } }
+
+  it('stays open while another reply is on its way, and opens again for a failed one', async () => {
+    const settlers = held()
+    const { container } = reply()
+    const details = container.querySelector('details')!
+    await sendReply('A')
+    await sendReply('B')
+    await act(async () => settlers[0]!(ok))
+    expect(details.open).toBe(true)
+    details.open = false
+    await act(async () => settlers[1]!(refused))
+    expect(details.open).toBe(true)
+    expect(field().value).toBe('B')
+  })
+
+  it('sends the same words again when the reader means to', async () => {
+    const settlers = held()
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1_000_000)
+    reply()
+    await sendReply('Same')
+    now.mockReturnValue(1_005_000)
+    await sendReply('Same')
+    expect(postComment).toHaveBeenCalledTimes(2)
+    await act(async () => settlers.forEach((settle) => settle(ok)))
+    now.mockRestore()
+  })
+
+  it('keeps two failed replies in the order they were sent', async () => {
+    const settlers = held()
+    reply()
+    await sendReply('A')
+    await sendReply('B')
+    await act(async () => settlers.forEach((settle) => settle(refused)))
+    expect(field().value).toBe('A\n\nB')
   })
 })

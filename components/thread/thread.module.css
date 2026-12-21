@@ -31,3 +31,15 @@
     block-size: 1rem;
   }
 }
+
+@layer components {
+  /* Translate on a post: its own line under the text, its label level with it. */
+  .translate {
+    margin-block-start: var(--space-1);
+    margin-inline-start: calc(-1 * var(--space-3));
+
+    &:not(:has(button)) {
+      display: none;
+    }
+  }
+}

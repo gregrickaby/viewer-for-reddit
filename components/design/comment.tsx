@@ -2,6 +2,7 @@ import type { Route } from 'next'
 import Link from 'next/link'
 import { Children, isValidElement, type ReactNode } from 'react'
 
+import action from '@/components/design/action.module.css'
 import { DistinguishedMark, Flair, type FlairProps } from '@/components/design/author-marks'
 import { Avatar } from '@/components/design/avatar'
 import { Icon } from '@/components/design/icon'
@@ -68,6 +69,11 @@ interface CommentProps {
   vote?: ReactNode
   /** The Reply action: an `Action` with the `comment` icon and the text "Reply". Locked and archived comments leave it out. */
   reply?: ReactNode
+  /**
+   * The reply box, on its own row under the actions. It shows while the `reply` slot holds an
+   * open `ReplyToggle`, without script too.
+   */
+  replyBox?: ReactNode
   /** The Share action. It is not shown under 768px. */
   share?: ReactNode
   /** The "..." button with the `Menu` it opens. Each slot may be left out and leaves no gap. */
@@ -256,6 +262,21 @@ function CommentActions({
   )
 }
 
+/**
+ * The comment's Reply button, for the `reply` slot: a `<details>` that opens the `replyBox` row,
+ * with or without script.
+ */
+export function ReplyToggle() {
+  return (
+    <details data-reply="">
+      <summary className={`${action.action} ${action.comment} ${styles.replyToggle}`}>
+        <Icon name="comment" size={16} />
+        <span>Reply</span>
+      </summary>
+    </details>
+  )
+}
+
 function CommentFold({ author }: { author: string | null }) {
   return (
     <summary aria-label={`Comment thread by ${author ?? '[deleted]'}`} className={styles.summary}>
@@ -316,6 +337,7 @@ export function Comment({
   removal = null,
   replies,
   reply,
+  replyBox,
   score,
   share,
   stickied = false,
@@ -325,6 +347,9 @@ export function Comment({
   const items = Children.toArray(replies)
   const deeperItems = Children.toArray(deeper)
   const foldable = collapsed || items.length > 0 || deeperItems.length > 0
+  // One that can be replied to is a `<details>` from the start, with no fold control until it
+  // has a reply, so the first reply remounts nothing in it: a box keeps what is typed.
+  const wrapped = foldable || hasContent(replyBox)
   // A deleted account has no name to mark, so it carries no flair or marks.
   const anonymous = author === null
   const content = (
@@ -337,6 +362,7 @@ export function Comment({
             <CommentBody alone={![more, reply, share, vote].some(hasContent)}>{body}</CommentBody>
           ) : null}
           <CommentActions more={more} reply={reply} share={share} vote={vote} />
+          {hasContent(replyBox) ? <div className={styles.replyBox}>{replyBox}</div> : null}
         </>
       )}
       {items.length ? (
@@ -381,9 +407,13 @@ export function Comment({
         stickied={removal ? false : stickied}
         time={time}
       />
-      {foldable ? (
-        <details className={styles.details} open={!collapsed}>
-          <CommentFold author={author} />
+      {wrapped ? (
+        <details className={foldable ? styles.details : styles.leaf} open={!collapsed}>
+          {foldable ? (
+            <CommentFold author={author} />
+          ) : (
+            <summary aria-label="No replies" className={styles.noFold} />
+          )}
           {content}
         </details>
       ) : (

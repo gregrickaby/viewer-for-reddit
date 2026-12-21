@@ -130,3 +130,51 @@ export const Disabled = meta.story({
     await expect(canvas.getByRole('button', { hidden: true, name: 'Comment' })).toBeDisabled()
   },
 })
+
+/**
+ * Editing a comment: the box starts open with the text, the shortcut hint sits at the left of
+ * the button row (not on touch screens), and Cancel puts the text back.
+ *
+ * @summary the comment box editing a comment
+ */
+export const Editing = meta.story({
+  args: {
+    defaultValue: 'I moved it to the north window.',
+    hint: '⌘/Ctrl+Enter to save',
+    label: 'Edit comment',
+    submitLabel: 'Save edit',
+  },
+  play: async ({ canvas, userEvent }) => {
+    const textbox = canvas.getByRole('textbox', { name: 'Edit comment' })
+    await expect(textbox).toHaveValue('I moved it to the north window.')
+    await expect(canvas.getByRole('button', { name: 'Save edit' })).toBeVisible()
+    const hint = canvas.getByText('⌘/Ctrl+Enter to save')
+    await expect(getComputedStyle(hint).display === 'none').toBe(
+      matchMedia('(pointer: coarse)').matches,
+    )
+    await userEvent.type(textbox, ' It perked up.')
+    await userEvent.click(canvas.getByRole('button', { name: 'Cancel' }))
+    await expect(textbox).toHaveValue('I moved it to the north window.')
+  },
+})
+
+/**
+ * An edit on its way: the button says "Saving…" and is marked busy, and the text can't change.
+ *
+ * @summary the comment box while an edit saves
+ */
+export const Saving = meta.story({
+  args: {
+    busy: true,
+    defaultValue: 'I moved it to the north window.',
+    label: 'Edit comment',
+    submitLabel: 'Saving…',
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('textbox', { name: 'Edit comment' })).toHaveAttribute('readonly')
+    await expect(canvas.getByRole('button', { name: 'Saving…' })).toHaveAttribute(
+      'aria-busy',
+      'true',
+    )
+  },
+})

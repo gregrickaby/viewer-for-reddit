@@ -163,6 +163,16 @@ describe('comment replies and folding', () => {
     expect(container.querySelector('ul')).toBeNull()
   })
 
+  it('keeps the reply box and what is typed in it when the first reply arrives', () => {
+    const box = <textarea aria-label="Reply" />
+    const { container, rerender } = render(<Comment {...base} replyBox={box} />)
+    const field = container.querySelector('textarea')!
+    field.value = 'Typed while sending'
+    rerender(<Comment {...base} replies={reply('r1', 1)} replyBox={box} />)
+    expect(container.querySelector('textarea')).toBe(field)
+    expect(field.value).toBe('Typed while sending')
+  })
+
   it('holds its replies in a details that starts open, under the header', () => {
     const { container } = render(<Comment {...base} replies={reply('r1', 1)} />)
     const article = root(container)

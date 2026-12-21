@@ -1,4 +1,4 @@
-/* Copy shared by the comment box island and the server-rendered composer (`ComposerForm`). */
+/* Copy shared by the comment box island and the server-rendered reply form. */
 
 /** Reddit's limit for comment bodies. */
 export const COMMENT_MAX_CHARS = 10_000
