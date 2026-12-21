@@ -15,32 +15,9 @@
       max(0px, calc(env(safe-area-inset-right) - var(--space-4)));
   }
 
-  /* A line above the heading that has no padding of its own. Below 620px the column runs to the screen's edge (the shell has no sidebar until 1200px, and the main column is 768px at most), so it takes the cards' 16px and lines up with the text under it. */
-  .back {
-    @media (width < 620px) {
-      padding-inline: var(--space-4);
-    }
-  }
-
   .heading {
     display: grid;
     padding-inline: var(--space-4);
-  }
-
-  .title {
-    color: var(--text-1);
-    font: var(--type-page-title);
-    overflow-wrap: anywhere;
-  }
-
-  .owner {
-    color: var(--text-2);
-    font: var(--type-label);
-  }
-
-  .description {
-    color: var(--text-2);
-    font: var(--type-label);
   }
 
   .titleSkeleton {

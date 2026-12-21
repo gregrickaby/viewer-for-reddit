@@ -9,7 +9,6 @@ import { DesignViewMenu } from '@/components/islands/design-view-menu'
 import { FeedError } from '@/components/islands/feed-error'
 import { InfiniteFeed } from '@/components/islands/infinite-feed'
 import { ContentReveal } from '@/components/motion/transitions'
-import { BackLink } from '@/components/ui/back-link'
 import { SORT_LABELS, TIME_RANGE_LABELS } from '@/lib/design-sorts'
 import { isCommunityFeed } from '@/lib/feed-source'
 import { getFeed, type FeedSource } from '@/lib/reddit/reads'
@@ -36,6 +35,8 @@ import styles from './listing-feed.module.css'
 import { mapHighlight } from './map-post-card'
 import { readFailure } from './read-failure'
 
+export { ListingBackLink, ListingTitle } from './listing-heading'
+
 export interface ListingFeedProps {
   /** Which feed to read, and the one `loadMoreFeed` reads the later pages of. */
   source: FeedSource
@@ -50,34 +51,6 @@ export interface ListingFeedProps {
   idPrefix: string
   /** The page's heading, drawn above the feed. */
   header?: ReactNode
-}
-
-/** The back link of a page drawn in this column, lined up with the text under it on a narrow screen. */
-export function ListingBackLink({ children, href }: { children: string; href: string }) {
-  return (
-    <div className={styles.back}>
-      <BackLink href={href}>{children}</BackLink>
-    </div>
-  )
-}
-
-/** A visible page heading, with who the page belongs to under it when someone else's, or a line saying what the page is. */
-export function ListingTitle({
-  title,
-  owner,
-  description,
-}: {
-  title: string
-  owner?: string
-  description?: string
-}) {
-  return (
-    <div className={styles.heading}>
-      <h1 className={styles.title}>{title}</h1>
-      {owner ? <p className={styles.owner}>by u/{owner}</p> : null}
-      {description ? <p className={styles.description}>{description}</p> : null}
-    </div>
-  )
 }
 
 /** What a page of this feed waits behind: the same column, a heading and toolbar of the same height, and the posts' placeholders. */

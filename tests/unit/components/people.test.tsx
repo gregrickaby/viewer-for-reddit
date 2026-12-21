@@ -291,9 +291,9 @@ describe('/subreddits', () => {
     )
     expect(out).toContain('Communities (2)')
     expect(out).toContain('People (1)')
-    expect(out).toContain('r/<!-- -->programming')
-    expect(out).not.toContain('u/<!-- -->spez')
-    expect(out).toContain('Leave<!-- --> <!-- -->r/programming<!-- -->?')
+    expect(out).toContain('r/programming')
+    expect(out).not.toContain('u/spez')
+    expect(out).toContain('Leave r/programming?')
   })
 
   it('filters by name or title, and switches to people', async () => {
@@ -303,8 +303,8 @@ describe('/subreddits', () => {
         searchParams={search({ q: 'PICS' })}
       />,
     )
-    expect(filtered).toContain('r/<!-- -->pics')
-    expect(filtered).not.toContain('r/<!-- -->programming')
+    expect(filtered).toContain('r/pics')
+    expect(filtered).not.toContain('r/programming')
     expect(filtered).toContain('href="/subreddits?tab=people&amp;q=PICS"')
     const people = await renderServer(
       <subscriptionsPage.default
@@ -312,7 +312,8 @@ describe('/subreddits', () => {
         searchParams={search({ tab: 'people' })}
       />,
     )
-    expect(people).toContain('u/<!-- -->spez')
+    expect(people).toContain('u/spez')
+    expect(people).toContain('Unfollow u/spez?')
     expect(people).toContain('<input type="hidden" name="tab" value="people"/>')
   })
 

@@ -1,20 +1,22 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 
-import styles from '@/app/(app)/feed-page.module.css'
-import feed from '@/components/feed/feed.module.css'
+import { EmptyState } from '@/components/design/empty-state'
+import { FilterBox } from '@/components/design/filter-box'
+import { ListRowSkeleton } from '@/components/design/list-row-skeleton'
+import { Tabs } from '@/components/design/tabs'
+import { ListingBackLink, ListingTitle } from '@/components/feed/listing-heading'
 import { readFailure } from '@/components/feed/read-failure'
-import { SectionError } from '@/components/islands/section-error'
-import { PageTransition, Reveal, SkeletonExit } from '@/components/motion/transitions'
+import { FeedError } from '@/components/islands/feed-error'
+import { ContentReveal, PageTransition } from '@/components/motion/transitions'
 import { PhoneLinks } from '@/components/shell/phone-links'
-import { SubredditRows, SubredditRowsSkeleton } from '@/components/subreddit/subreddit-row'
-import { BackLink } from '@/components/ui/back-link'
-import { Tabs } from '@/components/ui/tabs'
-import { getMySubscriptions } from '@/lib/reddit/reads'
+import { SubscriptionRows } from '@/components/subscriptions/subscription-rows'
+import { optionalRead } from '@/lib/reddit/optional-read'
+import { getMyMultis, getMySubscriptions } from '@/lib/reddit/reads'
 import { href, parseText, pick, SUBSCRIPTION_TABS, type SubscriptionTab } from '@/lib/url-state'
 import type { SubredditView } from '@/lib/view-models'
 
-import page from './page.module.css'
+import styles from './page.module.css'
 
 export const metadata: Metadata = { title: 'Subscriptions' }
 
@@ -30,6 +32,7 @@ async function Subscriptions({ searchParams }: Pick<PageProps<'/subreddits'>, 's
   } catch (error) {
     return readFailure(error)
   }
+  const multis = await optionalRead('subscriptions-multis', getMyMultis, undefined)
 
   const kind = tab === 'people' ? 'user' : 'community'
   const needle = q.toLowerCase()
@@ -44,10 +47,11 @@ async function Subscriptions({ searchParams }: Pick<PageProps<'/subreddits'>, 's
     communities: all.filter((item) => item.kind === 'community').length,
     people: all.filter((item) => item.kind === 'user').length,
   }
+  const noun = LABELS[tab].toLowerCase()
 
   return (
-    <section aria-label={LABELS[tab]} className={feed.feed}>
-      <div className={page.toolbar}>
+    <>
+      <div className={styles.toolbar}>
         <Tabs
           label="Subscription types"
           tabs={SUBSCRIPTION_TABS.map((value) => ({
@@ -59,39 +63,29 @@ async function Subscriptions({ searchParams }: Pick<PageProps<'/subreddits'>, 's
             current: value === tab,
           }))}
         />
-        {/* A plain GET form: filtering is URL state, applied on the server. */}
-        <form action="/subreddits" className={page.filter} method="get" role="search">
-          {tab === 'people' ? <input name="tab" type="hidden" value="people" /> : null}
-          <label className="visually-hidden" htmlFor="subscription-filter">
-            Filter {LABELS[tab].toLowerCase()}
-          </label>
-          <input
-            className={page.input}
-            defaultValue={q}
-            id="subscription-filter"
-            name="q"
-            placeholder={`Filter ${LABELS[tab].toLowerCase()}…`}
-            type="search"
-          />
-        </form>
+        <FilterBox
+          action="/subreddits"
+          clearHref={href('/subreddits', { tab: tab === 'people' ? tab : null })}
+          fields={tab === 'people' ? { tab } : undefined}
+          label={`Filter ${noun}`}
+          placeholder={`Filter ${noun}`}
+          value={q}
+        />
       </div>
-      <div className={feed.list}>
-        {items.length > 0 ? (
-          <SubredditRows confirmLeave items={items} />
-        ) : (
-          <div className={feed.notice}>
-            <p className={feed.noticeTitle}>
-              {q ? `No matches for "${q}"` : `No ${LABELS[tab].toLowerCase()} yet`}
-            </p>
-            <p>
+      <section aria-label={LABELS[tab]}>
+        <ContentReveal contentKey={`${tab}:${q}`}>
+          {items.length > 0 ? (
+            <SubscriptionRows items={items} multis={multis} />
+          ) : (
+            <EmptyState title={q ? `No matches for "${q}"` : `No ${noun} yet`}>
               {tab === 'people'
                 ? 'Follow people from their profiles.'
                 : 'Search for communities to join.'}
-            </p>
-          </div>
-        )}
-      </div>
-    </section>
+            </EmptyState>
+          )}
+        </ContentReveal>
+      </section>
+    </>
   )
 }
 
@@ -99,22 +93,23 @@ export default function SubscriptionsPage({ searchParams }: PageProps<'/subreddi
   return (
     <PageTransition>
       <div className={styles.page}>
-        <BackLink href="/home">Home</BackLink>
-        <h1 className={styles.title}>Subscriptions</h1>
+        <ListingBackLink href="/home">Home</ListingBackLink>
+        <ListingTitle large title="Subscriptions" />
         <PhoneLinks />
-        <SectionError title="Couldn't load your subscriptions">
+        <FeedError title="Couldn't load your subscriptions">
           <Suspense
             fallback={
-              <SkeletonExit>
-                <SubredditRowsSkeleton />
-              </SkeletonExit>
+              <>
+                <div aria-hidden="true" className={styles.toolbar}>
+                  <span className={`skeleton ${styles.toolbarSkeleton}`} />
+                </div>
+                <ListRowSkeleton />
+              </>
             }
           >
-            <Reveal>
-              <Subscriptions searchParams={searchParams} />
-            </Reveal>
+            <Subscriptions searchParams={searchParams} />
           </Suspense>
-        </SectionError>
+        </FeedError>
       </div>
     </PageTransition>
   )
