@@ -34,6 +34,8 @@ type LinkActionProps = ActionBaseProps &
     href: string
     /** The view transition types the link starts, such as `['nav-forward']`. */
     transitionTypes?: string[]
+    /** Turns Next's prefetch off with `false`, for a link to the page it is on. */
+    prefetch?: false
   }
 
 /** A visible label, or an `aria-label`, must be there: a button or link needs a name. */

@@ -18,10 +18,16 @@ interface PostCardBaseProps {
    * pages of a feed never share one.
    */
   postId: string
-  /** The post's title, which is also the link to the post. */
+  /** The post's title, the link to the post in the `feed` layout. */
   title: string
   /** Where the post opens, such as `/r/PlantClinic/comments/abc/title`. */
   href: string
+  /**
+   * `feed` (the default) is the card in a list: the title links to the post and the whole card
+   * opens it. `post` is the post on its own page: an `h1` title with no link, the author under
+   * the community, the full text and no card-wide click.
+   */
+  layout?: 'feed' | 'post'
   /** How long ago the post was made, as it reads on screen, such as `3 hr. ago`. */
   time: string
   /** The exact time, as an ISO date, for the `<time>` element. */
@@ -153,6 +159,12 @@ type PostCardWhoProps =
       /** The community the post is in. */
       community: PostCardCommunity
       author?: never
+    }
+  | {
+      /** The `post` layout draws the author on its own line under the community. */
+      community: PostCardCommunity
+      author: PostCardAuthor
+      layout: 'post'
     }
   | {
       community?: never
@@ -294,11 +306,19 @@ export function Status({
   )
 }
 
-/** The author's round picture (24px, 16px in a compact row) and `u/name`: a link to the profile, or plain text for a deleted account. */
-export function Byline({ author, size = 24 }: { author: PostCardAuthor; size?: 16 | 24 }) {
+/** The author's round picture (24px, 16px in a compact row) and `u/name`: a link to the profile, or plain text for a deleted account. `avatar={false}` leaves the picture out. */
+export function Byline({
+  author,
+  avatar = true,
+  size = 24,
+}: {
+  author: PostCardAuthor
+  avatar?: boolean
+  size?: 16 | 24
+}) {
   const content = (
     <>
-      <Avatar size={size} src={author.src} />
+      {avatar ? <Avatar size={size} src={author.src} /> : null}
       <span className={styles.authorName}>u/{author.name}</span>
     </>
   )
@@ -314,6 +334,33 @@ export function Byline({ author, size = 24 }: { author: PostCardAuthor; size?: 1
     </Link>
   ) : (
     <span className={className}>{content}</span>
+  )
+}
+
+/**
+ * The community a post is shown under in the `post` layout: its 32px picture and its name in
+ * bold, linked to the community.
+ */
+function PostCommunity({ community }: { community: PostCardCommunity }) {
+  return (
+    <Link
+      className={styles.postCommunity}
+      href={community.href as Route}
+      interestfor={community.interestFor}
+      transitionTypes={['nav-forward']}
+    >
+      {community.src ? (
+        <Avatar size={32} src={community.src} />
+      ) : (
+        <span
+          className={styles.postCommunityIcon}
+          style={community.color ? { color: community.color } : undefined}
+        >
+          <Icon name="community-fill" size={32} />
+        </span>
+      )}
+      <span>{`r/${community.name}`}</span>
+    </Link>
   )
 }
 
@@ -464,12 +511,15 @@ export function PostMedia(props: { gate: boolean; label: string } & PostCardCont
 }
 
 /**
- * A post in the feed. The whole card opens the post through the title's link, and every other
- * control sits above it. It has no state and no handlers, so it renders on the server: the
- * vote, save, share, more and join controls come in as slots, and an island can supply them.
- * It covers text, image, gallery, embed, GIF, video and link posts.
+ * A post in the feed, or on its own page with `layout="post"`. In the feed the whole card opens
+ * the post through the title's link, and every other control sits above it. In the `post` layout
+ * the title is the page's `h1` with no link, the header puts the author on its own line under the
+ * community, the text isn't clamped, and nothing on the card opens the post. It has no state and
+ * no handlers, so it renders on the server: the vote, save, share, more and join controls come in
+ * as slots, and an island can supply them. It covers text, image, gallery, embed, GIF, video and
+ * link posts.
  *
- * @summary a feed post with its header, title, text, picture or link, and action row
+ * @summary a post card, in a feed or on its own page
  */
 export function PostCard(props: PostCardProps) {
   const {
@@ -485,6 +535,7 @@ export function PostCard(props: PostCardProps) {
     href,
     gate = false,
     join,
+    layout = 'feed',
     locked = false,
     more,
     nsfw = false,
@@ -498,12 +549,17 @@ export function PostCard(props: PostCardProps) {
     title,
     vote,
   } = props
+  const postLayout = layout === 'post'
   const label = coverLabel(nsfw, spoiler)
   const crowded = Boolean(join) || pinned || locked || archived
   const titleId = `post-title-${postId}`
   const cross = crosspost && !removal ? crosspost : null
-  const ownTitleDrawn = !cross || cross.title.trim() !== title.trim()
-  const heading = ownTitleDrawn ? (
+  const ownTitleDrawn = postLayout || !cross || cross.title.trim() !== title.trim()
+  const heading = postLayout ? (
+    <h1 className={styles.title} id={titleId}>
+      {title}
+    </h1>
+  ) : ownTitleDrawn ? (
     <h2 className={styles.title} id={titleId}>
       <Link className={styles.link} href={href as Route} transitionTypes={['nav-forward']}>
         {title}
@@ -519,7 +575,7 @@ export function PostCard(props: PostCardProps) {
       <span className="visually-hidden">{title}</span>
     </Link>
   )
-  const OriginalHeading = ownTitleDrawn ? 'h3' : 'h2'
+  const OriginalHeading = ownTitleDrawn && !postLayout ? 'h3' : 'h2'
 
   const link = props.kind === 'link' ? props : null
   const address = link ? (
@@ -562,12 +618,18 @@ export function PostCard(props: PostCardProps) {
   )
 
   return (
-    <article aria-labelledby={titleId} className={styles.card}>
+    <article
+      aria-labelledby={titleId}
+      className={styles.card}
+      data-layout={postLayout ? 'post' : undefined}
+    >
       <header className={`${styles.header} ${crowded ? styles.crowded : ''}`}>
         <div className={styles.who}>
-          {author ? (
+          {postLayout && community ? (
+            <PostCommunity community={community} />
+          ) : author ? (
             <Byline author={author} />
-          ) : (
+          ) : community ? (
             <Community
               color={community.color}
               href={community.href}
@@ -576,7 +638,7 @@ export function PostCard(props: PostCardProps) {
               src={community.src}
               transitionTypes={['nav-forward']}
             />
-          )}
+          ) : null}
           <span aria-hidden="true" className={styles.dot}>
             •
           </span>
@@ -584,6 +646,11 @@ export function PostCard(props: PostCardProps) {
             {time}
           </time>
           {distinguished ? <DistinguishedMark distinguished={distinguished} noun="Post" /> : null}
+          {postLayout && community && author ? (
+            <div className={styles.authorLine}>
+              <Byline author={author} avatar={false} />
+            </div>
+          ) : null}
         </div>
         <div className={styles.end}>
           <span aria-hidden="true" className={styles.spacer} />
@@ -700,6 +767,7 @@ export function PostCard(props: PostCardProps) {
           icon="comment"
           label={commentCount}
           place="post"
+          prefetch={layout === 'post' ? false : undefined}
           transitionTypes={['nav-forward']}
         />
         <div className={styles.save}>{save}</div>

@@ -1,0 +1,120 @@
+@layer components {
+  .form {
+    display: grid;
+    min-inline-size: 0;
+  }
+
+  /* At rest one 42px pill: the 40px field plus a 1px border above and below. */
+  .box {
+    display: grid;
+    border: 1px solid var(--divider);
+    border-radius: 20px;
+    background: transparent;
+    color: var(--text-1);
+
+    &:focus-within {
+      border-color: var(--border-strong);
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+  }
+
+  @media (hover: hover) {
+    .box:not(:focus-within, :has(.text:not(:placeholder-shown))):hover {
+      background: var(--action-fill-hover);
+    }
+  }
+
+  /*
+   * Open: the box has focus inside or text in the field. It keeps its corners and border, takes
+   * the page's fill, and shows the footer. Done in CSS, so it opens before script loads.
+   */
+  .box:is(:focus-within, :has(.text:not(:placeholder-shown))) {
+    background: var(--surface-page);
+  }
+
+  .text {
+    display: block;
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-inline-size: 0;
+    block-size: 40px;
+    margin: 0;
+    padding: 10px 16px;
+    border: 0;
+    border-radius: 20px;
+    appearance: none;
+    background: none;
+    color: var(--text-1);
+    font: 400 16px/20px var(--font-ui);
+    outline: none;
+    resize: vertical;
+
+    &::placeholder {
+      color: var(--text-2);
+      opacity: 1;
+    }
+
+    &:disabled {
+      color: var(--text-disabled);
+      cursor: not-allowed;
+      -webkit-text-fill-color: var(--text-disabled);
+    }
+  }
+
+  .box:is(:focus-within, :has(.text:not(:placeholder-shown))) .text {
+    block-size: auto;
+    min-block-size: 64px;
+    padding: 12px 16px;
+    font: 400 14px/20px var(--font-ui);
+
+    /* 16px on touch screens, so iOS Safari doesn't zoom in on focus. */
+    @media (pointer: coarse) {
+      font-size: 16px;
+    }
+  }
+
+  /* Where the browser can size a field to its text, the field grows with it. */
+  @supports (field-sizing: content) {
+    .text {
+      field-sizing: content;
+      resize: none;
+    }
+  }
+
+  .footer {
+    display: none;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    block-size: 40px;
+    padding: 0 var(--space-2);
+  }
+
+  .box:is(:focus-within, :has(.text:not(:placeholder-shown))) .footer {
+    display: flex;
+  }
+
+  .error {
+    margin: var(--space-1) 0 0;
+    padding-inline: 16px;
+    color: var(--danger);
+    font: 400 12px/16px var(--font-ui);
+  }
+
+  /* Forced colors drops the colors, so the box keeps an edge and the ring is the system's. */
+  @media (forced-colors: active) {
+    .box {
+      border-color: ButtonText;
+    }
+
+    .box:focus-within {
+      outline-color: Highlight;
+    }
+
+    .text:disabled {
+      color: GrayText;
+      -webkit-text-fill-color: GrayText;
+    }
+  }
+}

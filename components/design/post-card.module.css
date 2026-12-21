@@ -892,4 +892,110 @@
       padding-inline: 10px;
     }
   }
+
+  /*
+   * The post on its own page: no card-wide link, so no pointer cursor and no hover fill. The
+   * header stacks the author under the community, the title is the page's h1, the text runs its
+   * full length, and the action row sits 24px below it.
+   */
+  .card[data-layout='post'] {
+    cursor: auto;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .card[data-layout='post']:hover,
+    .card[data-layout='post']:focus-within {
+      background: var(--surface-card);
+    }
+  }
+
+  /* 16px above, 4px below: the community row, then the author on its own line. */
+  .card[data-layout='post'] .header {
+    flex-wrap: wrap;
+    height: auto;
+    margin-block: 0;
+    padding: 16px 0 4px;
+  }
+
+  .card[data-layout='post'] .postCommunity {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    color: var(--text-body);
+    font: 700 12px/16px var(--font-ui);
+    text-decoration: none;
+    white-space: nowrap;
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+      border-radius: var(--radius-pill);
+    }
+  }
+
+  .postCommunityIcon {
+    display: inline-flex;
+    flex: none;
+    width: 32px;
+    height: 32px;
+  }
+
+  /* The author line under the community, wrapped onto its own row. */
+  .card[data-layout='post'] .authorLine {
+    display: flex;
+    flex-basis: 100%;
+    order: 3;
+    min-width: 0;
+  }
+
+  .card[data-layout='post'] .authorLine .author {
+    font-weight: 400;
+  }
+
+  /*
+   * The post page's heading: 600 18px/24px on a phone and 24px/28px from 768px, balanced, with
+   * 8px (16px) under it.
+   */
+  .card[data-layout='post'] .title {
+    margin-block: 0 8px;
+    font: 600 18px/24px var(--font-ui);
+    text-wrap: balance;
+
+    @media (width >= 768px) {
+      margin-block-end: 16px;
+      font: 600 24px/28px var(--font-ui);
+    }
+  }
+
+  /* The flair sits 4px under the heading, letting its own margin collapse against the title's. */
+  .card[data-layout='post'] [data-flair] {
+    margin-block: calc(4px - 8px) 8px;
+
+    @media (width >= 768px) {
+      margin-block: calc(4px - 16px) 14px;
+    }
+  }
+
+  /* The whole text, unclamped, with balanced line breaks on the paragraphs. */
+  .card[data-layout='post'] .preview {
+    display: block;
+    overflow: visible;
+    line-clamp: none;
+    -webkit-line-clamp: none;
+    text-wrap: pretty;
+    pointer-events: auto;
+  }
+
+  /* No stretched link covers the card here, so the picture, player and text cover take clicks themselves. */
+  .card[data-layout='post'] :is(.media, .textGate) {
+    pointer-events: auto;
+  }
+
+  /* The action row: 48px high, 24px above it. */
+  .card[data-layout='post'] .actions {
+    height: 48px;
+    margin-block-start: 24px;
+    padding-top: 0;
+  }
 }
