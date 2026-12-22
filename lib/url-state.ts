@@ -36,6 +36,7 @@ function first(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value
 }
 
+/** A feed's sort and page from the URL. Unknown values fall back to the defaults. */
 export function parseFeedQuery(
   params: SearchParams,
   sorts: readonly FeedSort[] = HOME_SORTS,
@@ -167,6 +168,7 @@ export interface ThreadQuery {
 
 const MORE_ID = new RegExp(`^${THING_ID_BODY}$`)
 
+/** A thread's comment sort and expanded `more` ids from the URL, invalid ones dropped. */
 export function parseThreadQuery(params: SearchParams): ThreadQuery {
   const sort = first(params.sort)
   const more = (first(params.more) ?? '')

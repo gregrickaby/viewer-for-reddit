@@ -19,7 +19,7 @@ import { EmptyResponse } from './schemas/responses'
 export type MultiVisibility = MultiView['visibility']
 
 /** What the edit form controls. Subreddits are managed one at a time. */
-export interface MultiDetails {
+interface MultiDetails {
   displayName: string
   description: string
   visibility: MultiVisibility

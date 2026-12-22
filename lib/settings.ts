@@ -12,7 +12,7 @@ import { THEME_COOKIE } from '@/lib/theme-cookie'
 export const BLUR_COOKIE = 'rv_blur_nsfw'
 export const FEED_VIEW_COOKIE = 'rv_feed_view'
 
-export const THEMES = ['system', 'light', 'dark'] as const
+const THEMES = ['system', 'light', 'dark'] as const
 export type Theme = (typeof THEMES)[number]
 
 export const FEED_VIEWS = ['card', 'compact'] as const
@@ -28,7 +28,7 @@ export function isTheme(value: unknown): value is Theme {
   return THEMES.some((theme) => theme === value)
 }
 
-export function isFeedView(value: unknown): value is FeedView {
+function isFeedView(value: unknown): value is FeedView {
   return FEED_VIEWS.some((view) => view === value)
 }
 

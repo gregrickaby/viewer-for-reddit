@@ -60,7 +60,7 @@ export const Me = MeSchema.pick({
 })
 
 /** Reddit returns only the name for a suspended account. */
-export const SuspendedAccount = z.object({ name: z.string(), is_suspended: z.literal(true) })
+const SuspendedAccount = z.object({ name: z.string(), is_suspended: z.literal(true) })
 
 export const ProfileThing = thing('t2', z.union([SuspendedAccount, Account]))
 

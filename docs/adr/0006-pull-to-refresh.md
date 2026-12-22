@@ -9,7 +9,7 @@ The installed app has no reload button. Reloading the whole page on a pull spend
 
 ## Decision
 
-A pull reads only the section on screen: a feed's first page, or a post and its comments (`loadPulled`, `Pulled`). A refused, failed or dropped read keeps the screen and says why in a pop-up, an ended session included. Typed, unsent text on the post blocks a post pull. Press and hold works on feed posts only.
+A pull reads only the section on screen: a feed's first page (saved items, search results, profile activity, and active threads included), or a post and its comments (`loadPulled`, `Pulled`). A refused, failed or dropped read keeps the screen and says why in a pop-up, an ended session included. Typed, unsent text on the post blocks a post pull. Press and hold works on feed posts only.
 
 ## Consequences
 

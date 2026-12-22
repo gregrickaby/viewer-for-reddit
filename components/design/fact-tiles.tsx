@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 
 import styles from './fact-tiles.module.css'
 
-export interface Fact {
+interface Fact {
   title: string
   /** One or two paragraphs, or a paragraph and a button. */
   body: ReactNode

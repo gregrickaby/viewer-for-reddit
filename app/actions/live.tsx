@@ -21,7 +21,7 @@ const PollRequest = z.object({
 
 const OlderRequest = z.object({ id: Id, after: Cursor })
 
-export interface LivePoll {
+interface LivePoll {
   items: ReactNode
   count: number
   /** The newest update's cursor, or null when nothing new came back. */
@@ -29,7 +29,7 @@ export interface LivePoll {
   event: { live: boolean; viewers: number | null } | null
 }
 
-export interface LiveOlder {
+interface LiveOlder {
   items: ReactNode
   after: string | null
 }

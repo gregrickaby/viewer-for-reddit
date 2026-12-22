@@ -101,7 +101,7 @@ describe('the signed-in layout', () => {
     expect(header).toMatch(/<button[^>]*aria-label="Menu"[^>]*popovertarget="app-sidebar"/i)
   })
 
-  it('keeps the old navigation links: the feeds, the lists, and the links at the foot', async () => {
+  it('keeps the navigation links: the feeds, the lists, and the links at the foot', async () => {
     state.multis = [multiView({ displayName: 'News', href: '/m/news' })]
     state.subscriptions = [subredditView({ name: 'pics', href: '/r/pics' })]
     const out = sidebar(await layout())

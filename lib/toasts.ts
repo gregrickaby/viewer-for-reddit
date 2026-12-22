@@ -1,4 +1,4 @@
-export type ToastTone = 'success' | 'error'
+type ToastTone = 'success' | 'error'
 
 export interface Toast {
   id: number
@@ -41,7 +41,7 @@ function stop(id: number) {
 
 /**
  * Shows a toast and returns its id. The same message in the same tone restarts
- * its timer and moves to the newest slot instead of stacking. The oldest toast drops past three.
+ * its timer and moves to the newest slot instead of stacking. Past three, the oldest toast without focus or hover drops.
  */
 export function toast({ message, tone }: { message: string; tone: ToastTone }): number {
   const existing = toasts.find((item) => item.message === message && item.tone === tone)
@@ -60,8 +60,12 @@ export function toast({ message, tone }: { message: string; tone: ToastTone }): 
   clocks.set(id, clock)
   start(id, clock)
   const next = [...toasts, { id, message, tone }]
-  for (const dropped of next.splice(0, Math.max(0, next.length - MAX_TOASTS))) stop(dropped.id)
-  toasts = next
+  // A paused toast has focus or hover. The new one never drops.
+  const older = next.slice(0, -1)
+  const loose = older.filter((item) => clocks.get(item.id)!.startedAt !== null)
+  const dropped = [...loose, ...older].slice(0, Math.max(0, next.length - MAX_TOASTS))
+  for (const item of dropped) stop(item.id)
+  toasts = next.filter((item) => !dropped.includes(item))
   emit()
   return id
 }

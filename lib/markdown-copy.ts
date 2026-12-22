@@ -41,6 +41,7 @@ function postBody(post: RedditLink): string {
   return link(post.title, post.url_overridden_by_dest ?? post.url)
 }
 
+/** A post as Markdown to paste elsewhere: title, byline, link, and body. */
 export function postMarkdown(post: RedditLink): string {
   const header = [
     `# ${post.title}`,
@@ -52,6 +53,7 @@ export function postMarkdown(post: RedditLink): string {
   return (body ? [...header, '', body] : header).join('\n')
 }
 
+/** A comment as Markdown to paste elsewhere: byline, link, and body. */
 export function commentMarkdown(comment: RedditComment, post: RedditLink): string {
   return [
     `Comment by ${by(comment.author)} on "${post.title}" in r/${comment.subreddit} · ${isoTime(comment.created_utc)}${points(comment.score, comment.score_hidden)}`,

@@ -14,7 +14,7 @@ function declarations(file: string, source = readFileSync(file, 'utf8')): Map<st
   return map
 }
 
-const redesignCss = readFileSync('app/styles/redesign-tokens.css', 'utf8')
+const redesignCss = readFileSync('app/styles/design-tokens.css', 'utf8')
 // Declarations after the first media query apply only at that width.
 const [redesignBase = '', ...redesignMedia] = redesignCss.split('@media')
 const redesign = declarations('', redesignBase)
@@ -50,7 +50,7 @@ describe('foundations colors page', () => {
     (name) => !name.startsWith('--type-') && !name.startsWith('--font-'),
   )
 
-  it('lists every color token from the redesign file once', () => {
+  it('lists every color token from the design token file once', () => {
     expect(swatches.map((s) => s[1]).sort()).toEqual([...colorTokens].sort())
   })
 
@@ -62,7 +62,7 @@ describe('foundations colors page', () => {
   )
 })
 
-describe('redesign font', () => {
+describe('design font', () => {
   it('uses the device font stack reddit.com uses', () => {
     expect(redesign.get('--font-ui')?.toLowerCase()).toBe(
       "-apple-system, system-ui, 'segoe ui', roboto, 'helvetica neue', arial, 'apple color emoji', 'segoe ui emoji', 'segoe ui symbol', sans-serif",

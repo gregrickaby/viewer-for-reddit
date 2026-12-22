@@ -18,7 +18,7 @@ const KEY = 'page-state'
 /** How often a visible page refreshes its note, so a crash reports its last post count. */
 const TICK_MS = 10_000
 
-export type PageEnd = 'pagehide' | 'hidden' | 'visible'
+type PageEnd = 'pagehide' | 'hidden' | 'visible'
 
 interface PageState {
   path: string
@@ -30,7 +30,7 @@ interface PageState {
   at: number
 }
 
-export interface PageLoadContext {
+interface PageLoadContext {
   /** `navigate`, `reload`, `back_forward`, or `prerender`. */
   navigation: string | null
   /** The last note from the page before this one in the tab. */

@@ -12,7 +12,7 @@ vi.mock('@/app/actions/comments', () => ({
   deleteComment: vi.fn(),
 }))
 
-const { PendingButton } = await import('@/components/islands/pending-button')
+const { DesignPendingButton } = await import('@/components/islands/design-pending-button')
 const { DesignCommentEdit } = await import('@/components/islands/design-comment-edit')
 
 afterEach(() => {
@@ -20,18 +20,20 @@ afterEach(() => {
   editComment.mockReset()
 })
 
-describe('PendingButton', () => {
-  it('reflects the form status unless told otherwise', () => {
+describe('DesignPendingButton', () => {
+  it('is busy and disabled while its form sends', async () => {
+    let finish = () => {}
     render(
-      <form>
-        <PendingButton>Go</PendingButton>
-        <PendingButton pending variant="ghost">
-          Busy
-        </PendingButton>
+      <form action={() => new Promise<void>((resolve) => (finish = resolve))}>
+        <DesignPendingButton>Go</DesignPendingButton>
       </form>,
     )
-    expect(screen.getByText('Go').getAttribute('aria-busy')).toBe('false')
-    expect(screen.getByText('Busy').hasAttribute('disabled')).toBe(true)
+    const button = screen.getByRole('button', { name: 'Go' })
+    expect(button.getAttribute('aria-busy')).toBe('false')
+    await act(async () => void fireEvent.click(button))
+    expect(button.getAttribute('aria-busy')).toBe('true')
+    expect(button.hasAttribute('disabled')).toBe(true)
+    await act(async () => finish())
   })
 })
 

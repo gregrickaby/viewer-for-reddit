@@ -42,7 +42,7 @@ import { readFailure } from './read-failure'
 
 export { ListingBackLink, ListingTitle } from './listing-heading'
 
-export interface ListingFeedProps {
+interface ListingFeedProps {
   /** Which feed to read, and the one `loadMoreFeed` reads the later pages of. */
   source: FeedSource
   /** The route the sorts and cursors link to, such as `/r/popular`. */

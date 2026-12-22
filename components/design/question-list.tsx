@@ -4,7 +4,7 @@ import { Icon } from '@/components/design/icon'
 
 import styles from './question-list.module.css'
 
-export interface Question {
+interface Question {
   question: string
   answer: ReactNode
 }

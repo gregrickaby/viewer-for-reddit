@@ -4,7 +4,7 @@ import { Button, ButtonLink } from '@/components/design/button'
 import { MenuPanel, MenuPanelFooter, MenuPanelText } from '@/components/design/menu-panel'
 
 /** What the reader tried to do. Reddit asks for a permission that earlier sign-ins don't have. */
-export type SignInAgainAction = 'hide' | 'report'
+type SignInAgainAction = 'hide' | 'report'
 
 interface SignInAgainBodyProps {
   /** The panel's id, which Cancel closes. */

@@ -1,4 +1,4 @@
-import { expect, fn } from 'storybook/test'
+import { expect, fn, waitFor } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { CommentBox } from '@/components/design/comment-box'
@@ -176,5 +176,32 @@ export const Saving = meta.story({
       'aria-busy',
       'true',
     )
+  },
+})
+
+/**
+ * Pressing below an empty, focused box closes it, but what is below stays where it is until the
+ * press ends, so the first click lands.
+ *
+ * @summary the first press below an empty box lands where it was aimed
+ */
+export const PressBelow = meta.story({
+  name: 'Press below an empty box',
+  render: (args) => (
+    <>
+      <CommentBox {...args} />
+      <button type="button">Sort comments</button>
+    </>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    const textbox = canvas.getByRole('textbox', { name: 'Add a comment' })
+    const below = canvas.getByRole('button', { name: 'Sort comments' })
+    await userEvent.click(textbox)
+    const { top } = below.getBoundingClientRect()
+    await userEvent.pointer({ keys: '[MouseLeft>]', target: below })
+    await expect(textbox).not.toHaveFocus()
+    await expect(below.getBoundingClientRect().top).toBe(top)
+    await userEvent.pointer({ keys: '[/MouseLeft]', target: below })
+    await waitFor(() => expect(below.getBoundingClientRect().top).toBeLessThan(top))
   },
 })

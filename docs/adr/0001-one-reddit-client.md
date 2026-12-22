@@ -21,5 +21,5 @@ The session derives the token. Reads and writes call `requireAuth()` themselves,
 - Every read and write calls `requireAuth()`.
 - Validate every name or id with `lib/reddit/names.ts` first.
 - Parse every response with a Zod schema, then map it to a view model.
-- Changing the auth flow needs Greg's approval.
+- Changing the auth flow needs the maintainer's approval.
 - The budget is shared by all readers, so new calls per render, per poll, or per list item need a reason (see ADR 0002).

@@ -47,7 +47,7 @@ type MultiLine = Shared &
     rows?: number
   }
 
-export type TextFieldProps = SingleLine | MultiLine
+type TextFieldProps = SingleLine | MultiLine
 
 const ERROR_ICON =
   'M11.21 13.5a1.21 1.21 0 11-2.42 0 1.21 1.21 0 012.42 0ZM19 10c0-4.963-4.038-9-9-9s-9 4.037-9 9 4.038 9 9 9 9-4.037 9-9Zm-1.801 0c0 3.97-3.229 7.2-7.199 7.2-3.97 0-7.199-3.23-7.199-7.2S6.03 2.8 10 2.8c3.97 0 7.199 3.23 7.199 7.2Zm-6.441 1.24.242-6H9l.242 6h1.516Z'

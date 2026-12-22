@@ -7,7 +7,7 @@ import { logger } from '@/lib/logger'
 import { RedditSchemaError, redactEndpoint } from './errors'
 import { ListingEnvelope } from './schemas/things'
 
-export interface ParsedListing<T> {
+interface ParsedListing<T> {
   items: T[]
   after: string | null
   before: string | null

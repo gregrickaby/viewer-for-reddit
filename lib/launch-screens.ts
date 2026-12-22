@@ -1,4 +1,4 @@
-/** The page color behind everything, light and dark (`--surface-page` in redesign-tokens.css). */
+/** The page color behind everything, light and dark (`--surface-page` in design-tokens.css). */
 export const PAGE_COLORS = { light: '#ffffff', dark: '#0e1113' } as const
 
 /*

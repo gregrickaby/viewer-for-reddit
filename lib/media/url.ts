@@ -9,6 +9,7 @@ import 'server-only'
 /** Hosts that serve Reddit's own media: i., v., preview., external-preview.redd.it, thumbnails, icons. */
 export const REDDIT_MEDIA_HOSTS = ['.redd.it', '.redditmedia.com', '.redditstatic.com'] as const
 
+/** Whether `hostname` is one of `hosts`. An entry with a leading dot matches any subdomain. */
 export function hostMatches(hostname: string, hosts: readonly string[]): boolean {
   const host = hostname.toLowerCase()
   return hosts.some((entry) => (entry.startsWith('.') ? host.endsWith(entry) : host === entry))

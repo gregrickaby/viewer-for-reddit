@@ -59,6 +59,20 @@ describe('toasts', () => {
     expect(messages()).toEqual(['b', 'c', 'd'])
   })
 
+  it('keeps the toast that has focus or hover, dropping the oldest of the rest', () => {
+    const held = toast({ message: 'a', tone: 'error' })
+    for (const message of ['b', 'c']) toast({ message, tone: 'error' })
+    pause(held)
+    toast({ message: 'd', tone: 'error' })
+    expect(messages()).toEqual(['a', 'c', 'd'])
+  })
+
+  it('keeps the new toast when every older one is held', () => {
+    for (const message of ['a', 'b', 'c']) pause(toast({ message, tone: 'error' }))
+    toast({ message: 'd', tone: 'error' })
+    expect(messages()).toEqual(['b', 'c', 'd'])
+  })
+
   it('expires success after 5s and errors after 8s', () => {
     toast({ message: 'ok', tone: 'success' })
     toast({ message: 'bad', tone: 'error' })

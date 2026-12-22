@@ -7,7 +7,7 @@ import { usePostActions } from './post-card-host'
 import { writeMarkdown } from './write-markdown'
 
 /**
- * The redesign's "..." menu on a post card, wired to the card's host: Follow post, Hide, Report,
+ * The "..." menu on a post card, wired to the card's host: Follow post, Hide, Report,
  * Copy as Markdown and Open on Reddit. A deleted post has no Copy as Markdown, and a post that is
  * gone can't be reported.
  */
@@ -38,6 +38,7 @@ export function DesignPostMenu({
 
   return (
     <PostMenu
+      about={`post-title-${id}`}
       copyMarkdown={removal === 'deleted' ? undefined : { onClick: copy }}
       follow={{ following, onClick: toggleFollow }}
       hide={{ onClick: hide }}

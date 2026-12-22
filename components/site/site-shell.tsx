@@ -1,4 +1,4 @@
-import '@/app/styles/redesign-tokens.css'
+import '@/app/styles/design-tokens.css'
 
 import Link from 'next/link'
 import type { ReactNode } from 'react'

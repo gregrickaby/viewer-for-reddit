@@ -2,6 +2,7 @@ import type { FormEventHandler, KeyboardEventHandler, ReactNode } from 'react'
 
 import { Button } from './button'
 import styles from './comment-box.module.css'
+import { HoldPress } from './hold-press'
 
 /**
  * A form for a new comment, a reply or an edit, with a textarea, a submit button and a reset
@@ -70,6 +71,7 @@ export function CommentBox({
   return (
     <form action={action} className={styles.form} onReset={onReset} onSubmit={onSubmit}>
       {fields}
+      <HoldPress />
       <label className="visually-hidden" htmlFor={id}>
         {label}
       </label>

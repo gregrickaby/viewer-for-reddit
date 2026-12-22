@@ -30,7 +30,7 @@ interface GifMediaBase {
 }
 
 /** A GIF is either a clip or an animated image file, never neither. */
-export type GifMediaProps = GifMediaBase &
+type GifMediaProps = GifMediaBase &
   (
     | {
         /** The GIF as a clip, such as an MP4 or WebM, which loops without sound. Already a safe media address. */

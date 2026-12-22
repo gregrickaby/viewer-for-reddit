@@ -17,7 +17,7 @@ const MAX_IDLE_STEPS = 2
  * What a poll tells the loop: something arrived (`continue`), nothing did (`idle`, so slow
  * down), the thread ended (`stop`), or the poll failed.
  */
-export type PollOutcome = 'continue' | 'idle' | 'stop' | 'fail'
+type PollOutcome = 'continue' | 'idle' | 'stop' | 'fail'
 
 /**
  * Runs `poll` on an interval while `wanted`. Quiet polls slow the pace to once a minute,

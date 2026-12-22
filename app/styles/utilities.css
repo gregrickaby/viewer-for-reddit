@@ -12,39 +12,51 @@
     border: 0;
   }
 
-  .stack {
-    display: flex;
-    flex-direction: column;
-    gap: var(--stack-gap, var(--space-4));
-  }
-
-  .cluster {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--cluster-gap, var(--space-2));
-  }
-
+  /*
+   * The design skeleton's paint, as `components/design/feed-skeleton.module.css` draws it. Each
+   * user gives the shape its size.
+   */
   .skeleton {
     border-radius: var(--radius-1);
-    background: linear-gradient(
-        90deg,
-        transparent,
-        color-mix(in srgb, var(--text-3) 12%, transparent),
-        transparent
-      )
-      var(--surface-hover);
+    background-color: var(--skeleton-fill);
+    background-image: var(--skeleton-shine);
     background-size: 200% 100%;
-    animation: shimmer 1.4s linear infinite;
   }
 
-  @keyframes shimmer {
+  @media (prefers-reduced-motion: no-preference) {
+    .skeleton {
+      background-image: var(--skeleton-band), var(--skeleton-shine);
+      background-attachment: fixed, scroll;
+      background-repeat: no-repeat;
+      background-size:
+        100vw 100%,
+        200% 100%;
+      background-position:
+        -100vw 0,
+        0 0;
+      animation: sweep 1.5s linear infinite;
+    }
+  }
+
+  @keyframes sweep {
     from {
-      background-position: 100% 0;
+      background-position:
+        -100vw 0,
+        0 0;
     }
 
     to {
-      background-position: -100% 0;
+      background-position:
+        100vw 0,
+        0 0;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .skeleton {
+      forced-color-adjust: none;
+      background: GrayText;
+      animation: none;
     }
   }
 }

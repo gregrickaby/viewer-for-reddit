@@ -64,7 +64,7 @@ interface TrackState {
 }
 
 /** What a player knows about its captions. */
-export interface Captions {
+interface Captions {
   /** The file has cues, so there is something to turn on. */
   available: boolean
   /** The cues showing at the current time. */

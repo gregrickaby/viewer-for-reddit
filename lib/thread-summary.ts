@@ -22,7 +22,7 @@ export interface SummaryComment {
   text: string
 }
 
-export interface SummarySource {
+interface SummarySource {
   title: string
   body: string
   /** In page order. */

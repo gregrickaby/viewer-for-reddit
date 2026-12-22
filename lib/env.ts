@@ -36,7 +36,7 @@ const Env = z.object({
   ),
 })
 
-export type Env = z.infer<typeof Env>
+type Env = z.infer<typeof Env>
 
 function parseEnv(): Env {
   const result = Env.safeParse(process.env)

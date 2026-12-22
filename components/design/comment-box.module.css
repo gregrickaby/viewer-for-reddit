@@ -1,6 +1,7 @@
 @layer components {
   .form {
     display: grid;
+    align-content: start;
     min-inline-size: 0;
   }
 

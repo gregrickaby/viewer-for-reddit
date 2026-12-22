@@ -19,7 +19,7 @@ import type {
   VideoMedia,
 } from '@/lib/view-models'
 
-export type DesignCardProps = ComponentProps<typeof PostCard>
+type DesignCardProps = ComponentProps<typeof PostCard>
 
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never
 
@@ -345,9 +345,8 @@ function whoOf(post: PostView, byline: 'community' | 'author') {
 }
 
 /**
- * The design card's props for a post. Today's card decides the details, and this keeps them:
- * the title opens the post, a spoiler (or NSFW with blurring on) is covered, and a hidden score
- * reads as a dot.
+ * The design card's props for a post: the title opens the post, a spoiler (or NSFW with
+ * blurring on) is covered, and a hidden score reads as a dot.
  */
 export function mapPostCard(
   post: PostView,

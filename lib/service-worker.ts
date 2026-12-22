@@ -22,7 +22,7 @@ export function serviceWorkerEnabled(): boolean {
 
 /*
  * The offline screen is one self-contained page: inline styles, no script, no other file.
- * Its colors and type are the approved values in `app/styles/redesign-tokens.css` (surface-page,
+ * Its colors and type are the approved values in `app/styles/design-tokens.css` (surface-page,
  * text-1, text-2, primary-fill, primary-contrast, type-state-title, type-body, type-button),
  * written out because the worker can't load a stylesheet. The words are the approved offline
  * screen story's. "Try again" is a link to the address that failed (`href=""` is the page's own

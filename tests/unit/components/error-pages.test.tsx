@@ -8,9 +8,9 @@ vi.mock('@datadog/browser-rum-nextjs', () => ({ addNextjsError: vi.fn() }))
 const { default: GlobalError } = await import('@/app/global-error')
 const { default: NotFound } = await import('@/app/not-found')
 
-const tokens = readFileSync('app/styles/redesign-tokens.css', 'utf8')
+const tokens = readFileSync('app/styles/design-tokens.css', 'utf8')
 
-/** The first value the redesign tokens give a name. */
+/** The first value the design tokens give a name. */
 function token(name: string): string {
   return new RegExp(`${name}:\\s*([^;]+);`).exec(tokens)![1]!
 }
@@ -36,7 +36,7 @@ describe('the last-resort error page', () => {
 })
 
 describe('the 404 page for an unknown address', () => {
-  it('draws the redesign buttons, not the old ones', async () => {
+  it('draws its links as design buttons', async () => {
     const out = await renderServer(<NotFound />)
     const classOf = (href: string) => {
       const link = out

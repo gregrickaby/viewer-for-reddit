@@ -17,6 +17,13 @@ for (const match of css.matchAll(/(--[a-z0-9-]+):\s*([^;]+);/g)) {
   declarations.set(match[1]!, match[2]!.trim())
 }
 
+// The badges' text is a design token.
+const design = readFileSync(
+  fileURLToPath(new URL('../../app/styles/design-tokens.css', import.meta.url)),
+  'utf8',
+)
+declarations.set('--text-on-dark', /--text-on-dark:\s*([^;]+);/.exec(design)![1]!)
+
 type Theme = 'light' | 'dark'
 
 function resolve(token: string, theme: Theme): string {
@@ -77,14 +84,12 @@ const pairs: Array<[foreground: string, background: string, minimum: number]> = 
   ['--text-3', '--surface-page', TEXT],
   ['--accent', '--surface-card', TEXT],
   ['--accent', '--surface-page', TEXT],
-  ['--accent-contrast', '--accent-fill', TEXT],
-  ['--accent-contrast', '--accent-fill-hover', TEXT],
   ['--upvote', '--surface-card', TEXT],
   ['--downvote', '--surface-card', TEXT],
   ['--danger', '--surface-card', TEXT],
   ['--success', '--surface-card', UI],
-  ['--accent-contrast', '--badge-nsfw', TEXT],
-  ['--accent-contrast', '--badge-spoiler', TEXT],
+  ['--text-on-dark', '--badge-nsfw', TEXT],
+  ['--text-on-dark', '--badge-spoiler', TEXT],
   ['--text-1', '--surface-hover', TEXT],
   ['--text-2', '--surface-hover', TEXT],
   ['--text-2', '--surface-sunken', TEXT],

@@ -13,6 +13,8 @@ interface PostMenuProps {
   hide?: MenuRowAction
   /** Report the post. Leave it out for a reader who is signed out or a post that is gone. */
   report?: MenuRowAction
+  /** The id of text that names this menu's button after "More", such as the post's title. */
+  about?: string
   /** Copy the post as Markdown. Leave it out for a deleted post. */
   copyMarkdown?: MenuRowAction
   /** The post's address on reddit.com, which opens in a new tab. Leave it out when there is none. */
@@ -31,6 +33,7 @@ interface PostMenuProps {
  * @summary the post card's options menu
  */
 export function PostMenu({
+  about,
   copyMarkdown,
   follow,
   hide,
@@ -40,7 +43,7 @@ export function PostMenu({
 }: PostMenuProps) {
   if (!follow && !hide && !report && !copyMarkdown && !openOnReddit) return null
   return (
-    <Menu id={`post-menu-${postId}`} title="Options" triggerLabel="More">
+    <Menu id={`post-menu-${postId}`} title="Options" triggerAbout={about} triggerLabel="More">
       {follow ? (
         <MenuRow icon="notifications" on={follow.following} row={follow}>
           {follow.following ? 'Following' : 'Follow post'}

@@ -71,6 +71,27 @@ describe('Toaster', () => {
     expect(screen.queryByText('Saved')).toBeNull()
   })
 
+  it('keeps holding a toast the pointer is still over when focus leaves it', () => {
+    render(<Toaster />)
+    act(() => {
+      toast({ message: 'Saved', tone: 'success' })
+    })
+    const close = screen.getByRole('button', { name: 'Close notification' })
+    const box = close.parentElement!
+    vi.spyOn(box, 'matches').mockImplementation((selector) => selector === ':hover')
+    fireEvent.focus(close)
+    fireEvent.blur(close)
+    act(() => {
+      vi.advanceTimersByTime(60_000)
+    })
+    expect(screen.getByText('Saved')).toBeTruthy()
+    fireEvent.mouseLeave(box)
+    act(() => {
+      vi.advanceTimersByTime(5000)
+    })
+    expect(screen.queryByText('Saved')).toBeNull()
+  })
+
   it('pauses on hover', () => {
     render(<Toaster />)
     act(() => {

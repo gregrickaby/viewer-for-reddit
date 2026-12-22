@@ -18,7 +18,7 @@ Settled cases are in [docs/archive/techniques-phase-0.md](archive/techniques-pha
 
 ## Swipe right from anywhere to go back, the page following the thumb (#847)
 
-- **Adopted, pending Greg's device check**: Lead 1: stack drill-down from Chrome's guide. The post renders in an intercepting `@post` slot, over the still-rendered feed, in a fixed `scroll-snap-type: x mandatory` strip. The feed slides and dims on the strip's `scroll-timeline`. Snapping to the empty view calls `history.back()`.
+- **Adopted, pending the maintainer's device check**: Lead 1: stack drill-down from Chrome's guide. The post renders in an intercepting `@post` slot, over the still-rendered feed, in a fixed `scroll-snap-type: x mandatory` strip. The feed slides and dims on the strip's `scroll-timeline`. Snapping to the empty view calls `history.back()`.
   - Result: Light and dark: the post follows the thumb, the feed slides in behind, a 40% drag snaps back, a 65% drag goes back to the same `scrollY`, also after a comment sort, and vertical drags scroll the post and the feed separately. Galleries keep their sideways swipes. Reduced motion keeps the swipe without the slide. Safari on the simulator: same follow, snap back, and return to the same post in the feed. Open: with the slot in place, `next dev` reports uncached data on `/home` from Next's own frames, and an empty `@post/default.tsx` alone triggers it.
   - Where: branch `issue-847`. Judged by: Claude, scripted (`tools/qa/swipe-back.ts`, Chromium Android emulation with CDP touch; XCUITest drags in Safari on the iOS 27.2 simulator).
 - **Inconclusive, not pursued**: Lead 2: a hand-built view transition scrubbed by the finger. Probe in Playwright WebKit (the probe script was not committed): `startViewTransition` whose update callback calls `history.back()` and waits two frames.
@@ -32,7 +32,7 @@ Settled cases are in [docs/archive/techniques-phase-0.md](archive/techniques-pha
 
 - **Adopted**: `expectApprovedLook()` sets `scrollbar-gutter: auto` on `<html>` while it takes the picture. `scrollbar-gutter: stable` reserved 15px in some runs and 0 in others, and 15px puts the centered panel on a half pixel (x=352.5).
   - Result: The report panel stories matched the 480px baselines in 10 of 10 runs. What switches the gutter between 15px and 0 isn't proven.
-  - Where: redesign. Judged by: Claude, scripted.
+  - Where: branch `redesign`. Judged by: Claude, scripted.
 
 ## Photos in screenshots sometimes differ from the baseline
 
@@ -40,19 +40,19 @@ Seen in the orange avatar in Comment Thread (about 150 pixels) and Single commen
 
 - **Rejected**: Load images eagerly, wait for `decode()`, then two frames.
   - Result: No gain: 20 of 25 filtered runs passed with it, 11 of 12 without. The cause isn't known.
-  - Where: redesign. Judged by: Claude, scripted.
+  - Where: branch `redesign`. Judged by: Claude, scripted.
 - **Rejected** (and the report panel width): Move the element to whole pixels with `translate` before the picture.
   - Result: The report panel came out 480px wide, but its pixels still differed (Choosing about 4,430, Sent about 175). Half pixels don't explain the photo differences.
-  - Where: redesign. Judged by: Claude, scripted.
+  - Where: branch `redesign`. Judged by: Claude, scripted.
 - **Adopted**: `expectApprovedLook()` takes `allowedPixels`. The two comment pictures allow 200 differing pixels; every other picture still allows none.
-  - Result: The comment pictures no longer fail on the avatar. Gallery pictures can still fail in a full run; `AGENTS.md`, Testing, says when to move on. The cause isn't known.
+  - Result: The comment pictures no longer fail on the avatar. Gallery pictures can still fail in a full run; `docs/design-components.md`, Stories, says when to move on. The cause isn't known.
   - Where: 6e16c7e6. Judged by: Claude, scripted.
 
 ## Drawing a component so it matches reddit.com
 
 - **Rejected**: Read the size, spacing and color off a screenshot.
   - Result: The first Tabs build put the underline in the wrong place, with the wrong spacing and colors, and had to be redone.
-  - Where: redesign. Judged by: maintainer.
+  - Where: branch `redesign`. Judged by: maintainer.
 - **Adopted**: Open a saved copy of the page offline in Playwright, read each value with `getComputedStyle` and `getBoundingClientRect`, find the color's name in the page's CSS, then confirm against a screenshot's pixels.
   - Result: The underline, its hover state, the 32px spacing and the pill colors all came from reddit.com's own values. The gap between a label and its count isn't on any page we have, so 4px is our pick.
   - Where: fdf3cfa5, 4e34c88c. Judged by: maintainer.
@@ -84,7 +84,7 @@ Seen in the orange avatar in Comment Thread (about 150 pixels) and Single commen
   - Result: On the same post, Chrome plays a `blob:` source, unmuted, with 101,774 bytes of audio decoded after 6 seconds. WebKit plays it too, but doesn't report audio bytes, so sound there is not proven.
   - Where: `components/islands/hls-video-player.tsx`. Judged by: Claude, in Chrome and scripted.
 
-## Off-screen skipping on the redesigned feed cards
+## Off-screen skipping on the feed cards
 
 - **Tried, left out**: `content-visibility: auto`, `contain-intrinsic-block-size: auto 40rem` (outside WebKit) and `contain: layout paint` on the post list items, as the old feed had ([docs/archive/techniques-phase-0.md](archive/techniques-phase-0.md)). The card's margins and hairline had to move into the item's padding so containment didn't clip them.
   - Result: no gain. `e2e/feed-scroll.ts perf` (Chromium at 4x, 200 posts), task time: 4437, 4645 and 4920ms without it, 6136 and 4555ms with it. Not measured on an iPhone, where the old feed's gain from `contain` was.

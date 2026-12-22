@@ -1,4 +1,4 @@
-import '@/app/styles/redesign-tokens.css'
+import '@/app/styles/design-tokens.css'
 
 import type { Metadata, Viewport } from 'next'
 import { Suspense } from 'react'

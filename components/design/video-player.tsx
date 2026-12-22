@@ -105,7 +105,7 @@ function LoadingSpinner() {
 }
 
 /** A volume and whether it is switched off, as the player and its owner share them. */
-export interface VideoSound {
+interface VideoSound {
   muted: boolean
   /** From 0 to 1. */
   volume: number

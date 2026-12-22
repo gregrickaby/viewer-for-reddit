@@ -68,6 +68,12 @@ const last = (name: keyof typeof calls) => calls[name].at(-1)!
 const settle = (name: keyof typeof calls, result: Result) =>
   act(async () => last(name).settle(result))
 
+it("names the post in the menu button's accessible name", () => {
+  render(<h2 id="post-title-abc">First fern</h2>)
+  show()
+  expect(screen.getByRole('button', { name: 'More First fern' })).toBeTruthy()
+})
+
 beforeEach(() => {
   for (const list of Object.values(calls)) list.length = 0
   for (const mock of [setHidden, setFollowed, report, toast]) mock.mockClear()

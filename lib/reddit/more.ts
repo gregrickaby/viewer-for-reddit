@@ -9,7 +9,7 @@ import type { CommentNode, MoreNode } from '@/lib/view-models'
  */
 
 /** URL cap on expanded `more` ids, and Reddit's cap on children per call. */
-export const MAX_EXPANDED = 20
+const MAX_EXPANDED = 20
 export const MAX_CHILDREN = 100
 const MAX_ROUNDS = 3
 
@@ -20,8 +20,9 @@ export interface FlatNode {
 }
 
 /** Resolves to null when Reddit refused the call: the `more` nodes then stay, to be tried again. */
-export type FetchChildren = (childIds: string[]) => Promise<FlatNode[] | null>
+type FetchChildren = (childIds: string[]) => Promise<FlatNode[] | null>
 
+/** Returns the tree with the comments behind the asked-for `more` nodes filled in. */
 export async function resolveMore(
   tree: CommentNode[],
   moreIds: readonly string[],

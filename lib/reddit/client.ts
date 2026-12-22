@@ -17,9 +17,9 @@ import {
 } from './errors'
 import { recordRateLimit, secondsUntilAllowed } from './rate-limit'
 
-export type QueryValue = string | number | boolean | undefined | null
+type QueryValue = string | number | boolean | undefined | null
 
-export interface RedditRequest {
+interface RedditRequest {
   token: string
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE'
   query?: Record<string, QueryValue>

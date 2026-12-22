@@ -29,7 +29,7 @@ const INTERNAL_ROUTES: Array<[pattern: RegExp, toPath: (m: RegExpExecArray) => s
   [/^\/live\/([a-z0-9]{10,16})\/?$/i, (m) => `/live/${m[1]!.toLowerCase()}`],
 ]
 
-export interface ResolvedLink {
+interface ResolvedLink {
   href: string
   internal: boolean
 }

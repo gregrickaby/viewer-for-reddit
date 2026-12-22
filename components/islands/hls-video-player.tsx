@@ -15,7 +15,7 @@ const MAX_MEDIA_RECOVERIES = 2
 
 const NATIVE_HLS = 'application/vnd.apple.mpegurl'
 
-export interface HlsVideoPlayerProps {
+interface HlsVideoPlayerProps {
   /** A cover is over the video: nothing loads until Play. */
   gate: boolean
   /** Reddit's HLS playlist, the stream with sound. */

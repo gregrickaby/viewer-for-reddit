@@ -1,4 +1,4 @@
-# Techniques: settled before the redesign
+# Techniques: settled cases
 
 Moved from `docs/techniques.md` on 2026-12-18. Same format. Read a case before working on the same kind of problem.
 

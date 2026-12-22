@@ -4,7 +4,7 @@ import { Action } from '@/components/design/action'
 import { toast } from '@/lib/toasts'
 
 /**
- * The redesign's Share button: the device's share sheet where it has one, else the post's address
+ * The Share button: the device's share sheet where it has one, else the post's address
  * on the clipboard. Closing the sheet is not a failure.
  */
 export function DesignShare({

@@ -4,7 +4,7 @@ import type { RedditLink } from '@/lib/reddit/schemas/link'
 import type { PostMedia, ProviderId } from '@/lib/view-models'
 
 /** Ids extracted from a URL with strict patterns; only these reach an iframe URL. */
-export type ProviderIds = Record<string, string>
+type ProviderIds = Record<string, string>
 
 /**
  * One third-party media host. Adding a provider is one module,

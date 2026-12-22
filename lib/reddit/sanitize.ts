@@ -185,7 +185,7 @@ const OPTIONS: sanitizeHtml.IOptions = {
   },
 }
 
-export interface SanitizeOptions {
+interface SanitizeOptions {
   /**
    * Turn bare media links into inline images and GIF loops (self text and
    * comments), using the thing's `media_metadata` for sizes.
@@ -197,6 +197,7 @@ export interface SanitizeOptions {
   }
 }
 
+/** The only way Reddit HTML becomes `SafeHtml`. Null when nothing is left to show. */
 export function sanitizeRedditHtml(
   html: string | null | undefined,
   options: SanitizeOptions = {},

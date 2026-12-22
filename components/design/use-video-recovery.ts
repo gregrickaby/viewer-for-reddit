@@ -19,10 +19,10 @@ export type VideoFailure = 'network' | 'unplayable'
  * Where recovery stands. `waiting` is the pause before a reload, `loading` the reload itself
  * until the clip is back, and `failed` the message, which still listens for the connection.
  */
-export type RecoveryPhase = 'idle' | 'waiting' | 'loading' | 'failed'
+type RecoveryPhase = 'idle' | 'waiting' | 'loading' | 'failed'
 
 /** What the viewer wants from the clip while it reloads: where to be, and whether to play. */
-export interface Intent {
+interface Intent {
   playing: boolean
   time: number
 }

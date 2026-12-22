@@ -32,7 +32,7 @@ const GIPHY_ID = /^[A-Za-z0-9]{6,40}$/
 const GIPHY_HOSTS = ['.giphy.com'] as const
 
 /** A Giphy loop sized from Reddit's preview (Giphy URLs carry no size). */
-export function giphyMedia(id: string, poster: ImageSet | null): PostMedia | null {
+function giphyMedia(id: string, poster: ImageSet | null): PostMedia | null {
   const width = poster?.width ?? 480
   const height = poster?.height ?? 270
   const loop = loopVideo(

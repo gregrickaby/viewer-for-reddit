@@ -53,7 +53,7 @@ import styles from './profile-page.module.css'
 type SearchParams = Promise<Record<string, string | string[] | undefined>>
 
 /** The About panel and the header share one read of the profile, so it is taken once per page. */
-export type ProfileRead = { ok: true; profile: ProfileView } | { ok: false; error: unknown }
+type ProfileRead = { ok: true; profile: ProfileView } | { ok: false; error: unknown }
 
 /** Reads the profile once and settles into a value, so a boundary never sees a bare rejection. */
 export async function readProfile(params: Promise<{ username: string }>): Promise<ProfileRead> {
@@ -151,7 +151,6 @@ export async function ProfileAboutSection({ read }: { read: Promise<ProfileRead>
           own ? undefined : (
             <>
               <SubscribeButton
-                design
                 key={String(user.followed)}
                 kind="user"
                 name={user.name}

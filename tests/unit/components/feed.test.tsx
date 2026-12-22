@@ -124,7 +124,7 @@ describe('SubredditHeader', () => {
     expect(warn).toHaveBeenCalledWith('[reddit:subreddit-multis] read failed', { error: 'Error' })
   })
 
-  it('offers Join in the redesign look, and Joined outlined', async () => {
+  it('offers Join, and draws Joined outlined', async () => {
     getSubreddit.mockResolvedValueOnce(subredditView({ name: 'pics', subscribed: false }))
     const join = await header('pics')
     expect(join).toMatch(/<button[^>]*aria-label="Join r\/pics"[^>]*>Join<\/button>/)

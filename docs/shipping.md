@@ -12,4 +12,4 @@ A file with two changes gets split: write a version with only the first change t
 
 ## Tags
 
-Tags are `10.0.0` (no `v`), made with `git tag -s`. Moving a tag that has a release needs a force push, which the settings deny: ask Greg to run `git push origin +refs/tags/X:refs/tags/X`. Deleting the tag drafts the release.
+Tags are `10.0.0` (no `v`), made with `git tag -s`. Moving a tag that has a release needs a force push, which the settings deny: ask the maintainer to run `git push origin +refs/tags/X:refs/tags/X`. Deleting the tag drafts the release.

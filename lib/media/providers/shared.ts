@@ -6,7 +6,7 @@ import type { RedditLink } from '@/lib/reddit/schemas/link'
 import type { EmbedView, ImageSet, PostMedia } from '@/lib/view-models'
 
 /** Every embed iframe gets this sandbox. */
-export const EMBED_SANDBOX = 'allow-scripts allow-same-origin allow-presentation allow-popups'
+const EMBED_SANDBOX = 'allow-scripts allow-same-origin allow-presentation allow-popups'
 
 /** The default `allow` list for video players. */
 export const VIDEO_ALLOW = 'autoplay; encrypted-media; picture-in-picture; fullscreen'
@@ -24,7 +24,7 @@ export function aspectOf(link: RedditLink, fallback = 16 / 9): number {
   return source && source.width > 0 && source.height > 0 ? source.width / source.height : fallback
 }
 
-export type EmbedOptions = Pick<EmbedView, 'provider' | 'iframeSrc'> &
+type EmbedOptions = Pick<EmbedView, 'provider' | 'iframeSrc'> &
   Partial<Pick<EmbedView, 'aspectRatio' | 'height' | 'allow'>> & { poster?: ImageSet | null }
 
 /** A click-to-load embed for a post (rendered by `EmbedPreview`). */

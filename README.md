@@ -5,17 +5,19 @@ Browse Reddit without ads, algorithms, or age verification: **<https://reddit-vi
 Reddit Viewer is a Reddit client built with Next.js and React Server Components. You sign in through Reddit's official OAuth. The browser never calls Reddit's API. The server makes every read and write, through Server Components and Server Actions, then sends finished pages.
 
 - **Feeds:** home, popular, subreddits, custom feeds, user profiles, saved posts, search.
-- **Actions:** vote, save, comment, reply, edit and delete, subscribe to communities and follow users, and create and edit custom feeds. The page updates at once, and rolls back if Reddit refuses. You can also copy any post or comment as Markdown, to paste into your notes or an AI chat.
+- **Actions:** vote, save, comment, reply, edit and delete, subscribe to communities and follow users, create and edit custom feeds, and follow, hide, or report a post. The page updates at once, and rolls back if Reddit refuses. You can also copy any post or comment as Markdown, to paste into your notes or an AI chat.
 - **Media:** images, galleries with a lightbox, GIF loops, Reddit video with sound (HLS), and click-to-load embeds (YouTube, Vimeo, Streamable, Twitch, Redgifs, Giphy, Imgur, TikTok, Spotify, SoundCloud), plus inline images and GIFs in comments.
+- **On a phone:** add it to the home screen, swipe right to go back from a post, pull down to reload what's on screen, and press and hold a feed post for its options. With no connection, a page load shows an offline screen. A new version loads when you come back to the app.
+- **On-device AI:** where the browser has Chrome's built-in AI, translate posts and comments, and summarize a thread's comments. The browser does the work on your device.
 - **Live:** A thread sorted by New checks every 15 seconds for new comments and edits to the post, such as a score. Reddit live threads (`/live/…`) show updates as they're posted, and `/active` lists the busiest game, match, and daily threads. The server does the polling through Server Actions and caches public threads for 10 seconds, to stay inside Reddit's shared request limit.
 - **No age verification:** We won't ask you to verify your age before viewing NSFW posts.
-- **Settings:** light, dark, or system theme, and "Blur NSFW media". Both are stored in cookies.
+- **Settings:** light, dark, or system theme, "Blur NSFW media", and a card or compact feed view. All are stored in cookies.
 
 Version 10 is a ground-up rewrite. Version 9 and earlier (built with Mantine) are in the [`9.1.0` tag](https://github.com/gregrickaby/viewer-for-reddit/tree/9.1.0).
 
 ## Setup
 
-Requirements: Node 26 and npm.
+Requirements: Node 26.13 or a newer 26 release, and npm.
 
 1. **Create a Reddit app** at <https://www.reddit.com/prefs/apps>:
    - Type: **web app**.
@@ -61,7 +63,8 @@ Requirements: Node 26 and npm.
 | `npm run verify:component -- <name>` | One design component: its unit tests, then every story file that shows it, in every browser (`--repeat N` adds N WebKit runs)               |
 | `npm run verify:design`              | Format check, `npm run check`, then every story; stops at the first failure                                                                 |
 | `npm run story:shots -- <id>...`     | Pictures of stories from the running Storybook, 390 and 1280 wide, light and dark, in `.plans/look/` or `--out dir`; a failed story exits 1 |
-| `npm run format`                     | Oxfmt                                                                                                                                       |
+| `npm run typecheck:clean`            | Typechecks `HEAD` plus your changes with no generated CSS types, as a clean clone sees it                                                   |
+| `npm run format`                     | Oxfmt; `npm run format:check` checks without writing                                                                                        |
 | `npm run types:generate`             | Regenerates `lib/reddit/schemas/generated.ts` from the committed samples in `tests/fixtures/reddit/things`                                  |
 | `npm run media:corpus`               | Rebuilds `tests/media/corpus` from local raw captures                                                                                       |
 

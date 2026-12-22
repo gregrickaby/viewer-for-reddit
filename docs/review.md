@@ -46,7 +46,7 @@ Comment only on lines the change added or edited, or on something the change bro
 - **Blocker:** must be fixed before merge. Broken behavior, a security hole, lost data, a shipped secret, or docs that state something the code doesn't do. `AGENTS.md` "Review" adds this repo's own.
 - **Suggestion:** should be fixed. A broken rule, a missing test on a risky boundary, a leftover, or a real maintenance cost.
 - **Nit:** small, and doesn't hold up the merge. At most five.
-- **Question:** only Greg can answer it.
+- **Question:** only the maintainer can answer it.
 
 Start each comment with its severity. When a Suggestion or Nit has a small, certain fix of at most 10 lines, include the replacement code. Explain a Blocker in words.
 

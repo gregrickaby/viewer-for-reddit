@@ -11,7 +11,7 @@ import { LiveEmpty } from './live-empty'
 import styles from './live-page.module.css'
 import { LiveUpdateItems } from './live-update-items'
 
-export interface LiveSectionProps {
+interface LiveSectionProps {
   params: Promise<{ id: string }>
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }

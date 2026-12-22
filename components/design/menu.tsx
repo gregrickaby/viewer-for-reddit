@@ -19,6 +19,11 @@ interface MenuProps {
   title: string
   /** The trigger's accessible name, such as `More`. */
   triggerLabel: string
+  /**
+   * The id of text on the page that follows `triggerLabel` in the trigger's accessible name, so
+   * that triggers that look alike are told apart, such as a post's title.
+   */
+  triggerAbout?: string
   /** The trigger's icon. */
   triggerIcon?: IconName
   /** Text drawn next to the trigger's icon, for a trigger that isn't an icon alone. */
@@ -54,16 +59,20 @@ export function Menu({
   children,
   id,
   title,
+  triggerAbout,
   triggerIcon = 'more',
   triggerLabel,
   triggerPlace = 'comment',
   triggerText,
 }: MenuProps) {
+  const triggerId = triggerAbout ? `${id}-trigger` : undefined
   return (
     <>
       <Action
         aria-label={triggerLabel}
+        aria-labelledby={triggerId ? `${triggerId} ${triggerAbout}` : undefined}
         icon={triggerIcon}
+        id={triggerId}
         label={triggerText}
         place={triggerPlace}
         popoverTarget={id}

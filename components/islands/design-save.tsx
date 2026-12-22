@@ -6,7 +6,7 @@ import styles from './design-form.module.css'
 import { useSave } from './use-save'
 
 /**
- * The redesign's save button on today's save action. It reads "Saved" and is pressed once the
+ * The save button on a post. It reads "Saved" and is pressed once the
  * post is saved; pressing it again unsaves. Without JavaScript it posts the form.
  */
 export function DesignSave({ fullname, saved }: { fullname: string; saved: boolean }) {

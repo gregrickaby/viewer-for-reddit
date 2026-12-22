@@ -92,7 +92,7 @@ interface PostCardBaseProps {
    * or when it has no preview. The button reads "View NSFW content" for `nsfw`, "View spoiler"
    * for `spoiler`, and "View NSFW content & spoilers" for both, and one press clears both.
    *
-   * It says only that a cover is on, so the caller picks it: today's app covers a spoiler
+   * It says only that a cover is on, so the caller picks it: the app covers a spoiler
    * always, and an NSFW post only when the reader blurs NSFW, so pass
    * `gate={spoiler || (nsfw && blurNsfw)}`. A post that is NSFW and a spoiler with NSFW blurring
    * off gets the combined label, because the card can't tell which part the reader may see. The
@@ -395,7 +395,7 @@ export function coverLabel(nsfw: boolean, spoiler: boolean) {
 
 /**
  * Shows its children, or when `enabled` a cover with a "View ..." button. The children wait in
- * a closed `<details>` the button opens, as in the live app, so they aren't drawn until then
+ * a closed `<details>` the button opens, so they aren't drawn until then
  * and nothing needs JavaScript. The cover is decoration: only the button has a name, so nothing
  * says what the picture shows. Open, the same `<summary>` stays in the tab order as
  * "Hide ...", visible only while it has keyboard focus. With `text` the box is a block 88px

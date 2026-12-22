@@ -27,6 +27,7 @@ const USER_PATH = /((?:\/|%(?:25)*2F)(?:user|u)(?:\/|%(?:25)*2F))[\w-]+/gi
 /** The name in `u_<name>`, after a `/`, or after the `+` that joins communities. */
 const PROFILE = /((?:[/+]|%(?:25)*2[BF])u_)[\w-]+/gi
 
+/** `text` with usernames and searched words replaced by `redacted`. */
 export function scrubText(text: string): string {
   return text
     .replace(SEARCH, '$1redacted')

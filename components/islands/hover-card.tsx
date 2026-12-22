@@ -17,7 +17,7 @@ function subscribe(onChange: () => void) {
 }
 
 /** Interest invokers (`interestfor`) and a pointer that can hover. */
-export function canShowHoverCards(): boolean {
+function canShowHoverCards(): boolean {
   return (
     'interestForElement' in HTMLAnchorElement.prototype && window.matchMedia(POINTER_QUERY).matches
   )

@@ -7,7 +7,7 @@ import { RedditRateLimitError } from '@/lib/reddit/errors'
 import { handleReadError } from '@/lib/reddit/read-errors'
 
 /** What a section shows when Reddit says to slow down: the wait comes from the server's error. */
-export function RateLimitedPanel({ seconds }: { seconds: number }) {
+function RateLimitedPanel({ seconds }: { seconds: number }) {
   return (
     <EmptyState action={<RetryButton />} alert title="Reddit is asking us to slow down">
       Try again in {waitTime(seconds)}.

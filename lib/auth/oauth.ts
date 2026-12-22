@@ -35,14 +35,14 @@ const OAUTH_TIMEOUT_MS = 5000
 const TokenError = z.object({ error: z.string() })
 const Identity = z.object({ name: z.string().min(1) })
 
-export interface TokenSet {
+interface TokenSet {
   accessToken: string
   expiresAt: number
   refreshToken?: string
   scope: string
 }
 
-export type TokenResult =
+type TokenResult =
   | ({ kind: 'ok' } & TokenSet)
   | { kind: 'invalid_grant' }
   | { kind: 'error'; status: number; error: string }

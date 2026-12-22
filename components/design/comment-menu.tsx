@@ -10,6 +10,8 @@ interface CommentMenuProps {
   report?: MenuRowAction
   /** Save the comment, or Remove from saved when `saved` is set. Leave it out for a reader who is signed out. */
   save?: MenuRowAction & { saved: boolean }
+  /** The id of text that names this menu's button after "More", such as the author and time. */
+  about?: string
   /** Copy the comment as Markdown. Leave it out for a deleted comment. */
   copyMarkdown?: MenuRowAction
   /** The comment's address on reddit.com, which opens in a new tab. */
@@ -30,6 +32,7 @@ interface CommentMenuProps {
  * @summary the comment's options menu
  */
 export function CommentMenu({
+  about,
   commentId,
   copyMarkdown,
   delete: deleteComment,
@@ -40,7 +43,7 @@ export function CommentMenu({
   share,
 }: CommentMenuProps) {
   return (
-    <Menu id={`comment-menu-${commentId}`} title="Options" triggerLabel="More">
+    <Menu id={`comment-menu-${commentId}`} title="Options" triggerAbout={about} triggerLabel="More">
       {edit ? (
         <MenuRow icon="edit" row={edit}>
           Edit comment

@@ -149,7 +149,7 @@ const ALL_COMMUNITIES = 3
 /** How many people the side panel shows. */
 const PANEL_PEOPLE = 3
 
-export interface SearchAllResult {
+interface SearchAllResult {
   communities: SubredditView[]
   posts: Page<ListItem>
 }

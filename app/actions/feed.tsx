@@ -59,7 +59,7 @@ const Request = z.object({
   showSubreddit: z.boolean(),
 })
 
-export interface MoreFeed {
+interface MoreFeed {
   items: ReactNode
   after: string | null
 }

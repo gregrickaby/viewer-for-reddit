@@ -1,5 +1,5 @@
 /*
- * Times as the redesign writes them, like reddit.com: "3 hr. ago". `lib/format.ts` has the
+ * Times written like reddit.com: "3 hr. ago". `lib/format.ts` has the
  * counts, and the live pages' own style of times.
  */
 

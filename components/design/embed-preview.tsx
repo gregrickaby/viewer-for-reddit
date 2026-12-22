@@ -21,7 +21,7 @@ export interface EmbedPlayer {
   title: string
 }
 
-export interface EmbedPreviewProps {
+interface EmbedPreviewProps {
   /**
    * The play control drawn over the box. `play` is the white play triangle the Video preview
    * shows, and the default. `youtube` is the 68 x 48 badge YouTube draws, gray at rest and red on

@@ -6,7 +6,7 @@
 /** The id of the one hover card popover. Links name it in `interestfor`. */
 export const HOVER_CARD_ID = 'hover-card'
 
-export interface HoverCardTarget {
+interface HoverCardTarget {
   kind: 'subreddit' | 'user'
   name: string
   /** Case-insensitive, like Reddit names: one card per subreddit or user. */

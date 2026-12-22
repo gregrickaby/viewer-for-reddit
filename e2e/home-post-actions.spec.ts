@@ -10,7 +10,7 @@ import { expect, signIn, test } from './fixtures'
 const firstCard = (page: Page) => page.locator('main li[data-fullname]').first()
 
 async function openMenu(card: Locator) {
-  await card.getByRole('button', { name: 'More', exact: true }).click()
+  await card.getByRole('button', { name: /^More\b/ }).click()
 }
 
 test.describe('hide', () => {

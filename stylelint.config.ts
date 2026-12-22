@@ -11,14 +11,14 @@ const config: Config = {
       '^[a-z][a-zA-Z0-9]*$',
       { message: 'Use camelCase class names in CSS Modules.' },
     ],
-    // Colors come from tokens (app/styles/tokens.css and redesign-tokens.css) only.
+    // Colors come from tokens (app/styles/tokens.css and design-tokens.css) only.
     'color-no-hex': true,
     'color-named': 'never',
     'declaration-no-important': true,
   },
   overrides: [
     {
-      files: ['app/styles/tokens.css', 'app/styles/redesign-tokens.css'],
+      files: ['app/styles/tokens.css', 'app/styles/design-tokens.css'],
       rules: { 'color-no-hex': null },
     },
     {

@@ -1,7 +1,7 @@
 import '@/app/styles/layers.css'
 import '@/app/styles/reset.css'
 import '@/app/styles/tokens.css'
-import '@/app/styles/redesign-tokens.css'
+import '@/app/styles/design-tokens.css'
 import '@/app/styles/base.css'
 import '@/app/styles/utilities.css'
 import './preview.css'

@@ -16,13 +16,13 @@ import { LinkPendingHint } from '@/components/islands/link-pending-hint'
 import { TranslateButton } from '@/components/islands/translate-button'
 import { RedditHtml } from '@/components/reddit-html'
 import { formAction } from '@/lib/actions/form-action'
-import { absoluteTime, isoTime } from '@/lib/format'
+import { absoluteTime, isoTime, timeAgo } from '@/lib/format'
 import { expandMoreHref, type ThreadQuery } from '@/lib/url-state'
 import type { CommentNode, CommentView, MoreNode } from '@/lib/view-models'
 
 import styles from './comment-tree.module.css'
 
-export interface TreeContext {
+interface TreeContext {
   /** The post's own path, for "continue this thread" links. */
   postPath: string
   /** The URL being viewed (post, or single thread), for "load more" links. */
@@ -164,6 +164,7 @@ export function ThreadComment({
       more={
         <>
           <DesignCommentMenu
+            about={`comment by ${comment.author ?? '[deleted]'}, ${timeAgo(comment.createdUtc, now)}`}
             editPanelId={canEdit ? editId : null}
             fullname={comment.fullname}
             gone={gone}

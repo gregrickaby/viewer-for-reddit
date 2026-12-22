@@ -1,5 +1,5 @@
 /*
- * Checks the redesigned screens against the mock Reddit at 360, 375, 768 and 1280px, light and
+ * Checks the app's screens against the mock Reddit at 360, 375, 768 and 1280px, light and
  * dark, in Chromium, plus 375px light in WebKit. For each page it checks:
  *   1. no sideways scroll
  *   2. no skeleton left after load
@@ -11,7 +11,7 @@
  * Then it checks the offline screen from lib/service-worker.ts (the worker isn't registered in
  * development) in light and dark at 375 and 1280px.
  *
- *   npx tsx tools/qa/redesign-pages.ts
+ *   npx tsx tools/qa/page-layout.ts
  *
  * QA_PAGES=community,settings checks only those pages (by the names below) and skips the offline
  * screen.

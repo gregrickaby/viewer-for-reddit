@@ -15,7 +15,7 @@ import { CommentOrMore } from './schemas/comment'
 import { LinkThing } from './schemas/link'
 import { CommentsResponse, FormResponse } from './schemas/responses'
 
-export interface ThreadRequest {
+interface ThreadRequest {
   /** The post id, without `t3_`. */
   id: string
   query: ThreadQuery

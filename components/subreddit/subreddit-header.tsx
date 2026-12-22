@@ -75,7 +75,6 @@ export async function SubredditHeader({
               />
             ) : null}
             <SubscribeButton
-              design
               key={String(subreddit.subscribed)}
               kind="community"
               name={subreddit.name}

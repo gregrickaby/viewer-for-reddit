@@ -1,7 +1,7 @@
 /** The height the gap holds while refreshing. A pull that opens this much refreshes on release. */
 export const READY_GAP = 64
 /** The most the gap opens. */
-export const MAX_GAP = 96
+const MAX_GAP = 96
 
 /** The feed moves half as far as the finger. */
 export function gapFor(distance: number): number {
@@ -14,6 +14,7 @@ export type PullRead = () => Promise<{ error: string | null; apply: () => void }
 /** The sections on screen a pull can read, the newest last. A hidden route's aren't here. */
 const reads: { read: PullRead; inPost: boolean }[] = []
 
+/** Offers a section to a pull to refresh. Returns the function that takes it back. */
 export function registerPullRead(read: PullRead, inPost: boolean) {
   const entry = { read, inPost }
   reads.push(entry)

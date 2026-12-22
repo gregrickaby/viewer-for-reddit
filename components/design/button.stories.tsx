@@ -22,7 +22,7 @@ export const Primary = meta.story({
   args: { variant: 'primary' },
   play: async ({ args, canvas, userEvent }) => {
     const button = canvas.getByRole('button', { name: 'Sign in' })
-    // The fill comes from the redesign tokens, so this fails if the preview didn't load them.
+    // The fill comes from the design tokens, so this fails if the preview didn't load them.
     await expect(getComputedStyle(button).backgroundColor).toBe(
       byTheme('rgb(0, 0, 0)', 'rgb(238, 241, 243)'),
     )

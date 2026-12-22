@@ -97,7 +97,9 @@ function ToastItem({
   onEnter: (from: EventTarget | null) => void
 }) {
   function onBlur(event: FocusEvent<HTMLDivElement>) {
-    if (!event.currentTarget.contains(event.relatedTarget)) resume(item.id)
+    // The pointer still over it holds it when focus leaves.
+    if (event.currentTarget.contains(event.relatedTarget)) return
+    if (!event.currentTarget.matches(':hover')) resume(item.id)
   }
 
   function onFocus(event: FocusEvent<HTMLDivElement>) {

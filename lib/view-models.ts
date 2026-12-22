@@ -63,7 +63,7 @@ export interface LoopVideo {
 }
 
 /** HLS with audio, and an MP4 fallback (silent on v.redd.it) when one exists. */
-export interface StreamVideo {
+interface StreamVideo {
   hls: string
   mp4Fallback: string | null
   width: number
@@ -95,7 +95,7 @@ export interface EmbedView {
   originalUrl: string
 }
 
-export interface ImageMedia {
+interface ImageMedia {
   type: 'image'
   image: ImageSet
 }

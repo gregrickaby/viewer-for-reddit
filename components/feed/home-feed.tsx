@@ -1,7 +1,7 @@
 import { ListingFeed } from '@/components/feed/listing-feed'
 import { HOME_SORTS } from '@/lib/url-state'
 
-export interface HomeFeedProps {
+interface HomeFeedProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>
   /** A heading for screen readers, which the page doesn't show. */
   heading?: string

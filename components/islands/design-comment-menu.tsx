@@ -15,7 +15,9 @@ import { unreachable, useEnhancedForm } from './use-enhanced-form'
 import { writeMarkdown } from './write-markdown'
 import { trackWrite } from './writes-in-flight'
 
-export interface DesignCommentMenuProps {
+interface DesignCommentMenuProps {
+  /** What tells this menu's button from the others, such as `comment by fern, 3h ago`. */
+  about?: string
   /** The comment's id, which the panel ids are built from. */
   id: string
   fullname: string
@@ -34,11 +36,12 @@ export interface DesignCommentMenuProps {
 }
 
 /**
- * The redesign's "..." menu on a comment. Save posts a form, so it works without JavaScript and
+ * The "..." menu on a comment. Save posts a form, so it works without JavaScript and
  * shows its result at once with it. Copy as Markdown, Edit and Delete need the browser: Edit opens
  * the comment's edit form, Delete asks first.
  */
 export function DesignCommentMenu({
+  about,
   id,
   fullname,
   post,
@@ -53,6 +56,7 @@ export function DesignCommentMenu({
   const [view, setView] = useOptimistic(confirmed)
   const menuId = `comment-menu-${id}`
   const deleteId = `delete-${id}`
+  const aboutId = `${menuId}-about`
 
   /** The Save row is a plain form; this takes over its submit once the page is hydrated. */
   function onSubmit(event: FormEvent<HTMLElement>) {
@@ -102,6 +106,7 @@ export function DesignCommentMenu({
     <>
       <span onSubmit={onSubmit} style={{ display: 'contents' }}>
         <CommentMenu
+          about={about ? aboutId : undefined}
           commentId={id}
           copyMarkdown={gone || !post ? undefined : { onClick: copy }}
           delete={mine ? { onClick: remove } : undefined}
@@ -122,6 +127,11 @@ export function DesignCommentMenu({
                 }
           }
         />
+        {about ? (
+          <span hidden id={aboutId}>
+            {about}
+          </span>
+        ) : null}
       </span>
       {mine ? <DeleteConfirm id={deleteId} postId={postId} thing={fullname} /> : null}
     </>

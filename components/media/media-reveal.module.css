@@ -48,7 +48,7 @@
   .spoiler {
     padding: 0.1em 0.5em;
     border-radius: var(--radius-1);
-    color: var(--accent-contrast);
+    color: var(--text-on-dark);
     font-size: var(--step-minus-2);
     letter-spacing: 0.04em;
   }

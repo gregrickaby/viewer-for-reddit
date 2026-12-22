@@ -28,7 +28,7 @@ export interface LiveItem {
   node: ReactNode
 }
 
-export interface ThreadPollResult {
+interface ThreadPollResult {
   /** Newest first. */
   items: LiveItem[]
   cursor: { since: number; seen: string[] }

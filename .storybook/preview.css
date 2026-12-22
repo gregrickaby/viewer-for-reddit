@@ -1,4 +1,4 @@
-/* The redesign uses the device font, not the live app's Reddit Sans. */
+/* The design uses the device font. */
 @layer base {
   html {
     font-family: var(--font-ui);

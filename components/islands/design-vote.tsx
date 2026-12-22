@@ -7,7 +7,7 @@ import type { Vote } from '@/lib/view-models'
 import styles from './design-form.module.css'
 import { useVote } from './use-vote'
 
-export interface DesignVoteProps {
+interface DesignVoteProps {
   fullname: string
   likes: Vote
   score: number
@@ -21,7 +21,7 @@ export interface DesignVoteProps {
 const STATES: Record<Vote, VoteState> = { 1: 'up', 0: 'none', '-1': 'down' }
 
 /**
- * The redesign's vote pill on today's vote action: the vote shows at once and rolls back with a
+ * The vote pill: the vote shows at once and rolls back with a
  * message when Reddit refuses it. Without JavaScript the arrows post the form.
  */
 export function DesignVote({

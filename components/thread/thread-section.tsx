@@ -130,7 +130,7 @@ function PostPageCard({
   )
 }
 
-export interface ThreadSectionProps {
+interface ThreadSectionProps {
   params: Promise<{ subreddit: string; id: string; rest?: string[] }>
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }

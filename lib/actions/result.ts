@@ -3,7 +3,7 @@
  * import it.
  */
 
-export type ActionErrorCode =
+type ActionErrorCode =
   | 'INVALID'
   | 'RATE_LIMITED'
   | 'FORBIDDEN'

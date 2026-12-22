@@ -36,9 +36,9 @@ const OAuthState = z.object({
   next: z.string(),
 })
 
-export type AccessToken = z.infer<typeof AccessToken>
-export type RefreshToken = z.infer<typeof RefreshToken>
-export type OAuthState = z.infer<typeof OAuthState>
+type AccessToken = z.infer<typeof AccessToken>
+type RefreshToken = z.infer<typeof RefreshToken>
+type OAuthState = z.infer<typeof OAuthState>
 
 function seal(data: object, ttlSeconds: number): Promise<string> {
   return sealData(data, { password: env.SESSION_SECRET, ttl: ttlSeconds })
@@ -97,6 +97,7 @@ export function cookieOptions(maxAgeSeconds: number, path = '/') {
   } as const
 }
 
+/** Whether the access token is missing, expired, or about to expire. */
 export function needsRefresh(token: AccessToken | null, now = Date.now()): boolean {
   return !token || token.expiresAt - now < REFRESH_SKEW_MS
 }

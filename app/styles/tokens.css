@@ -9,7 +9,6 @@
     --orangered-0: #ffeee4;
     --orangered-6: #ff4500;
     --orangered-8: #cb3400;
-    --orangered-9: #b22900;
 
     /* Surfaces & text */
     --surface-page: light-dark(#fff, #0e0e10);
@@ -25,11 +24,6 @@
     /* Accent text/links: #ff4500 on white is ~3.6:1 (fails AA text), so light mode uses step 8 */
     --accent: light-dark(var(--orangered-8), var(--orangered-6));
     --accent-soft: light-dark(var(--orangered-0), #3a1a0c);
-
-    /* Accent fills (buttons): white text needs step 8+ in both themes */
-    --accent-fill: var(--orangered-8);
-    --accent-fill-hover: var(--orangered-9);
-    --accent-contrast: #fff;
 
     /* Votes: Reddit orangered (up) and periwinkle (down), darkened in light mode for AA */
     --upvote: light-dark(#cb3400, #ff4500);
@@ -56,8 +50,6 @@
     --step-0: clamp(0.95rem, 0.92rem + 0.2vw, 1.05rem);
     --step-1: clamp(1.1rem, 1.04rem + 0.3vw, 1.25rem);
     --step-2: clamp(1.3rem, 1.2rem + 0.5vw, 1.55rem);
-    --step-3: clamp(1.6rem, 1.4rem + 0.9vw, 2rem);
-    --step-4: clamp(2rem, 1.7rem + 1.5vw, 2.8rem);
     --measure: 70ch;
 
     /* Space (4px base) */
@@ -68,7 +60,6 @@
     --space-5: 1.5rem;
     --space-6: 2rem;
     --space-7: 3rem;
-    --space-8: 4rem;
 
     /* Shape */
     --radius-1: 4px;

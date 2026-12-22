@@ -5,7 +5,7 @@ import { addNextjsError } from '@datadog/browser-rum-nextjs'
 
 /*
  * The design `EmptyState` with its `Button`, written out: this page replaces the root layout and
- * loads no stylesheet. Colors and type are the values of `app/styles/redesign-tokens.css`
+ * loads no stylesheet. Colors and type are the values of `app/styles/design-tokens.css`
  * (surface-page, text-1, text-2, primary-fill, primary-fill-hover, primary-contrast, focus-ring,
  * type-state-title, type-body, type-button).
  */

@@ -75,7 +75,7 @@ Ask before changing the auth flow or adding dependencies.
 
 ## Design
 
-The redesign follows [reddit.com](https://www.reddit.com) first, then Reddit's [brand guidelines](https://reddit.lingoapp.com/k/Brand-foundation-oYYL4W) for anything reddit.com doesn't answer. Approved values live in `app/styles/redesign-tokens.css` and Storybook.
+The design follows [reddit.com](https://www.reddit.com) first, then Reddit's [brand guidelines](https://reddit.lingoapp.com/k/Brand-foundation-oYYL4W) for anything reddit.com doesn't answer. Approved values live in `app/styles/design-tokens.css` and Storybook.
 
 - Don't guess. Build from the approved values. For anything they don't cover, do what reddit.com does, then check the guidelines. If neither answers it, stop and ask.
 - When you show the owner a look or ask about one, mark each value as measured (name the page or file) or as your pick. Never say it matches reddit.com without a measurement.
@@ -92,7 +92,7 @@ Read `docs/design-components.md` before you add or change a design component or 
 
 ## Definition of done
 
-Work on a branch up to date with `main`; `npm run format:check`, `npm run check` and `npm run typecheck:clean` pass, and `npm run test:storybook` too when a design component or story changed. CI runs `npm run test:e2e` on each push to `main`, except pushes changing only Markdown, `docs/`, or `.claude/`.
+Work on a branch up to date with `main`; `npm run format:check`, `npm run check` and `npm run typecheck:clean` pass, and `npm run test:storybook` too when a design component or story changed. CI runs on each PR and each push to `main`. Changes to only Markdown, `docs/`, or `.claude/` skip `npm run test:e2e` and Storybook.
 
 ## Deploy
 
@@ -114,7 +114,7 @@ Local reviews and the GitHub review both follow [docs/review.md](docs/review.md)
 - Auth: report a needed flow change as a Blocker for the user.
 - Local review only: every Blocker, Suggestion, and Nit fails it. Fix them and re-review until a round is clean.
 - Checks (local review only): see Definition of done.
-- QA (local review only): light and dark, real-size screenshots at 375, 768, and 1280px (never judge a downscaled image), the main interaction, console errors. Claude in Chrome is signed in, so check signed-out pages (landing, About, Donate) in a fresh Playwright context (`ignoreHTTPSErrors`) on `https://localhost:3000`. Save a screenshot of each visual change; list the paths.
+- QA (local review only): light and dark, real-size screenshots at 375, 768, and 1280px (never judge a downscaled image), the main interaction, console errors. Check signed-out pages (landing, About, Donate) in a fresh Playwright context (`ignoreHTTPSErrors`) on `https://localhost:3000`. Save a screenshot of each visual change; list the paths.
 - Copy: About is first person. Never claim "no analytics": Datadog RUM records page views, clicks, errors, and IP-based location.
 
 ## Commits

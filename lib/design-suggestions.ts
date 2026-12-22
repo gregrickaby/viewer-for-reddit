@@ -3,7 +3,7 @@ import { plural } from '@/lib/format'
 import type { SubredditView } from '@/lib/view-models'
 
 /** The most communities the search box lists. */
-export const MAX_SUGGESTIONS = 8
+const MAX_SUGGESTIONS = 8
 
 /** A community as a row in the search box's list. People who turn up in the results are left out. */
 export function mapSuggestion(community: SubredditView): SearchSuggestion {

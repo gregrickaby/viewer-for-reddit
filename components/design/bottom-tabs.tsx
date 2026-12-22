@@ -29,7 +29,7 @@ export interface BottomTab {
   picture?: ReactNode
 }
 
-export interface BottomTabsProps {
+interface BottomTabsProps {
   /** The tabs to show, in order. */
   tabs: BottomTab[]
   /** Replaces the bar with a small round button. The caller decides when, such as after scrolling. */

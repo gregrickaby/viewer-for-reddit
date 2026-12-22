@@ -8,7 +8,7 @@ export function isOwnProfile(viewer: string | null, username: string): boolean {
 }
 
 /** What a profile page lists: one of the person's listings, or the viewer's own saved items. */
-export type ProfileSection = { kind: 'listing'; tab: ProfileTab } | { kind: 'saved' }
+type ProfileSection = { kind: 'listing'; tab: ProfileTab } | { kind: 'saved' }
 
 /**
  * The section the `tab` address names. Saved belongs to the viewer: on anyone else's profile

@@ -9,7 +9,7 @@ import { thing } from './things'
  * document these shapes. Only the fields the app shows are kept.
  */
 
-export const LiveEvent = z.object({
+const LiveEvent = z.object({
   id: z.string(),
   title: z.string(),
   description_html: z.string().nullish(),

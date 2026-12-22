@@ -43,6 +43,11 @@ afterEach(() => {
 })
 
 describe('DesignCommentMenu', () => {
+  it('names the comment in the menu button', () => {
+    render(<DesignCommentMenu {...base} about="comment by fernfan, 3h ago" />)
+    expect(screen.getByRole('button', { name: 'More comment by fernfan, 3h ago' })).toBeTruthy()
+  })
+
   it('saves from a form, shows it at once and confirms', async () => {
     setSaved.mockResolvedValue({ ok: true, data: { saved: true } })
     render(<DesignCommentMenu {...base} />)

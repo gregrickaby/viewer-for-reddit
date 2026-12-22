@@ -18,11 +18,11 @@ import { inFullscreen } from '@/lib/fullscreen'
 
 export const MAX_ATTACHED = 6
 /** How far ahead of the viewport a player attaches. */
-export const ATTACH_MARGIN = '600px 0px'
+const ATTACH_MARGIN = '600px 0px'
 /** How much of a player must show to count as visible. */
-export const VISIBLE_RATIO = 0.5
+const VISIBLE_RATIO = 0.5
 
-export interface PlayerHandlers {
+interface PlayerHandlers {
   /** Load the media (set `src`, start hls.js). */
   attach?: () => void
   /** Release the decoder and go back to the poster. */
@@ -33,7 +33,7 @@ export interface PlayerHandlers {
   yieldAudio?: () => void
 }
 
-export interface PlayerOptions {
+interface PlayerOptions {
   /** The media is already loading (server-rendered with a `src`). */
   attached?: boolean
   /** Unload whenever the player leaves the attach margin, not only to make room. */

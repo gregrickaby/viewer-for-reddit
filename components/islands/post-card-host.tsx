@@ -23,7 +23,7 @@ import { useToggleQueue } from './use-toggle-queue'
 import { trackWrite } from './writes-in-flight'
 
 /** What the card's controls ask of the host that wraps the card. */
-export interface PostActions {
+interface PostActions {
   following: boolean
   toggleFollow: () => void
   hide: () => void

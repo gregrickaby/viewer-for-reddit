@@ -48,7 +48,7 @@ function feedPath(source: FeedSource, sort: FeedQuery['sort']): string {
   }
 }
 
-export interface FeedOptions {
+interface FeedOptions {
   /** Asks Reddit for each post's community picture and color (`sr_detail`). Off by default. */
   communityDetail?: boolean
 }

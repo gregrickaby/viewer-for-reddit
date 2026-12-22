@@ -2,7 +2,7 @@ import { Icon } from '@/components/design/icon'
 
 import styles from './sample-feed.module.css'
 
-export interface SamplePost {
+interface SamplePost {
   /** The community name without the `r/` prefix. */
   community: string
   /** The age as it reads on screen, such as `5h`. */

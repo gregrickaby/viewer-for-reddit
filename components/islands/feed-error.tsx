@@ -34,4 +34,5 @@ function FeedErrorFallback({ title }: { title: string }, { error, retry }: Error
   )
 }
 
+/** Catches a failed read in the section it wraps, so the rest of the page stays. */
 export const FeedError = catchError(FeedErrorFallback)

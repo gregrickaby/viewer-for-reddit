@@ -82,7 +82,6 @@ export function SearchCommunityRows({
               <AddToMultiMenu label={`r/${item.name}`} member={item.name} multis={multis} />
             ) : null}
             <SubscribeButton
-              design
               key={String(item.subscribed)}
               kind="community"
               name={item.name}
@@ -114,7 +113,6 @@ export function SearchPersonRows({
       follow={
         panel ? null : (
           <SubscribeButton
-            design
             key={String(item.subscribed)}
             kind="user"
             name={item.name}

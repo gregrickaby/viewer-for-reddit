@@ -44,7 +44,7 @@ interface CompactExtras {
   expanded?: boolean
 }
 
-export type CompactPostCardProps = PostCardProps & CompactExtras
+type CompactPostCardProps = PostCardProps & CompactExtras
 
 function hostOf(url: string): string {
   return URL.parse(url)?.hostname.replace(/^www\./, '') || url

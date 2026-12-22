@@ -5,7 +5,10 @@ import type { Locator, Page } from '@playwright/test'
  * menus too, and its own comes first.
  */
 export async function openOptions(scope: Locator) {
-  await scope.getByRole('button', { name: 'More', exact: true }).first().click()
+  await scope
+    .getByRole('button', { name: /^More\b/ })
+    .first()
+    .click()
 }
 
 /** Opens the Sort by menu on a post page and follows the link for `next`. */

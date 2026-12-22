@@ -83,7 +83,7 @@ function remember(id: string, snapshot: Snapshot, now: number): void {
  * Everything at or before `since` has been shown. Comments created in that same
  * second are told apart by id, because `created_utc` only has one-second resolution.
  */
-export interface WatchCursor {
+interface WatchCursor {
   since: number
   seen: string[]
 }
@@ -167,6 +167,7 @@ async function load(id: string, token: string): Promise<Snapshot> {
   return { link: link.data, loaded: flatten(commentListing, path) }
 }
 
+/** What changed in a thread since `cursor`, reading the shared cache first. */
 export async function pollThread(id: string, cursor: WatchCursor): Promise<ThreadPoll> {
   if (!isThingId(id)) throw new RedditNotFoundError()
   // A timer asks, not the reader, so a session that ended must not sign them out mid-sentence.

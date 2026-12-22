@@ -62,7 +62,7 @@ export const More = MoreSchema.pick({
 })
 
 export const CommentThing = thing('t1', Comment)
-export const MoreThing = thing('more', More)
+const MoreThing = thing('more', More)
 export const CommentOrMore = z.discriminatedUnion('kind', [CommentThing, MoreThing])
 
 export type RedditComment = z.infer<typeof Comment>
