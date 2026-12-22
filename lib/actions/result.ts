@@ -17,6 +17,11 @@ type ActionErrorCode =
 export interface ActionError {
   code: ActionErrorCode
   message: string
+  /**
+   * A rate limit's wait, for a page to count down: how long, and when it ends in epoch
+   * milliseconds. Only a request the page makes by itself (`runInPlace`) carries it.
+   */
+  wait?: { seconds: number; endsAt: number }
 }
 
 export type ActionResult<T = void> = { ok: true; data: T } | { ok: false; error: ActionError }

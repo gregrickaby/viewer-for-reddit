@@ -97,6 +97,28 @@ export const CouldntLoad = meta.story({
 })
 
 /**
+ * Text that keeps changing, such as a countdown: only the title is an alert, and the digits
+ * keep one width.
+ *
+ * @summary a failure whose text counts down
+ */
+export const ChangingText = meta.story({
+  name: 'Changing text',
+  tags: ['!dev', '!autodocs', '!manifest'],
+  args: {
+    title: 'Reddit is asking us to slow down',
+    children: 'Try again in 90 seconds.',
+    alert: 'title',
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('alert').textContent).toBe('Reddit is asking us to slow down')
+    const body = canvas.getByText('Try again in 90 seconds.')
+    await expect(getComputedStyle(body).fontVariantNumeric).toBe('tabular-nums')
+    await expect(getComputedStyle(body).marginTop).toBe('8px')
+  },
+})
+
+/**
  * Long unbroken words wrap at 375px wide instead of pushing the column sideways.
  *
  * @summary a long word wrapping at 375px

@@ -19,10 +19,13 @@ import { Button } from '@/components/design/ui/button'
 import activity from '@/components/feed/activity-list.module.css'
 import styles from '@/components/feed/feed.module.css'
 import home from '@/components/feed/home-posts.module.css'
+import { useCountdown } from '@/components/islands/hooks/use-countdown'
 import { useFeedSpot } from '@/components/islands/hooks/use-feed-spot'
 import { LinkPendingHint } from '@/components/islands/link-pending-hint'
 import { usePullCount } from '@/components/islands/pulled'
+import type { ActionError } from '@/lib/actions/result'
 import { listKind, MAX_SHOWN, type MoreFeedRequest } from '@/lib/feed/feed-more'
+import { countdownTime } from '@/lib/format'
 import { afterHref, PAGE_SIZE, type FeedSort, type HrefQuery } from '@/lib/url-state'
 
 type Status = 'idle' | 'loading' | 'error'
@@ -63,6 +66,9 @@ export function InfiniteFeed({ request, base, defaultSort, extra }: Props) {
   const [signedOut, setSignedOut] = useState<string>()
   /** Reddit's or the server's reason for the last failure, such as how long to wait. */
   const [reason, setReason] = useState<string>()
+  /** A rate limit's wait. Loading stays off until the reader tries again after it. */
+  const [wait, setWait] = useState<ActionError['wait']>()
+  const left = useCountdown(wait?.seconds ?? 0, wait?.endsAt ?? 0)
   // A pull to refresh drew a new first page: the appended pages belonged to the old one.
   const pulls = usePullCount()
   const [appendedAt, setAppendedAt] = useState(pulls)
@@ -71,6 +77,7 @@ export function InfiniteFeed({ request, base, defaultSort, extra }: Props) {
     setPages([])
     setNames([])
     setReason(undefined)
+    setWait(undefined)
     setCursor(undefined)
     setStatus('idle')
     setSignedOut(undefined)
@@ -120,6 +127,7 @@ export function InfiniteFeed({ request, base, defaultSort, extra }: Props) {
             if (!result.ok) {
               if (result.error.code === 'SIGNED_OUT') setSignedOut(result.error.message)
               setReason(result.error.code === 'RATE_LIMITED' ? result.error.message : undefined)
+              setWait(result.error.wait)
               return setStatus('error')
             }
             // A transition renders the new page in short slices, so a flick keeps its frames.
@@ -134,6 +142,7 @@ export function InfiniteFeed({ request, base, defaultSort, extra }: Props) {
           () => {
             if (asked !== latestPull.current) return
             setReason(undefined)
+            setWait(undefined)
             setStatus('error')
           },
         )
@@ -196,7 +205,10 @@ export function InfiniteFeed({ request, base, defaultSort, extra }: Props) {
             action={
               signedOut ? null : (
                 <Button
+                  aria-disabled={left > 0 || undefined}
+                  data-waiting={left > 0 || undefined}
                   onClick={() => {
+                    if (left > 0) return
                     sentinel.current?.focus({ preventScroll: true })
                     setStatus('idle')
                   }}
@@ -206,7 +218,11 @@ export function InfiniteFeed({ request, base, defaultSort, extra }: Props) {
                 </Button>
               )
             }
-            error={signedOut ?? reason}
+            detail={
+              wait && (left > 0 ? `Try again in ${countdownTime(left)}.` : 'You can try again now.')
+            }
+            error={wait ? 'Reddit is rate-limiting us.' : (signedOut ?? reason)}
+            notice={wait && left === 0 ? 'You can try again now.' : undefined}
             state={status}
           />
         </div>

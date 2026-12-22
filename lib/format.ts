@@ -91,6 +91,14 @@ export function waitTime(seconds: number): string {
   return `${Math.ceil(secs / 60)} minutes`
 }
 
+/** `waitTime` for a ticking wait: from 2 minutes it keeps the seconds, "3 minutes 5 seconds". */
+export function countdownTime(seconds: number): string {
+  const secs = Math.max(1, Math.ceil(seconds))
+  if (secs < 120) return waitTime(secs)
+  const minutes = `${Math.floor(secs / 60)} minutes`
+  return secs % 60 ? `${minutes} ${waitTime(secs % 60)}` : minutes
+}
+
 /* Times written like reddit.com: "3 hr. ago". */
 
 const MINUTE = 60

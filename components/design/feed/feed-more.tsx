@@ -5,7 +5,7 @@ import styles from './feed-more.module.css'
 /**
  * What sits under a feed while more posts load, when loading them fails, or at the end. The
  * loading, failed, and idle states share a 192px box so the page doesn't jump; the end is one
- * quiet line.
+ * quiet line. An error whose end changes, such as a countdown, puts that part in `detail`.
  *
  * @summary the state below a feed's posts
  */
@@ -13,6 +13,8 @@ export function FeedMore({
   state,
   action,
   error = "Couldn't load more posts.",
+  detail,
+  notice,
 }: {
   /** Where the next page stands, which decides what shows under the feed. */
   state: 'idle' | 'loading' | 'error' | 'end'
@@ -20,6 +22,10 @@ export function FeedMore({
   action?: ReactNode
   /** What the `error` state says. */
   error?: string
+  /** Text after `error` that changes on screen, so it isn't announced. */
+  detail?: ReactNode
+  /** Announced politely when it appears in the `error` state, and not shown. */
+  notice?: string
 }) {
   if (state === 'end') {
     return <p className={styles.end}>You&apos;ve reached the end.</p>
@@ -51,12 +57,19 @@ export function FeedMore({
             <span className="visually-hidden">Loading more…</span>
           </>
         ) : null}
+        {state === 'error' && notice ? <span className="visually-hidden">{notice}</span> : null}
       </p>
       {state === 'error' ? (
         <>
-          <p className={styles.error} role="alert">
-            {error}
-          </p>
+          {detail ? (
+            <p className={`${styles.error} ${styles.changing}`}>
+              <span role="alert">{error}</span> {detail}
+            </p>
+          ) : (
+            <p className={styles.error} role="alert">
+              {error}
+            </p>
+          )}
           {action ? <div className={styles.action}>{action}</div> : null}
         </>
       ) : null}

@@ -12,7 +12,7 @@ export function rateLimited(error: RedditRateLimitError) {
   logger.warn('[reddit:rate-limit] read drawn as rate limited', {
     resetSeconds: error.resetSeconds,
   })
-  return <RateLimitedPanel seconds={error.resetSeconds} />
+  return <RateLimitedPanel endsAt={error.endsAt} seconds={error.resetSeconds} />
 }
 
 /**

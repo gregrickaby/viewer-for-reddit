@@ -375,6 +375,44 @@ describe('a refused page', () => {
   })
 })
 
+describe('a rate-limited page', () => {
+  afterEach(() => vi.useRealTimers())
+
+  it('counts down, and asks for nothing until the reader tries again', async () => {
+    vi.useFakeTimers()
+    loadMoreFeed.mockResolvedValue({
+      ok: false,
+      error: {
+        code: 'RATE_LIMITED',
+        message: 'Reddit is rate-limiting us. Try again in 3s.',
+        wait: { seconds: 3, endsAt: Date.now() + 3000 },
+      },
+    })
+    render(<Feed />)
+    await scrollToEnd()
+    const button = () => screen.getByRole('button', { name: 'Try again' })
+    expect(document.body.textContent).toContain('Try again in 3 seconds.')
+    expect(screen.getByRole('alert').textContent).toBe('Reddit is rate-limiting us.')
+    expect(button().getAttribute('aria-disabled')).toBe('true')
+    fireEvent.click(button())
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000)
+    })
+    expect(document.body.textContent).toContain('Try again in 2 seconds.')
+    expect(observers.every((observer) => observer.disconnected)).toBe(true)
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000)
+    })
+    expect(screen.getByRole('status').textContent).toBe('You can try again now.')
+    expect(button().getAttribute('aria-disabled')).toBeNull()
+    expect(observers.every((observer) => observer.disconnected)).toBe(true)
+    expect(loadMoreFeed).toHaveBeenCalledTimes(1)
+    fireEvent.click(button())
+    await scrollToEnd()
+    expect(loadMoreFeed).toHaveBeenCalledTimes(2)
+  })
+})
+
 describe('the ids sent with the next page', () => {
   it("holds the first page's and the appended ones", async () => {
     loadMoreFeed.mockReset()

@@ -25,6 +25,11 @@
     overflow-wrap: anywhere;
   }
 
+  /* Digits of one width, so a countdown doesn't shift. */
+  .changing {
+    font-variant-numeric: tabular-nums;
+  }
+
   .action {
     margin-block-start: var(--space-4);
   }

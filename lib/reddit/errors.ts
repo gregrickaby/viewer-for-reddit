@@ -43,8 +43,12 @@ export class RedditNotFoundError extends RedditError {
 
 /** 429, or our own pre-emptive budget check. */
 export class RedditRateLimitError extends RedditError {
+  /** When the wait ends, in epoch milliseconds. */
+  readonly endsAt: number
+
   constructor(readonly resetSeconds: number) {
     super(`Reddit rate limit reached; retry in ${resetSeconds}s`, 429)
+    this.endsAt = Date.now() + resetSeconds * 1000
   }
 }
 

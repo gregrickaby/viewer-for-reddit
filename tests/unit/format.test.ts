@@ -150,3 +150,15 @@ describe('duration', () => {
     expect(duration(seconds)).toBe(text)
   })
 })
+
+describe('countdownTime', () => {
+  it('counts seconds, then minutes and seconds', async () => {
+    const { countdownTime } = await import('@/lib/format')
+    expect(countdownTime(1)).toBe('1 second')
+    expect(countdownTime(119)).toBe('119 seconds')
+    expect(countdownTime(120)).toBe('2 minutes')
+    expect(countdownTime(121)).toBe('2 minutes 1 second')
+    expect(countdownTime(599.2)).toBe('10 minutes')
+    expect(countdownTime(245)).toBe('4 minutes 5 seconds')
+  })
+})

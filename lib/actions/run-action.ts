@@ -57,7 +57,11 @@ export function sessionEnded(): ActionResult<never> {
  */
 export async function runAction<T>(
   work: () => Promise<T>,
-  { write = false, keepPage = false }: { write?: boolean; keepPage?: boolean } = {},
+  {
+    write = false,
+    keepPage = false,
+    timed = false,
+  }: { write?: boolean; keepPage?: boolean; timed?: boolean } = {},
 ): Promise<ActionResult<T>> {
   try {
     return { ok: true, data: await work() }
@@ -67,7 +71,11 @@ export async function runAction<T>(
       if (keepPage) return sessionEnded()
       redirect(expiredSignOutUrl(await rememberPath()))
     }
-    return { ok: false, error: describe(error, write) }
+    const described = describe(error, write)
+    if (timed && error instanceof RedditRateLimitError) {
+      described.wait = { seconds: error.resetSeconds, endsAt: error.endsAt }
+    }
+    return { ok: false, error: described }
   }
 }
 
@@ -76,7 +84,7 @@ export async function runAction<T>(
  * answered, never signed out on, so the reader keeps their place.
  */
 export function runInPlace<T>(work: () => Promise<T>): Promise<ActionResult<T>> {
-  return inPlace.run(true, () => runAction(work, { keepPage: true }))
+  return inPlace.run(true, () => runAction(work, { keepPage: true, timed: true }))
 }
 
 function describe(error: unknown, write: boolean): ActionError {

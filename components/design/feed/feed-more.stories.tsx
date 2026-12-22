@@ -129,6 +129,44 @@ export const SignedOut = meta.story({
 })
 
 /**
+ * A wait that counts down: the reason is announced once, the changing part isn't, and the
+ * button is off but can take focus.
+ *
+ * @summary loading refused until a wait ends
+ */
+export const Waiting = meta.story({
+  tags: ['!dev', '!autodocs', '!manifest'],
+  args: {
+    state: 'error',
+    error: 'Reddit is rate-limiting us.',
+    detail: 'Try again in 90 seconds.',
+  },
+  render: (args) => (
+    <FeedMore
+      {...args}
+      action={
+        <Button aria-disabled data-waiting size="lg">
+          Try again
+        </Button>
+      }
+    />
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('alert').textContent).toBe('Reddit is rate-limiting us.')
+    const line = canvas.getByRole('alert').parentElement!
+    await expect(line.textContent).toBe('Reddit is rate-limiting us. Try again in 90 seconds.')
+    await expect(getComputedStyle(line).fontVariantNumeric).toBe('tabular-nums')
+    const button = canvas.getByRole('button', { name: 'Try again' })
+    button.focus()
+    await expect(button).toHaveFocus()
+    await expect(getComputedStyle(button).cursor).toBe('not-allowed')
+    await expect(getComputedStyle(button).color).toBe(
+      byTheme('rgba(0, 0, 0, 0.247)', 'rgba(255, 255, 255, 0.247)'),
+    )
+  },
+})
+
+/**
  * One centered line of quiet text with 24px above and below and no 192px box.
  *
  * @summary the end of the feed

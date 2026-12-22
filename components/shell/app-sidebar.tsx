@@ -2,11 +2,13 @@ import { Suspense, type ReactNode } from 'react'
 
 import { NavList, type NavRow, type NavSection } from '@/components/design/shell/nav-list'
 import { Sidebar } from '@/components/design/shell/sidebar'
+import { rateLimited } from '@/components/feed/read-failure'
 import { CommunityIcons } from '@/components/islands/community-icons'
 import { FeedError } from '@/components/islands/feed-error'
 import { SidebarNav } from '@/components/islands/sidebar-nav'
 import { SidebarToggle } from '@/components/islands/sidebar-toggle'
 import { getUsername } from '@/lib/auth/session'
+import { RedditRateLimitError } from '@/lib/reddit/errors'
 import { handleReadError } from '@/lib/reddit/read-errors'
 import { getMyMultis, getMySubscriptions } from '@/lib/reddit/reads'
 import { getSettings } from '@/lib/settings'
@@ -77,7 +79,10 @@ export function AppSidebar({
   )
 }
 
-/** Custom Feeds, Communities and People, or nothing signed out. A failed read reaches the `FeedError`. */
+/**
+ * Custom Feeds, Communities and People, or nothing signed out. A rate limit is drawn here, where
+ * its wait is known; any other failed read reaches the `FeedError`.
+ */
 async function SidebarLists({ path }: { path?: string }) {
   const username = await getUsername()
   if (!username) return null
@@ -87,6 +92,8 @@ async function SidebarLists({ path }: { path?: string }) {
   try {
     ;[subscriptions, multis] = await Promise.all([getMySubscriptions(), getMyMultis()])
   } catch (error) {
+    // Drawn on the server: production redacts an error that reaches a boundary.
+    if (error instanceof RedditRateLimitError) return rateLimited(error)
     handleReadError(error)
     return null
   }

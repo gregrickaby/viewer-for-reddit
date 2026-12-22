@@ -133,7 +133,9 @@
     }
   }
 
-  .button:disabled {
+  /* `data-waiting` looks the same and keeps focus: it can be pressed once a wait ends. */
+  .button:disabled,
+  .button[data-waiting] {
     background: var(--fill-disabled);
     color: var(--text-disabled);
     cursor: not-allowed;
@@ -162,6 +164,11 @@
   @media (forced-colors: active) {
     .button {
       border: 1px solid ButtonText;
+    }
+
+    .button[data-waiting] {
+      border-color: GrayText;
+      color: GrayText;
     }
   }
 }

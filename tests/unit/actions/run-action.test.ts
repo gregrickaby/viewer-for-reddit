@@ -8,7 +8,7 @@ const unstable_rethrow = vi.fn((error: unknown) => {
 })
 vi.mock('next/navigation', () => ({ redirect, unstable_rethrow }))
 
-const { invalid, runAction } = await import('@/lib/actions/run-action')
+const { invalid, runAction, runInPlace } = await import('@/lib/actions/run-action')
 const { SessionUnavailableError } = await import('@/lib/auth/session')
 const errors = await import('@/lib/reddit/errors')
 
@@ -68,6 +68,18 @@ describe('runAction', () => {
 
   it('lets Next control flow through', async () => {
     await expect(fail(new Error('NEXT_NOT_FOUND'))).rejects.toThrow('NEXT_NOT_FOUND')
+  })
+})
+
+describe('runInPlace', () => {
+  it('passes a rate-limit wait as data, with the time it ends', async () => {
+    vi.useFakeTimers({ now: 1_800_000_000_000 })
+    const result = await runInPlace(async () => Promise.reject(new errors.RedditRateLimitError(8)))
+    expect(result).toMatchObject({
+      ok: false,
+      error: { code: 'RATE_LIMITED', wait: { seconds: 8, endsAt: 1_800_000_008_000 } },
+    })
+    vi.useRealTimers()
   })
 })
 
