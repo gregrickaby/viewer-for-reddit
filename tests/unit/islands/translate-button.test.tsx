@@ -358,9 +358,34 @@ describe('TranslateButton', () => {
       screen.getByTestId('body').append(bodyText())
     })
     await act(async () => finish())
+    const heading = screen.getByRole('heading')
+    expect(heading.textContent).toBe('Una pregunta sobre libros')
     translate = vi.fn(async (text: string) => SPANISH[text] ?? `[${text}]`)
-    await tap('Show original')
+    await tap('Translate')
+    expect(heading.textContent).toBe('A question about books')
     expect(screen.getByTestId('body').textContent).toBe('[Un texto nuevo]')
+  })
+
+  it('offers Translate when the body is replaced while translating', async () => {
+    let finish: () => void = () => {}
+    translate.mockImplementationOnce(async (text: string) => {
+      await new Promise<void>((resolve) => (finish = resolve))
+      return SPANISH[text]!
+    })
+    const { container } = render(<Comment />)
+    await nearViewport()
+    await tap('Translate')
+    const paragraph = container.querySelector('p')!
+    await act(async () => {
+      paragraph.replaceChildren('Una respuesta nueva')
+    })
+    await act(async () => finish())
+    const heading = container.querySelector('h1')!
+    expect(heading.textContent).toBe('Una pregunta sobre libros')
+    expect(paragraph.textContent).toBe('Una respuesta nueva')
+    await tap('Translate')
+    expect(heading.textContent).toBe('A question about books')
+    expect(paragraph.textContent).toBe('[Una respuesta nueva]')
   })
 
   it('stays translated when what is added has no text of its own to translate', async () => {

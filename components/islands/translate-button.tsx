@@ -283,6 +283,12 @@ export function TranslateButton({ fullname }: { fullname: string }) {
       for (const [node, text] of originals) {
         translations.set(node, await translateNode(translator, text))
       }
+      // Nothing watches the text while it translates. Nothing is written yet, so if it changed,
+      // the originals are still in place.
+      if (!isSameText(originals, article)) {
+        setPhase('idle')
+        return
+      }
       for (const [node, text] of translations) node.nodeValue = text
       swap.current = { originals, translations }
       setPhase('translated')
