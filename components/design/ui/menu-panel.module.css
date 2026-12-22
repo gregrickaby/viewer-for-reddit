@@ -258,6 +258,10 @@
       .anchored {
         position-area: block-end span-inline-start;
       }
+
+      .fromStart {
+        position-area: block-end span-inline-end;
+      }
     }
 
     @media (width < 768px) {

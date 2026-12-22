@@ -47,6 +47,8 @@ const NAV_HEADING = ['rgb(87, 111, 118)', 'rgb(116, 135, 145)'] as const
 const TEXT_PLAIN = ['rgb(24, 28, 31)', 'rgb(219, 228, 233)'] as const
 const HOVER_TEXT = ['rgb(0, 0, 0)', 'rgb(255, 255, 255)'] as const
 const FOCUS = ['rgb(1, 102, 141)', 'rgb(2, 185, 251)'] as const
+const DIVIDER = ['rgba(0, 0, 0, 0.2)', 'rgba(255, 255, 255, 0.2)'] as const
+const CLEAR = 'rgba(0, 0, 0, 0)'
 
 const TOP_ROWS: NavRow[] = [
   { current: true, href: '/', icon: 'home-filled', label: 'Home' },
@@ -55,14 +57,19 @@ const TOP_ROWS: NavRow[] = [
   { href: '/explore', icon: 'communities', label: 'Explore' },
 ]
 
+const CREATE_FEED: NavRow = { href: '/multis#new-feed', icon: 'add', label: 'Create Custom Feed' }
+const MANAGE_FEEDS: NavRow = { href: '/multis', icon: 'settings', label: 'Manage custom feeds' }
+
 const SECTIONS: NavSection[] = [
   {
     open: true,
     title: 'Custom Feeds',
     rows: [
+      CREATE_FEED,
       { href: '/custom-feeds/cozy-corners', label: 'Cozy corners', src: sampleAvatar(1) },
       { href: '/custom-feeds/weekend-projects', label: 'Weekend projects', src: sampleAvatar(2) },
       { href: '/custom-feeds/bread-and-pastry', label: 'Bread and pastry', src: sampleAvatar(3) },
+      MANAGE_FEEDS,
     ],
   },
   {
@@ -169,6 +176,7 @@ const LONG_SECTIONS: NavSection[] = [
     open: true,
     title: 'Custom Feeds',
     rows: [
+      CREATE_FEED,
       {
         href: '/custom-feeds/slow-weekends',
         label: 'Slow weekend projects for tiny apartments and rented kitchens',
@@ -179,6 +187,7 @@ const LONG_SECTIONS: NavSection[] = [
         label: 'Bread, pastries, and long fermentations',
         src: sampleAvatar(3),
       },
+      MANAGE_FEEDS,
     ],
   },
   {
@@ -261,6 +270,11 @@ function sidebarIn(canvasElement: HTMLElement) {
   return nav
 }
 
+/** The box inside the sidebar that scrolls, so the line on the sidebar's edge stays put. */
+function scrollerOf(nav: HTMLElement) {
+  return nav.firstElementChild as HTMLElement
+}
+
 function summaryOf(nav: HTMLElement, title: string) {
   const summary = [...nav.querySelectorAll<HTMLElement>('summary')].find(
     (item) => item.textContent?.trim() === title,
@@ -318,7 +332,7 @@ async function expectSidebarLook(canvasElement: HTMLElement, nav: HTMLElement, n
   )
   await hoverWithMouse(canvasElement.querySelector('main p')!)
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
-  nav.scrollTop = 0
+  scrollerOf(nav).scrollTop = 0
   window.scrollTo(0, 0)
   await expectApprovedLook(canvasElement, name, { element: nav, forcedStates: false })
 }
@@ -355,12 +369,22 @@ async function expectSidebar(
   await expect(Math.round(rect.width)).toBe(272)
   await expect(rect.width).toBeLessThanOrEqual(document.documentElement.clientWidth)
   await expect(style.backgroundColor).toBe(byTheme(...CARD))
-  await expect(style.paddingTop).toBe('16px')
-  await expect(style.paddingBottom).toBe('16px')
-  await expect(style.paddingLeft).toBe('16px')
-  await expect(style.paddingRight).toBe('24px')
-  await expect(style.overflowY).toBe('auto')
-  await expect(style.overscrollBehavior).toBe('contain')
+  await expect(style.borderRightWidth).toBe('1px')
+  await expect(style.borderRightColor).toBe(byTheme(...DIVIDER))
+  await expect(style.overflowY).toBe('hidden')
+
+  const scroller = scrollerOf(nav)
+  const inner = getComputedStyle(scroller)
+  await expect(inner.paddingTop).toBe('16px')
+  await expect(inner.paddingBottom).toBe('16px')
+  await expect(inner.paddingLeft).toBe('16px')
+  await expect(inner.paddingRight).toBe('24px')
+  await expect(inner.overflowY).toBe('scroll')
+  await expect(inner.overflowX).toBe('hidden')
+  await expect(inner.overscrollBehavior).toBe('contain')
+  await expect(inner.scrollbarWidth).toBe('thin')
+  await expect(inner.scrollbarGutter).toBe('stable')
+  await expect(Math.round(scroller.getBoundingClientRect().height)).toBe(Math.round(rect.height))
 
   if (window.innerWidth >= 1200) {
     await expect(style.position).toBe('sticky')
@@ -631,11 +655,27 @@ export const ManyCommunities = meta.story({
     if (await expectPhoneHidden(canvasElement)) return
     const nav = await expectSidebar(canvasElement, { rows: TOP_ROWS, sections: MANY_SECTIONS })
     await expect(nav.querySelectorAll('li')).toHaveLength(64)
-    await waitFor(() => expect(nav.scrollHeight).toBeGreaterThan(nav.clientHeight))
+    const scroller = scrollerOf(nav)
+    await waitFor(() => expect(scroller.scrollHeight).toBeGreaterThan(scroller.clientHeight))
+    // No thumb until a mouse or keyboard focus is on the sidebar, and never a track.
+    if (await hoverWithMouse(canvasElement.querySelector('main p')!)) {
+      await waitFor(() =>
+        expect(getComputedStyle(scroller).scrollbarColor).toBe(`${CLEAR} ${CLEAR}`),
+      )
+      await hoverWithMouse(scroller)
+      await waitFor(() =>
+        expect(getComputedStyle(scroller).scrollbarColor).toBe(`${byTheme(...DIVIDER)} ${CLEAR}`),
+      )
+      await hoverWithMouse(canvasElement.querySelector('main p')!)
+    }
+    scroller.querySelector('a')!.focus()
+    await expect(getComputedStyle(scroller).scrollbarColor).toBe(`${byTheme(...DIVIDER)} ${CLEAR}`)
+    // WebKit scrolls a focused link into view a moment later, which would undo the scroll below.
+    ;(document.activeElement as HTMLElement).blur()
     const links = nav.querySelectorAll<HTMLAnchorElement>('a')
     const last = links[links.length - 1]!
-    nav.scrollTop = nav.scrollHeight
-    await waitFor(() => expect(nav.scrollTop).toBeGreaterThan(0))
+    scroller.scrollTop = scroller.scrollHeight
+    await waitFor(() => expect(scroller.scrollTop).toBeGreaterThan(0))
     await waitFor(() =>
       expect(last.getBoundingClientRect().bottom).toBeLessThanOrEqual(
         nav.getBoundingClientRect().bottom + 1,
@@ -945,6 +985,7 @@ export const Collapsed = meta.story({
       await expect(Math.round(main.getBoundingClientRect().left)).toBe(32)
       await expect(button).toHaveAccessibleName('Expand navigation')
       await expect(button).toHaveAttribute('aria-expanded', 'false')
+      await atRest(column)
       await expectButtonOnEdge(button, 32)
       await waitFor(() => expect(shownLinks(nav)).toHaveLength(0))
       await waitFor(() => expect(Math.round(nav.getBoundingClientRect().right)).toBe(32))
@@ -954,6 +995,8 @@ export const Collapsed = meta.story({
 
       // To the side of the closed sidebar, so the hover lands on the zone itself.
       if (await hoverWithMouse(zone, { x: 40, y: 200 })) {
+        await waitFor(() => expect(column).toHaveAttribute('data-flyout'))
+        await atRest(column)
         await waitFor(() => expect(Math.round(nav.getBoundingClientRect().left)).toBe(0))
         await waitFor(() => expect(shownLinks(nav).length).toBeGreaterThan(0))
         await expect(Math.round(column.getBoundingClientRect().width)).toBe(32)
@@ -973,6 +1016,8 @@ export const Collapsed = meta.story({
         await expect(shownLinks(nav).length).toBeGreaterThan(0)
         await expectButtonOnEdge(button, 272)
         await hoverWithMouse(main.querySelector('p')!)
+        await waitFor(() => expect(column).not.toHaveAttribute('data-flyout'))
+        await atRest(column)
         await waitFor(() => expect(shownLinks(nav)).toHaveLength(0))
         await waitFor(() => expect(Math.round(nav.getBoundingClientRect().right)).toBe(32))
         await expectButtonOnEdge(button, 32)

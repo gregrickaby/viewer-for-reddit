@@ -50,6 +50,11 @@ type MenuPanelProps = MenuPanelHandle & {
    * sheet at the bottom. A browser that can't anchor shows the sheet for `dropdown` too.
    */
   placement: 'anchored' | 'dropdown' | 'centered'
+  /**
+   * Opens an `anchored` menu from the button's start edge, not to its end edge. The sheet under
+   * 768px is unchanged.
+   */
+  fromStart?: boolean
   /** What sits under the title: a list of rows, or a form. */
   children: ReactNode
 }
@@ -73,6 +78,7 @@ type MenuPanelProps = MenuPanelHandle & {
 export function MenuPanel({
   children,
   describedBy,
+  fromStart,
   handle,
   id,
   label,
@@ -86,7 +92,7 @@ export function MenuPanel({
       aria-describedby={describedBy}
       aria-label={title === undefined ? label : undefined}
       aria-labelledby={title === undefined ? undefined : titleId}
-      className={`${styles.panel} ${styles[placement]}`}
+      className={`${styles.panel} ${styles[placement]}${fromStart ? ` ${styles.fromStart}` : ''}`}
       data-sheet={placement}
       id={id}
       popover="auto"

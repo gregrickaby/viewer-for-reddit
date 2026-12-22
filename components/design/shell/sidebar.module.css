@@ -18,16 +18,23 @@
     max-inline-size: none;
     max-block-size: none;
     margin: 0;
-    padding-block: 16px;
-    padding-inline: calc(16px + env(safe-area-inset-left, 0px)) 24px;
+    padding: 0;
     border: 0;
-    border-inline-end: 1px solid var(--border);
+    border-inline-end: 1px solid var(--divider);
     background: var(--surface-page);
     color: var(--text-plain);
     font: var(--type-label);
-    overflow-y: auto;
+    overflow: hidden;
+  }
+
+  /* Scrolls inside the sidebar, so the line on its edge stays put. */
+  .body {
+    box-sizing: border-box;
+    block-size: 100%;
+    padding-block: 16px;
+    padding-inline: calc(16px + env(safe-area-inset-left, 0px)) 24px;
+    overflow: hidden scroll;
     overscroll-behavior: contain;
-    scrollbar-width: thin;
   }
 
   @media (width >= 768px) {
@@ -88,7 +95,6 @@
     /* The whole sidebar stays 272px wide and slides out of view, all but its last 32px. */
     html[data-nav='collapsed'] .sidebar {
       z-index: calc(var(--z-sticky) + 1);
-      overflow: hidden;
       pointer-events: none;
       translate: -240px 0;
 
@@ -117,7 +123,6 @@
     /* Open over the page: under a mouse, or around keyboard focus left inside it. */
     html[data-nav='collapsed'] .column[data-flyout] > .sidebar,
     html[data-nav='collapsed'] .column:has(> .sidebar :focus-visible) > .sidebar {
-      overflow-y: auto;
       pointer-events: auto;
       translate: 0 0;
       box-shadow:

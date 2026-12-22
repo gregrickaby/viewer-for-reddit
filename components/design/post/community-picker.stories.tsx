@@ -1,4 +1,4 @@
-import { expect } from 'storybook/test'
+import { expect, waitFor } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { CommunityPicker } from '@/components/design/post/community-picker'
@@ -42,6 +42,20 @@ export const Open = meta.story({
     await expect(canvas.getByRole('link', { name: 'r/PugLife' })).toHaveAttribute(
       'href',
       '/r/PugLife/submit',
+    )
+
+    const list = canvas.getByRole('list')
+    await expect(getComputedStyle(list).scrollbarWidth).toBe('thin')
+    await expect(getComputedStyle(list).scrollbarGutter).toBe('stable')
+
+    // Under 768px the list is a sheet across the bottom of the screen.
+    if (window.innerWidth < 768) return
+    const button = canvas.getByRole('button', { name: 'Select Community' })
+    const panel = list.closest('dialog')!.firstElementChild!
+    await waitFor(() =>
+      expect(Math.round(panel.getBoundingClientRect().left)).toBe(
+        Math.round(button.getBoundingClientRect().left),
+      ),
     )
   },
 })

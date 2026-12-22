@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 
 import { Action } from '@/components/design/ui/action'
+import scroll from '@/components/design/ui/scroller.module.css'
 import { Tooltip } from '@/components/design/ui/tooltip'
 
 import { SidebarColumn } from './sidebar-column'
@@ -9,7 +10,8 @@ import styles from './sidebar.module.css'
 /**
  * The sidebar navigation landmark. One popover element serves every width: hidden under 768px,
  * a panel opened by `SidebarButton` from 768px to 1199px, and always shown as a sticky column
- * from 1200px. It scrolls itself and resets the browser's popover box.
+ * from 1200px. It resets the browser's popover box. A box inside it scrolls, so the line on its
+ * edge stays put.
  *
  * From 1200px `<html data-nav="collapsed">` folds the column to a 32px strip. Its links can't be
  * reached then, until a mouse rests on the strip and the whole sidebar slides over the page.
@@ -39,7 +41,7 @@ export function Sidebar({
         </>
       ) : null}
       <nav aria-label="Main" className={styles.sidebar} id={id} popover="auto">
-        {children}
+        <div className={`${styles.body} ${scroll.scroller}`}>{children}</div>
       </nav>
     </SidebarColumn>
   )

@@ -3,6 +3,7 @@ import { Icon, ICON_NAMES, type IconName } from '@/components/design/ui/icon'
 import styles from './icon-gallery.module.css'
 
 const USES: Record<IconName, string> = {
+  add: 'Create Custom Feed, in the sidebar',
   'add-circle': 'Unfold a comment, on the plus circle of a folded comment',
   alert: 'A failed message or confirmation, and a quarantined community',
   'subtract-circle': 'Fold a comment, on the minus circle beside its vote row',

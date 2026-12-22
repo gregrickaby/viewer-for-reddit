@@ -39,8 +39,8 @@ export function CommunityPicker({ communities, id, selected }: CommunityPickerPr
         {selected ? `r/${selected.name}` : 'Select Community'}
         <Icon name="chevron-down" size={16} />
       </button>
-      <MenuPanel id={id} placement="anchored" title="Select Community">
-        <MenuList>
+      <MenuPanel fromStart id={id} placement="anchored" title="Select Community">
+        <MenuList thinScrollbar>
           {communities.map((community) => (
             <MenuItem
               href={`/r/${community.name}/submit`}

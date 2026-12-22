@@ -5,6 +5,8 @@ import styles from './settings-section.module.css'
 interface SettingsSectionProps {
   /** The section's name, shown as its heading. */
   title: string
+  /** For a link that jumps to the section, which then stops below the sticky header. */
+  id?: string
   /**
    * The section's rows: a `ThemeChoice`, or a `Switch` in its own form. A switch row is at least
    * 48px high.
@@ -19,10 +21,10 @@ interface SettingsSectionProps {
  *
  * @summary a titled group of setting rows
  */
-export function SettingsSection({ children, title }: SettingsSectionProps) {
+export function SettingsSection({ children, id, title }: SettingsSectionProps) {
   const headingId = useId()
   return (
-    <section aria-labelledby={headingId} className={styles.section}>
+    <section aria-labelledby={headingId} className={styles.section} id={id}>
       <h2 className={styles.title} id={headingId}>
         {title}
       </h2>

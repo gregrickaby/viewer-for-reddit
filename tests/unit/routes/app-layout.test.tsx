@@ -250,6 +250,7 @@ describe('the sidebar lists', () => {
     ['All', '/r/all'],
     ['Saved', '/saved'],
   ]
+  const createFeed = ['Create Custom Feed', '/multis#new-feed']
   const manageFeeds = ['Manage custom feeds', '/multis']
   const manage = ['Manage communities', '/subreddits']
   const lists = (nav: string) =>
@@ -261,7 +262,7 @@ describe('the sidebar lists', () => {
 
   it('shows Home, Popular, All and Saved at once, and leaves out Explore and Recent', async () => {
     const nav = sidebar(await layout())
-    expect(lists(nav)).toEqual([...top, manageFeeds, manage])
+    expect(lists(nav)).toEqual([...top, createFeed, manageFeeds, manage])
     expect(nav).not.toContain('Explore')
     expect(nav).not.toContain('Recent')
   })
@@ -275,15 +276,47 @@ describe('the sidebar lists', () => {
     const nav = sidebar(await layout())
     expect(lists(nav)).toEqual([
       ...top,
+      createFeed,
       manageFeeds,
       manage,
-      ['r/houseplants', '/r/houseplants'],
       ['r/Baking', '/r/Baking'],
+      ['r/houseplants', '/r/houseplants'],
       ['u/spez', '/user/spez'],
     ])
     expect(nav.indexOf('Communities')).toBeLessThan(nav.indexOf('People'))
     expect(nav).toContain('plants.png')
     expect(nav).toContain('#ff4500')
+  })
+
+  it('lists feeds, communities and people alphabetically, ignoring case, numbers in order', async () => {
+    const names = ['zebra', 'Apple', 'feed10', 'Feed2', 'mango']
+    state.multis = names.map((name) => multiView({ displayName: name, href: `/m/${name}` }))
+    state.subscriptions = names.flatMap((name) => [
+      subredditView({ name, href: `/r/${name}` }),
+      subredditView({ name, href: `/user/${name}`, kind: 'user' }),
+    ])
+    const given = [...state.multis]
+    const out = sidebar(await layout())
+    const listed = (prefix: string) =>
+      [...out.matchAll(new RegExp(`href="${prefix}([^"/]+)"`, 'g'))].map((match) => match[1]!)
+    const sorted = ['Apple', 'Feed2', 'feed10', 'mango', 'zebra']
+    expect(listed('/m/')).toEqual(sorted)
+    expect(listed('/r/').filter((name) => names.includes(name))).toEqual(sorted)
+    expect(listed('/user/')).toEqual(sorted)
+    expect(out.indexOf('href="/multis#new-feed"')).toBeLessThan(out.indexOf('href="/m/Apple"'))
+    expect(out.indexOf('href="/multis"')).toBeGreaterThan(out.indexOf('href="/m/zebra"'))
+    expect(out.indexOf('href="/multis"')).toBeLessThan(out.indexOf('href="/subreddits"'))
+    expect(out.indexOf('href="/subreddits"')).toBeLessThan(out.indexOf('href="/r/Apple"'))
+    expect(state.multis).toEqual(given)
+  })
+
+  it('keeps the Manage custom feeds row when there are no custom feeds', async () => {
+    expect(sidebar(await layout())).toContain('href="/multis"')
+  })
+
+  it('marks neither custom feed row as current on the custom feeds page', async () => {
+    nav.pathname = '/multis'
+    expect(current(sidebar(await layout()))).toEqual([])
   })
 
   it('has no People section when nobody is followed', async () => {
@@ -318,12 +351,13 @@ describe('the sidebar lists', () => {
     const nav = sidebar(await layout())
     expect(lists(nav)).toEqual([
       ...top,
-      manageFeeds,
+      createFeed,
       ['Weekend projects', '/m/weekend-projects'],
+      manageFeeds,
       manage,
       ['r/houseplants', '/r/houseplants'],
     ])
-    expect(lists(nav).slice(top.length)[0]).toEqual(manageFeeds)
+    expect(lists(nav).slice(top.length)[2]).toEqual(manageFeeds)
     expect(nav).toContain('multi.png')
     expect(nav.indexOf('Custom Feeds')).toBeLessThan(nav.indexOf('Weekend projects'))
     expect(nav.indexOf('Weekend projects')).toBeLessThan(nav.indexOf('Communities'))

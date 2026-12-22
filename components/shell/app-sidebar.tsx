@@ -24,6 +24,8 @@ const TOP_ROWS: NavRow[] = [
 
 const TOP_HREFS = TOP_ROWS.map((row) => row.href)
 
+/** Goes to the new feed form on the custom feeds page. */
+const CREATE_FEED: NavRow = { href: '/multis#new-feed', icon: 'add', label: 'Create Custom Feed' }
 const MANAGE_FEEDS: NavRow = { href: '/multis', icon: 'settings', label: 'Manage custom feeds' }
 const MANAGE_COMMUNITIES: NavRow = {
   href: '/subreddits',
@@ -31,10 +33,17 @@ const MANAGE_COMMUNITIES: NavRow = {
   label: 'Manage communities',
 }
 
-/** Rows never marked here: the top rows' own list marks them, and a Manage row isn't a place. */
-const NOT_CURRENT = [...TOP_HREFS, MANAGE_FEEDS.href, MANAGE_COMMUNITIES.href]
+/** Rows never marked here: the top rows' own list marks them, and a Create or Manage row isn't a place. */
+const NOT_CURRENT = [...TOP_HREFS, CREATE_FEED.href, MANAGE_FEEDS.href, MANAGE_COMMUNITIES.href]
 
 const NO_SECTIONS: NavSection[] = []
+
+/** Alphabetical for a reader: case doesn't count, and `feed2` comes before `feed10`. */
+const ALPHABETICAL = new Intl.Collator('en', { numeric: true, sensitivity: 'base' })
+
+function byLabel(rows: NavRow[]): NavRow[] {
+  return rows.toSorted((a, b) => ALPHABETICAL.compare(a.label, b.label))
+}
 
 /**
  * The sidebar. The top rows render at once; the viewer's custom feeds, communities and followed
@@ -88,13 +97,16 @@ async function SidebarLists({ path }: { path?: string }) {
     {
       open: true,
       rows: [
+        CREATE_FEED,
+        ...byLabel(
+          multis.map((multi) => ({
+            href: multi.href,
+            label: multi.displayName,
+            src: multi.icon,
+            blurred: blurNsfw && multi.nsfw,
+          })),
+        ),
         MANAGE_FEEDS,
-        ...multis.map((multi) => ({
-          href: multi.href,
-          label: multi.displayName,
-          src: multi.icon,
-          blurred: blurNsfw && multi.nsfw,
-        })),
       ],
       title: 'Custom Feeds',
     },
@@ -102,29 +114,33 @@ async function SidebarLists({ path }: { path?: string }) {
       open: true,
       rows: [
         MANAGE_COMMUNITIES,
-        ...subscriptions
-          .filter((entry) => entry.kind === 'community')
-          .map((community) => ({
-            color: community.color,
-            href: community.href,
-            label: `r/${community.name}`,
-            src: community.icon,
-            blurred: blurNsfw && community.nsfw,
-          })),
+        ...byLabel(
+          subscriptions
+            .filter((entry) => entry.kind === 'community')
+            .map((community) => ({
+              color: community.color,
+              href: community.href,
+              label: `r/${community.name}`,
+              src: community.icon,
+              blurred: blurNsfw && community.nsfw,
+            })),
+        ),
       ],
       title: 'Communities',
     },
     {
       open: true,
-      rows: subscriptions
-        .filter((entry) => entry.kind === 'user')
-        .map((person) => ({
-          href: person.href,
-          icon: 'you' as const,
-          label: `u/${person.name}`,
-          src: person.icon,
-          blurred: blurNsfw && person.nsfw,
-        })),
+      rows: byLabel(
+        subscriptions
+          .filter((entry) => entry.kind === 'user')
+          .map((person) => ({
+            href: person.href,
+            icon: 'you' as const,
+            label: `u/${person.name}`,
+            src: person.icon,
+            blurred: blurNsfw && person.nsfw,
+          })),
+      ),
       title: 'People',
     },
   ]

@@ -8,6 +8,7 @@ import { MenuPanel } from '@/components/design/ui/menu-panel'
 import { OpenFocus } from '@/components/design/ui/open-focus'
 
 import styles from './menu.module.css'
+import scroll from './scroller.module.css'
 
 interface MenuProps {
   /**
@@ -93,12 +94,18 @@ export function Menu({
 export function MenuList({
   children,
   dropdown = false,
+  thinScrollbar = false,
 }: {
   children: ReactNode
   dropdown?: boolean
+  /** Gives a long list the sidebar's thin scrollbar. */
+  thinScrollbar?: boolean
 }) {
+  const className = [styles.list, dropdown && styles.dropdownList, thinScrollbar && scroll.scroller]
+    .filter(Boolean)
+    .join(' ')
   return (
-    <ul className={dropdown ? `${styles.list} ${styles.dropdownList}` : styles.list} role="list">
+    <ul className={className} role="list">
       {children}
     </ul>
   )

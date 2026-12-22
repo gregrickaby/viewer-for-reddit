@@ -1,0 +1,58 @@
+@layer components {
+  /*
+   * reddit.com's scrollbar for a box that scrolls on its own: thin, with no track, and a thumb
+   * only under a mouse or around keyboard focus. The gutter keeps the content still where
+   * scrollbars take room. Add it beside the class that sets the box's overflow.
+   */
+  .scroller {
+    scrollbar-color: transparent transparent;
+    scrollbar-width: thin;
+    scrollbar-gutter: stable;
+
+    &:focus-within {
+      scrollbar-color: var(--divider) transparent;
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        scrollbar-color: var(--divider) transparent;
+      }
+    }
+  }
+
+  /* The system's own colors, for readers who ask for more contrast. */
+  @media (forced-colors: active), (prefers-contrast: more) {
+    .scroller,
+    .scroller:hover,
+    .scroller:focus-within {
+      scrollbar-color: auto;
+    }
+  }
+
+  /* For a browser without `scrollbar-color`, where `scrollbar-width` would switch these off. */
+  @supports not (scrollbar-color: auto) {
+    .scroller {
+      scrollbar-width: auto;
+    }
+
+    .scroller::-webkit-scrollbar {
+      width: 16px;
+      height: 16px;
+    }
+
+    .scroller::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .scroller::-webkit-scrollbar-thumb {
+      border: 6px solid transparent;
+      border-radius: var(--radius-2);
+      background-clip: padding-box;
+    }
+
+    .scroller:hover::-webkit-scrollbar-thumb,
+    .scroller:focus-within::-webkit-scrollbar-thumb {
+      background-color: var(--divider);
+    }
+  }
+}

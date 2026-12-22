@@ -97,7 +97,7 @@ export default function MultisPage() {
           </Suspense>
         </FeedError>
 
-        <SettingsSection title="New custom feed">
+        <SettingsSection id="new-feed" title="New custom feed">
           <ActionForm action={createMultiForm} className={multis.form}>
             <TextField label="Name" maxLength={50} name="displayName" required />
             <TextField
