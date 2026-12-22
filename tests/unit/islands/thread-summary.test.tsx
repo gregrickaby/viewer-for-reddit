@@ -83,14 +83,14 @@ function pageMarkup(count: number) {
   ).join('')
   document.body.innerHTML = `
     <div hidden>
-      <article aria-labelledby="post-abc-title"><h1 id="post-abc-title">Best pizza?</h1>
+      <article aria-labelledby="post-title-abc"><h1 id="post-title-abc">Best pizza?</h1>
         <div data-reddit-html=""><p>An older page.</p></div></article>
       <section id="comments"><ol><li><article data-comment-author="ghost" data-comment-depth="0">
         <details open><summary>u/ghost</summary><div><div data-reddit-html=""><p>Boo.</p></div></div>
       </details></article></li></ol></section>
     </div>
     <div>
-      <article aria-labelledby="post-abc-title"><h1 id="post-abc-title">Best pizza?</h1>
+      <article aria-labelledby="post-title-abc"><h1 id="post-title-abc">Best pizza?</h1>
         <div data-reddit-html=""><p>Looking for a slice. <label data-spoiler=""><input type="checkbox"><span>Mario wins</span></label></p></div></article>
       <section id="comments"><div id="island"></div><ol>${comments}
         <li><article><details open><summary>[deleted]</summary>
