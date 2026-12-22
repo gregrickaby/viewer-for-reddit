@@ -3,7 +3,7 @@ import Link from 'next/link'
 
 import { Avatar } from '@/components/design/people/avatar'
 import { Icon } from '@/components/design/ui/icon'
-import { communityParts } from '@/lib/format'
+import { communityParts, isProfileCommunity } from '@/lib/format'
 
 import styles from './community.module.css'
 
@@ -12,7 +12,7 @@ interface CommunityProps {
   href: string
   /** The community name without the `r/` prefix. */
   name: string
-  /** The community's picture. Without one, Reddit's round "r/" icon shows. */
+  /** The community's picture. Without one, Reddit's round "r/" icon shows, or a person's for a profile. */
   src?: string | null
   /** Blurs the picture. */
   blurred?: boolean
@@ -29,7 +29,8 @@ interface CommunityProps {
 /**
  * A link to a community: its 24 pixel (16 in a compact row) round picture, then its name in plain text. The picture
  * is decoration, because the name beside it already says which community this is. A community
- * with no picture gets Reddit's "r/" icon, in the community's color when it has one.
+ * with no picture gets Reddit's "r/" icon, in the community's color when it has one. A profile's
+ * (`u_<username>`) gets the person avatar instead.
  *
  * @summary a community's picture and name as a plain link
  */
@@ -50,7 +51,7 @@ export function Community({
       interestfor={interestFor}
       transitionTypes={transitionTypes}
     >
-      {src ? (
+      {src || isProfileCommunity(name) ? (
         <Avatar blurred={blurred} size={size} src={src} />
       ) : (
         <span

@@ -16,6 +16,7 @@ import {
   SearchPersonRows,
   SearchPostRows,
 } from '@/components/search/search-rows'
+import { communityName } from '@/lib/format'
 import { optionalRead } from '@/lib/reddit/optional-read'
 import {
   searchAll,
@@ -178,7 +179,7 @@ export async function SearchResults({
   if (!q) {
     if (community) {
       return (
-        <EmptyState title={`Search in r/${community}`}>
+        <EmptyState title={`Search in ${communityName(community)}`}>
           Type a word or topic to find posts in this community.
         </EmptyState>
       )

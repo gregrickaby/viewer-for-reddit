@@ -2,7 +2,7 @@ import { Avatar } from '@/components/design/people/avatar'
 import { Icon } from '@/components/design/ui/icon'
 import { MenuItem, MenuList } from '@/components/design/ui/menu'
 import { MenuPanel } from '@/components/design/ui/menu-panel'
-import { communityName, communityParts } from '@/lib/format'
+import { communityName, communityParts, isProfileCommunity } from '@/lib/format'
 
 import styles from './community-picker.module.css'
 
@@ -22,8 +22,12 @@ interface CommunityPickerProps {
   communities: PickerCommunity[]
 }
 
-function Picture({ icon }: { icon: string | null }) {
-  return icon ? <Avatar size={24} src={icon} /> : <Icon name="community-fill" size={24} />
+function Picture({ icon, name }: { icon: string | null; name: string }) {
+  return icon || isProfileCommunity(name) ? (
+    <Avatar size={24} src={icon} />
+  ) : (
+    <Icon name="community-fill" size={24} />
+  )
 }
 
 /**
@@ -36,7 +40,7 @@ export function CommunityPicker({ communities, id, selected }: CommunityPickerPr
   return (
     <div>
       <button className={styles.trigger} popoverTarget={id} type="button">
-        {selected ? <Picture icon={selected.icon} /> : null}
+        {selected ? <Picture icon={selected.icon} name={selected.name} /> : null}
         {selected ? communityName(selected.name) : 'Select Community'}
         <Icon name="chevron-down" size={16} />
       </button>
@@ -46,7 +50,7 @@ export function CommunityPicker({ communities, id, selected }: CommunityPickerPr
             <MenuItem
               href={`/r/${community.name}/submit`}
               key={community.name}
-              media={<Picture icon={community.icon} />}
+              media={<Picture icon={community.icon} name={community.name} />}
               on={community.name === selected?.name}
             >
               {communityParts(community.name)}

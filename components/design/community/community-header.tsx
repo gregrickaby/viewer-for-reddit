@@ -2,14 +2,14 @@ import Image from 'next/image'
 import type { ReactNode } from 'react'
 
 import { Icon, type IconName } from '@/components/design/ui/icon'
-import { plural } from '@/lib/format'
+import { communityParts, isProfileCommunity, plural } from '@/lib/format'
 
 import styles from './community-header.module.css'
 
 interface CommunityHeaderProps {
-  /** The community name without the `r/` prefix. */
+  /** The community name without the `r/` prefix, or `u_<username>` for a profile's. */
   name: string
-  /** The community's picture, already passed through `safeMediaUrl()`, or null for Reddit's round "r/" icon. */
+  /** The community's picture, already passed through `safeMediaUrl()`, or null for Reddit's round "r/" icon (a person icon for a profile). */
   icon: string | null
   /** The community's own color, such as `#ff4500`, for the "r/" icon. The text color when empty. */
   color?: string | null
@@ -33,7 +33,7 @@ interface CommunityHeaderProps {
 
 /**
  * The top of a community page: a 64px banner, the community's round icon over its bottom edge,
- * the one `h1` (`r/<name>`), the member count and NSFW label under the name, the actions, the
+ * the one `h1` (`r/<name>`, or `u/<username>` for a profile), the member count and NSFW label under the name, the actions, the
  * tagline and the description. From 768px the icon is 88px, overlaps the banner by 36px, and the actions sit
  * at the right of the name. Below 768px the banner is flat and full width, the icon is 48px
  * with its ring in its own row, and the actions drop under the name. The banner is decoration
@@ -54,6 +54,7 @@ export function CommunityHeader({
   status,
   tagline,
 }: CommunityHeaderProps) {
+  const person = !icon && isProfileCommunity(name)
   return (
     <header className={styles.root}>
       <div
@@ -65,9 +66,9 @@ export function CommunityHeader({
       <div className={styles.identity}>
         {/* Not `Avatar`: that stops at 48px and falls back to a person icon, and this ring needs 88px and the "r/" icon. */}
         <span
-          className={styles.icon}
+          className={person ? `${styles.icon} ${styles.person}` : styles.icon}
           data-blurred={blurred || undefined}
-          style={color ? { color } : undefined}
+          style={color && !person ? { color } : undefined}
         >
           {icon ? (
             <Image
@@ -79,11 +80,11 @@ export function CommunityHeader({
               width={88}
             />
           ) : (
-            <Icon name="community-fill" size={88} />
+            <Icon name={person ? 'you-filled' : 'community-fill'} size={88} />
           )}
         </span>
         <div className={styles.info}>
-          <h1 className={styles.name}>r/{name}</h1>
+          <h1 className={styles.name}>{communityParts(name)}</h1>
           {members !== null || nsfw || status ? (
             <p className={styles.meta}>
               {status ? (

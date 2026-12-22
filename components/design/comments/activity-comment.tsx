@@ -6,7 +6,7 @@ import { DistinguishedMark, Flair, type FlairProps } from '@/components/design/p
 import { Avatar } from '@/components/design/people/avatar'
 import { hasContent } from '@/components/design/ui/has-content'
 import { Icon } from '@/components/design/ui/icon'
-import { communityParts } from '@/lib/format'
+import { communityParts, isProfileCommunity } from '@/lib/format'
 import type { Removal } from '@/lib/view-models'
 
 import styles from './activity-comment.module.css'
@@ -111,7 +111,7 @@ export function ActivityComment({
       />
       <div className={styles.credit}>
         <span aria-hidden="true" className={styles.picture}>
-          {community?.src ? (
+          {community && (community.src || isProfileCommunity(community.name)) ? (
             <Avatar size={24} src={community.src} />
           ) : (
             <span

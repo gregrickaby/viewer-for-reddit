@@ -1,5 +1,6 @@
 import 'server-only'
 
+import { isProfileCommunity } from '@/lib/format'
 import { safeMediaUrl } from '@/lib/media/url'
 import { sanitizeRedditHtml } from '@/lib/reddit/sanitize'
 import type { RedditAccount, RedditMe } from '@/lib/reddit/schemas/account'
@@ -11,7 +12,8 @@ import { hexColor } from './shared'
 
 /** Communities and followed users (`subreddit_type: "user"`, `display_name: "u_<name>"`). */
 export function mapSubreddit(subreddit: RedditSubreddit): SubredditView {
-  const isUser = subreddit.subreddit_type === 'user'
+  // Only a profile's community can be named `u_`, whatever type Reddit gives it.
+  const isUser = subreddit.subreddit_type === 'user' || isProfileCommunity(subreddit.display_name)
   const name = isUser ? subreddit.display_name.replace(/^u_/, '') : subreddit.display_name
   return {
     name,

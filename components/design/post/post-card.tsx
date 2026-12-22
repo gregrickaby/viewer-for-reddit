@@ -12,7 +12,7 @@ import { CARD_SIZES } from '@/components/design/post/picture-sizes'
 import { Action } from '@/components/design/ui/action'
 import { Icon } from '@/components/design/ui/icon'
 import { Notice } from '@/components/design/ui/notice'
-import { communityName, communityParts } from '@/lib/format'
+import { communityName, communityParts, isProfileCommunity } from '@/lib/format'
 
 import styles from './post-card.module.css'
 
@@ -389,7 +389,7 @@ function PostNames({
         tabIndex={-1}
         transitionTypes={['nav-forward']}
       >
-        {community.src ? (
+        {community.src || isProfileCommunity(community.name) ? (
           <Avatar blurred={community.blurred} size={32} src={community.src} />
         ) : (
           <span

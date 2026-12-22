@@ -9,13 +9,14 @@ import { FeedError } from '@/components/islands/feed-error'
 import { PageTransition } from '@/components/motion/transitions'
 import { SearchResults } from '@/components/search/search-results'
 import { addressName } from '@/lib/community-address'
+import { communityName, communityPath } from '@/lib/format'
 import { isSubredditName } from '@/lib/reddit/names'
 
 type Props = PageProps<'/r/[subreddit]/search'>
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { subreddit } = await params
-  return { title: `Search in r/${addressName(subreddit)}` }
+  return { title: `Search in ${communityName(addressName(subreddit))}` }
 }
 
 /** The back link and the results, once the name is known to be a community's. */
@@ -25,9 +26,9 @@ async function CommunitySearch({ params, searchParams }: Props) {
   return (
     <>
       <div className={styles.back}>
-        <Breadcrumb href={`/r/${name}`}>{`r/${name}`}</Breadcrumb>
+        <Breadcrumb href={communityPath(name)}>{communityName(name)}</Breadcrumb>
       </div>
-      <h1 className="visually-hidden">Search r/{name}</h1>
+      <h1 className="visually-hidden">Search {communityName(name)}</h1>
       <SearchResults community={name} searchParams={searchParams} />
     </>
   )

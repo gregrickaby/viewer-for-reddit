@@ -71,6 +71,17 @@
     }
   }
 
+  /* A profile with no picture: the person avatar's colors and proportion. */
+  .icon.person {
+    background: var(--action-fill);
+    color: var(--text-2);
+
+    & > svg {
+      inline-size: 62.5%;
+      block-size: 62.5%;
+    }
+  }
+
   .picture {
     display: block;
     inline-size: 100%;

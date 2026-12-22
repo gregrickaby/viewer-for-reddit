@@ -64,6 +64,11 @@ export function taglineOf(title: string, name: string): string | undefined {
 /** A profile's own community is named `u_<username>` by Reddit. */
 const PROFILE_COMMUNITY = /^u_/
 
+/** Whether a community name is a profile's own, `u_<username>`. */
+export function isProfileCommunity(name: string): boolean {
+  return PROFILE_COMMUNITY.test(name)
+}
+
 /** A community's prefix and name, apart: `r/` and `pics`, or `u/` and `spez` for a profile's. */
 export function communityParts(name: string): [prefix: string, bare: string] {
   return PROFILE_COMMUNITY.test(name) ? ['u/', name.slice(2)] : ['r/', name]

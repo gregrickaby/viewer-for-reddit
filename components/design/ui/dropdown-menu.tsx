@@ -75,7 +75,8 @@ export interface SortOption<Value extends string = string> {
  * A `Sort by: Top` button that opens a short list of sort links. The label sits before the
  * button, which shows the current choice and a caret and is named `Sort by Top`. The panel has
  * no visible title and is named `Sort by`. The current row is gray with `aria-current`. Rows
- * aren't preloaded.
+ * aren't preloaded, and choosing one leaves the page where it is: the list it sorts is below the
+ * menu.
  *
  * The `feed` variant is reddit.com's home feed sort: no `Sort by:` label, a plain button
  * showing the current name and a caret, named `Sort by: Best`, that turns gray while its panel
@@ -145,6 +146,7 @@ export function SortMenu<Value extends string>({
             key={option.value}
             on={option.value === current}
             prefetch={false}
+            scroll={false}
           >
             {option.label}
           </MenuItem>

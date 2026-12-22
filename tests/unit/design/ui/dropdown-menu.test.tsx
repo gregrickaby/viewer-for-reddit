@@ -47,6 +47,16 @@ describe('sort menu', () => {
     expect(trigger.className).not.toContain('fillOpen')
   })
 
+  it('leaves the page where it is when a comment sort is chosen', () => {
+    render(sort())
+    expect(linkProps.map((props) => props.scroll)).toEqual([false, false, false])
+  })
+
+  it('lets a feed sort start the new list from the top', () => {
+    render(<SortMenu current="top" id="sort-a" options={[...OPTIONS]} variant="feed" />)
+    expect(linkProps.map((props) => props.scroll)).toEqual([undefined, undefined, undefined])
+  })
+
   it('names its click Sort for Datadog, whatever the choice', () => {
     render(sort('new'))
     const trigger = screen.getByRole('button', { name: 'Sort by New', hidden: true })

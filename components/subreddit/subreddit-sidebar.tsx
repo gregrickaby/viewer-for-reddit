@@ -2,8 +2,10 @@ import { Suspense } from 'react'
 
 import { CommunitySidebar } from '@/components/design/community/community-sidebar'
 import { SubscribeButton } from '@/components/islands/subscribe-button'
+import { requireAuth } from '@/lib/auth/session'
 import { addressName } from '@/lib/community-address'
 import { isPseudoSubreddit } from '@/lib/feed/feed-source'
+import { isOwnProfile } from '@/lib/profile'
 import { getCommunityPanel, getJoinedNames } from '@/lib/reddit/community-panel'
 import { isSubredditName } from '@/lib/reddit/names'
 import { optionalRead } from '@/lib/reddit/optional-read'
@@ -46,22 +48,33 @@ async function Sidebar({ details, params }: SidebarProps) {
   const blurNsfw =
     (panel.nsfw || related.some((community) => community.nsfw)) && (await getSettings()).blurNsfw
 
+  // Nobody can follow themselves, so your own profile has no Follow button.
+  // The panel was read with this session, so this asks Reddit nothing.
+  const { username: viewer } = await requireAuth()
+  const own = (kind: 'community' | 'user', username: string) =>
+    kind === 'user' && isOwnProfile(viewer, username)
+
   return (
     <CommunitySidebar
       blurNsfw={blurNsfw}
       communityJoin={
         joined
-          ? (community, kind) => (
-              <SubscribeButton
-                kind={kind}
-                name={community}
-                // A followed person is listed by name without `u_`.
-                subscribed={joined.has(community.toLowerCase())}
-              />
-            )
+          ? (community, kind) =>
+              own(kind, community) ? null : (
+                <SubscribeButton
+                  kind={kind}
+                  name={community}
+                  // A followed person is listed by name without `u_`.
+                  subscribed={joined.has(community.toLowerCase())}
+                />
+              )
           : undefined
       }
-      join={<SubscribeButton kind={panel.kind} name={panel.name} subscribed={panel.subscribed} />}
+      join={
+        own(panel.kind, panel.name) ? undefined : (
+          <SubscribeButton kind={panel.kind} name={panel.name} subscribed={panel.subscribed} />
+        )
+      }
       panel={panel}
     />
   )

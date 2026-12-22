@@ -8,7 +8,7 @@ import {
 } from '@/components/design/feed/recent-posts'
 import { RecentRefresh } from '@/components/islands/recent-refresh'
 import { formAction } from '@/lib/actions/form-action'
-import { isoTime, timeAgo } from '@/lib/format'
+import { communityPath, isoTime, timeAgo } from '@/lib/format'
 import { optionalRead } from '@/lib/reddit/optional-read'
 import { getRecentIds, getRecentPosts } from '@/lib/reddit/recent'
 import { requestTime } from '@/lib/request-time'
@@ -28,7 +28,7 @@ export function mapRecentPost(
     href: post.permalink,
     title: post.title,
     community: post.subreddit,
-    communityHref: `/r/${post.subreddit}`,
+    communityHref: communityPath(post.subreddit),
     communitySrc: post.communityIcon,
     communityColor: post.communityColor,
     communityBlurred: blurNsfw && post.communityNsfw,

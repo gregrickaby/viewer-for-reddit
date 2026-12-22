@@ -142,6 +142,8 @@ interface MenuItemLinkProps extends MenuItemBaseProps {
   href: string
   /** `false` stops Next preloading the link, for a row that points at the page it is on. */
   prefetch?: false
+  /** `false` leaves the page where it is, for a row that changes what's beside the menu. */
+  scroll?: false
   /** Goes inside the row's link, such as an island that marks it while its navigation is pending. */
   hint?: ReactNode
   action?: undefined
@@ -155,6 +157,7 @@ interface MenuItemLinkProps extends MenuItemBaseProps {
 interface MenuItemActionProps extends MenuItemBaseProps {
   href?: undefined
   prefetch?: undefined
+  scroll?: undefined
   /**
    * Makes the row a submit button in a form with this action, a Server Action or an address, so
    * it works without script.
@@ -177,6 +180,7 @@ interface MenuItemActionProps extends MenuItemBaseProps {
 interface MenuItemClickProps extends MenuItemBaseProps {
   href?: undefined
   prefetch?: undefined
+  scroll?: undefined
   action?: undefined
   fields?: undefined
   onSubmit?: undefined
@@ -240,7 +244,7 @@ export function MenuItem(props: MenuItemProps) {
   const rowClass = phoneOnly ? `${styles.row} ${styles.phoneOnly}` : styles.row
 
   if (props.href !== undefined) {
-    const { href, hint, prefetch } = props
+    const { href, hint, prefetch, scroll } = props
     return (
       <li className={rowClass}>
         {/^https?:\/\//.test(href) ? (
@@ -259,6 +263,7 @@ export function MenuItem(props: MenuItemProps) {
             className={className}
             href={href as Route}
             prefetch={prefetch}
+            scroll={scroll}
           >
             {content}
             {hint}

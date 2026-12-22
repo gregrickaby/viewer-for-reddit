@@ -8,8 +8,11 @@ import { ListingTitle } from '@/components/feed/listing-feed'
 import { SubscribeButton } from '@/components/islands/subscribe-button'
 import { AddToMultiMenu } from '@/components/multi/add-to-multi-menu'
 import { RedditHtml } from '@/components/reddit-html'
-import { taglineOf } from '@/lib/format'
+import { requireAuth } from '@/lib/auth/session'
+import { communityName, taglineOf } from '@/lib/format'
+import { isOwnProfile } from '@/lib/profile'
 import { RedditRateLimitError } from '@/lib/reddit/errors'
+import { profileMember } from '@/lib/reddit/names'
 import { optionalRead } from '@/lib/reddit/optional-read'
 import { handleReadError } from '@/lib/reddit/read-errors'
 import { getMyMultis, getSubreddit } from '@/lib/reddit/reads'
@@ -39,7 +42,7 @@ export async function SubredditHeader({
     if (error instanceof RedditRateLimitError) {
       return (
         <div className={styles.top}>
-          <ListingTitle compact title={`r/${name}`} />
+          <ListingTitle compact title={communityName(name)} />
         </div>
       )
     }
@@ -58,6 +61,9 @@ export async function SubredditHeader({
   // The menu is optional: without multis (or if Reddit fails), the header still works.
   const multis = await optionalRead('subreddit-multis', getMyMultis, undefined)
   const blurred = subreddit.nsfw && (await getSettings()).blurNsfw
+  const person = subreddit.kind === 'user'
+  // Nobody can follow themselves.
+  const own = person && isOwnProfile((await requireAuth()).username, subreddit.name)
 
   return (
     <div className={styles.top}>
@@ -66,16 +72,18 @@ export async function SubredditHeader({
           <>
             {multis ? (
               <AddToMultiMenu
-                label={`r/${subreddit.name}`}
-                member={subreddit.name}
+                label={`${person ? 'u/' : 'r/'}${subreddit.name}`}
+                member={person ? profileMember(subreddit.name) : subreddit.name}
                 multis={multis}
               />
             ) : null}
-            <SubscribeButton
-              kind="community"
-              name={subreddit.name}
-              subscribed={subreddit.subscribed}
-            />
+            {own ? null : (
+              <SubscribeButton
+                kind={subreddit.kind}
+                name={subreddit.name}
+                subscribed={subreddit.subscribed}
+              />
+            )}
           </>
         }
         banner={subreddit.banner}
@@ -90,7 +98,7 @@ export async function SubredditHeader({
         }
         icon={subreddit.icon}
         members={subreddit.subscribers}
-        name={subreddit.name}
+        name={person ? `u_${subreddit.name}` : subreddit.name}
         nsfw={subreddit.nsfw}
         tagline={taglineOf(subreddit.title, subreddit.name)}
       />

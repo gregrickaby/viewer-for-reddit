@@ -131,3 +131,20 @@ export const Profile = meta.story({
     )
   },
 })
+
+/**
+ * A profile with no picture shows the person avatar, not the "r/" icon.
+ *
+ * @summary a profile with no picture
+ */
+export const ProfileNoPicture = meta.story({
+  name: 'Profile, no picture',
+  tags: HIDDEN,
+  args: { href: '/user/fernfan', name: 'u_fernfan', src: null },
+  play: async ({ canvasElement }) => {
+    const picture = canvasElement.querySelector('svg')!.parentElement!
+    await expect(getComputedStyle(picture).backgroundColor).toBe(
+      byTheme('rgb(229, 235, 238)', 'rgb(42, 50, 54)'),
+    )
+  },
+})

@@ -600,3 +600,23 @@ export const LongTagline = meta.story({
     await expectNoOverflow(header)
   },
 })
+
+/**
+ * A profile with no picture: the person icon in the avatar's colors, under the name `u/<username>`.
+ *
+ * @summary a profile's header with no picture
+ */
+export const ProfileNoIcon = meta.story({
+  name: 'Profile, no icon',
+  tags: HIDDEN,
+  args: { actions: joined, icon: null, name: 'u_fernfan' },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.getByRole('heading', { level: 1, name: 'u/fernfan' })).toBeVisible()
+    const icon = partsOf(canvasElement).icon!
+    await expect(getComputedStyle(icon).backgroundColor).toBe(
+      byTheme('rgb(229, 235, 238)', 'rgb(42, 50, 54)'),
+    )
+    const svg = icon.querySelector('svg')!
+    await expect(Math.round(boxOf(svg).width)).toBeLessThan(Math.round(boxOf(icon).width * 0.75))
+  },
+})
