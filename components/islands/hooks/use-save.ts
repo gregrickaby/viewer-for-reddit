@@ -12,7 +12,7 @@ import { useKept } from './use-kept'
  * state to set in `saved`. Spread `formProps` on the form.
  */
 export function useSave(saved: boolean) {
-  const [confirmed, setConfirmed] = useKept('saved', saved)
+  const [confirmed, setConfirmed] = useKept('saved', saved, String(saved))
   const [view, setView] = useOptimistic(confirmed)
 
   const { formProps } = useEnhancedForm(setSaved, {

@@ -470,6 +470,68 @@ describe('the card while it is hidden', () => {
     expect(screen.getByText('11')).toBeTruthy()
   })
 
+  it('shows the server score over a kept vote, and votes from it', async () => {
+    const host = (score: number, saved: boolean) => (
+      <PostCardHost fullname="t3_abc" id="abc">
+        <Vote fullname="t3_abc" hideScore={false} key={`0:${score}`} likes={0} score={score} />
+        <Save fullname="t3_abc" key={String(saved)} saved={saved} />
+      </PostCardHost>
+    )
+    const upvote = () => screen.getByRole('button', { name: /^Upvote/ })
+    const save = () => screen.getByRole('button', { name: /^Saved?$/ })
+    const view = render(host(100, false))
+    await act(async () => fireEvent.click(upvote()))
+    await act(async () => fireEvent.click(save()))
+    await settle('vote', { ok: true, data: { likes: 1 } })
+    await settle('setSaved', { ok: true, data: { saved: true } })
+    await act(async () => view.rerender(host(250, false)))
+    expect(screen.getByText('250')).toBeTruthy()
+    expect(upvote().getAttribute('aria-pressed')).toBe('false')
+    await act(async () => fireEvent.click(upvote()))
+    expect(last('vote').data).toMatchObject({ current: '0', target: '1' })
+    await settle('vote', failure)
+  })
+
+  it('does not bring an old vote back when the server sends its old values again', async () => {
+    const host = (score: number, likes: 0 | 1) => (
+      <PostCardHost fullname="t3_abc" id="abc">
+        <Vote
+          fullname="t3_abc"
+          hideScore={false}
+          key={`${likes}:${score}`}
+          likes={likes}
+          score={score}
+        />
+      </PostCardHost>
+    )
+    const upvote = () => screen.getByRole('button', { name: /^Upvote/ })
+    const view = render(host(100, 0))
+    await act(async () => fireEvent.click(upvote()))
+    await settle('vote', { ok: true, data: { likes: 1 } })
+    await act(async () => view.rerender(host(101, 1)))
+    await act(async () => view.rerender(host(100, 0)))
+    expect(screen.getByText('100')).toBeTruthy()
+    expect(upvote().getAttribute('aria-pressed')).toBe('false')
+  })
+
+  it('keeps a vote confirmed after the server sends a newer score', async () => {
+    const host = (score: number) => (
+      <PostCardHost fullname="t3_abc" id="abc">
+        <Vote fullname="t3_abc" hideScore={false} key={`0:${score}`} likes={0} score={score} />
+      </PostCardHost>
+    )
+    const upvote = () => screen.getByRole('button', { name: /^Upvote/ })
+    const view = render(host(100))
+    await act(async () => fireEvent.click(upvote()))
+    // Read before Reddit had the vote.
+    await act(async () => view.rerender(host(101)))
+    await settle('vote', { ok: true, data: { likes: 1 } })
+    expect(upvote().getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByText('102')).toBeTruthy()
+    await act(async () => fireEvent.click(upvote()))
+    expect(last('vote').data).toMatchObject({ current: '1', target: '1' })
+  })
+
   it('opens the report panel again while a report is still sending', async () => {
     show()
     await press('Report')

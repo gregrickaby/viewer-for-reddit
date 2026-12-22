@@ -28,7 +28,11 @@ function targetOf(formData: FormData): 1 | -1 {
  * accepts it and rolled back with a message when it doesn't. Spread `formProps` on the form.
  */
 export function useVote(initial: VoteState) {
-  const [confirmed, setConfirmed] = useKept<VoteState>('vote', initial)
+  const [confirmed, setConfirmed] = useKept<VoteState>(
+    'vote',
+    initial,
+    `${initial.likes}:${initial.score}`,
+  )
   const [view, setView] = useOptimistic(confirmed)
 
   const { formProps } = useEnhancedForm(vote, {
