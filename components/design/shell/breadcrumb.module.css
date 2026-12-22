@@ -1,6 +1,22 @@
 @layer components {
   .link {
+    position: relative;
+    color: var(--text-2);
     font-size: var(--step-minus-1);
     font-weight: 700;
+
+    /* A 24px tap area, and 44px on touch screens, with no change to the line's height. */
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -4px 0;
+
+      @media (pointer: coarse) {
+        inset-block: -14px;
+
+        /* Above the empty padding that the row under it, such as Search's tabs, keeps for focus rings. */
+        z-index: 1;
+      }
+    }
   }
 }
