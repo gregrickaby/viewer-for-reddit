@@ -14,6 +14,7 @@ import {
   unsealRefresh,
 } from '@/lib/auth/cookies'
 import { exchangeCode, fetchIdentity } from '@/lib/auth/oauth'
+import { env } from '@/lib/env'
 import { logger } from '@/lib/logger'
 import { forgetReader } from '@/lib/reddit/reader-cache'
 
@@ -35,7 +36,7 @@ const KNOWN_OAUTH_ERRORS = new Set([
 
 /** `next` is the page the failed attempt was to return to, kept for the next one. */
 function toLanding(request: NextRequest, error: LandingError, next?: string) {
-  const url = new URL('/', request.url)
+  const url = new URL('/', env.BASE_URL)
   url.searchParams.set('error', error)
   if (next && next !== '/home') url.searchParams.set('next', next)
   const response = NextResponse.redirect(url)
@@ -89,7 +90,7 @@ export async function GET(request: NextRequest) {
   forgetReader((await unsealRefresh(request.cookies.get(REFRESH_COOKIE)?.value))?.username)
   forgetReader(identity.name)
 
-  const response = NextResponse.redirect(new URL(saved.next, request.url))
+  const response = NextResponse.redirect(new URL(saved.next, env.BASE_URL))
   response.cookies.set(
     ACCESS_COOKIE,
     await sealAccess({ accessToken: tokens.accessToken, expiresAt: tokens.expiresAt }),
