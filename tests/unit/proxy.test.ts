@@ -192,6 +192,23 @@ describe('proxy: token refresh', () => {
     expect(response.cookies.get(REFRESH_COOKIE)?.value).toBe('')
   })
 
+  it('lets a background action through without a session when the grant was revoked', async () => {
+    mockTokenResponse({ error: 'invalid_grant' })
+    const cookie = await cookieHeader({ access: 'stale', refresh: true })
+    const response = await proxy(
+      request('/home', `${cookie}; theme=dark`, 'POST', { 'next-action': 'abc' }),
+    )
+
+    expect(response.headers.get('location')).toBeNull()
+    // Neither token goes on to the action.
+    expect(response.headers.get('x-middleware-request-cookie')).toBe('theme=dark')
+    const set = response.headers.getSetCookie().join('\n')
+    expect(set).toContain(`${ACCESS_COOKIE}=;`)
+    expect(set).toContain(`${REFRESH_COOKIE}=;`)
+    // Next renders the page again for a cookie it is told of, which would sign the reader out.
+    expect(response.headers.get('x-middleware-set-cookie')).toBeNull()
+  })
+
   it('falls through on a transient refresh failure', async () => {
     mockTokenResponse({ message: 'down' }, 503)
     const response = await proxy(
@@ -254,5 +271,49 @@ describe('proxy matcher', () => {
     '/_next/image',
   ])('skips %s', (path) => {
     expect(matches(path)).toBe(false)
+  })
+})
+
+describe('proxy: telling a reader their session ended, after it ended behind the page', () => {
+  const DOCUMENT = { accept: 'text/html,application/xhtml+xml,*/*;q=0.8' }
+  const CLEARED = 'rv_ended=; Path=/; Max-Age=0; Secure'
+  const errorOf = (response: Response) =>
+    new URL(response.headers.get('location')!).searchParams.get('error')
+
+  it('leaves a marker with nothing about the reader in it', async () => {
+    mockTokenResponse({ error: 'invalid_grant' }, 400)
+    const response = await proxy(
+      request('/home', await cookieHeader({ refresh: true }), 'POST', { 'next-action': 'abc' }),
+    )
+    expect(response.headers.getSetCookie()).toContain(
+      'rv_ended=1; Path=/; Max-Age=86400; HttpOnly; Secure; SameSite=Lax',
+    )
+  })
+
+  it('says so on the next page load, once', async () => {
+    const response = await proxy(request('/saved', 'rv_ended=1', 'GET', DOCUMENT))
+    expect(errorOf(response)).toBe('session_expired')
+    expect(new URL(response.headers.get('location')!).searchParams.get('next')).toBe('/saved')
+    expect(response.headers.getSetCookie()).toContain(CLEARED)
+    // The page it lands on is public, so there is nowhere further to go.
+    const landed = await proxy(request('/?error=session_expired', '', 'GET', DOCUMENT))
+    expect(landed.headers.get('location')).toBeNull()
+  })
+
+  it('keeps the marker through a request that is not a page load', async () => {
+    const response = await proxy(request('/saved', 'rv_ended=1', 'GET', { accept: '*/*' }))
+    expect(errorOf(response)).toBe('session_expired')
+    expect(response.headers.getSetCookie()).toEqual([])
+  })
+
+  it('says nothing to someone who has no marker', async () => {
+    const response = await proxy(request('/saved', '', 'GET', DOCUMENT))
+    expect(errorOf(response)).toBeNull()
+  })
+
+  it('drops the marker once the reader is signed in again', async () => {
+    const cookie = await cookieHeader({ access: 'fresh', refresh: true })
+    const response = await proxy(request('/home', `${cookie}; rv_ended=1`, 'GET', DOCUMENT))
+    expect(response.headers.getSetCookie()).toContain(CLEARED)
   })
 })

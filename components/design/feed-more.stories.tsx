@@ -113,6 +113,21 @@ export const CouldntLoad = meta.story({
 })
 
 /**
+ * The reader's session ended while the feed loaded more: it says so where a failure shows,
+ * with no button to try again.
+ *
+ * @summary the feed stopped by an ended session
+ */
+export const SignedOut = meta.story({
+  name: 'Signed out',
+  args: { state: 'error', error: 'Reddit needs you to sign in again.' },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('alert').textContent).toBe('Reddit needs you to sign in again.')
+    await expect(canvas.queryByRole('button')).toBeNull()
+  },
+})
+
+/**
  * One centered line of quiet text with 24px above and below and no 192px box.
  *
  * @summary the end of the feed

@@ -7,7 +7,7 @@ import { createPortal } from 'react-dom'
 
 import { PullRefresh, type PullState } from '@/components/design/pull-refresh'
 import { isPostOpen } from '@/components/islands/post-open'
-import { gapFor, pullRead, READY_GAP, type PullRead } from '@/lib/pull-refresh'
+import { gapFor, pullRead, READY_GAP, registerRefresh, type PullRead } from '@/lib/pull-refresh'
 import { scrollRoot } from '@/lib/scroll-root'
 import { toast } from '@/lib/toasts'
 
@@ -60,6 +60,14 @@ function isBusy(): boolean {
   )
 }
 
+/** The scroller of the post open over the page. A hidden page can keep one in the document. */
+function openPost(): HTMLElement | null | undefined {
+  if (!isPostOpen()) return null
+  return [...document.querySelectorAll('[data-post-stack] [data-scroll-root]')]
+    .map((el) => scrollRoot(el))
+    .find((el) => el?.checkVisibility())
+}
+
 /** Whether the touch is at the very top of what it scrolls. */
 function atTop(target: Element, scroller: HTMLElement | null): boolean {
   // A box inside the page that is scrolled down takes the drag itself.
@@ -75,7 +83,9 @@ function atTop(target: Element, scroller: HTMLElement | null): boolean {
  * a post reads only its thread, a feed only its first page (`Pulled`). A failed, refused or
  * dropped read closes the gap, keeps the page and says so in a toast.
  *
- * @summary pull to refresh, in the installed app only
+ * The account menu's Refresh (`RefreshRow`) does the same, in a browser tab too.
+ *
+ * @summary pull to refresh in the installed app, and the menu's Refresh
  */
 export function PullToRefresh() {
   const pathname = usePathname()
@@ -111,7 +121,8 @@ export function PullToRefresh() {
     toast({ tone: 'error', message: error })
   }
 
-  function refresh(read: PullRead) {
+  /** `reveal` runs before a new answer is drawn, for a reader who was left where they were. */
+  function refresh(read: PullRead, reveal?: () => void) {
     if (!navigator.onLine || offline) return fail(UNREACHABLE)
     running.current = true
     abandoned.current = false
@@ -134,6 +145,7 @@ export function PullToRefresh() {
         // A new sort or tab keeps this page, so its gap has to close here.
         if (window.location.href !== address) return close()
         if (answer.error) return fail(answer.error)
+        reveal?.()
         answer.apply()
         setMessage('Updated')
         setGap((current) => current && { ...current, state: 'updated' })
@@ -152,6 +164,32 @@ export function PullToRefresh() {
     if (offline) onOffline()
   }, [offline])
 
+  // Refresh in the account menu, for those who can't pull. A pull starts at the top. A reader
+  // further down stays there until there is something new to show at the top.
+  const onAsk = useEffectEvent(() => {
+    const read = pullRead(isPostOpen())
+    if (running.current || !read) return
+    clearTimeout(timer.current)
+    const post = openPost()
+    const parent = post ?? document.querySelector('main')
+    const open = () => {
+      if (!parent) return
+      const host = document.createElement('div')
+      setGap({ state: 'refreshing', height: READY_GAP, settling: true, host, parent })
+    }
+    if ((post ? post.scrollTop : window.scrollY) <= 0) {
+      open()
+      return refresh(read)
+    }
+    setGap(null)
+    refresh(read, () => {
+      ;(post ?? window).scrollTo({ top: 0, behavior: 'instant' })
+      open()
+    })
+  })
+
+  useEffect(() => registerRefresh(() => onAsk()), [])
+
   const onStart = useEffectEvent((event: TouchEvent) => {
     if (event.touches.length !== 1) {
       if (drag.current?.locked) close()
@@ -164,12 +202,7 @@ export function PullToRefresh() {
     if ((window.visualViewport?.scale ?? 1) > 1 || isBusy()) return
     const scroller = scrollRoot(target)
     // With a post open over the page, only the post is being read.
-    // Only the open post's: a hidden page can keep one in the document.
-    const post = isPostOpen()
-      ? [...document.querySelectorAll('[data-post-stack] [data-scroll-root]')]
-          .map((el) => scrollRoot(el))
-          .find((el) => el?.checkVisibility())
-      : null
+    const post = openPost()
     if (post && scroller !== post) return
     if (!atTop(target, scroller)) return
     // With a post open over a feed, only the post can be read again.

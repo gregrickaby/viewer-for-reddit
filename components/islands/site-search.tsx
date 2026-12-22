@@ -28,6 +28,8 @@ export function SiteSearch() {
   const asking = useRef<string | null>(null)
   const waiting = useRef<string | null>(null)
   const mounted = useRef(false)
+  /** The reader's session ended: there is nothing to suggest, so nothing more is asked. */
+  const ended = useRef(false)
 
   useEffect(() => {
     mounted.current = true
@@ -53,7 +55,14 @@ export function SiteSearch() {
   function ask(text: string) {
     asking.current = text
     suggestCommunities(text).then(
-      (result) => settle(text, result.ok ? result.data : null),
+      (result) => {
+        if (!result.ok && result.error.code === 'SIGNED_OUT') {
+          ended.current = true
+          waiting.current = null
+          setSuggestions(null)
+        }
+        settle(text, result.ok ? result.data : null)
+      },
       () => settle(text, null),
     )
   }
@@ -62,7 +71,7 @@ export function SiteSearch() {
     const text = value.trim()
     newest.current = text
     clearTimeout(timer.current)
-    if (text === '') {
+    if (text === '' || ended.current) {
       answered.current = null
       waiting.current = null
       setSuggestions(null)

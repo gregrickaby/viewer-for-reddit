@@ -15,6 +15,8 @@ import { env } from '@/lib/env'
 export const ACCESS_COOKIE = 'rv_at'
 export const REFRESH_COOKIE = 'rv_rt'
 export const OAUTH_COOKIE = 'rv_oauth'
+/** Says only that a session ended behind the page, so the next page load can say so. */
+export const ENDED_COOKIE = 'rv_ended'
 
 export const REFRESH_MAX_AGE = 60 * 60 * 24 * 30
 export const OAUTH_STATE_MAX_AGE = 60 * 10

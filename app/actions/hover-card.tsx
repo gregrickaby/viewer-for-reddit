@@ -6,7 +6,7 @@ import * as z from 'zod'
 import { PreviewNotice } from '@/components/design/hover-card'
 import { HoverCardBody } from '@/components/hover-card/hover-card'
 import type { ActionResult } from '@/lib/actions/result'
-import { invalid, runAction } from '@/lib/actions/run-action'
+import { invalid, runInPlace } from '@/lib/actions/run-action'
 import { getHoverCard, type HoverCardKind } from '@/lib/reddit/cards'
 import { RedditForbiddenError, RedditNotFoundError } from '@/lib/reddit/errors'
 import { isSubredditName, isUsername } from '@/lib/reddit/names'
@@ -57,7 +57,7 @@ export async function loadHoverCard(input: unknown): Promise<ActionResult<ReactN
   const { kind, name } = parsed.data
   if (!(kind === 'subreddit' ? isSubredditName(name) : isUsername(name))) return invalid()
 
-  const result = await runAction(() => renderCard(kind, name))
+  const result = await runInPlace(() => renderCard(kind, name))
   // The cap may be this reader's, not Reddit's, and the link still works either way.
   if (!result.ok && result.error.code === 'RATE_LIMITED') {
     return { ok: false, error: { code: 'RATE_LIMITED', message: PAUSED } }

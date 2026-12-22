@@ -3,7 +3,7 @@
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 
-import { ACCESS_COOKIE, REFRESH_COOKIE, unsealRefresh } from '@/lib/auth/cookies'
+import { ACCESS_COOKIE, ENDED_COOKIE, REFRESH_COOKIE, unsealRefresh } from '@/lib/auth/cookies'
 import { revokeToken } from '@/lib/auth/oauth'
 import { logger } from '@/lib/logger'
 
@@ -21,6 +21,8 @@ export async function signOut(): Promise<void> {
 
   jar.delete(ACCESS_COOKIE)
   jar.delete(REFRESH_COOKIE)
+  // Signing out is the reader's own doing: no "session ended" on the next page.
+  jar.delete(ENDED_COOKIE)
   if (refresh) logger.info('[auth] signed out')
   redirect('/')
 }

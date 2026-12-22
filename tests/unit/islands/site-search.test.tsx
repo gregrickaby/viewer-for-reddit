@@ -301,3 +301,19 @@ describe('SiteSearch', () => {
     expect(suggestCommunities).not.toHaveBeenCalled()
   })
 })
+
+describe('SiteSearch with an ended session', () => {
+  it('lists nothing and stops asking', async () => {
+    suggestCommunities.mockResolvedValue({
+      ok: false,
+      error: { code: 'SIGNED_OUT', message: 'Reddit needs you to sign in again.' },
+    })
+    render(<SiteSearch />)
+    await type('pi')
+    await wait(300)
+    await type('pics')
+    await wait(1000)
+    expect(listed()).toBe('Search for "pics"')
+    expect(suggestCommunities).toHaveBeenCalledTimes(1)
+  })
+})

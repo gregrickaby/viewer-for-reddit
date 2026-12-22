@@ -32,6 +32,8 @@ interface Fixtures {
       addLiveUpdate?: string
       /** Space-separated scopes that sign-ins after this are not granted, such as `report`. */
       omitScope?: string
+      /** Turn refresh tokens down, as after a reader removes the app's access. */
+      revoked?: boolean
     }): Promise<void>
     state(): Promise<MockState>
   }

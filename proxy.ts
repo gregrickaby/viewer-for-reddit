@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 import {
   ACCESS_COOKIE,
   cookieOptions,
+  ENDED_COOKIE,
   needsRefresh,
   REFRESH_COOKIE,
   REFRESH_MAX_AGE,
@@ -47,6 +48,9 @@ export async function proxy(request: NextRequest) {
     const result = await refreshAccessToken(refresh.refreshToken)
 
     if (result.kind === 'invalid_grant') {
+      if (request.method === 'POST' && request.headers.has('next-action')) {
+        return withoutSession(request)
+      }
       const url = new URL('/', request.url)
       url.searchParams.set('error', 'session_expired')
       const response = NextResponse.redirect(url)
@@ -85,7 +89,11 @@ export async function proxy(request: NextRequest) {
   if (!signedIn && !isPublicPath(pathname) && isPrivatePath(pathname) && request.method === 'GET') {
     const url = new URL('/', request.url)
     url.searchParams.set('next', `${pathname}${search}`)
+    const ended = request.cookies.has(ENDED_COOKIE)
+    if (ended) url.searchParams.set('error', 'session_expired')
     response = NextResponse.redirect(url)
+    // Only a page load shows the reader the message. A prefetch leaves the note for one.
+    if (ended && request.headers.get('accept')?.includes('text/html')) clearEnded(response)
   } else if (signedIn && pathname === '/') {
     response = NextResponse.redirect(new URL('/home', request.url))
   } else {
@@ -96,7 +104,34 @@ export async function proxy(request: NextRequest) {
   for (const cookie of outgoing) {
     response.cookies.set(cookie.name, cookie.value, cookieOptions(cookie.maxAge))
   }
+  // Signed in again. After `cookies.set`, which would drop a header added by hand.
+  if (signedIn && request.cookies.has(ENDED_COOKIE)) clearEnded(response)
   return withSecurityHeaders(response)
+}
+
+/**
+ * A Server Action whose refresh token Reddit rejected runs with no session, and decides what
+ * that means: a request the page makes by itself keeps the page, a button signs out. Both
+ * cookies go with a plain header. `response.cookies` would tell Next, which would render the
+ * page again with no session and sign the reader out anyway.
+ */
+function withoutSession(request: NextRequest): NextResponse {
+  request.cookies.delete(ACCESS_COOKIE)
+  request.cookies.delete(REFRESH_COOKIE)
+  const response = NextResponse.next({ request: { headers: request.headers } })
+  for (const name of [ACCESS_COOKIE, REFRESH_COOKIE]) {
+    response.headers.append('set-cookie', `${name}=; Path=/; Max-Age=0; Secure`)
+  }
+  response.headers.append(
+    'set-cookie',
+    `${ENDED_COOKIE}=1; Path=/; Max-Age=86400; HttpOnly; Secure; SameSite=Lax`,
+  )
+  return withSecurityHeaders(response)
+}
+
+/** A plain header, so Next doesn't render the page again for it. */
+function clearEnded(response: NextResponse) {
+  response.headers.append('set-cookie', `${ENDED_COOKIE}=; Path=/; Max-Age=0; Secure`)
 }
 
 /**

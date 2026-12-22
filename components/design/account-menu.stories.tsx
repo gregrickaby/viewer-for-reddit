@@ -1,9 +1,10 @@
+import type { ReactNode } from 'react'
 import { expect, waitFor } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { AccountMenu } from '@/components/design/account-menu'
 import { MenuItem } from '@/components/design/menu'
-import { isAnchored, menuIn, openMenu, sheetOf } from '@/components/design/story/menu-play'
+import { isAnchored, menuIn, noop, openMenu, sheetOf } from '@/components/design/story/menu-play'
 import { MenuStage } from '@/components/design/story/menu-stage'
 import {
   boxOf,
@@ -27,7 +28,15 @@ const meta = preview.meta({
 const TEXT_2 = ['rgb(92, 108, 116)', 'rgb(139, 162, 173)'] as const
 const DIVIDER = ['rgba(0, 0, 0, 0.2)', 'rgba(255, 255, 255, 0.2)'] as const
 
-function Menu({ id, name = 'fern_fan' }: { id: string; name?: string }) {
+function Menu({
+  id,
+  name = 'fern_fan',
+  refresh,
+}: {
+  id: string
+  name?: string
+  refresh?: ReactNode
+}) {
   return (
     <MenuStage>
       <AccountMenu
@@ -35,6 +44,7 @@ function Menu({ id, name = 'fern_fan' }: { id: string; name?: string }) {
         id={id}
         name={name}
         profileHref={`/user/${name}`}
+        refresh={refresh}
         savedHref="/saved"
         settingsHref="/settings"
         signOut={
@@ -208,6 +218,38 @@ export const LongName = meta.story({
       await expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth)
       await expect(row.getBoundingClientRect().right).toBeLessThanOrEqual(rect.right)
     }
+  },
+})
+
+/**
+ * On a page with something to read again, a Refresh row under Subscriptions, for people who
+ * can't pull to refresh.
+ *
+ * @summary the menu with Refresh
+ */
+export const WithRefresh = meta.story({
+  name: 'With Refresh',
+  render: () => (
+    <Menu
+      id="account-story-5"
+      refresh={
+        <MenuItem icon="replay" onClick={noop}>
+          Refresh
+        </MenuItem>
+      }
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const { panel } = await openMenu(canvasElement)
+    const rows = [...panel.querySelectorAll<HTMLElement>('li > a, li > button, li form button')]
+    await expect(rows.map((row) => row.textContent).slice(1)).toEqual([
+      'Saved',
+      'Subscriptions',
+      'Refresh',
+      'Sign out',
+      'Settings',
+    ])
+    await expect(boxOf(rows[3]!.querySelector('svg')!)).toEqual({ width: 20, height: 20 })
   },
 })
 

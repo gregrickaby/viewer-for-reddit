@@ -2,6 +2,7 @@ import 'server-only'
 
 import { redirect, unstable_rethrow } from 'next/navigation'
 
+import { inPlace } from '@/lib/auth/in-place'
 import { SessionUnavailableError } from '@/lib/auth/session'
 import { logger } from '@/lib/logger'
 import {
@@ -67,6 +68,14 @@ export async function runAction<T>(
     }
     return { ok: false, error: describe(error, write) }
   }
+}
+
+/**
+ * For a request a page makes by itself, such as loading the next posts: an ended session is
+ * answered, never signed out on, so the reader keeps their place.
+ */
+export function runInPlace<T>(work: () => Promise<T>): Promise<ActionResult<T>> {
+  return inPlace.run(true, () => runAction(work, { keepPage: true }))
 }
 
 function describe(error: unknown, write: boolean): ActionError {

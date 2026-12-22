@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
 
-import { ACCESS_COOKIE, REFRESH_COOKIE } from '@/lib/auth/cookies'
+import { ACCESS_COOKIE, ENDED_COOKIE, REFRESH_COOKIE } from '@/lib/auth/cookies'
 import { safeNext } from '@/lib/auth/next-param'
 
 /**
@@ -20,5 +20,6 @@ export function GET(request: NextRequest) {
   const response = NextResponse.redirect(url)
   response.cookies.delete(ACCESS_COOKIE)
   response.cookies.delete(REFRESH_COOKIE)
+  response.cookies.delete(ENDED_COOKIE)
   return response
 }

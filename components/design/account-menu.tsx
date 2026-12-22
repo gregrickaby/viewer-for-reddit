@@ -29,11 +29,14 @@ interface AccountMenuProps {
    * without script. It is a slot, because the sign out action is the page's.
    */
   signOut: ReactNode
+  /** A Refresh row, a `MenuItem` with `icon="replay"`, for a page that has something to read again. */
+  refresh?: ReactNode
 }
 
 /**
  * The signed-in user's avatar as a button that opens a panel: View profile with the user's name
- * under it, Saved, Subscriptions and Sign out, then a line and Settings. It works with no script,
+ * under it, Saved, Subscriptions, Refresh where the page has
+ * something to read again, and Sign out, then a line and Settings. It works with no script,
  * on the browser's popover support, which closes the panel on Escape and on a tap outside it
  * and puts focus back on the button. Under 768px the panel is a sheet at the bottom of the
  * screen with a grab handle and no title; from 768px it is a small menu under the button, at
@@ -50,6 +53,7 @@ export function AccountMenu({
   id,
   name,
   profileHref,
+  refresh,
   savedHref,
   settingsHref,
   signOut,
@@ -81,6 +85,7 @@ export function AccountMenu({
             <MenuItem href={subscriptionsHref} icon="communities">
               Subscriptions
             </MenuItem>
+            {refresh}
             {signOut}
             <MenuDivider />
             <MenuItem href={settingsHref} icon="settings">

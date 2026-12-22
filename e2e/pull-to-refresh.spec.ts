@@ -71,3 +71,23 @@ for (const path of ['/r/pics', '/search?q=cats', '/saved', '/u/e2e_user', '/acti
     }).toPass()
   })
 }
+
+test('Refresh in the account menu reads the page, where there is something to read', async ({
+  signedIn: page,
+}) => {
+  const refresh = page.getByRole('button', { name: 'Refresh' })
+  const menu = page.getByRole('button', { name: 'Open account menu' })
+  await expect(page.locator('main article h2 a').first()).toBeVisible()
+  await menu.click()
+  await refresh.click()
+  await expect(updated(page)).toHaveCount(1)
+  await expect(refresh).toBeHidden()
+  await expect(menu).toBeFocused()
+
+  await page.goto('/settings')
+  await menu.click()
+  await expect(
+    page.getByRole('dialog', { name: 'Account' }).getByRole('link', { name: 'Saved' }),
+  ).toBeVisible()
+  await expect(refresh).toHaveCount(0)
+})

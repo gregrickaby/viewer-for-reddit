@@ -68,36 +68,49 @@ export function LiveUpdates({ id, live, viewers, empty, newest, older, children 
   const [olderStatus, setOlderStatus] = useState<Older>('idle')
   const [state, setState] = useState({ live, viewers })
   const [readerPaused, setReaderPaused] = useState(false)
+  /** Why watching stopped for good, when the reader's session ended. */
+  const [signedOut, setSignedOut] = useState<string | null>(null)
   const newestRef = useRef(newest)
   const batchId = useRef(0)
   const list = useRef<HTMLOListElement>(null)
 
-  const gaveUp = usePolling(async (count) => {
-    const result = await pollLive({ id, before: newestRef.current, meta: count % META_EVERY === 0 })
-    if (!result.ok) return 'fail'
-
-    const { items, count: added, newest: latest, event } = result.data
-    if (added > 0 && latest) {
-      newestRef.current = latest
-      const atTop = window.scrollY <= READING_OFFSET
-      batchId.current += 1
-      const batch = { id: batchId.current, items, count: added, shown: atTop }
-      setAdded((current) => {
-        const next = [batch, ...current.batches]
-        const kept = capBatches(atTop ? next.map((each) => ({ ...each, shown: true })) : next)
-        return { batches: kept, trimmed: current.trimmed || kept.length < next.length }
+  const gaveUp = usePolling(
+    async (count) => {
+      const result = await pollLive({
+        id,
+        before: newestRef.current,
+        meta: count % META_EVERY === 0,
       })
-    }
-    if (event) setState(event)
-    if (event && !event.live) return 'stop'
-    return added > 0 ? 'continue' : 'idle'
-  }, state.live && !readerPaused)
+      if (!result.ok) {
+        if (result.error.code !== 'SIGNED_OUT') return 'fail'
+        setSignedOut(result.error.message)
+        return 'stop'
+      }
+
+      const { items, count: added, newest: latest, event } = result.data
+      if (added > 0 && latest) {
+        newestRef.current = latest
+        const atTop = window.scrollY <= READING_OFFSET
+        batchId.current += 1
+        const batch = { id: batchId.current, items, count: added, shown: atTop }
+        setAdded((current) => {
+          const next = [batch, ...current.batches]
+          const kept = capBatches(atTop ? next.map((each) => ({ ...each, shown: true })) : next)
+          return { batches: kept, trimmed: current.trimmed || kept.length < next.length }
+        })
+      }
+      if (event) setState(event)
+      if (event && !event.live) return 'stop'
+      return added > 0 ? 'continue' : 'idle'
+    },
+    state.live && !readerPaused && !signedOut,
+  )
 
   const waiting = batches.reduce((total, batch) => total + (batch.shown ? 0 : batch.count), 0)
   const hasUpdates = !empty || batches.length > 0
   const status: LiveState = !state.live
     ? 'ended'
-    : gaveUp
+    : gaveUp || signedOut
       ? 'unreachable'
       : readerPaused
         ? 'paused'
@@ -138,7 +151,7 @@ export function LiveUpdates({ id, live, viewers, empty, newest, older, children 
         </span>
         <LiveStatus
           action={
-            state.live && !gaveUp ? (
+            state.live && !gaveUp && !signedOut ? (
               <Button onClick={() => setReaderPaused(!readerPaused)} size="sm" variant="secondary">
                 {readerPaused ? 'Resume' : 'Pause'}
               </Button>
@@ -146,6 +159,7 @@ export function LiveUpdates({ id, live, viewers, empty, newest, older, children 
           }
           state={status}
           viewers={state.viewers}
+          words={signedOut ? { unreachable: signedOut } : undefined}
         />
       </div>
       {waiting > 0 ? (

@@ -167,3 +167,17 @@ describe('hoverCardTarget', () => {
     expect(hoverCardTarget(pathname)).toEqual(expected)
   })
 })
+
+describe('HoverCard with an ended session', () => {
+  it('shows nothing and stops asking, on the next page too', async () => {
+    const error = { code: 'SIGNED_OUT' as const, message: 'Reddit needs you to sign in again.' }
+    loadHoverCard.mockResolvedValue({ ok: false, error })
+    const view = render(<HoverCard />)
+    await hover(link('/r/pics'))
+    expect(document.getElementById('hover-card')).toBeNull()
+    pathname = '/r/pics'
+    view.rerender(<HoverCard />)
+    expect(document.getElementById('hover-card')).toBeNull()
+    expect(loadHoverCard).toHaveBeenCalledTimes(1)
+  })
+})

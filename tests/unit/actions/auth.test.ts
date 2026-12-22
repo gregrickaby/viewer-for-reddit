@@ -34,6 +34,12 @@ describe('signOut', () => {
     expect(jar.current.delete).toHaveBeenCalledWith(REFRESH_COOKIE)
   })
 
+  it('leaves no note that the session ended, for someone who signed out themselves', async () => {
+    jar.current = fakeCookieJar({ rv_ended: '1' })
+    await expect(signOut()).rejects.toBeDefined()
+    expect(jar.current.store.has('rv_ended')).toBe(false)
+  })
+
   it('logs the sign-out without the token or the name', async () => {
     await signedIn()
     vi.stubGlobal(

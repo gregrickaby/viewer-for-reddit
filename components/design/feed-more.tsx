@@ -12,9 +12,12 @@ import styles from './feed-more.module.css'
 export function FeedMore({
   state,
   action,
+  error = "Couldn't load more posts.",
 }: {
   state: 'idle' | 'loading' | 'error' | 'end'
   action?: ReactNode
+  /** What the `error` state says. */
+  error?: string
 }) {
   if (state === 'end') {
     return <p className={styles.end}>You&apos;ve reached the end.</p>
@@ -50,7 +53,7 @@ export function FeedMore({
       {state === 'error' ? (
         <>
           <p className={styles.error} role="alert">
-            Couldn&apos;t load more posts.
+            {error}
           </p>
           {action ? <div className={styles.action}>{action}</div> : null}
         </>

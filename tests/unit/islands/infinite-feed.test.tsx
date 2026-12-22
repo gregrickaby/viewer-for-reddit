@@ -338,3 +338,16 @@ describe('InfiniteFeed', () => {
     )
   })
 })
+
+describe('InfiniteFeed with an ended session', () => {
+  it('says to sign in again where a failure shows, and stops asking', async () => {
+    const error = { code: 'SIGNED_OUT', message: 'Reddit needs you to sign in again.' }
+    loadMoreFeed.mockResolvedValue({ ok: false, error })
+    render(<Feed />)
+    await scrollToEnd()
+    expect(screen.getByRole('alert').textContent).toBe(error.message)
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
+    expect(observers.every((observer) => observer.disconnected)).toBe(true)
+    expect(loadMoreFeed).toHaveBeenCalledTimes(1)
+  })
+})

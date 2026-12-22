@@ -8,6 +8,7 @@ import { QuickSettingsMenu } from '@/components/design/quick-settings-menu'
 import { SearchBox } from '@/components/design/search-box'
 import { SidebarButton } from '@/components/design/sidebar'
 import { SiteHeader } from '@/components/design/site-header'
+import { RefreshRow } from '@/components/islands/refresh-row'
 import { SettingSwitch } from '@/components/islands/setting-switch'
 import { SiteSearch } from '@/components/islands/site-search'
 import { ThemeSetting } from '@/components/islands/theme-setting'
@@ -83,6 +84,7 @@ async function Account() {
       id="app-account"
       name={username}
       profileHref={`/user/${username}`}
+      refresh={<RefreshRow menuId="app-account" />}
       savedHref="/saved"
       settingsHref="/settings"
       signOut={

@@ -8,7 +8,8 @@ export const InPost = createContext(false)
 let openPosts = 0
 const listeners = new Set<() => void>()
 
-function subscribe(onChange: () => void) {
+/** Calls `onChange` when a post opens or closes. Returns the function that stops it. */
+export function watchPostOpen(onChange: () => void) {
   listeners.add(onChange)
   return () => {
     listeners.delete(onChange)
@@ -45,7 +46,7 @@ export function useMarkPostOpen() {
 export function useUnderPost(): boolean {
   const inside = use(InPost)
   const open = useSyncExternalStore(
-    subscribe,
+    watchPostOpen,
     () => openPosts > 0,
     () => false,
   )

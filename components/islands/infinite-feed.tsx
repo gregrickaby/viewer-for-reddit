@@ -57,6 +57,8 @@ export function InfiniteFeed({ request, base, defaultSort, extra }: Props) {
   const [appendedAfter, setCursor] = useState<string | null | undefined>(undefined)
   const cursor = appendedAfter === undefined ? request.after : appendedAfter
   const [status, setStatus] = useState<Status>('idle')
+  /** Why loading stopped for good, when the reader's session ended. */
+  const [signedOut, setSignedOut] = useState<string>()
   // A pull to refresh drew a new first page: the appended pages belonged to the old one.
   const pulls = usePullCount()
   const [appendedAt, setAppendedAt] = useState(pulls)
@@ -65,6 +67,7 @@ export function InfiniteFeed({ request, base, defaultSort, extra }: Props) {
     setPages([])
     setCursor(undefined)
     setStatus('idle')
+    setSignedOut(undefined)
   }
   /** The newest pull, so a page asked for before it is ignored. */
   const latestPull = useRef(pulls)
@@ -102,7 +105,10 @@ export function InfiniteFeed({ request, base, defaultSort, extra }: Props) {
         loadMoreFeed({ ...request, after: cursor, count: seen }).then(
           (result) => {
             if (asked !== latestPull.current) return
-            if (!result.ok) return setStatus('error')
+            if (!result.ok) {
+              if (result.error.code === 'SIGNED_OUT') setSignedOut(result.error.message)
+              return setStatus('error')
+            }
             // A transition renders the new page in short slices, so a flick keeps its frames.
             startTransition(() => {
               setPages((current) => [...current, result.data.items])
@@ -171,16 +177,19 @@ export function InfiniteFeed({ request, base, defaultSort, extra }: Props) {
         <div className={styles.sentinel} ref={sentinel} tabIndex={-1}>
           <FeedMore
             action={
-              <Button
-                onClick={() => {
-                  sentinel.current?.focus({ preventScroll: true })
-                  setStatus('idle')
-                }}
-                size="lg"
-              >
-                Try again
-              </Button>
+              signedOut ? null : (
+                <Button
+                  onClick={() => {
+                    sentinel.current?.focus({ preventScroll: true })
+                    setStatus('idle')
+                  }}
+                  size="lg"
+                >
+                  Try again
+                </Button>
+              )
             }
+            error={signedOut}
             state={status}
           />
         </div>

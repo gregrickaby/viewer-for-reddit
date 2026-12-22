@@ -4,7 +4,7 @@ import * as z from 'zod'
 
 import type { SearchSuggestion } from '@/components/design/search-box'
 import type { ActionResult } from '@/lib/actions/result'
-import { invalid, runAction } from '@/lib/actions/run-action'
+import { invalid, runInPlace } from '@/lib/actions/run-action'
 import { requireAuth } from '@/lib/auth/session'
 import { mapSuggestions } from '@/lib/design-suggestions'
 import { searchSubreddits } from '@/lib/reddit/people'
@@ -24,7 +24,7 @@ export async function suggestCommunities(
   if (!parsed.success) return invalid()
   const q = parsed.data
 
-  return runAction(async () => {
+  return runInPlace(async () => {
     const { username } = await requireAuth()
     suggestionAllowance.spend(username)
     const page = await searchSubreddits(q, parseFeedQuery({}))

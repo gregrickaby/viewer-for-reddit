@@ -11,7 +11,7 @@ import {
   SearchPostRows,
 } from '@/components/search/search-rows'
 import type { ActionResult } from '@/lib/actions/result'
-import { invalid, runAction } from '@/lib/actions/run-action'
+import { invalid, runInPlace } from '@/lib/actions/run-action'
 import type { MoreSource } from '@/lib/feed-more'
 import { isCommunityFeed } from '@/lib/feed-source'
 import { CommunityNames } from '@/lib/reddit/community-names'
@@ -129,5 +129,5 @@ export async function loadMoreFeed(input: unknown): Promise<ActionResult<MoreFee
   if (!parsed.success) return invalid()
   const { source, sort, t, after, count } = parsed.data
 
-  return runAction(() => renderPage(source, { sort, t, after, before: null, count }))
+  return runInPlace(() => renderPage(source, { sort, t, after, before: null, count }))
 }

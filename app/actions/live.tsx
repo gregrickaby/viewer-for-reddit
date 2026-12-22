@@ -5,7 +5,7 @@ import * as z from 'zod'
 
 import { LiveUpdateItems } from '@/components/live/live-update-items'
 import type { ActionResult } from '@/lib/actions/result'
-import { invalid, runAction } from '@/lib/actions/run-action'
+import { invalid, runAction, runInPlace } from '@/lib/actions/run-action'
 import { getLiveEvent, getLiveUpdates } from '@/lib/reddit/live'
 import { LIVE_CURSOR_PATTERN, LIVE_ID_PATTERN } from '@/lib/reddit/names'
 
@@ -44,7 +44,7 @@ export async function pollLive(input: unknown): Promise<ActionResult<LivePoll>> 
   if (!parsed.success) return invalid()
   const { id, before, meta } = parsed.data
 
-  return runAction(async () => {
+  return runInPlace(async () => {
     const [page, event] = await Promise.all([
       getLiveUpdates(id, { before }),
       meta ? getLiveEvent(id) : null,

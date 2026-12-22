@@ -1,7 +1,14 @@
 'use client'
 
 import { usePathname } from 'next/navigation'
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react'
 
 import { loadHoverCard } from '@/app/actions/hover-card'
 import { HoverCardBox, PreviewNotice, PreviewSkeleton } from '@/components/design/hover-card'
@@ -44,11 +51,16 @@ interface InterestEvent extends Event {
 export function HoverCard() {
   const supported = useSyncExternalStore(subscribe, canShowHoverCards, () => false)
   const pathname = usePathname()
+  // With the session ended there is nothing to show, so nothing more is asked.
+  const [ended, setEnded] = useState(false)
   // A new page starts with no cards, so the ones kept stay few and current.
-  return supported ? <HoverCardPopover key={pathname} /> : null
+  return supported && !ended ? (
+    <HoverCardPopover key={pathname} onEnded={() => setEnded(true)} />
+  ) : null
 }
 
-function HoverCardPopover() {
+function HoverCardPopover({ onEnded }: { onEnded: () => void }) {
+  const ended = useEffectEvent(onEnded)
   const popover = useRef<HTMLDivElement>(null)
   const requested = useRef(new Set<string>())
   const [current, setCurrent] = useState<string | null>(null)
@@ -74,12 +86,14 @@ function HoverCardPopover() {
       settle({ status: 'loading' }, false)
       loadHoverCard({ kind, name }).then(
         (result) =>
-          result.ok
-            ? settle({ status: 'ready', node: result.data }, false)
-            : settle(
-                { status: 'failed', message: result.error.message },
-                result.error.code !== 'INVALID',
-              ),
+          !result.ok && result.error.code === 'SIGNED_OUT'
+            ? ended()
+            : result.ok
+              ? settle({ status: 'ready', node: result.data }, false)
+              : settle(
+                  { status: 'failed', message: result.error.message },
+                  result.error.code !== 'INVALID',
+                ),
         () => settle({ status: 'failed', message: "Couldn't load this preview." }, true),
       )
     }

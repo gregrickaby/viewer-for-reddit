@@ -5,7 +5,10 @@ import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { cache } from 'react'
 
+import { RedditAuthError } from '@/lib/reddit/errors'
+
 import { ACCESS_COOKIE, REFRESH_COOKIE, unsealAccess, unsealRefresh } from './cookies'
+import { inPlace } from './in-place'
 
 export interface Auth {
   accessToken: string
@@ -51,12 +54,16 @@ export async function getUsername(): Promise<string | null> {
 
 /**
  * Returns the session. If there is no session at all, the request ends by
- * signing the user out. If the user is signed in but the token is unusable,
+ * signing the user out, or with `RedditAuthError` for a request the page made by itself
+ * (`runInPlace`). If the user is signed in but the token is unusable,
  * it throws a retryable error.
  */
 export async function requireAuth(): Promise<Auth> {
   const { access, refresh } = await readSession()
-  if (!refresh) redirect('/api/auth/signout?reason=expired')
+  if (!refresh) {
+    if (inPlace.getStore()) throw new RedditAuthError()
+    redirect('/api/auth/signout?reason=expired')
+  }
   if (!access) throw new SessionUnavailableError()
   return {
     accessToken: access.accessToken,

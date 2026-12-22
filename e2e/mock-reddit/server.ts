@@ -5,6 +5,7 @@
  *   POST /__mock/control  {"delayMs": 1500, "failNext": 1}  slow down or fail writes
  *   POST /__mock/control  {"readDelayMs": 2000}              slow the sidebar's community and feed reads
  *   POST /__mock/control  {"feedCopies": 4}                 a longer front page, for deep scrolls
+ *   POST /__mock/control  {"revoked": true}                 refresh tokens are turned down
  *   POST /__mock/control  {"omitScope": "report"}           sign-ins after this lack that permission
  *   POST /__mock/reset                                      back to the samples
  *   GET  /__mock/state                                      votes, saves, subscriptions, …
@@ -113,6 +114,8 @@ interface State {
   liveBody: string
   /** Space-separated scopes the next sign-ins are not granted, for a session from before one was added. */
   omitScope: string
+  /** Refresh tokens are turned down, as after a reader removes the app's access. */
+  revoked: boolean
   liveComments: Json[]
   liveUpdates: Json[]
   liveCreated: number
@@ -137,6 +140,7 @@ function freshState(): State {
   return {
     liveBody: 'Score: 0-0',
     omitScope: '',
+    revoked: false,
     liveComments: [],
     liveUpdates: [],
     liveCreated: isoNow() - 600,
@@ -569,6 +573,7 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     if (form.feedCopies !== undefined) state.frontPage = links(Number(form.feedCopies))
     if (typeof form.liveBody === 'string') state.liveBody = form.liveBody
     if (typeof form.omitScope === 'string') state.omitScope = form.omitScope
+    if (form.revoked !== undefined) state.revoked = Boolean(form.revoked)
     if (typeof form.addLiveComment === 'string') {
       const index = 2 + state.liveComments.length
       state.liveComments.push(liveComment(index, form.addLiveComment, isoNow()))
@@ -600,6 +605,9 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     return response.end()
   }
   if (p === '/api/v1/access_token') {
+    if (state.revoked && form.grant_type === 'refresh_token') {
+      return send(response, 400, { error: 'invalid_grant' })
+    }
     return send(response, 200, {
       access_token: `mock-access-${Date.now()}`,
       token_type: 'bearer',

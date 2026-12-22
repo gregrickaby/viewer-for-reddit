@@ -18,12 +18,43 @@ const reads: { read: PullRead; inPost: boolean }[] = []
 export function registerPullRead(read: PullRead, inPost: boolean) {
   const entry = { read, inPost }
   reads.push(entry)
+  changed()
   return () => {
     reads.splice(reads.indexOf(entry), 1)
+    changed()
   }
 }
 
 /** What a pull reads: the post open over the page when `inPost`, else the page's own section. */
 export function pullRead(inPost: boolean): PullRead | null {
   return reads.findLast((entry) => entry.inPost === inPost)?.read ?? null
+}
+
+const watchers = new Set<() => void>()
+
+function changed() {
+  for (const watcher of watchers) watcher()
+}
+
+/** Calls `watcher` whenever a section appears or goes. Returns the function that stops it. */
+export function watchPullReads(watcher: () => void) {
+  watchers.add(watcher)
+  return () => {
+    watchers.delete(watcher)
+  }
+}
+
+let refresh: (() => void) | null = null
+
+/** Takes the requests to read the page again that don't come from a pull. */
+export function registerRefresh(handler: () => void) {
+  refresh = handler
+  return () => {
+    if (refresh === handler) refresh = null
+  }
+}
+
+/** Reads what is on screen again, the way a pull does. */
+export function askForRefresh() {
+  refresh?.()
 }

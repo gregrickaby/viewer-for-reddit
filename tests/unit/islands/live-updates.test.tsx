@@ -350,3 +350,19 @@ describe('LiveUpdates status', () => {
     expect(screen.getByText('first news')).toBeTruthy()
   })
 })
+
+describe('LiveUpdates with an ended session', () => {
+  it('says to sign in again and stops asking, on a return too', async () => {
+    const error = { code: 'SIGNED_OUT', message: 'Reddit needs you to sign in again.' }
+    pollLive.mockResolvedValue({ ok: false, error })
+    feed()
+    await tick()
+    expect(screen.getByRole('status').textContent).toBe(error.message)
+    expect(screen.queryByRole('button', { name: /Pause|Resume/ })).toBeNull()
+    await act(async () => {
+      window.dispatchEvent(new Event('focus'))
+    })
+    await tick(120_000)
+    expect(pollLive).toHaveBeenCalledTimes(1)
+  })
+})
