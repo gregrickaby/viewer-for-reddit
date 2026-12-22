@@ -76,7 +76,6 @@
     "@vitest/coverage-v8": "^5.1.2",
     "happy-css-modules": "^5.0.2",
     "happy-dom": "^21.0.4",
-    "jiti": "^2.7.0",
     "oxfmt": "^0.84.0",
     "oxlint": "^1.99.0",
     "quicktype": "^26.0.0",
