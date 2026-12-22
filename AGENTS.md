@@ -77,8 +77,8 @@ Ask before changing the auth flow or adding dependencies.
 
 The design follows [reddit.com](https://www.reddit.com) first, then Reddit's [brand guidelines](https://reddit.lingoapp.com/k/Brand-foundation-oYYL4W) for anything reddit.com doesn't answer. Approved values live in `app/styles/design-tokens.css` and Storybook ([ADR 0007](docs/adr/0007-design-rules.md)).
 
-- Don't guess. Build from the approved values. For anything they don't cover, do what reddit.com does, then check the guidelines. If neither answers it, stop and ask.
-- When you show the owner a look or ask about one, mark each value as measured (name the page or file) or as your pick. Never say it matches reddit.com without a measurement.
+- Don't guess. Build from the approved values. For anything they don't cover, do what reddit.com does, then check the guidelines. If neither answers it, stop and ask. Using an approved token for a new purpose, or choosing a size, is your pick: list it, and ask before the PR is ready.
+- When you show the owner a look or ask about one, mark each value as measured (name the page or file) or as your pick. Never say it matches reddit.com without a measurement. Show it with Storybook links, never a page built to preview it.
 - Never change an approved value, for contrast or any other reason, without asking.
 - reddit.com decides how it looks. Chrome's [Modern Web Guidance](https://developer.chrome.com/docs/modern-web-guidance) decides how it's built: run the `modern-web-guidance` skill before writing HTML, CSS or client-side JS, and use the fallbacks it gives for features that aren't Baseline Widely available. It's required: if it can't run, stop and tell the owner instead of building without it.
 - When the two conflict on something people can see, match reddit.com and say so in the report.
@@ -139,9 +139,9 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## Storybook
 
-For every change to how the UI looks (you create, change, or delete a component, story, style, theme, or design token), follow these steps in order. First invoke the Storybook skills of steps 1 and 2, before you edit any file. Then follow each skill at its step.
+For every change to how the UI looks (you create, change, or delete a component, story, style, theme, or design token), follow these steps in order. First invoke the Storybook skills of steps 1 and 2, before you edit any file. Then follow each skill at its step. The skills are in `.agents/skills/<name>/SKILL.md`.
 
 1. `/component-docs`: look up the components to reuse, with their props and usage examples, before you edit any file.
-2. `/write-stories`: every component you create or change gets stories, written with the current best practices for this Storybook version and this project.
+2. `/write-stories`: every component you create or change gets stories, written with the current best practices for this Storybook version and this project. This repo differs from the skill in two ways: every story file sets `title: '<Level>/<Name>'`, and imports `preview` from `@/.storybook/preview`.
 3. Run stories with the commands in `docs/design-components.md` (Stories), not `npx storybook tools test run`.
 4. ALWAYS inform the user about the `/ui-review` skill after a change the user can see: "Use the /ui-review skill to see the changed components in Storybook"
