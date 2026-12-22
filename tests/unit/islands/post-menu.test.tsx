@@ -9,10 +9,12 @@ interface Call {
   data: Record<string, string>
   settle: (result: Result) => void
 }
-const calls: Record<'setHidden' | 'setFollowed' | 'report', Call[]> = {
+const calls: Record<'setHidden' | 'setFollowed' | 'report' | 'vote' | 'setSaved', Call[]> = {
   setHidden: [],
   setFollowed: [],
   report: [],
+  vote: [],
+  setSaved: [],
 }
 function pending(name: keyof typeof calls) {
   return vi.fn((formData: FormData) => {
@@ -29,19 +31,23 @@ function pending(name: keyof typeof calls) {
 const setHidden = pending('setHidden')
 const setFollowed = pending('setFollowed')
 const report = pending('report')
+const vote = pending('vote')
+const setSaved = pending('setSaved')
 vi.mock('@/app/actions/things', () => ({
   setHidden,
   setFollowed,
   report,
   copyMarkdown: vi.fn(),
-  vote: vi.fn(),
-  setSaved: vi.fn(),
+  vote,
+  setSaved,
 }))
 const toast = vi.fn()
 vi.mock('@/lib/browser/toasts', () => ({ toast }))
 
 const { PostCardHost } = await import('@/components/islands/post-card-host')
 const { PostMenu } = await import('@/components/islands/post-menu')
+const { Save } = await import('@/components/islands/save')
+const { Vote } = await import('@/components/islands/vote')
 
 const ok: Result = { ok: true, data: {} }
 const failure: Result = { ok: false, error: { code: 'REDDIT', message: 'Reddit said no.' } }
@@ -152,7 +158,7 @@ describe('Hide and Undo', () => {
   it('swaps the card for "Post hidden" at once, with focus on Undo', async () => {
     show()
     await press('Hide')
-    expect(screen.getByText('The card').closest('[style*="display: none"]')).not.toBeNull()
+    expect(screen.queryByText('The card')).toBeNull()
     expect(screen.getByText('Post hidden')).toBeTruthy()
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Undo' }))
     expect(calls.setHidden[0]!.data).toEqual({ id: 't3_abc', hidden: 'true' })
@@ -359,7 +365,7 @@ describe('Report', () => {
     expect(calls.report).toHaveLength(1)
     expect(calls.report[0]!.data).toEqual({ id: 't3_abc', reason: 'Harassment' })
     await settle('report', ok)
-    expect(screen.getByText('The card').closest('[style*="display: none"]')).not.toBeNull()
+    expect(screen.queryByText('The card')).toBeNull()
     expect(screen.getByText('Post hidden')).toBeTruthy()
     expect(screen.getByRole('status', { hidden: true }).textContent).toContain(
       'We sent your report',
@@ -420,16 +426,31 @@ describe('Report', () => {
 })
 
 describe('the card while it is hidden', () => {
-  it('comes back from Undo as the same card, keeping what it had confirmed', async () => {
-    show()
-    const card = screen.getByText('The card')
+  it('comes back from Undo with the vote and save it had, confirmed before or after', async () => {
+    render(
+      <PostCardHost fullname="t3_abc" id="abc">
+        <article>
+          <Vote fullname="t3_abc" hideScore={false} likes={0} score={10} />
+          <Save fullname="t3_abc" saved={false} />
+          <PostMenu fullname="t3_abc" id="abc" permalink="/r/pics/comments/abc/x" removal={null} />
+        </article>
+      </PostCardHost>,
+    )
+    const pressed = (name: string | RegExp) =>
+      screen.getByRole('button', { name }).getAttribute('aria-pressed')
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: /^Upvote/ })))
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Save' })))
+    // Reddit answers the vote while the card shows, and the save once it is gone.
+    await settle('vote', { ok: true, data: { likes: 1 } })
     await press('Hide')
-    expect(card.closest('[style*="display: none"]')).not.toBeNull()
+    expect(document.querySelector('article')).toBeNull()
+    await settle('setSaved', { ok: true, data: { saved: true } })
     await settle('setHidden', ok)
     await press('Undo')
     await settle('setHidden', ok)
-    expect(screen.getByText('The card')).toBe(card)
-    expect(card.closest('[style*="display: none"]')).toBeNull()
+    expect(pressed(/^Upvote/)).toBe('true')
+    expect(pressed('Save')).toBe('true')
+    expect(screen.getByText('11')).toBeTruthy()
   })
 
   it('opens the report panel again while a report is still sending', async () => {

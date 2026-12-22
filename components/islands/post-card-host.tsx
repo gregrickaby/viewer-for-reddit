@@ -1,7 +1,6 @@
 'use client'
 
 import {
-  Activity,
   createContext,
   startTransition,
   useContext,
@@ -17,6 +16,7 @@ import { HiddenPost } from '@/components/design/post/hidden-post'
 import { SignInAgainPanel } from '@/components/design/shell/sign-in-again-panel'
 import { ReportPanel } from '@/components/design/ui/report-panel'
 import { unreachable } from '@/components/islands/hooks/use-enhanced-form'
+import { KeptContext } from '@/components/islands/hooks/use-kept'
 import { useToggleQueue } from '@/components/islands/hooks/use-toggle-queue'
 import { toast } from '@/lib/browser/toasts'
 import { SITE_REPORT_REASONS } from '@/lib/report-reasons'
@@ -95,6 +95,8 @@ export function PostCardHost({
   const [undoError, setUndoError] = useState<string | null>(null)
   const [following, setFollowing] = useState(false)
   const [panel, setPanel] = useState<Panel | null>(null)
+  /** The card's vote and save, so Undo brings them back with the card. */
+  const kept = useState<Record<string, unknown>>({})
 
   const root = useRef<HTMLDivElement>(null)
   const panelNow = useRef<Panel | null>(null)
@@ -146,7 +148,7 @@ export function PostCardHost({
   function hide() {
     moveFocus.current = true
     setUndoError(null)
-    // The card stays mounted, so an open "..." panel is closed here.
+    // An open "..." panel is closed before the card it is in goes.
     for (const popover of root.current?.querySelectorAll<HTMLElement>('[popover]') ?? []) {
       if (popover.matches(':popover-open')) popover.hidePopover()
     }
@@ -279,13 +281,13 @@ export function PostCardHost({
   return (
     <PostActionsContext value={actions}>
       <div onSubmit={onSubmit} ref={root}>
-        {/* Hidden, not removed: Undo brings the card back with its vote and save. */}
-        <Activity mode={view === 'card' ? 'visible' : 'hidden'}>{children}</Activity>
-        {view === 'hidden' ? (
+        {view === 'card' ? (
+          <KeptContext value={kept}>{children}</KeptContext>
+        ) : (
           <div data-hidden-post="">
             <HiddenPost error={undoError} pending={undoing} />
           </div>
-        ) : null}
+        )}
         {panel?.kind === 'hide' ? (
           <SignInAgainPanel action="hide" id={hideId} signInHref={panel.signInHref} />
         ) : null}

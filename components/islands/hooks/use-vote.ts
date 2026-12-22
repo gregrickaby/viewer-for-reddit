@@ -1,11 +1,12 @@
 'use client'
 
-import { useOptimistic, useState } from 'react'
+import { useOptimistic } from 'react'
 
 import { vote } from '@/app/actions/things'
 import type { Vote } from '@/lib/view-models'
 
 import { useEnhancedForm } from './use-enhanced-form'
+import { useKept } from './use-kept'
 
 export interface VoteState {
   likes: Vote
@@ -27,7 +28,7 @@ function targetOf(formData: FormData): 1 | -1 {
  * accepts it and rolled back with a message when it doesn't. Spread `formProps` on the form.
  */
 export function useVote(initial: VoteState) {
-  const [confirmed, setConfirmed] = useState<VoteState>(initial)
+  const [confirmed, setConfirmed] = useKept<VoteState>('vote', initial)
   const [view, setView] = useOptimistic(confirmed)
 
   const { formProps } = useEnhancedForm(vote, {
