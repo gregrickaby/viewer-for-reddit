@@ -27,6 +27,12 @@ export function aspectOf(link: RedditLink, fallback = 16 / 9): number {
 type EmbedOptions = Pick<EmbedView, 'provider' | 'iframeSrc'> &
   Partial<Pick<EmbedView, 'aspectRatio' | 'height' | 'allow'>> & { poster?: ImageSet | null }
 
+/** A permalink's address on reddit.com, and reddit.com itself for one that points elsewhere. */
+function redditLink(permalink: string): string {
+  const url = URL.parse(permalink, 'https://www.reddit.com')
+  return url?.origin === 'https://www.reddit.com' ? url.href : 'https://www.reddit.com/'
+}
+
 /** A click-to-load embed for a post (rendered by `EmbedPreview`). */
 export function embed(link: RedditLink, options: EmbedOptions): PostMedia {
   return {
@@ -42,8 +48,7 @@ export function embed(link: RedditLink, options: EmbedOptions): PostMedia {
       sandbox: EMBED_SANDBOX,
       // A provider may match the oEmbed player while the post's own URL is unusable.
       originalUrl:
-        safeLinkUrl(link.url_overridden_by_dest ?? link.url) ??
-        `https://www.reddit.com${link.permalink}`,
+        safeLinkUrl(link.url_overridden_by_dest ?? link.url) ?? redditLink(link.permalink),
     },
   }
 }

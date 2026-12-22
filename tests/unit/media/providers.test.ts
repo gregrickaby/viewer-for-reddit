@@ -4,7 +4,7 @@ import { resolveMedia } from '@/lib/media/detect'
 import { giphy, imgur, redgifs } from '@/lib/media/providers/animated-hosts'
 import { social, soundcloud, spotify } from '@/lib/media/providers/audio-and-social'
 import { cspSources, findProvider, PROVIDERS } from '@/lib/media/providers/registry'
-import { aspectOf } from '@/lib/media/providers/shared'
+import { aspectOf, embed } from '@/lib/media/providers/shared'
 import type { Provider } from '@/lib/media/providers/types'
 import { streamable, tiktok, twitch, vimeo } from '@/lib/media/providers/video-hosts'
 import { parseStart, youtube } from '@/lib/media/providers/youtube'
@@ -387,5 +387,31 @@ describe('registry', () => {
 
   it('falls back to 16:9 without size information', () => {
     expect(aspectOf(linkTo('https://example.com/'))).toBe(16 / 9)
+  })
+})
+
+describe('addresses that only look like videos', () => {
+  it.each([
+    'https://www.youtube.com/embed/videoseries?list=PL123',
+    'https://www.youtube.com/embed/live_stream?channel=UC123',
+  ])('takes %s for no single video', (url) => {
+    expect(parse(youtube, url)).toBeNull()
+  })
+
+  it.each(['https://www.redgifs.com/users/somecreator', 'https://redgifs.com/niches/somename'])(
+    'takes %s for no single gif',
+    (url) => {
+      expect(parse(redgifs, url)).toBeNull()
+    },
+  )
+
+  it('keeps a permalink on reddit.com', () => {
+    const value = sample('Link', (v) => v.is_self === false && !v.removed_by_category)
+    const link = Link.parse({ ...value, url: 'x', url_overridden_by_dest: undefined })
+    const media = embed(
+      { ...link, permalink: '@example.test/' },
+      { provider: 'youtube', iframeSrc: '' },
+    )
+    expect(media).toMatchObject({ embed: { originalUrl: 'https://www.reddit.com/@example.test/' } })
   })
 })

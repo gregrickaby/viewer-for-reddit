@@ -17,7 +17,11 @@ export const redgifs: Provider = {
   id: 'redgifs',
   hosts: ['redgifs.com', '.redgifs.com'],
   parse(url) {
-    // /watch/<id>, /ifr/<id>, /<id>, or a file name like <id>-mobile.mp4
+    // /watch/<id>, /ifr/<id>, /<id>, or a media host's file like <id>-mobile.mp4. The site's
+    // other pages (/users/<name>, /niches/<name>) end in a name that is not a video.
+    const parts = url.pathname.split('/').filter(Boolean)
+    const site = url.hostname === 'redgifs.com' || url.hostname === 'www.redgifs.com'
+    if (site && parts.length > 1 && parts[0] !== 'watch' && parts[0] !== 'ifr') return null
     const id = lastSegment(url).split(/[.-]/)[0]
     return id && REDGIFS_ID.test(id) ? { id: id.toLowerCase() } : null
   },

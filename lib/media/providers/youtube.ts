@@ -6,6 +6,8 @@ import { embed, posterOf } from './shared'
 import type { Provider } from './types'
 
 const ID = /^[\w-]{11}$/
+/** Players for a playlist or a channel's stream, whose names look like video ids. */
+const NOT_VIDEOS = new Set(['videoseries', 'live_stream'])
 const TIME = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/
 
 /** `t`/`start` as seconds: `90`, `90s`, `1m30s`, `1h2m3s`. Zero if absent or odd. */
@@ -34,7 +36,7 @@ export const youtube: Provider = {
         : url.pathname === '/watch'
           ? url.searchParams.get('v')
           : path?.[2]
-    if (!id || !ID.test(id)) return null
+    if (!id || !ID.test(id) || NOT_VIDEOS.has(id)) return null
     return {
       id,
       start: String(parseStart(url.searchParams.get('t') ?? url.searchParams.get('start'))),
