@@ -7,7 +7,7 @@ import type { PostMedia } from '@/lib/view-models'
  * tests then hold it to.
  */
 
-export interface Expected {
+interface Expected {
   type: PostMedia['type']
   provider?: string
 }
@@ -41,6 +41,7 @@ const CATEGORIES: readonly Category[] = [
   },
 ]
 
+/** `media` cut down to what a corpus entry records: its type, and the provider of an embed. */
 export function expectedOf(media: PostMedia): Expected {
   return media.type === 'embed'
     ? { type: 'embed', provider: media.embed.provider }

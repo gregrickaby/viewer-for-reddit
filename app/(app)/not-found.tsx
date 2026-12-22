@@ -1,18 +1,5 @@
-import { LinkButton } from '@/components/ui/button'
+import { NothingHere } from '@/components/errors/nothing-here'
 
-import styles from './status-page.module.css'
-
-/** Reddit said 404: a community, user, or post that doesn't exist. */
 export default function NotFound() {
-  return (
-    <div className={styles.root}>
-      <h1 className={styles.title}>Nothing here</h1>
-      <p className={styles.detail}>
-        Reddit couldn&apos;t find that. It may have been deleted, or the name may be misspelled.
-      </p>
-      <LinkButton href="/home" transitionTypes={['nav-back']}>
-        Back to Home
-      </LinkButton>
-    </div>
-  )
+  return <NothingHere />
 }

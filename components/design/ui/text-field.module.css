@@ -1,0 +1,234 @@
+@layer components {
+  .root {
+    display: grid;
+    min-inline-size: 0;
+  }
+
+  /* The fill, corners, hover, focus ring and error ring belong to the box, so the control
+     inside can be taller than the fill where a tap area needs it. */
+  .field {
+    position: relative;
+    display: grid;
+    border-radius: 20px;
+    background: var(--action-fill);
+    color: var(--text-1);
+
+    &:focus-within {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    &.invalid::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border: 1px solid var(--danger);
+      border-radius: inherit;
+      pointer-events: none;
+    }
+  }
+
+  @media (hover: hover) {
+    .field:not(.disabled):hover {
+      background: var(--action-fill-hover);
+    }
+  }
+
+  .control {
+    display: block;
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0 16px;
+    border: 0;
+    border-radius: inherit;
+    appearance: none;
+    background: none;
+    color: var(--text-1);
+    font: 400 16px/20px var(--font-ui);
+    outline: none;
+    text-overflow: ellipsis;
+
+    &::placeholder {
+      color: var(--text-2);
+      opacity: 1;
+    }
+
+    &:disabled {
+      color: var(--text-disabled);
+      cursor: not-allowed;
+      -webkit-text-fill-color: var(--text-disabled);
+    }
+
+    /* Autofill paints its own fill over the field; a delay this long keeps the field's own. */
+    &:autofill {
+      -webkit-text-fill-color: var(--text-1);
+      transition: background-color 0s 600000s;
+    }
+  }
+
+  /* 40px tall with a 44px control: the extra 2px above and below is the tap area. */
+  .compact .control {
+    position: relative;
+    margin-block: -2px;
+    padding-block: 12px;
+  }
+
+  /* With a label inside, the label stands in for the placeholder until it floats. */
+  .labelled .control {
+    padding-block: 24px 12px;
+
+    &::placeholder {
+      opacity: 0;
+    }
+
+    &:focus::placeholder {
+      opacity: 1;
+    }
+  }
+
+  .compact input.control {
+    block-size: 44px;
+  }
+
+  .labelled input.control {
+    block-size: 56px;
+  }
+
+  textarea.control {
+    overflow: auto;
+    block-size: auto;
+    min-block-size: calc(var(--rows) * 20px + 36px);
+    max-block-size: calc(10 * 20px + 36px);
+    resize: vertical;
+  }
+
+  .compact textarea.control {
+    min-block-size: calc(var(--rows) * 20px + 24px);
+    max-block-size: calc(10 * 20px + 24px);
+  }
+
+  /*
+   * Where the browser can't size a field to its text, it stays at its rows, scrolls, and the
+   * handle drags it taller up to the 10-row cap above. Where it can, it grows with the text.
+   */
+  @supports (field-sizing: content) {
+    textarea.control {
+      field-sizing: content;
+      resize: none;
+    }
+  }
+
+  /* Text that scrolls up passes under the label, so a bar in the fill covers that strip. */
+  .multiline.labelled::before {
+    content: '';
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: 0;
+    block-size: 24px;
+    border-start-start-radius: 20px;
+    border-start-end-radius: 20px;
+    background: inherit;
+    pointer-events: none;
+  }
+
+  .label {
+    position: absolute;
+    inset-block-start: 18px;
+    inset-inline: 16px;
+    overflow: hidden;
+    color: var(--text-2);
+    font: 400 16px/20px var(--font-ui);
+    pointer-events: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .disabled .label {
+    color: var(--text-disabled);
+  }
+
+  .control:is(:focus, :not(:placeholder-shown)) ~ .label {
+    inset-block-start: 8px;
+    font: 400 12px/16px var(--font-ui);
+  }
+
+  .control:autofill ~ .label {
+    inset-block-start: 8px;
+    font: 400 12px/16px var(--font-ui);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .label {
+      transition:
+        inset-block-start 0.15s,
+        font-size 0.15s,
+        line-height 0.15s;
+    }
+  }
+
+  .required {
+    color: var(--danger);
+  }
+
+  .footer {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 4px 16px 0;
+    font: 400 12px/16px var(--font-ui);
+  }
+
+  .message {
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
+    min-inline-size: 0;
+    margin: 0;
+    color: var(--text-2);
+    overflow-wrap: anywhere;
+
+    & svg {
+      flex: none;
+    }
+  }
+
+  .error {
+    color: var(--danger);
+  }
+
+  .count {
+    flex: none;
+    margin-inline-start: auto;
+    color: var(--text-2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Forced colors takes the fills away: the box keeps an edge, and the focus ring is the system's. */
+  @media (forced-colors: active) {
+    .field {
+      outline: 1px solid ButtonText;
+      outline-offset: -1px;
+
+      &:focus-within {
+        outline: 2px solid Highlight;
+        outline-offset: 2px;
+      }
+
+      &.disabled {
+        outline-color: GrayText;
+      }
+    }
+
+    .labelled .control:not(:focus)::placeholder {
+      opacity: 0;
+    }
+
+    .control:disabled,
+    .disabled .label {
+      color: GrayText;
+      -webkit-text-fill-color: GrayText;
+    }
+  }
+}

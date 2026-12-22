@@ -66,7 +66,7 @@ describe('session cookies', () => {
       v: 1,
       refreshToken: longToken(1400),
       username: 'a'.repeat(20),
-      scope: 'identity read history mysubreddits subscribe vote submit edit save',
+      scope: 'identity read history mysubreddits subscribe vote submit edit save report',
     })
     expect(access.length).toBeLessThan(3800)
     expect(refresh.length).toBeLessThan(3800)

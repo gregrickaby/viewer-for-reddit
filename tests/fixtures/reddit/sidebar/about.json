@@ -1,0 +1,26 @@
+{
+  "kind": "t5",
+  "data": {
+    "id": "abc12",
+    "name": "t5_abc12",
+    "display_name": "ferngrowers",
+    "title": "Fern Growers: a made-up community",
+    "url": "/r/ferngrowers/",
+    "subreddit_type": "public",
+    "created_utc": 1221282054,
+    "public_description": "A place to talk about ferns.",
+    "public_description_html": "<!-- SC_OFF --><div class=\"md\"><p>A place to talk about ferns.</p>\n</div><!-- SC_ON -->",
+    "subscribers": 12975514,
+    "over18": false,
+    "quarantine": false,
+    "user_is_subscriber": true,
+    "user_is_moderator": false,
+    "user_has_favorited": false,
+    "icon_img": "",
+    "community_icon": "https://styles.redditmedia.com/t5_abc12/icon.png",
+    "banner_img": "",
+    "banner_background_image": "",
+    "primary_color": "#013369",
+    "key_color": "#0079d3"
+  }
+}

@@ -1,20 +1,30 @@
-import type { Metadata, Route } from 'next'
-import Link from 'next/link'
+import type { Metadata } from 'next'
 import { Suspense, useId, ViewTransition } from 'react'
 
-import styles from '@/app/(app)/feed-page.module.css'
 import multis from '@/app/(app)/multis/multis.module.css'
 import { addToMultiForm, deleteMultiForm, updateMultiForm } from '@/app/actions/multis'
+import { SettingsSection } from '@/components/design/settings/settings-section'
+import { Button, ButtonLink } from '@/components/design/ui/button'
+import { Choice } from '@/components/design/ui/choice'
+import { ConfirmPanel } from '@/components/design/ui/confirm-panel'
+import { EmptyState } from '@/components/design/ui/empty-state'
+import { ListRow, ListRows } from '@/components/design/ui/list-row'
+import { ListRowSkeleton } from '@/components/design/ui/list-row-skeleton'
+import { TextField } from '@/components/design/ui/text-field'
+import styles from '@/components/feed/listing-feed.module.css'
+import { ListingBackLink, ListingTitle } from '@/components/feed/listing-heading'
+import { readFailure } from '@/components/feed/read-failure'
 import { ActionForm } from '@/components/islands/action-form'
-import { MembershipToggle } from '@/components/islands/membership-toggle'
+import { FeedError } from '@/components/islands/feed-error'
+import { FeedMemberButton } from '@/components/islands/feed-member-toggle'
 import { PendingButton } from '@/components/islands/pending-button'
-import { SectionError } from '@/components/islands/section-error'
 import { PageTransition, Reveal, SkeletonExit } from '@/components/motion/transitions'
-import { Button } from '@/components/ui/button'
+import { RedditForbiddenError } from '@/lib/reddit/errors'
 import { getMulti } from '@/lib/reddit/multis'
-import { memberDisplay } from '@/lib/reddit/names'
-import { handleReadError } from '@/lib/reddit/read-errors'
+import { memberDisplay, memberKinds } from '@/lib/reddit/names'
+import { optionalRead } from '@/lib/reddit/optional-read'
 import { getMySubscriptions } from '@/lib/reddit/reads'
+import { getSettings } from '@/lib/settings'
 import type { MultiView, SubredditView } from '@/lib/view-models'
 
 type Props = PageProps<'/multis/[multi]'>
@@ -26,9 +36,20 @@ const MEMBER_INPUT_LENGTH = 27
 const LIST_ENTER = { 'list-change': 'fade-in', default: 'none' }
 const LIST_EXIT = { 'list-change': 'fade-out', default: 'none' }
 
+const VISIBILITY_CHOICES = [
+  { value: 'private', label: 'Only me' },
+  { value: 'public', label: 'Anyone' },
+  { value: 'hidden', label: 'Anyone with the link' },
+] as const
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { multi } = await params
   return { title: `Edit m/${multi}` }
+}
+
+function memberTitle(members: string[]): string {
+  const kinds = memberKinds(members)
+  return `${kinds.charAt(0).toUpperCase()}${kinds.slice(1)} (${members.length})`
 }
 
 async function Editor({ params }: Pick<Props, 'params'>) {
@@ -37,102 +58,85 @@ async function Editor({ params }: Pick<Props, 'params'>) {
   try {
     multi = await getMulti(name)
   } catch (error) {
-    handleReadError(error)
+    if (!(error instanceof RedditForbiddenError)) return readFailure(error)
     return (
-      <div className={multis.panel}>
-        <p>Reddit won&apos;t let you edit this multireddit.</p>
-      </div>
+      <EmptyState title="Reddit won't let you edit this custom feed">
+        Only the person who made a custom feed can change it.
+      </EmptyState>
     )
   }
-  const subscriptions = await getMySubscriptions().catch((): SubredditView[] => [])
+  const subscriptions = await optionalRead<SubredditView[]>(
+    'multi-subscriptions',
+    getMySubscriptions,
+    [],
+  )
   const members = new Set(multi.subreddits.map((subreddit) => subreddit.toLowerCase()))
   const suggestions = subscriptions
     .filter((entry) => entry.kind === 'community' && !members.has(entry.name.toLowerCase()))
     .slice(0, SUGGESTIONS)
+  // The settings are read only where there is an NSFW picture to blur.
+  const blurNsfw = suggestions.some((entry) => entry.nsfw) && (await getSettings()).blurNsfw
 
   return (
     <>
-      <nav aria-label="Breadcrumb" className={multis.meta}>
-        <Link href={'/multis' as Route} transitionTypes={['nav-back']}>
-          ← Multireddits
-        </Link>
-        {' · '}
-        <Link href={multi.href as Route} transitionTypes={['nav-forward']}>
-          View feed →
-        </Link>
-      </nav>
-      <h1 className={styles.title}>{multi.displayName}</h1>
+      <ListingBackLink href="/multis">Custom feeds</ListingBackLink>
+      <ListingTitle title={multi.displayName} />
+      <div className={multis.links}>
+        <ButtonLink href={multi.href} variant="secondary">
+          View feed
+        </ButtonLink>
+      </div>
 
-      <section aria-labelledby="details" className={multis.panel}>
-        <h2 className={multis.heading} id="details">
-          Details
-        </h2>
+      <SettingsSection title="Details">
         <ActionForm action={updateMultiForm} className={multis.form} success="Saved.">
           <input name="name" type="hidden" value={multi.name} />
-          <label className={multis.field}>
-            <span>Name</span>
-            <input
-              className={multis.input}
-              defaultValue={multi.displayName}
-              maxLength={50}
-              name="displayName"
-              required
-            />
-          </label>
-          <label className={multis.field}>
-            <span>Description</span>
-            <textarea
-              className={multis.input}
-              defaultValue={multi.descriptionMd}
-              maxLength={500}
-              name="description"
-              rows={3}
-            />
-          </label>
+          <TextField
+            defaultValue={multi.displayName}
+            label="Name"
+            maxLength={50}
+            name="displayName"
+            required
+          />
+          <TextField
+            defaultValue={multi.descriptionMd}
+            label="Description"
+            maxLength={500}
+            multiline
+            name="description"
+            rows={3}
+          />
           <fieldset className={multis.choices}>
             <legend>Who can see it</legend>
-            {(['private', 'public', 'hidden'] as const).map((value) => (
-              <label key={value}>
-                <input
-                  defaultChecked={multi.visibility === value}
-                  name="visibility"
-                  type="radio"
-                  value={value}
-                />
-                {value === 'private'
-                  ? 'Only me'
-                  : value === 'public'
-                    ? 'Anyone'
-                    : 'Anyone with the link'}
-              </label>
+            {VISIBILITY_CHOICES.map(({ value, label }) => (
+              <Choice
+                defaultChecked={multi.visibility === value}
+                key={value}
+                label={label}
+                name="visibility"
+                value={value}
+              />
             ))}
           </fieldset>
           <div>
             <PendingButton>Save</PendingButton>
           </div>
         </ActionForm>
-      </section>
+      </SettingsSection>
 
-      <section aria-labelledby="communities" className={multis.panel}>
-        <h2 className={multis.heading} id="communities">
-          Communities ({multi.subreddits.length})
-        </h2>
+      <SettingsSection title={memberTitle(multi.subreddits)}>
         <ActionForm action={addToMultiForm} className={multis.inline}>
           <input name="multi" type="hidden" value={multi.name} />
-          <label className={multis.field}>
-            <span>Add a community or person</span>
-            <input
-              className={multis.input}
-              maxLength={MEMBER_INPUT_LENGTH}
-              name="subreddit"
-              placeholder="r/… or u/…"
-              required
-            />
-          </label>
+          <TextField
+            hint="Like r/pics or u/spez"
+            label="Add a community or person"
+            maxLength={MEMBER_INPUT_LENGTH}
+            name="subreddit"
+            required
+          />
           <PendingButton>Add</PendingButton>
         </ActionForm>
         {multi.subreddits.length > 0 ? (
-          <ul className={multis.list} role="list">
+          <ListRows>
             {multi.subreddits.map((subreddit) => {
               const { label, href } = memberDisplay(subreddit)
               return (
@@ -142,40 +146,34 @@ async function Editor({ params }: Pick<Props, 'params'>) {
                   exit={LIST_EXIT}
                   key={subreddit.toLowerCase()}
                 >
-                  <li className={multis.row}>
-                    <Link
-                      className={multis.name}
-                      href={href as Route}
-                      transitionTypes={['nav-forward']}
-                    >
-                      {label}
-                    </Link>
-                    <MembershipToggle
-                      label={multi.displayName}
-                      member
-                      memberLabel={label}
-                      multi={multi.name}
-                      subreddit={subreddit}
-                      variant="button"
-                    />
-                  </li>
+                  <ListRow
+                    actions={
+                      <FeedMemberButton
+                        label={multi.displayName}
+                        member
+                        memberLabel={label}
+                        multi={multi.name}
+                        subreddit={subreddit}
+                      />
+                    }
+                    community={label.startsWith('r/')}
+                    href={href}
+                    name={label}
+                  />
                 </ViewTransition>
               )
             })}
-          </ul>
+          </ListRows>
         ) : (
           <p className={multis.help}>
             No communities yet. Add one above or pick from your subscriptions below.
           </p>
         )}
-      </section>
+      </SettingsSection>
 
       {suggestions.length > 0 ? (
-        <section aria-labelledby="suggestions" className={multis.panel}>
-          <h2 className={multis.heading} id="suggestions">
-            From your subscriptions
-          </h2>
-          <ul className={multis.list} role="list">
+        <SettingsSection title="From your subscriptions">
+          <ListRows>
             {suggestions.map((entry) => (
               <ViewTransition
                 default="none"
@@ -183,20 +181,25 @@ async function Editor({ params }: Pick<Props, 'params'>) {
                 exit={LIST_EXIT}
                 key={entry.fullname}
               >
-                <li className={multis.row}>
-                  <span className={multis.name}>r/{entry.name}</span>
-                  <MembershipToggle
-                    label={multi.displayName}
-                    member={false}
-                    multi={multi.name}
-                    subreddit={entry.name}
-                    variant="button"
-                  />
-                </li>
+                <ListRow
+                  actions={
+                    <FeedMemberButton
+                      label={multi.displayName}
+                      member={false}
+                      multi={multi.name}
+                      subreddit={entry.name}
+                    />
+                  }
+                  blurred={blurNsfw && entry.nsfw}
+                  community
+                  href={entry.href}
+                  name={`r/${entry.name}`}
+                  src={entry.icon}
+                />
               </ViewTransition>
             ))}
-          </ul>
-        </section>
+          </ListRows>
+        </SettingsSection>
       ) : null}
 
       <DangerZone multi={multi} />
@@ -208,57 +211,56 @@ async function Editor({ params }: Pick<Props, 'params'>) {
 function DangerZone({ multi }: { multi: MultiView }) {
   const id = useId()
   return (
-    <section aria-labelledby="danger" className={`${multis.panel} ${multis.danger}`}>
-      <h2 className={multis.heading} id="danger">
-        Delete
-      </h2>
-      <p className={multis.help}>Deleting removes the multireddit, not the communities in it.</p>
-      <div>
-        <Button popoverTarget={id} size="sm" variant="secondary">
+    <SettingsSection title="Delete custom feed">
+      <p className={multis.help}>Deleting removes the custom feed, not the communities in it.</p>
+      <div className={multis.links}>
+        <Button popoverTarget={id} variant="secondary">
           Delete {multi.displayName}…
         </Button>
       </div>
-      <div
-        aria-label={`Delete ${multi.displayName}`}
-        className={multis.confirm}
-        id={id}
-        popover="auto"
-        role="dialog"
-      >
-        <p>Delete {multi.displayName}? This can&apos;t be undone.</p>
-        <div className={multis.confirmActions}>
-          <Button popoverTarget={id} popoverTargetAction="hide" size="sm" variant="secondary">
-            Cancel
-          </Button>
+      <ConfirmPanel
+        body="This can't be undone."
+        confirm={
           <ActionForm action={deleteMultiForm}>
             <input name="name" type="hidden" value={multi.name} />
-            <PendingButton variant="danger">Delete</PendingButton>
+            <PendingButton>Delete</PendingButton>
           </ActionForm>
-        </div>
+        }
+        id={id}
+        title={`Delete ${multi.displayName}?`}
+      />
+    </SettingsSection>
+  )
+}
+
+function EditorSkeleton() {
+  return (
+    <>
+      <div aria-hidden="true" className={styles.heading}>
+        <span className={`skeleton ${styles.titleSkeleton}`} />
       </div>
-    </section>
+      <ListRowSkeleton count={4} />
+    </>
   )
 }
 
 export default function EditMultiPage({ params }: Props) {
   return (
     <PageTransition>
-      <div className={styles.page}>
-        <SectionError title="Couldn't load this multireddit">
+      <div className={`${styles.page} ${multis.headings}`}>
+        <FeedError title="Couldn't load this custom feed">
           <Suspense
             fallback={
               <SkeletonExit>
-                <span aria-busy="true" className={`skeleton ${multis.skeleton}`} />
+                <EditorSkeleton />
               </SkeletonExit>
             }
           >
             <Reveal>
-              <div className={styles.page}>
-                <Editor params={params} />
-              </div>
+              <Editor params={params} />
             </Reveal>
           </Suspense>
-        </SectionError>
+        </FeedError>
       </div>
     </PageTransition>
   )

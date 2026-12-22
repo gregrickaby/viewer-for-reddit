@@ -1,0 +1,88 @@
+@layer components {
+  /*
+   * The page's own width: the main column pads its sides (`--main-pad-inline`) and the rows run
+   * to the screen's edge, so the padding is pulled back out. From 1200px, where the sidebar is
+   * a column, the page also takes up to 96px each side of the main column, so the results and
+   * the panel beside them both fit.
+   */
+  .page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+    margin-inline: calc(-1 * var(--main-pad-inline, 0px));
+    padding-inline: max(0px, calc(env(safe-area-inset-left) - var(--space-4)))
+      max(0px, calc(env(safe-area-inset-right) - var(--space-4)));
+
+    @media (width >= 1200px) {
+      --extra: clamp(0px, calc((100vw - var(--sidebar-width, 272px) - 48rem) / 2), 96px);
+
+      margin-inline: calc(-1 * (var(--main-pad-inline, 0px) + var(--extra)));
+    }
+  }
+
+  .back {
+    padding-inline: var(--space-4);
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+
+    @media (width >= 768px) {
+      grid-template-columns: minmax(0, 1fr) 316px;
+      column-gap: var(--space-5);
+    }
+  }
+
+  .results {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: var(--space-4);
+    min-width: 0;
+  }
+
+  /*
+   * The first results and the list appended to them meet 9px apart, like any two rows. The last
+   * child, the loading box or the end line, keeps the space the results column gives.
+   */
+  .found {
+    & > * + :is(ul, ol) {
+      padding-block-start: 5px;
+    }
+
+    & > :last-child:not(:first-child, ul, ol) {
+      margin-block-start: var(--space-4);
+    }
+  }
+
+  .tabs {
+    padding-inline: var(--space-4);
+  }
+
+  /* The panel waits for 768px, as reddit.com's does. It sticks under the header and scrolls on its own when taller than the window. */
+  .side {
+    display: none;
+
+    @media (width >= 768px) {
+      position: sticky;
+      inset-block-start: var(--header-height, 0);
+      display: block;
+      align-self: start;
+      max-block-size: calc(100dvh - var(--header-height, 0px));
+      overflow-y: auto;
+    }
+  }
+
+  .pages {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding-inline: var(--space-4);
+  }
+
+  .pageLink {
+    color: var(--link);
+    font: var(--type-button);
+  }
+}

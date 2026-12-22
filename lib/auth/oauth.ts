@@ -5,8 +5,11 @@ import * as z from 'zod'
 import { env } from '@/lib/env'
 
 /**
- * Every scope is requested at first sign-in so later features never force a
- * re-consent.
+ * Every scope the app uses is requested at sign-in. A sign-in made before a scope was added
+ * lacks it. Hide and Report (`report`) and picking flair (`flair`) then ask the reader to sign in
+ * again. Comment authors' pictures (`privatemessages`) and sidebar widgets (`structuredstyles`)
+ * are left out. Reddit requires `privatemessages` to read those pictures
+ * (`lib/reddit/avatars.ts`); the app never reads or sends messages.
  */
 export const SCOPES = [
   'identity',
@@ -18,6 +21,10 @@ export const SCOPES = [
   'submit',
   'edit',
   'save',
+  'report',
+  'structuredstyles',
+  'privatemessages',
+  'flair',
 ] as const
 
 const TokenOk = z.object({
@@ -33,14 +40,14 @@ const OAUTH_TIMEOUT_MS = 5000
 const TokenError = z.object({ error: z.string() })
 const Identity = z.object({ name: z.string().min(1) })
 
-export interface TokenSet {
+interface TokenSet {
   accessToken: string
   expiresAt: number
   refreshToken?: string
   scope: string
 }
 
-export type TokenResult =
+type TokenResult =
   | ({ kind: 'ok' } & TokenSet)
   | { kind: 'invalid_grant' }
   | { kind: 'error'; status: number; error: string }
@@ -132,6 +139,20 @@ export async function revokeToken(refreshToken: string): Promise<boolean> {
       signal: AbortSignal.timeout(OAUTH_TIMEOUT_MS),
     })
     return response.ok
+  } catch {
+    return false
+  }
+}
+
+/** Whether Reddit turns this access token down. False when Reddit can't say. */
+export async function isTokenRejected(accessToken: string): Promise<boolean> {
+  try {
+    const response = await fetch(new URL('/api/v1/me?raw_json=1', env.REDDIT_API_BASE), {
+      headers: { Authorization: `Bearer ${accessToken}`, 'User-Agent': env.USER_AGENT },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(OAUTH_TIMEOUT_MS),
+    })
+    return response.status === 401
   } catch {
     return false
   }

@@ -1,0 +1,70 @@
+@layer components {
+  .flair {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-2);
+  }
+
+  /* reddit.com's "Add tags": a 25px bordered pill with 12px type, drawn at 32px here. */
+  .trigger {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 32px;
+    padding-inline: var(--space-3);
+    border: 1px solid var(--action-outline);
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--text-1);
+    font: var(--type-action);
+    cursor: pointer;
+    overflow-wrap: anywhere;
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    @media (pointer: coarse) {
+      min-block-size: 44px;
+    }
+  }
+
+  .emoji {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    object-fit: contain;
+    vertical-align: middle;
+  }
+
+  .error {
+    margin: 0;
+    color: var(--danger);
+    font: var(--type-label);
+    font-weight: 600;
+  }
+
+  /* The choices scroll when there are many; the words field and Done stay in reach. */
+
+  /* A box of its own scrolls: a fieldset lets its rows spill out below it, under Done. */
+  .scroll {
+    flex: 1 1 auto;
+    min-block-size: 0;
+    padding: var(--space-2) var(--space-6);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+  }
+
+  .choices {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .words {
+    flex: none;
+    padding-inline: var(--space-6);
+  }
+}

@@ -49,17 +49,24 @@ describe('ScrollToTop', () => {
     const button = document.querySelector('button')!
     const sentinel = document.querySelector<HTMLElement>('span[aria-hidden]')!
     expect(sentinel.style.blockSize).toBe('200px')
-    expect(button.getAttribute('data-visible')).toBe('false')
+    expect(button.getAttribute('data-shown')).toBe('false')
     expect(button.inert).toBe(true)
     topInView(true)
-    expect(button.getAttribute('data-visible')).toBe('false')
+    expect(button.getAttribute('data-shown')).toBe('false')
     topInView(false)
-    expect(button.getAttribute('data-visible')).toBe('true')
+    expect(button.getAttribute('data-shown')).toBe('true')
     expect(button.inert).toBe(false)
     topInView(true)
-    expect(button.getAttribute('data-visible')).toBe('false')
+    expect(button.getAttribute('data-shown')).toBe('false')
     unmount()
     expect(disconnected).toBe(true)
+  })
+
+  it('puts the design button in the placed wrapper that the layout and a post look for', () => {
+    render(<ScrollToTop />)
+    const wrapper = document.querySelector('[data-scroll-to-top]')!
+    expect(wrapper.querySelector('button[aria-label="Scroll to top"]')).not.toBeNull()
+    expect(wrapper.parentElement).toBe(document.body.firstElementChild)
   })
 
   it('scrolls to the top smoothly, or at once when motion is reduced', () => {

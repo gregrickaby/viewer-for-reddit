@@ -1,0 +1,158 @@
+/* The whole order, as in layers.css: a chunk may load this sheet first. */
+@layer reset, tokens, design-tokens, base, components, utilities;
+
+/* Design values, measured from reddit.com. Loaded after tokens.css in Storybook, the signed-in layout and the signed-out pages. */
+@layer design-tokens {
+  :root {
+    --surface-page: light-dark(#fff, #0e1113);
+    --surface-card: light-dark(#fff, #0e1113);
+    --surface-hover: light-dark(#f6f8f9, #181c1f);
+    --surface-panel: light-dark(#f6f8f9, #000);
+    --surface-panel-hover: light-dark(#eef1f3, #0e1113);
+    --border: light-dark(#00000019, #ffffff19);
+    --text-1: light-dark(#181c1f, #eef1f3);
+    --text-strong: light-dark(#131313, #f2f2f2);
+    --text-body: light-dark(#333d42, #b7cad4);
+    --text-2: light-dark(#5c6c74, #8ba2ad);
+    --text-plain: light-dark(#181c1f, #dbe4e9);
+    --text-disabled: light-dark(#0000003f, #ffffff3f);
+    --text-on-dark: #fff;
+    --link: light-dark(#115bca, #648efc);
+    --link-hover: light-dark(#0a449b, #90a9fd);
+    --mark-nsfw: light-dark(#b2007f, #fdaeda);
+    --mark-gold: light-dark(#b78800, #ddbd37);
+    --mark-moderator: light-dark(#008a10, #46d160);
+    --mark-admin: light-dark(#d93900, #ff4500);
+    --mark-op: #115bca;
+    --scrim: #0009;
+    --video-fill: #000;
+    --scrim-hover: #000c;
+    --scrim-border: #ffffff19;
+    --accent: #ff4500;
+    --primary-fill: light-dark(#000, #eef1f3);
+    --primary-fill-hover: light-dark(#21272a, #fff);
+    --primary-contrast: light-dark(#fff, #000);
+    --action-contrast: light-dark(#000, #fff);
+    --action-outline: light-dark(#0000007f, #ffffff7f);
+    --action-fill: light-dark(#e5ebee, #2a3236);
+    --action-fill-hover: light-dark(#dbe4e9, #333d42);
+    --fill-selected: light-dark(#c9d7de, #3d494e);
+    --fill-disabled: light-dark(#0000000c, #ffffff0c);
+    --upvote: #ff4500;
+    --upvote-fill: #d93900;
+    --upvote-fill-hover: #ae2c00;
+    --downvote: #6a5cff;
+    --downvote-fill: #6a5cff;
+    --downvote-fill-hover: #523dff;
+    --upvote-disabled: light-dark(#ae2c004d, #ff45004d);
+    --downvote-disabled: light-dark(#523dff4d, #9580ff4d);
+    --flair-fill: light-dark(#e4e4e4, #303030);
+    --thread-line: light-dark(#e4e4e4, #303030);
+    --thread-line-hover: light-dark(#434343, #acacac);
+
+    /* The linked comment's box, measured from reddit.com: the fill, and the 1px edge at its start */
+    --surface-linked: light-dark(#fff9e0, #2a3236);
+    --border-linked: light-dark(#fff9e0, #181c1f);
+
+    /* Formatted text: the bar beside a quote, code and table fills, spoiler bar, code block border, and a horizontal rule */
+    --quote-line: light-dark(#f2f2f2, #1e1e1e);
+    --code-fill: light-dark(#f8f8f8, #131313);
+    --spoiler-fill: light-dark(#131313, #f2f2f2);
+    --code-block-fill: light-dark(#f2f2f2, #1e1e1e);
+    --code-block-line: light-dark(#e4e4e4, #303030);
+    --divider: light-dark(#0003, #fff3);
+    --flair-text-dark: #000;
+    --player-track: #434343;
+    --player-shade: #0006;
+    --player-glyph-shadow: #00000080;
+    --focus-ring: light-dark(#01668d, #02b9fb);
+    --danger: light-dark(#bc0117, #ff4f40);
+
+    /* Checkbox: the box of a row that can't be used */
+    --checkbox-disabled: light-dark(#d6d6d6, #303030);
+
+    /* Switch: the track in each state, the sliding knob, and the shadows under and inside them */
+    --switch-track-off: light-dark(#a4bdca, #3d494e);
+    --switch-track-off-hover: light-dark(#97afbc, #48545b);
+    --switch-track-on: light-dark(#000, #97afbc);
+    --switch-track-on-hover: light-dark(#21272a, #8ba2ad);
+    --switch-track-disabled: light-dark(#f8f8f8, #131313);
+    --switch-track-on-disabled: light-dark(#0000003f, #ffffff3f);
+    --switch-track-shadow: #00000021;
+    --switch-knob: #fff;
+    --switch-knob-disabled: light-dark(#e5ebee, #2a3236);
+    --switch-knob-shadow: rgb(0 0 0 / 15%);
+    --switch-knob-check: #000;
+
+    /* Tooltip: the near-black or white box, its text, and the two shadow layers under it */
+    --tooltip-fill: light-dark(#0e1113, #fff);
+    --tooltip-text: light-dark(#eef1f3, #181c1f);
+    --tooltip-shadow-near: light-dark(#0000001a, #0003);
+    --tooltip-shadow-far: light-dark(#00000040, #00000080);
+
+    /* Pop-up messages: their bar is the reverse of the page, so these swap light and dark */
+    --toast-danger: light-dark(#ff4f40, #bc0117);
+    --toast-ring: light-dark(#02b9fb, #01668d);
+
+    /* Bottom tabs: the hairline and shadow around the glass, and the pill behind the current tab */
+    --bottom-tabs-hairline: light-dark(#00000014, #ffffff29);
+    --bottom-tabs-shadow: rgb(0 0 0 / 12%);
+    --bottom-tabs-pill: light-dark(#00000016, #ffffff24);
+
+    /* Sidebar navigation: row hover and press fills, and section headings */
+    --nav-hover: light-dark(#f6f8f9, #21272a);
+    --nav-pressed: light-dark(#00000026, #ffffff26);
+    --nav-heading: light-dark(#576f76, #748791);
+
+    /* Sidebar collapse button: its shadow and hovered border, and the collapsed sidebar's shadow when it opens over the page */
+    --nav-toggle-shadow: light-dark(#00000040, #000000ab);
+    --nav-toggle-border-hover: light-dark(#181c1f, #f6f8f9);
+    --nav-flyout-shadow-near: light-dark(#00000026, #0003);
+    --nav-flyout-shadow-far: light-dark(#00000040, #00000080);
+
+    /* Skeleton: the base fill, the shine laid over it, and the band that sweeps across when motion is allowed */
+    --skeleton-fill: light-dark(#00000008, #ffffff08);
+    --skeleton-shine: linear-gradient(
+      90deg,
+      light-dark(#0000, #fff0) 0%,
+      light-dark(#00000005, #ffffff05) 20%,
+      light-dark(#0000000f, #ffffff0f) 50%,
+      light-dark(#00000008, #ffffff08) 70%,
+      light-dark(#0000, #fff0) 100%
+    );
+    --skeleton-band: linear-gradient(
+      90deg,
+      #fff0 35%,
+      light-dark(#ffffffb3, #ffffff14) 50%,
+      #fff0 65%
+    );
+
+    /* Type: reddit.com uses the device font */
+    --font-ui:
+      -apple-system, system-ui, 'Segoe UI', roboto, 'Helvetica Neue', arial, 'Apple Color Emoji',
+      'Segoe UI Emoji', 'Segoe UI Symbol', sans-serif;
+
+    /* Type: weight size/line family */
+    --type-page-title: 700 20px/24px var(--font-ui);
+    --type-large-title: 700 32px/36px var(--font-ui);
+    --type-state-title: 700 24px/28px var(--font-ui);
+    --type-post-title: 600 16px/20px var(--font-ui);
+    --type-body: 400 16px/22px var(--font-ui);
+    --type-button: 600 14px/20px var(--font-ui);
+    --type-action: 600 12px/16px var(--font-ui);
+    --type-community: 600 12px/16px var(--font-ui);
+    --type-label: 400 14px/20px var(--font-ui);
+    --type-tab: 600 11px/14px var(--font-ui);
+    --type-small: 400 12px/16px var(--font-ui);
+    --type-small-strong: 700 12px/16px var(--font-ui);
+    --type-section-title: 600 18px/27px var(--font-ui);
+    --type-comment: 400 14px/21px var(--font-ui);
+    --type-panel-title: 700 16px/20px var(--font-ui);
+  }
+
+  @media (width >= 768px) {
+    :root {
+      --type-post-title: 600 18px/24px var(--font-ui);
+    }
+  }
+}

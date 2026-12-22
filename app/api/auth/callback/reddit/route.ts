@@ -11,9 +11,11 @@ import {
   sealRefresh,
   secondsUntil,
   unsealOAuthState,
+  unsealRefresh,
 } from '@/lib/auth/cookies'
 import { exchangeCode, fetchIdentity } from '@/lib/auth/oauth'
 import { logger } from '@/lib/logger'
+import { forgetReader } from '@/lib/reddit/reader-cache'
 
 type LandingError = 'denied' | 'state' | 'exchange'
 
@@ -31,9 +33,11 @@ const KNOWN_OAUTH_ERRORS = new Set([
   'unsupported_response_type',
 ])
 
-function toLanding(request: NextRequest, error: LandingError) {
+/** `next` is the page the failed attempt was to return to, kept for the next one. */
+function toLanding(request: NextRequest, error: LandingError, next?: string) {
   const url = new URL('/', request.url)
   url.searchParams.set('error', error)
+  if (next && next !== '/home') url.searchParams.set('next', next)
   const response = NextResponse.redirect(url)
   response.cookies.delete({ name: OAUTH_COOKIE, path: '/api/auth' })
   return response
@@ -48,21 +52,21 @@ function sameState(a: string, b: string): boolean {
 /** Completes the Reddit OAuth flow and establishes the session. */
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams
+  const saved = await unsealOAuthState(request.cookies.get(OAUTH_COOKIE)?.value)
   const declined = params.get('error')
   if (declined) {
     logger.warn('[auth] sign-in declined', {
       reason: 'denied',
       oauthError: KNOWN_OAUTH_ERRORS.has(declined) ? declined : 'other',
     })
-    return toLanding(request, 'denied')
+    return toLanding(request, 'denied', saved?.next)
   }
 
   const code = params.get('code')
   const state = params.get('state')
-  const saved = await unsealOAuthState(request.cookies.get(OAUTH_COOKIE)?.value)
   if (!code || !state || !saved || !sameState(state, saved.state)) {
     logger.warn('[auth] sign-in failed', { reason: 'state' })
-    return toLanding(request, 'state')
+    return toLanding(request, 'state', saved?.next)
   }
 
   const tokens = await exchangeCode(code)
@@ -72,14 +76,18 @@ export async function GET(request: NextRequest) {
       result: tokens.kind === 'ok' ? 'no_refresh_token' : tokens.kind,
       status: tokens.kind === 'error' ? tokens.status : undefined,
     })
-    return toLanding(request, 'exchange')
+    return toLanding(request, 'exchange', saved.next)
   }
 
   const identity = await fetchIdentity(tokens.accessToken)
   if (!identity) {
     logger.warn('[auth] sign-in failed', { reason: 'identity' })
-    return toLanding(request, 'exchange')
+    return toLanding(request, 'exchange', saved.next)
   }
+
+  // A sign-in starts from what Reddit says now, for this account and the one it replaces.
+  forgetReader((await unsealRefresh(request.cookies.get(REFRESH_COOKIE)?.value))?.username)
+  forgetReader(identity.name)
 
   const response = NextResponse.redirect(new URL(saved.next, request.url))
   response.cookies.set(

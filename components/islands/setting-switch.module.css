@@ -1,6 +1,0 @@
-@layer components {
-  .root {
-    display: grid;
-    gap: var(--space-1);
-  }
-}

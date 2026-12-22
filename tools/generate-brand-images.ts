@@ -1,22 +1,27 @@
 /*
- * Generates the home-screen icons and the link-preview image from
- * components/brand/snoo.svg, so they all match.
+ * Generates the home-screen icons, the one-color icon, the iPhone and iPad launch pictures and
+ * the link-preview image from components/brand/snoo.svg, so they all match.
  *
  * Usage: npx tsx tools/generate-brand-images.ts
  *
  * Renders each image in Playwright's Chromium (already a devDependency) and
- * prints `ok` when every file is written. Loads Reddit Sans from Google Fonts
- * for the share image, so it needs a network connection.
+ * prints `ok` and the launch pictures' total size when every file is written. The share image
+ * uses the device font, so run it on macOS.
  */
-import { readFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import { chromium } from '@playwright/test'
+import { chromium, type Browser } from '@playwright/test'
 
+import { LAUNCH_SCREENS, PAGE_COLORS } from '@/lib/launch-screens'
 import { SITE } from '@/lib/site'
+
+import { encodePng, readRgb } from './lib/png'
 
 const ROOT = path.join(import.meta.dirname, '..')
 const ORANGERED = '#ff4500'
-const SURFACE_PAGE = '#0e0e10'
+const SURFACE_PAGE = PAGE_COLORS.dark
+/** The launch screen's round logo, in points. */
+const LAUNCH_LOGO = 96
 
 /*
  * The Snoo artwork without its own orangered disc: the icon background
@@ -47,15 +52,49 @@ function iconHtml(scale: number): string {
 </style></head><body>${snoo}</body></html>`
 }
 
+/**
+ * The logo's own outline (ears, head and antenna) with the eyes and mouth cut out, for launchers
+ * that color the icon themselves. Only the alpha channel matters to them.
+ */
+function monochromeHtml(scale: number): string {
+  const paths = [...snooSource.matchAll(/<path d="([^"]+)" fill="([^"]+)">/g)].map(
+    ([, d, fill]) => ({ d: d!, fill: fill! }),
+  )
+  const draw = (match: RegExp, color: string) =>
+    paths
+      .filter(({ fill }) => match.test(fill))
+      .map(({ d }) => `<path d="${d}" fill="${color}"/>`)
+      .join('')
+  const outline = draw(/paint[01267]_/, '#fff')
+  const holes = draw(/^#842123$|^#BBCFDA$|^white$|paint[345]_/, '#000')
+  return `<!doctype html>
+<html><head><style>
+  html, body { margin: 0; height: 100%; }
+  body { display: grid; place-items: center; }
+  svg { width: ${scale * 100}vmin; height: ${scale * 100}vmin; display: block; }
+</style></head><body><svg viewBox="0 0 256 256">
+  <mask id="face"><rect width="256" height="256" fill="#fff"/>${holes}</mask>
+  <g mask="url(#face)">${outline}</g>
+</svg></body></html>`
+}
+
+function launchHtml(background: string, ratio: number): string {
+  return `<!doctype html>
+<html><head><style>
+  html, body { margin: 0; height: 100%; background: ${background}; }
+  body { display: grid; place-items: center; }
+  svg { width: ${LAUNCH_LOGO * ratio}px; height: ${LAUNCH_LOGO * ratio}px; display: block; }
+</style></head><body>${snooSource}</body></html>`
+}
+
 function shareHtml(): string {
   return `<!doctype html>
 <html><head>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Reddit+Sans:wght@700&display=block">
 <style>
   html, body { margin: 0; height: 100%; background: ${SURFACE_PAGE}; }
   body {
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 40px; font-family: 'Reddit Sans', sans-serif;
+    gap: 40px; font-family: -apple-system, system-ui, sans-serif;
   }
   .tile {
     width: 300px; height: 300px; border-radius: 68px; background: ${ORANGERED};
@@ -82,15 +121,32 @@ const IMAGES = [
     width: 1200,
     height: 630,
     html: shareHtml(),
-    needsFont: true,
+  },
+  {
+    file: 'public/icons/icon-512-monochrome.png',
+    width: 512,
+    height: 512,
+    html: monochromeHtml(MASKABLE_SCALE),
+    transparent: true,
   },
 ]
 
-/** Runs in the page. `document.fonts.check()` can't tell: it returns true when no face matches. */
-function hasRedditSans(): boolean {
-  return [...document.fonts].some(
-    (face) => face.family.replaceAll('"', '') === 'Reddit Sans' && face.status === 'loaded',
-  )
+/** Launch pictures are flat color around a small logo, so re-encoding makes them tiny. */
+async function writeLaunchScreens(browser: Browser): Promise<number> {
+  mkdirSync(path.join(ROOT, 'public/icons/launch'), { recursive: true })
+  let bytes = 0
+  for (const screen of LAUNCH_SCREENS) {
+    const page = await browser.newPage({
+      viewport: { width: screen.width, height: screen.height },
+      deviceScaleFactor: 1,
+    })
+    await page.setContent(launchHtml(PAGE_COLORS[screen.theme], screen.ratio))
+    const png = encodePng(readRgb(await page.screenshot()))
+    writeFileSync(path.join(ROOT, 'public', screen.url), png)
+    bytes += png.length
+    await page.close()
+  }
+  return bytes
 }
 
 const browser = await chromium.launch()
@@ -101,14 +157,14 @@ try {
       deviceScaleFactor: 1,
     })
     await page.setContent(image.html, { waitUntil: 'networkidle' })
-    await page.evaluate(() => document.fonts.ready)
-    if (image.needsFont && !(await page.evaluate(hasRedditSans))) {
-      throw new Error(`${image.file}: Reddit Sans did not load from Google Fonts`)
-    }
-    await page.screenshot({ path: path.join(ROOT, image.file), omitBackground: false })
+    await page.screenshot({
+      path: path.join(ROOT, image.file),
+      omitBackground: image.transparent ?? false,
+    })
     await page.close()
   }
-  console.log('ok')
+  const bytes = await writeLaunchScreens(browser)
+  console.log(`ok (${LAUNCH_SCREENS.length} launch pictures, ${Math.round(bytes / 1024)} KB)`)
 } finally {
   await browser.close()
 }

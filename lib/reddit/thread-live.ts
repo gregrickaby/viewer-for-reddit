@@ -2,15 +2,16 @@ import 'server-only'
 
 import { createHash } from 'node:crypto'
 
-import { requireAuth } from '@/lib/auth/session'
+import { getUsername } from '@/lib/auth/session'
 import type { CommentNode, CommentView, PostView } from '@/lib/view-models'
 
 import { redditFetch } from './client'
-import { RedditNotFoundError } from './errors'
+import { RedditAuthError, RedditNotFoundError } from './errors'
 import { parseItems, parseListing, parseResponse } from './listing'
 import { mapComment } from './mappers/comment'
 import { mapPost } from './mappers/post'
 import { isThingId } from './names'
+import { requireReader } from './reader'
 import { CommentOrMore, type RedditComment } from './schemas/comment'
 import { LinkThing, type RedditLink } from './schemas/link'
 import { CommentsResponse } from './schemas/responses'
@@ -27,9 +28,8 @@ export const WATCH_WINDOW_SECONDS = 48 * 60 * 60
 const POLL_LIMIT = 100
 
 /*
- * Reddit's budget is about 100 requests a minute for the whole app, and one watcher
- * costs four. So a thread's newest comments are read once per `CACHE_MS` and shared
- * by everyone watching it.
+ * Reddit's budget is about 100 requests a minute, and one watcher costs four. So a thread's
+ * newest comments are read once per `CACHE_MS` and shared by everyone watching it.
  *
  * They were fetched with one reader's token, so only threads anyone may read are kept
  * (a public, non-quarantined community, read by someone who isn't its moderator), and the
@@ -43,15 +43,18 @@ interface Snapshot {
   loaded: Flat[]
 }
 const cache = new Map<string, { at: number; snapshot: Snapshot }>()
+/** Reads under way, so watchers who miss the cache together wait for one. Null: not shared. */
+const loading = new Map<string, Promise<Snapshot | null>>()
 
 /** Test hook. */
 export function clearThreadCache(): void {
   cache.clear()
+  loading.clear()
 }
 
 /** A moderator's read can include text that readers never see, such as removed comments. */
 function readableByAnyone(link: RedditLink): boolean {
-  return link.subreddit_type === 'public' && link.quarantine !== true && link.can_mod_post !== true
+  return link.subreddit_type === 'public' && link.quarantine !== true && link.can_mod_post === false
 }
 
 function cached(id: string, now: number): Snapshot | null {
@@ -62,28 +65,59 @@ function cached(id: string, now: number): Snapshot | null {
   return null
 }
 
+/** What of `reader`'s read other readers may see, or null when it may not be shared. */
+function shared({ link, loaded }: Snapshot, reader: string): Snapshot | null {
+  const me = reader.toLowerCase()
+  const perReader = (author: string) => author.toLowerCase() === me || author === '[unavailable]'
+  if (
+    !readableByAnyone(link) ||
+    perReader(link.author) ||
+    loaded.some((l) => perReader(l.comment.author))
+  ) {
+    return null
+  }
+  return {
+    link: { ...link, likes: null, saved: false },
+    loaded: loaded.map(({ comment, parentAuthor }) => ({
+      comment: { ...comment, likes: null, saved: false, collapsed: false },
+      parentAuthor,
+    })),
+  }
+}
+
 function remember(id: string, snapshot: Snapshot, now: number): void {
-  if (!readableByAnyone(snapshot.link)) return
   for (const [key, entry] of cache) if (now - entry.at >= CACHE_MS) cache.delete(key)
   // Oldest first: a Map iterates in insertion order.
   while (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value!)
-  cache.set(id, {
-    at: now,
-    snapshot: {
-      link: { ...snapshot.link, likes: null, saved: false },
-      loaded: snapshot.loaded.map(({ comment, parentAuthor }) => ({
-        comment: { ...comment, likes: null, saved: false },
-        parentAuthor,
-      })),
-    },
-  })
+  cache.set(id, { at: now, snapshot })
+}
+
+/** A thread's newest comments: shared when they may be, else read with the reader's token. */
+async function read(id: string, token: string, username: string): Promise<Snapshot> {
+  const now = Date.now()
+  const hit = cached(id, now)
+  if (hit) return hit
+  // Looked up without awaiting first, so watchers arriving together see one another's read.
+  const under = loading.get(id)
+  if (under) return (await under) ?? load(id, token)
+  const own = load(id, token)
+  // A failed read is its reader's alone: those waiting make their own.
+  const sharing = own.then(
+    (snapshot) => shared(snapshot, username),
+    () => null,
+  )
+  loading.set(id, sharing)
+  const open = await sharing
+  if (open) remember(id, open, now)
+  if (loading.get(id) === sharing) loading.delete(id)
+  return own
 }
 
 /**
  * Everything at or before `since` has been shown. Comments created in that same
  * second are told apart by id, because `created_utc` only has one-second resolution.
  */
-export interface WatchCursor {
+interface WatchCursor {
   since: number
   seen: string[]
 }
@@ -167,18 +201,28 @@ async function load(id: string, token: string): Promise<Snapshot> {
   return { link: link.data, loaded: flatten(commentListing, path) }
 }
 
+/** One post on its own, read once, for media Reddit hadn't processed when the page drew it. */
+export async function readPost(id: string): Promise<PostView> {
+  if (!isThingId(id)) throw new RedditNotFoundError()
+  // A timer asks, as in `pollThread`.
+  if (!(await getUsername())) throw new RedditAuthError()
+  const { accessToken } = await requireReader()
+  const path = '/api/info'
+  const json = await redditFetch(path, { token: accessToken, query: { id: `t3_${id}` } })
+  const link = parseListing(json, LinkThing, path).items[0]
+  if (!link) throw new RedditNotFoundError()
+  return mapPost(link.data)
+}
+
+/** What changed in a thread since `cursor`, reading the shared cache first. */
 export async function pollThread(id: string, cursor: WatchCursor): Promise<ThreadPoll> {
   if (!isThingId(id)) throw new RedditNotFoundError()
+  // A timer asks, not the reader, so a session that ended must not sign them out mid-sentence.
+  if (!(await getUsername())) throw new RedditAuthError()
   // The session is checked even when the answer comes from the cache.
-  const { accessToken, username } = await requireAuth()
+  const { accessToken, username } = await requireReader()
 
-  const now = Date.now()
-  let snapshot = cached(id, now)
-  if (!snapshot) {
-    snapshot = await load(id, accessToken)
-    remember(id, snapshot, now)
-  }
-  const { link, loaded } = snapshot
+  const { link, loaded } = await read(id, accessToken, username)
   const post = mapPost(link)
   // A reply's parent can be outside this page, so its author is unknown there.
   const seen = new Set(cursor.seen)

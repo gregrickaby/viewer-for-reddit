@@ -74,3 +74,31 @@ describe('parseResponse', () => {
     expect(() => parseResponse({}, Item, '/x')).toThrow(RedditSchemaError)
   })
 })
+
+describe('what a schema failure keeps of the path', () => {
+  it.each([
+    ['/user/some-reader_1/saved', '/user/:name/saved'],
+    ['/user/some-reader_1/about', '/user/:name/about'],
+    ['/api/multi/user/some-reader_1/m/plants', '/api/multi/user/:name/m/:name'],
+    ['/r/pics+u_some-reader_1/hot', '/r/pics+u_:name/hot'],
+    ['/r/U_some-reader_1/hot', '/r/U_:name/hot'],
+    ['/search?q=secret+words', '/search'],
+    ['/r/you_know/hot', '/r/you_know/hot'],
+  ])('logs and reports %s as %s', (path, kept) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    parseItems([null], Item, path)
+    expect(warn.mock.calls[0]![1]).toMatchObject({ endpoint: kept })
+    expect(() => parseResponse({}, Item, path)).toThrow(
+      expect.objectContaining({
+        endpoint: kept,
+        message: `Unexpected response shape from ${kept}`,
+      }),
+    )
+  })
+
+  it('does not name a dropped account', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    parseItems([{ kind: 't2', data: { name: 'some-reader_1' } }], Item, '/users/search')
+    expect(warn.mock.calls[0]![1]).toMatchObject({ item: 't2 ?' })
+  })
+})

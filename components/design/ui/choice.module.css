@@ -1,0 +1,48 @@
+@layer components {
+  /* A 44px row: the radio in a 24px slot, then the option's name, which wraps when it is long. */
+  .option {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    min-height: 44px;
+    padding: var(--space-2);
+    border-radius: var(--radius-2);
+    color: var(--text-1);
+    font: 400 16px/20px var(--font-ui);
+    cursor: pointer;
+
+    &:active {
+      background: var(--surface-hover);
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--surface-hover);
+      }
+    }
+  }
+
+  /* The browser draws a disabled radio faded; the row only stops offering a press. */
+  .option:has(:disabled) {
+    background: none;
+    cursor: not-allowed;
+  }
+
+  .radio {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin: 2px 4px 2px 0;
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+  }
+
+  .label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}

@@ -9,7 +9,7 @@ vi.mock('@/lib/auth/session', () => ({
 }))
 
 const { getThread, waitForComment } = await import('@/lib/reddit/thread')
-const { deleteComment, editComment, submitComment } = await import('@/lib/reddit/writes')
+const { deleteThing, editComment, submitComment } = await import('@/lib/reddit/writes')
 const {
   RedditApiError,
   RedditAuthError,
@@ -48,13 +48,34 @@ describe('getThread', () => {
 
     expect(redditFetch).toHaveBeenCalledWith('/comments/abc123', {
       token: 'tok',
-      query: { sort: undefined, limit: 200, depth: 8, comment: null, context: undefined },
+      query: {
+        sort: undefined,
+        limit: 200,
+        depth: 8,
+        comment: null,
+        context: undefined,
+        sr_detail: 'true',
+      },
     })
     expect(thread.sort).toBe('confidence')
     expect(thread.post.id).toBe(post.id)
     expect(thread.focusCommentId).toBeNull()
     const [node] = thread.comments
     expect(node?.kind === 'comment' && node.comment.mine).toBe(true)
+  })
+
+  it("carries the community's picture from the post read", async () => {
+    const icon = 'https://styles.redditmedia.com/t5_x/styles/communityIcon_a.png'
+    redditFetch.mockResolvedValue([
+      listing([{ kind: 't3', data: { ...post, sr_detail: { community_icon: icon } } }]),
+      listing([]),
+    ])
+    const thread = await getThread({
+      id: 'abc123',
+      query: parseThreadQuery({}),
+      focusCommentId: null,
+    })
+    expect(thread.post.communityIcon).toBe(icon)
   })
 
   it('keeps a thread whose post has one odd media field', async () => {
@@ -110,6 +131,17 @@ describe('getThread', () => {
       context: 3,
     })
     expect(thread.focusCommentId).toBe('def')
+  })
+
+  it('focuses a comment with a 13-character id', async () => {
+    redditFetch.mockResolvedValue([listing([{ kind: 't3', data: post }]), listing([])])
+    const thread = await getThread({
+      id: 'abc',
+      query: parseThreadQuery({}),
+      focusCommentId: '19ruo33ofgh8i',
+    })
+    expect(redditFetch.mock.calls[0]![1].query).toMatchObject({ comment: '19ruo33ofgh8i' })
+    expect(thread.focusCommentId).toBe('19ruo33ofgh8i')
   })
 
   it('ignores a malformed focus id', async () => {
@@ -375,7 +407,7 @@ describe('comment writes', () => {
   it('edits and deletes', async () => {
     redditFetch.mockResolvedValueOnce({ json: { errors: [] } }).mockResolvedValueOnce({})
     await editComment('t1_abc', 'Better')
-    await deleteComment('t1_abc')
+    await deleteThing('t1_abc')
     expect(redditFetch.mock.calls.map((call) => call[0])).toEqual(['/api/editusertext', '/api/del'])
     expect(redditFetch.mock.calls[1]![1].form).toEqual({ id: 't1_abc' })
   })
@@ -398,8 +430,26 @@ describe('waitForComment', () => {
     expect(redditFetch).toHaveBeenCalledTimes(2)
     expect(redditFetch).toHaveBeenCalledWith('/comments/abc', {
       token: 'tok',
-      query: { sort: 'new', limit: 500 },
+      query: { sort: 'new', limit: 500, comment: 'new1' },
     })
+  })
+
+  it('waits for an edited comment to read as it was saved', async () => {
+    redditFetch.mockResolvedValueOnce([{}, { data: { id: 'c1', body: 'old' } }])
+    redditFetch.mockResolvedValueOnce([{}, { data: { id: 'c1', body: 'new\ntext' } }])
+    const done = waitForComment('abc', 'c1', { body: 'new\r\ntext' })
+    await vi.runAllTimersAsync()
+    await done
+    expect(redditFetch).toHaveBeenCalledTimes(2)
+  })
+
+  it('stops once the edited time moves, though the text reads differently', async () => {
+    redditFetch.mockResolvedValueOnce([{}, { data: { id: 'c1', body: 'old', edited: false } }])
+    redditFetch.mockResolvedValueOnce([{}, { data: { id: 'c1', body: 'New', edited: 1_700 } }])
+    const done = waitForComment('abc', 'c1', { body: 'new' })
+    await vi.runAllTimersAsync()
+    await done
+    expect(redditFetch).toHaveBeenCalledTimes(2)
   })
 
   it('gives up after a few tries', async () => {

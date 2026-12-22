@@ -2,6 +2,16 @@ import type { Page } from '@playwright/test'
 
 import { expect, test } from './fixtures'
 
+/**
+ * A 16x16 gray PNG, for tests that need a picture to load. Not 1x1: the gallery's `srcset` has
+ * width descriptors wider than its slot, so Chromium scales the intrinsic size down and a 1px
+ * picture reads `naturalWidth` 0, which the gallery takes for a failed load.
+ */
+const PIXEL = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAAAAAA6mKC9AAAAD0lEQVR4nGNoQAMMI1sAAAUMgAFaSOXNAAAAAElFTkSuQmCC',
+  'base64',
+)
+
 test.describe('feed', () => {
   // Nothing in a post (media, flair, long links) may widen the page past a phone.
   for (const path of ['/home', '/r/pics']) {
@@ -16,6 +26,19 @@ test.describe('feed', () => {
       expect(scroll).toBeLessThanOrEqual(client)
     })
   }
+
+  test('pinned posts scroll in their own row, not the whole phone page', async ({
+    signedIn: page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/r/pinnedfern')
+    await expect(page.getByRole('link', { name: /Pinned post 4/ })).toBeAttached()
+    const { scroll, client } = await page.evaluate(() => ({
+      scroll: document.documentElement.scrollWidth,
+      client: document.documentElement.clientWidth,
+    }))
+    expect(scroll).toBeLessThanOrEqual(client)
+  })
 })
 
 test.describe('feed scrolling', () => {
@@ -80,10 +103,27 @@ test.describe('community header', () => {
       header.locator('> div').first().boundingBox(),
       title.boundingBox(),
     ])
-    // The name gets a row to itself: under the banner, and most of the card wide.
+    // The icon and the name share a row under the banner, and the name has most of the width left.
     expect(name!.y).toBeGreaterThanOrEqual(banner!.y + banner!.height)
     expect(name!.width).toBeGreaterThan(root!.width * 0.4)
     await expect(header.getByRole('button', { name: /Join|Joined/ })).toBeVisible()
+  })
+
+  test('shows the sort row under the header, and cards that name the author', async ({
+    signedIn: page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto('/r/pics')
+    const header = page.locator('main header').first()
+    const sort = page.getByRole('button', { name: /^Sort by:/ })
+    await expect(sort).toBeVisible()
+    const [headerBox, sortBox] = await Promise.all([header.boundingBox(), sort.boundingBox()])
+    expect(sortBox!.y).toBeGreaterThanOrEqual(headerBox!.y + headerBox!.height)
+
+    const card = page.locator('main article').first()
+    await expect(card).toBeVisible()
+    await expect(card.locator('header a[href^="/user/"]')).toBeVisible()
+    await expect(card.locator('header a[href^="/r/"]')).toHaveCount(0)
   })
 
   test('puts the icon, name, and buttons in one row on a wide screen', async ({
@@ -108,11 +148,11 @@ test.describe('gallery', () => {
       await page.setViewportSize({ width, height: 900 })
       // A gallery post from the mock's samples (the 18th link, id "e2eh").
       await page.goto('/r/Damnthatsinteresting/comments/e2eh/post_17')
-      const gallery = page.locator('section[data-gallery]').first()
+      const gallery = page.locator('main [role="group"][aria-roledescription="carousel"]').first()
       await gallery.scrollIntoViewIfNeeded()
-      const track = gallery.locator('ul[aria-roledescription="carousel"]')
-      const slide = track.locator('li').first()
-      const image = track.locator('img').first()
+      const track = gallery.getByRole('group', { name: 'Slides' })
+      const slide = track.locator('[aria-roledescription="slide"]').first()
+      const image = slide.locator('img:not([aria-hidden])').first()
       await expect(image).toBeVisible()
 
       const [outer, frame, first, picture] = await Promise.all([
@@ -137,20 +177,23 @@ test.describe('gallery', () => {
 
 // Chromium only: WebKit on Linux, where CI runs, has no `dynamic-range-limit`.
 test.describe('HDR media', () => {
-  // Post ids are the mock's sample index in base 36.
+  // Post ids are the mock's sample index in base 36. A post card, on Home or on its own
+  // page, names its title `post-title-<id>`.
+  const card = (page: Page, id: string) =>
+    page.locator(`article[aria-labelledby="post-title-${id}"]`)
   const post = (page: Page, id: string) =>
-    page.locator(`article[aria-labelledby="post-${id}-title"]`)
+    page.locator(`article[aria-labelledby="post-title-${id}"]`)
 
   test('feed media shows no brighter than the page white', async ({ signedIn: page }) => {
     await page.goto('/home')
     // An image post and a Reddit-hosted video.
-    await expect(post(page, 'e2e0').locator('img').first()).toHaveCSS(
+    await expect(card(page, 'e2e0').locator('img').first()).toHaveCSS(
       'dynamic-range-limit',
       'standard',
     )
     // The video replaces its poster only once it nears the viewport.
-    await post(page, 'e2e6').scrollIntoViewIfNeeded()
-    await expect(post(page, 'e2e6').locator('video').first()).toHaveCSS(
+    await card(page, 'e2e6').scrollIntoViewIfNeeded()
+    await expect(card(page, 'e2e6').locator('video').first()).toHaveCSS(
       'dynamic-range-limit',
       'standard',
     )
@@ -172,15 +215,20 @@ test.describe('HDR media', () => {
       'standard',
     )
 
-    await page.goto('/r/Damnthatsinteresting/comments/e2eh/post_17')
-    const gallery = page.locator('section[data-gallery]').first()
-    await expect(gallery.locator('a[data-index] img').first()).toHaveCSS(
-      'dynamic-range-limit',
-      'standard',
+    // Media hosts are blocked, so a picture would fail and be swapped for its alt text. Serve one.
+    await page.route('https://preview.redd.it/**', (route) =>
+      route.fulfill({ body: PIXEL, contentType: 'image/png' }),
     )
-    // Read from the closed lightbox: the value is computed either way, and opening it
-    // would race the island's click handler.
-    await expect(gallery.locator('dialog img').first()).toHaveCSS('dynamic-range-limit', 'no-limit')
+    await page.goto('/r/Damnthatsinteresting/comments/e2eh/post_17')
+    const gallery = page.locator('main [role="group"][aria-roledescription="carousel"]').first()
+    const picture = gallery.locator('[aria-roledescription="slide"] img:not([aria-hidden])').first()
+    await expect(picture).toHaveCSS('dynamic-range-limit', 'standard')
+    // The full-screen viewer is a dialog (tests/unit/islands/picture-viewer.acceptance.test.tsx).
+    await picture.click()
+    await expect(page.getByRole('dialog').getByRole('img').first()).toHaveCSS(
+      'dynamic-range-limit',
+      'no-limit',
+    )
   })
 })
 
@@ -210,29 +258,19 @@ test.describe('search results', () => {
     expect(scroll).toBeLessThanOrEqual(client)
   })
 
-  for (const width of [1024, 1727]) {
-    test(`at ${width}px the results start where the search bar does`, async ({
-      signedIn: page,
-    }) => {
-      await page.setViewportSize({ width, height: 800 })
-      await page.goto('/search?q=pics')
-      const bar = await page.locator('form[role="search"]').first().locator('> div').boundingBox()
-      const title = await page.getByRole('main').getByRole('heading', { level: 1 }).boundingBox()
-      expect(Math.abs(bar!.x - title!.x)).toBeLessThan(2)
-    })
-  }
-
-  test('switches between communities, people, and posts', async ({ signedIn: page }) => {
+  test('switches between all, communities, profiles, and posts', async ({ signedIn: page }) => {
     await page.goto('/search?q=pics')
-    const header = page.getByRole('searchbox', { name: 'Search Reddit' })
+    const header = page.getByRole('combobox', { name: 'Search Reddit' })
     await expect(header).toHaveValue('pics')
-    await expect(page.getByRole('main').getByRole('searchbox')).toHaveCount(0)
+    await expect(page.getByRole('main').getByRole('combobox')).toHaveCount(0)
     const tabs = page.getByRole('navigation', { name: 'Search types' })
-    await expect(tabs.getByRole('link', { name: 'Communities' })).toHaveAttribute(
+    await expect(tabs.getByRole('link', { name: 'All', exact: true })).toHaveAttribute(
       'aria-current',
       'page',
     )
-    await tabs.getByRole('link', { name: 'People' }).click()
+    await tabs.getByRole('link', { name: 'Communities' }).click()
+    await expect(page).toHaveURL(/tab=communities/)
+    await tabs.getByRole('link', { name: 'Profiles' }).click()
     await expect(page).toHaveURL(/tab=people/)
     await expect(header).toHaveValue('pics')
     await header.fill('spez')
@@ -241,7 +279,7 @@ test.describe('search results', () => {
     await expect(page.getByRole('link', { name: 'u/spez' })).toBeVisible()
     await tabs.getByRole('link', { name: 'Posts' }).click()
     await expect(page).toHaveURL(/tab=posts/)
-    await expect(page.getByRole('article').first()).toBeVisible()
+    await expect(page.getByRole('main').getByRole('heading', { level: 3 }).first()).toBeVisible()
   })
 })
 
@@ -254,14 +292,30 @@ test.describe('navigation helpers', () => {
     '/subreddits',
     '/search?q=pics',
     '/r/pics',
-    '/r/popular',
     '/user/spez',
-    '/m/one',
     '/live/e2elivethread1',
   ]) {
     test(`${path} has a way back home`, async ({ signedIn: page }) => {
       await page.goto(path)
       await expect(page.getByRole('main').getByRole('link', { name: '← Home' })).toBeVisible()
+    })
+  }
+
+  for (const path of ['/r/popular', '/m/one']) {
+    test(`${path} reaches home through the app's navigation`, async ({ signedIn: page }) => {
+      await page.setViewportSize({ width: 1280, height: 800 })
+      await page.goto(path)
+      await expect(
+        page.locator('#app-sidebar').getByRole('link', { name: 'Home', exact: true }),
+      ).toBeVisible()
+      await expect(page.getByRole('main').getByRole('link', { name: '← Home' })).toHaveCount(0)
+
+      await page.setViewportSize({ width: 390, height: 844 })
+      await expect(
+        page
+          .getByRole('navigation', { name: 'Main' })
+          .getByRole('link', { name: 'Home', exact: true }),
+      ).toBeVisible()
     })
   }
 
@@ -271,18 +325,28 @@ test.describe('navigation helpers', () => {
     await expect(page).toHaveURL(/\/home$/)
   })
 
-  test('the scroll-to-top button appears past 200px and returns to the top', async ({
+  test('the scroll-to-top button stays hidden on a phone, where the bottom tabs show', async ({
     signedIn: page,
   }) => {
     await page.setViewportSize({ width: 390, height: 700 })
     await page.goto('/home')
     const button = page.getByRole('button', { name: 'Scroll to top', includeHidden: true })
-    await expect(button).toHaveAttribute('data-visible', 'false')
     await page.evaluate(() => window.scrollTo(0, 600))
-    await expect(button).toHaveAttribute('data-visible', 'true')
+    await expect(button).toBeHidden()
+  })
+
+  test('the scroll-to-top button appears past 200px and returns to the top', async ({
+    signedIn: page,
+  }) => {
+    await page.setViewportSize({ width: 768, height: 700 })
+    await page.goto('/home')
+    const button = page.getByRole('button', { name: 'Scroll to top', includeHidden: true })
+    await expect(button).toHaveAttribute('data-shown', 'false')
+    await page.evaluate(() => window.scrollTo(0, 600))
+    await expect(button).toHaveAttribute('data-shown', 'true')
     await button.click()
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(5)
-    await expect(button).toHaveAttribute('data-visible', 'false')
+    await expect(button).toHaveAttribute('data-shown', 'false')
   })
 })
 
@@ -296,7 +360,6 @@ test.describe('public page cards', () => {
     { path: '/donate', region: 'Ways to give' },
     { path: '/donate', region: 'Not ready to donate?' },
     { path: '/about', region: 'What you can do' },
-    { path: '/about', region: 'Frequently asked questions' },
   ]
 
   for (const width of [768, 1280]) {
@@ -312,8 +375,9 @@ test.describe('public page cards', () => {
             title.textContent += ' with a title far longer than the cards beside it'
           })
 
-        // Each card's children, as offsets from the card's top, grouped by row.
-        const rows = await section.evaluate((el) => {
+        // Each card's children, as offsets from the card's top, grouped by row, and the rows
+        // each card has left over once its children take one each.
+        const { rows, spare } = await section.evaluate((el) => {
           const grid = el.querySelector(':scope > :is(ul, ol, div):has(h3)')!
           const byTop = new Map<number, number[][]>()
           for (const card of grid.children) {
@@ -323,13 +387,18 @@ test.describe('public page cards', () => {
             )
             byTop.set(top, [...(byTop.get(top) ?? []), offsets])
           }
-          return [...byTop.values()]
+          const spare = [...grid.children].map(
+            (card) =>
+              Number(getComputedStyle(card).gridRowStart.replace('span ', '')) -
+              card.children.length,
+          )
+          return { rows: [...byTop.values()], spare }
         })
 
         expect(rows.some((row) => row.length > 1)).toBe(true)
+        // A child past the rows its card spans would overlap the last one.
+        expect(Math.min(...spare)).toBeGreaterThanOrEqual(0)
         for (const [first = [], ...rest] of rows) {
-          // A card spans four rows, so a fifth child would overlap the fourth.
-          for (const card of [first, ...rest]) expect(card.length).toBeLessThanOrEqual(4)
           // Cards in a row can hold different counts; the children they share line up.
           for (const card of rest) {
             const shared = Math.min(first.length, card.length)
@@ -338,5 +407,61 @@ test.describe('public page cards', () => {
         }
       })
     }
+  }
+})
+
+for (const width of [768, 1280]) {
+  test(`at ${width}px, a question on /about opens without widening the page`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/about')
+    const section = page.getByRole('region', { name: 'Frequently asked questions' })
+    const answer = section.getByText('Reddit ended public access to its API', { exact: false })
+    await expect(answer).toBeHidden()
+    await section.getByText('Why do I have to sign in?').click()
+    await expect(answer).toBeVisible()
+    const { scroll, client } = await page.evaluate(() => ({
+      scroll: document.documentElement.scrollWidth,
+      client: document.documentElement.clientWidth,
+    }))
+    expect(scroll).toBeLessThanOrEqual(client)
+  })
+}
+
+for (const width of [375, 768, 1280]) {
+  test(`the back link starts at the avatar's left edge at ${width}px`, async ({
+    signedIn: page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 })
+    for (const path of ['/r/pics', '/r/C_Programming', '/user/spez']) {
+      await page.goto(path)
+      const main = page.getByRole('main')
+      await expect(main.getByRole('heading', { level: 1 }).first()).toBeAttached()
+      const back = main.getByRole('link', { name: '← Home' })
+      await expect(back).toBeVisible()
+      // The avatar is the first child of the header's row, beside the name.
+      const avatar = main.locator('h1:visible').locator('xpath=../../*[1]')
+      await expect(avatar).toBeVisible()
+      await expect
+        .poll(async () => (await back.boundingBox())!.x - (await avatar.boundingBox())!.x)
+        .toBe(0)
+    }
+  })
+}
+
+test('plain pages share one title size', async ({ signedIn: page }) => {
+  for (const path of [
+    '/subreddits',
+    '/settings',
+    '/saved',
+    '/active',
+    '/multis',
+    '/multis/one',
+    '/live/e2elivethread1',
+  ]) {
+    await page.goto(path)
+    const title = page.getByRole('main').locator('h1:visible')
+    await expect(title).toHaveCSS('font-size', '32px')
+    await expect(title).toHaveCSS('line-height', '36px')
+    await expect(title).toHaveCSS('font-weight', '700')
   }
 })

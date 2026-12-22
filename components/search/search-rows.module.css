@@ -1,0 +1,8 @@
+@layer components {
+  /* A community's "+ Multi" menu and Join button, side by side. */
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+}

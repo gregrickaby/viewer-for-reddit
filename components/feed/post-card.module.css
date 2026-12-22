@@ -1,10 +1,5 @@
 @layer components {
-  /*
-   * One layout at every width, like reddit.com: meta, title, media, then a row
-   * of pills (votes, comments, save, link). `.body` dissolves into the card's
-   * grid so the votes, which come first in the markup, sit beside the actions.
-   * The feed list item is the size container.
-   */
+  /* The loading shape of a post: meta, title and media rows, with the votes under them. */
   .card {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
@@ -12,21 +7,6 @@
     gap: var(--space-2);
     padding: var(--space-3) var(--space-4);
     border-radius: var(--radius-3);
-
-    /* Translucent, so the pills stay visible on the hovered card in both themes. */
-    --pill: color-mix(in srgb, var(--text-1) 8%, transparent);
-    --pill-hover: color-mix(in srgb, var(--text-1) 14%, transparent);
-  }
-
-  /* A feed card lifts slightly under the pointer, like reddit.com. */
-  .interactive {
-    transition: background-color var(--duration-exit) var(--ease-out);
-
-    @media (hover: hover) {
-      &:hover {
-        background: color-mix(in srgb, var(--text-1) 4%, transparent);
-      }
-    }
   }
 
   .body {
@@ -37,210 +17,24 @@
     grid-column: 1 / -1;
   }
 
-  /* Top-aligned, so it stays beside the first row if the actions wrap. */
   .votes {
     grid-column: 1;
     order: 1;
     align-self: start;
-
-    --vote-direction: row;
-
-    & form {
-      padding: var(--space-1);
-      border-radius: var(--radius-pill);
-      background: var(--pill);
-    }
-  }
-
-  /* Closer to the title than the other rows are to each other. */
-  .meta {
-    margin-block-end: calc(-1 * var(--space-1));
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-1) var(--space-2);
-    color: var(--text-3);
-    font-size: var(--step-minus-1);
-
-    & a {
-      color: var(--text-2);
-    }
-  }
-
-  .meta .subreddit {
-    color: var(--text-1);
-    font-weight: 700;
-  }
-
-  .badge,
-  .mod,
-  .nsfw,
-  .spoiler,
-  .flair {
-    padding: 0.05em 0.5em;
-    border-radius: var(--radius-pill);
-    font-size: var(--step-minus-2);
-    font-weight: 700;
-  }
-
-  .badge {
-    background: var(--surface-hover);
-    color: var(--text-2);
-  }
-
-  .mod {
-    background: color-mix(in srgb, var(--focus-ring) 18%, transparent);
-    color: var(--text-1);
-  }
-
-  .nsfw {
-    background: var(--badge-nsfw);
-    color: var(--accent-contrast);
-  }
-
-  .spoiler {
-    background: var(--badge-spoiler);
-    color: var(--accent-contrast);
-  }
-
-  .flair {
-    background: var(--surface-hover);
-    color: var(--text-1);
-
-    /* Reddit tells us which text color reads on its background. */
-    &[data-text='light'] {
-      color: var(--accent-contrast);
-    }
-
-    &[data-text='dark'] {
-      color: var(--text-on-light);
-    }
-  }
-
-  .title {
-    font-size: var(--step-1);
-    font-weight: 600;
-    line-height: 1.3;
-    text-wrap: balance;
-    overflow-wrap: anywhere;
-
-    & a {
-      color: var(--text-1);
-    }
-
-    & a:visited {
-      color: var(--text-2);
-    }
-  }
-
-  .detailTitle {
-    font-size: var(--step-3);
-  }
-
-  .crosspost,
-  .removed,
-  .status {
-    color: var(--text-3);
-    font-size: var(--step-minus-1);
-  }
-
-  .removed {
-    font-style: italic;
-  }
-
-  /* Feed excerpt: clamped until "Read more" opens (no JS). */
-  .excerpt {
-    display: grid;
-    gap: var(--space-1);
-
-    &:not(:has(.more[open])) .excerptBody {
-      max-block-size: 12lh;
-      overflow: hidden;
-      mask-image: linear-gradient(to bottom, currentcolor 70%, transparent);
-    }
-  }
-
-  .more {
-    & summary {
-      inline-size: fit-content;
-      color: var(--accent);
-      font-size: var(--step-minus-1);
-      font-weight: 600;
-      cursor: pointer;
-      list-style: none;
-    }
-
-    &[open] summary {
-      display: none;
-    }
-  }
-
-  .actions {
-    grid-column: 2;
-    order: 2;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
-  }
-
-  .action,
-  .actions button {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    min-block-size: 2.5rem;
-    padding-inline: var(--space-3);
-    border-radius: var(--radius-pill);
-    background: var(--pill);
-    color: var(--text-2);
-    font-size: var(--step-minus-1);
-    font-weight: 600;
-
-    & svg {
-      fill: none;
-      stroke: currentcolor;
-      stroke-width: 1.6;
-      stroke-linejoin: round;
-    }
-
-    &:hover {
-      background: var(--pill-hover);
-      color: var(--text-1);
-      text-decoration: none;
-    }
-  }
-
-  /* Save, Copy, and Open on Reddit share one pill. */
-  .group {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    padding-inline: var(--space-1);
-    border-radius: var(--radius-pill);
-    background: var(--pill);
-
-    & .action,
-    & button {
-      padding-inline: var(--space-2);
-      background: transparent;
-
-      &:hover {
-        background: var(--pill-hover);
-      }
-    }
   }
 
   /* Skeleton shapes: same boxes as the card */
   .voteSkeleton {
     display: block;
     inline-size: 6rem;
+    max-inline-size: 100%;
     block-size: 2.5rem;
   }
 
   .metaSkeleton {
     display: block;
     inline-size: 12rem;
+    max-inline-size: 100%;
     block-size: 0.9rem;
   }
 
@@ -267,13 +61,12 @@
     }
   }
 
-  /* The counts and icons carry the meaning; the words stay for screen readers. */
-  .narrowHidden {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+  /* The post page's card: 16px above and beside, and at the column's edges from 768px. */
+  .card[data-layout='post'] {
+    padding: var(--space-4) var(--space-4) var(--space-3);
+
+    @media (width >= 768px) {
+      padding-inline: 0;
+    }
   }
 }

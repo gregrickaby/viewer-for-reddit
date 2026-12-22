@@ -1,0 +1,49 @@
+@layer components {
+  .trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: 40px;
+    padding-inline: var(--space-3);
+    border: 1px solid var(--action-outline);
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--text-plain);
+    font: var(--type-button);
+    cursor: pointer;
+
+    &:active {
+      background: var(--action-fill-hover);
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--action-fill-hover);
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    @media (pointer: coarse) {
+      min-block-size: 44px;
+    }
+  }
+
+  .search {
+    display: inline-block;
+    color: var(--link);
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    @media (pointer: coarse) {
+      min-block-size: 44px;
+      align-content: center;
+    }
+  }
+}

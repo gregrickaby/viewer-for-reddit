@@ -10,7 +10,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 # Reddit Viewer
 
-Version 10 of [Reddit Viewer](https://github.com/gregrickaby/viewer-for-reddit), live at <https://reddit-viewer.com>. Version 9 (Mantine) is in tag `9.1.0`; don't port code from it.
+Version 10 of [Reddit Viewer](https://github.com/gregrickaby/viewer-for-reddit), live at <https://reddit-viewer.com>. Version 9 (Mantine) is in tag `9.1.0`.
 
 ## Stack
 
@@ -24,58 +24,76 @@ Next.js 16 (App Router, Cache Components, PPR, typed routes, React Compiler) · 
 
 ```bash
 npm run check         # CSS types, typecheck, lint, unit tests, coverage. REQUIRED before done
+npm run typecheck:clean # Typecheck HEAD plus your changes with no generated CSS types, as a clean clone and next build see it
 npm run format        # Oxfmt (CI runs format:check)
 npm run test:watch    # Vitest in watch mode
 npm run test:e2e      # Playwright: builds and runs against e2e/mock-reddit (no credentials)
+npm run storybook     # Storybook on port 6006
+npm run test:storybook           # Every story, in all browsers and themes
+npm run verify:component -- <name>  # One design component, once it's built
+npm run verify:design # format:check, check, then test:storybook; run once at the end
 npm run build         # Production build
 ```
 
 **Secrets**: copy `.env.example` to `.env.local`. `lib/env.ts` validates them at startup, except `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` (Next reads it).
 
-**Logging** ([ADR 0003](docs/adr/0003-observability.md)): server code logs through `lib/logger.ts`, built on `@gregrickaby/next-datadog` (never `console`); browser code through `datadogLogs.logger` from `@datadog/browser-logs`. Log at `info` only for explicit user actions (sign-in, sign-out), the heartbeat, and real warnings or errors. Delete per-request or per-navigation logs instead of downgrading them, even if docs call them intentional.
+**Logging**: `lib/logger.ts` on the server, `datadogLogs.logger` in the browser, never `console`. [ADR 0003](docs/adr/0003-observability.md) says what may be logged; read it before adding a log.
 
 ## Architecture
 
-- **Server-first.** The browser never fetches Reddit or JSON: reads run in Server Components, writes in Server Actions (`app/actions/`). Client components are small islands (`components/islands/`).
-- **One Reddit client** ([ADR 0001](docs/adr/0001-one-reddit-client.md)). Only `redditFetch()` (`lib/reddit/client.ts`) calls Reddit; callers validate with Zod and map to view models. Every read and write calls `requireAuth()`. Validate every name or id with `lib/reddit/names.ts` before it reaches an API path.
-- **Failed reads** go through `handleReadError()` (`lib/reddit/read-errors.ts`): 401 signs out, 404 is `notFound()`, 403 gives `ForbiddenPanel` a reason, anything else reaches the section's `SectionError`.
-- **Server Actions** validate input, run their work in `runAction()`, and return an `ActionResult`; nothing raw reaches the client. Forms that must show errors without JavaScript use a `…Form` action with `ActionForm` (`useActionState`); optimistic islands use `useEnhancedForm`, which reports results as toasts (`lib/toasts.ts`).
+- **Server-first.** The browser never fetches Reddit, and the app's own client code fetches only to upload a file: reads run in Server Components, writes in Server Actions (`app/actions/`). Client components are small islands (`components/islands/`).
+- **One Reddit client** ([ADR 0001](docs/adr/0001-one-reddit-client.md)). Only `redditFetch()` (`lib/reddit/client.ts`) calls Reddit, except sign-in (`lib/auth/oauth.ts`), uploads (`lib/reddit/uploads.ts`), and the WebSocket that waits for a new media post (`lib/reddit/processing.ts`); callers validate with Zod and map to view models. Every read and write calls `requireAuth()`. Requests a page makes by itself run in `runInPlace`, which keeps the page when the session has ended ([ADR 0006](docs/adr/0006-pull-to-refresh.md)). Validate every name or id with `lib/reddit/names.ts` before it reaches an API path.
+- **Design components only display.** Files in `components/design/` never read Reddit, fetch, or call an action: they take data and slots (`ReactNode`) as props. Lint enforces it. A new one goes in `components/design/<area>/`; the areas are listed in `docs/design-components.md`.
+- **Failed reads** go through `handleReadError()` (`lib/reddit/read-errors.ts`).
+- **Server Actions** validate input, run their work in `runAction()`, and return an `ActionResult`; nothing raw reaches the client. `docs/code-standards.md` (Errors) says which form helper to use.
 - **Reddit HTML** reaches the page only as `SafeHtml` from `sanitizeRedditHtml()`, rendered by `RedditHtml`. Every media URL passes `safeMediaUrl()` / `safeLinkUrl()` (`lib/media/url.ts`).
 - **Infinite scroll.** Feeds render the first page; the `InfiniteFeed` island appends pages that `loadMoreFeed` (`app/actions/feed.tsx`) renders. Previous and Next links stay in the HTML, Next inside `<noscript>`.
 - **Live updates** ([ADR 0002](docs/adr/0002-live-updates-and-reddit-budget.md)). New polling uses `usePolling`. A client component or CSS module a Server Action renders first must also be imported by the page; only `npm run test:e2e` catches a miss.
-- **Posts open over the page** ([ADR 0004](docs/adr/0004-posts-open-over-the-page.md)). A post opened in the app renders in the `@post` slot, first in `<main>`, through `PostStack`. On a touch screen it scrolls on its own, so window-scroll code uses `scrollRoot()`. Style the page under it through `<main>`'s other children, never `<main>`. A link to the post it's shown on sets `prefetch={false}`: Next redirects those preloads and repeats them, so one long thread can send hundreds of requests. `e2e/same-post-preload.spec.ts` guards it; keep it passing through redesigns.
+- **Posts open over the page** ([ADR 0004](docs/adr/0004-posts-open-over-the-page.md)). A post opened in the app renders in the `@post` slot, first in `<main>`, through `PostStack`. On a touch screen it scrolls on its own, so window-scroll code uses `scrollRoot()`. Style the page under it through `<main>`'s other children, never `<main>`. A link to the post it's shown on sets `prefetch={false}`.
+- **Install and self-update** ([ADR 0005](docs/adr/0005-install-and-self-update.md)). The service worker only answers failed page loads, with the offline screen, and stores nothing. `SERVICE_WORKER=off` removes it, and goes on BEFORE a rollback to a version without it.
+- **Pull to refresh** ([ADR 0006](docs/adr/0006-pull-to-refresh.md)). A pull reads only the section shown. Press and hold is for feed posts only.
+- **Uploads** ([ADR 0008](docs/adr/0008-uploads-go-through-this-server.md)). Files go browser, `/api/upload`, Reddit's bucket; posts name only sealed upload references.
 - **URL state.** Sorts, cursors, tabs, and expanded comments live in the URL (`lib/url-state.ts`).
 - **SEO.** Only `/`, `/about`, and `/donate` are indexable (`PUBLIC_PAGES` in `lib/site.ts`, used by `proxy.ts`, `app/robots.ts`, `app/sitemap.ts`). The signed-in shell is `noindex`. Site name, copy, and links live in `lib/site.ts`.
 
 ## Rules
 
-Read `docs/code-standards.md` before writing or reviewing code. It covers TypeScript, modules, naming, comments, styles, errors, tests, writing.
+Read `docs/code-standards.md` before writing or reviewing code. It covers TypeScript, modules, naming, comments, styles, errors, tests, and the writing rules for UI copy, docs and commits.
 
 Never:
 
-- Fetch from the client, or call Reddit anywhere but `redditFetch()`.
 - Use the `NEXT_PUBLIC_` env prefix.
 - Render HTML with `dangerouslySetInnerHTML` outside `RedditHtml` and the root layout's theme script.
 - Commit plans. Keep them in the scratchpad or `.plans/` (gitignored).
 
-Always:
-
-- Keep links and forms working without JavaScript where they do now.
-- Follow `docs/code-standards.md` writing rules for UI copy, docs, and commits.
+Always keep links and forms working without JavaScript where they do now.
 
 Ask before changing the auth flow or adding dependencies.
 
+## Design
+
+The design follows [reddit.com](https://www.reddit.com) first, then Reddit's [brand guidelines](https://reddit.lingoapp.com/k/Brand-foundation-oYYL4W) for anything reddit.com doesn't answer. Approved values live in `app/styles/design-tokens.css` (space and radius tokens in `app/styles/tokens.css`, shown in Storybook under Foundations/Spacing and Foundations/Corners) and Storybook ([ADR 0007](docs/adr/0007-design-rules.md)).
+
+- Don't guess. Build from the approved values. For anything they don't cover, do what reddit.com does, then check the guidelines. If neither answers it, stop and ask. Using an approved token for a new purpose, or choosing a size, is your pick: list it, and ask before the PR is ready.
+- When you show the owner a look or ask about one, mark each value as measured (name the page or file) or as your pick. Never say it matches reddit.com without a measurement. Show it with Storybook links, never a page built to preview it.
+- Never change an approved value, for contrast or any other reason, without asking.
+- reddit.com decides how it looks. Chrome's [Modern Web Guidance](https://developer.chrome.com/docs/modern-web-guidance) decides how it's built: run the `modern-web-guidance` skill before writing HTML, CSS or client-side JS, and use the fallbacks it gives for features that aren't Baseline Widely available. It's required: if it can't run, stop and tell the owner instead of building without it.
+- When the two conflict on something people can see, match reddit.com and say so in the report.
+- A design rule that's been stated is settled. Apply it everywhere it's written, including over older decisions, without asking again, and report what changed.
+
 ## Testing
 
-Unit tests live in `tests/unit/` and run in Node; component tests add `// @vitest-environment happy-dom`. Helpers in `tests/helpers/`: `render-server.tsx` renders server components, `fixtures.ts` loads scrubbed Reddit samples, `views.ts` builds view models, `cookie-jar.ts` fakes `cookies()`.
+Unit tests live in `tests/unit/`; `docs/code-standards.md` covers how to write them and the helpers. Every design component has stories with `play` functions.
+
+Read `docs/design-components.md` before you add or change a design component or a story. Two rules from it: approved screenshots change only after the owner approves, and while building, run only that component's stories in one browser.
 
 ## Definition of done
 
-Work on a branch up to date with `main`; `npm run format:check` and `npm run check` pass. CI runs `npm run test:e2e` on each push to `main`, except pushes changing only Markdown, `docs/`, or `.claude/`.
+Work on a branch up to date with `main`; `npm run format:check`, `npm run check` and `npm run typecheck:clean` pass, and `npm run test:storybook` too when a design component or story changed. CI runs on each PR and each push to `main`. Changes to only Markdown, `docs/`, or `.claude/` skip `npm run test:e2e` and Storybook.
 
 ## Deploy
 
-Coolify (Railpack) builds `main` and runs `npm start` on port 3000, with a health check on `/api/health`. `npm start` preloads `dd-trace` (`NODE_OPTIONS="$NODE_OPTIONS --require dd-trace/init"`) and sends traces to the Datadog Agent beside the app ([ADR 0003](docs/adr/0003-observability.md)). Requests reach the origin only through a Cloudflare Tunnel.
+Coolify (Railpack) builds `main` and runs `npm start` on port 3000, with a health check on `/api/health`. Keep the `dd-trace` preload in `npm start` ([ADR 0003](docs/adr/0003-observability.md)). Requests reach the origin only through a Cloudflare Tunnel.
 
 ## Decisions
 
@@ -83,17 +101,17 @@ Architecture decision records live in `docs/adr/`, from `docs/adr/template.md`, 
 
 ## Review
 
-Local reviews and the GitHub review both follow [docs/review.md](docs/review.md), on top of the rules above, this section and `docs/code-standards.md`. The review (`.github/workflows/claude-code-review.yml`) runs when a PR opens, gets a push, reopens or leaves draft. It skips drafts, Dependabot and forks. Docs-only PRs are reviewed too. Its check fails when no review was posted, as on a PR that edits that workflow. Comment `@claude review` for another pass; `.github/workflows/claude.yml` answers owners, members and collaborators only. Answer the review's comments like any other.
+Local reviews and the GitHub review both follow [docs/review.md](docs/review.md), on top of the rules above, this section and `docs/code-standards.md`. The GitHub review runs when a PR opens, gets a push, reopens or leaves draft. Comment `@claude review` for another pass, and answer its comments like any other. Details: `docs/shipping.md`.
 
 - Review `.ts`, `.tsx`, and `.css`. Skip `*.module.css.d.ts`, `coverage/`, `test-results/`. Review the inputs and scripts behind `lib/reddit/schemas/generated.ts`, not the file.
 - Reddit budget: flag new calls per render, per poll, or per list item, and calls that could reuse data the page already has.
 - Boundaries: deleted or removed posts and comments, suspended users, private, quarantined, NSFW subreddits, empty listings, the last page of a cursor, null oembed fields, expired sessions, rate-limit responses. Before trusting a date, count, or format, grep `lib/format.ts`.
-- ADR 0002's rules hold (page imports, `usePolling`). A new indexable page is in `PUBLIC_PAGES`.
+- A new indexable page is in `PUBLIC_PAGES`.
 - Error handling covers rejected Server Action promises in islands.
 - Auth: report a needed flow change as a Blocker for the user.
 - Local review only: every Blocker, Suggestion, and Nit fails it. Fix them and re-review until a round is clean.
 - Checks (local review only): see Definition of done.
-- QA (local review only): light and dark, real-size screenshots at 375, 768, and 1280px (never judge a downscaled image), the main interaction, console errors. Claude in Chrome is signed in, so check signed-out pages (landing, About, Donate) in a fresh Playwright context (`ignoreHTTPSErrors`) on `https://localhost:3000`. Save a screenshot of each visual change; list the paths.
+- QA (local review only): light and dark, real-size screenshots at 375, 768, and 1280px (never judge a downscaled image), the main interaction, console errors. Check signed-out pages (landing, About, Donate) in a fresh Playwright context (`ignoreHTTPSErrors`) on `https://localhost:3000`. Save a screenshot of each visual change; list the paths.
 - Copy: About is first person. Never claim "no analytics": Datadog RUM records page views, clicks, errors, and IP-based location.
 
 ## Commits
@@ -104,8 +122,8 @@ Local reviews and the GitHub review both follow [docs/review.md](docs/review.md)
 - Types: `feat`, `fix`, `perf`, `refactor`, `test`, `docs`, `chore`. A plain dependency bump uses the subject `dependency bump`.
 - Tests go with their code, including e2e specs and `e2e/mock-reddit`. `lib/reddit/schemas/generated.ts` and its `tests/fixtures/reddit/things` inputs go with the code needing them.
 - Dependency changes in `package.json` and the lockfile get their own commit, unless added for a feature in the change. Other `package.json` edits go with the change that needs them.
-- A file with two changes gets split: write a version with only the first change to the scratchpad, stage it with `git update-index --add --cacheinfo 100644,$(git hash-object -w /path/to/partial),path/in/repo`, commit, then `git add` the real file. For more than a few such files, group by feature and list the mixed files.
-- Commits and tags are signed and must show Verified. Tags are `10.0.0` (no `v`), made with `git tag -s`. Moving a tag that has a release needs a force push, which the settings deny: ask Greg to run `git push origin +refs/tags/X:refs/tags/X`. Deleting the tag drafts the release. Don't rewrite history to sign old commits unless asked.
+- A file with two changes gets split, and tags have their own steps: `docs/shipping.md`.
+- Commits and tags are signed and must show Verified. Don't rewrite history to sign old commits unless asked.
 - Cite an outside reason if there is one: a Dependabot alert, a Node security release, a Reddit API change.
 
 <!-- BEGIN:nextjs-agent-upgrade -->
@@ -115,3 +133,12 @@ Local reviews and the GitHub review both follow [docs/review.md](docs/review.md)
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Storybook
+
+For every change to how the UI looks (you create, change, or delete a component, story, style, theme, or design token), follow these steps in order. Load the skills of steps 1 and 2 before you edit any file (`.agents/skills/<name>/SKILL.md`).
+
+1. `/component-docs`: look up the components to reuse, with their props and usage examples.
+2. `/write-stories`: every component you create or change gets stories. This repo differs from the skill in two ways: every story file sets `title: '<Level>/<Name>'`, and imports `preview` from `@/.storybook/preview`.
+3. Run stories with the commands in `docs/design-components.md` (Stories), not `npx storybook tools test run`.
+4. After a change the user can see, tell them: "Use the /ui-review skill to see the changed components in Storybook"

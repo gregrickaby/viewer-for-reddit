@@ -1,0 +1,60 @@
+@layer components {
+  .root {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+    min-inline-size: 0;
+    margin-block: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-2);
+    background: var(--surface-card);
+    color: var(--text-body);
+    font: var(--type-comment);
+    overflow-wrap: anywhere;
+  }
+
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--space-2);
+    min-inline-size: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+    color: var(--text-2);
+    font: var(--type-small);
+  }
+
+  .author {
+    display: inline-flex;
+    align-items: center;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+    word-break: break-all;
+    color: var(--text-2);
+    font-weight: 700;
+
+    @media (pointer: coarse) {
+      min-block-size: 44px;
+    }
+  }
+
+  .body {
+    min-inline-size: 0;
+
+    & > :first-child {
+      margin-block-start: 0;
+    }
+
+    & > :last-child {
+      margin-block-end: 0;
+    }
+  }
+
+  .root[data-struck] .body {
+    color: var(--text-2);
+    text-decoration: line-through;
+  }
+}

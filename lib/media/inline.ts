@@ -1,6 +1,6 @@
 import 'server-only'
 
-import type { GalleryItem, ImageSet } from '@/lib/view-models'
+import type { GalleryItem, ImageSet, SafeHtml } from '@/lib/view-models'
 
 import { giphy } from './providers/animated-hosts'
 import { metadataMedia } from './resolvers/gallery'
@@ -129,24 +129,56 @@ export function inlineFor(href: string, metadata: Record<string, unknown>): Inli
     : null
 }
 
-function size(inline: Inline): string {
-  return inline.width && inline.height ? ` width="${inline.width}" height="${inline.height}"` : ''
+/** `width` and `height`, scaled down to fit a `limit` square with the same ratio; smaller ones stay. */
+function size(inline: Inline, limit: number | null): string {
+  const { width, height } = inline
+  if (!width || !height) return ''
+  const scale = limit && inline.kind === 'loop' ? Math.min(1, limit / width, limit / height) : 1
+  const fitted =
+    scale < 1
+      ? [Math.max(1, Math.round(width * scale)), Math.max(1, Math.round(height * scale))]
+      : [width, height]
+  return ` width="${fitted[0]}" height="${fitted[1]}"`
 }
 
-function render(inline: Inline): string {
+const PICTURE_ALT = 'Picture in the text'
+const LOOP_LABEL = 'Animated picture in the text'
+
+/** A loop starts by itself. Its controls are how a reader pauses it. */
+const LOOP_STARTS = 'autoplay controls preload="metadata"'
+
+/**
+ * The same HTML with each loop waiting to be played, for a body behind a cover: a closed
+ * `<details>` doesn't stop a video from loading its source or its poster.
+ */
+export function coverLoops(html: SafeHtml): SafeHtml {
+  // Only attributes this module wrote are taken out, so the HTML stays safe.
+  return html.replace(/<span data-inline-media><video [^>]*>/g, (tag) =>
+    tag.replace(/ poster="[^"]*"/, '').replace(LOOP_STARTS, 'controls preload="none"'),
+  ) as SafeHtml
+}
+
+function render(inline: Inline, limit: number | null): string {
   if (inline.kind === 'image') {
     const srcSet = inline.srcSet
       ? ` srcset="${escape(inline.srcSet)}" sizes="(min-width: 40rem) 24rem, 100vw"`
       : ''
+    const full = escape(inline.full)
+    // Only this function writes `data-picture`: the sanitizer has already dropped any the author wrote.
+    const sizes =
+      inline.width && inline.height
+        ? ` data-width="${inline.width}" data-height="${inline.height}"`
+        : ''
     return (
-      `<span data-inline-media><a href="${escape(inline.full)}" target="_blank" rel="noopener noreferrer">` +
-      `<img src="${escape(inline.src)}"${srcSet}${size(inline)} alt="" loading="lazy" decoding="async"></a></span>`
+      `<span data-inline-media><a href="${full}" target="_blank" rel="noopener noreferrer" ` +
+      `aria-haspopup="dialog" data-picture="" data-src="${full}" data-alt="${PICTURE_ALT}"${sizes}>` +
+      `<img src="${escape(inline.src)}"${srcSet}${size(inline, limit)} alt="${PICTURE_ALT}" loading="lazy" decoding="async"></a></span>`
     )
   }
   const poster = inline.poster ? ` poster="${escape(inline.poster)}"` : ''
   return (
-    `<span data-inline-media><video src="${escape(inline.mp4)}"${poster}${size(inline)} ` +
-    `muted loop playsinline autoplay preload="metadata"></video></span>`
+    `<span data-inline-media><video src="${escape(inline.mp4)}"${poster}${size(inline, limit)} ` +
+    `aria-label="${LOOP_LABEL}" muted loop playsinline ${LOOP_STARTS}></video></span>`
   )
 }
 
@@ -158,10 +190,14 @@ export function hasInlineMedia(html: string): boolean {
   return html.includes('<span data-inline-media>')
 }
 
-/** Replaces bare media links in sanitized HTML with inline images and GIF loops. */
+/**
+ * Replaces bare media links in sanitized HTML with inline images and GIF loops. `fitLoops` scales
+ * each loop's `width` and `height` to fit that many pixels square, keeping its ratio.
+ */
 export function inlineMedia(
   html: string,
   metadata: Record<string, unknown> | null | undefined,
+  options: { fitLoops?: number } = {},
 ): string {
   const entries = metadata ?? {}
   return html.replace(BARE_LINK, (link, rawHref: string, rawText: string) => {
@@ -169,6 +205,6 @@ export function inlineMedia(
     const text = decode(rawText).trim()
     if (text !== '' && text !== href) return link
     const inline = inlineFor(href, entries)
-    return inline ? render(inline) : link
+    return inline ? render(inline, options.fitLoops ?? null) : link
   })
 }

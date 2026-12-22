@@ -1,108 +1,115 @@
-/* oxlint-disable nextjs/no-img-element -- Reddit-hosted icon and banner; see components/media/post-media.tsx */
+import {
+  CommunityHeader,
+  CommunityHeaderSkeleton,
+} from '@/components/design/community/community-header'
+import { FormattedText } from '@/components/design/ui/formatted-text'
+import { REFUSALS } from '@/components/errors/refusals'
+import { ListingTitle } from '@/components/feed/listing-feed'
 import { SubscribeButton } from '@/components/islands/subscribe-button'
 import { AddToMultiMenu } from '@/components/multi/add-to-multi-menu'
 import { RedditHtml } from '@/components/reddit-html'
-import { compactNumber } from '@/lib/format'
+import { requireAuth } from '@/lib/auth/session'
+import { communityName, taglineOf } from '@/lib/format'
+import { isOwnProfile } from '@/lib/profile'
+import { RedditRateLimitError } from '@/lib/reddit/errors'
+import { profileMember } from '@/lib/reddit/names'
+import { optionalRead } from '@/lib/reddit/optional-read'
 import { handleReadError } from '@/lib/reddit/read-errors'
 import { getMyMultis, getSubreddit } from '@/lib/reddit/reads'
-import type { MultiView, SubredditView } from '@/lib/view-models'
+import { getSettings } from '@/lib/settings'
+import type { SubredditView } from '@/lib/view-models'
 
 import styles from './subreddit-header.module.css'
 
-/** `r/popular` and `r/all` are feeds, not communities: they have no about page. */
-const PSEUDO_SUBREDDITS = new Set(['popular', 'all'])
-
-export function isPseudoSubreddit(name: string): boolean {
-  return PSEUDO_SUBREDDITS.has(name.toLowerCase())
-}
-
 /**
- * The community banner, icon, name, and member count. A sibling boundary of
- * the feed, so each reveals as soon as its own Reddit call resolves.
+ * The community banner, icon, name, member count and actions. A sibling boundary of the feed,
+ * so each reveals as soon as its own Reddit call resolves.
  */
-export async function SubredditHeader({ params }: { params: Promise<{ subreddit: string }> }) {
+export async function SubredditHeader({
+  details,
+  params,
+}: {
+  /** The page's read of the details, shared with its sort menus. */
+  details?: Promise<SubredditView>
+  params: Promise<{ subreddit: string }>
+}) {
   const { subreddit: name } = await params
-  if (isPseudoSubreddit(name)) return <PlainHeader title={`r/${name.toLowerCase()}`} />
-
   let subreddit: SubredditView
   try {
-    subreddit = await getSubreddit(name)
+    subreddit = await (details ?? getSubreddit(name))
   } catch (error) {
-    // The feed below shows why (private, quarantined, …); the header just names it.
-    handleReadError(error)
-    return <PlainHeader title={`r/${name}`} />
+    // The feed below shows why (private, quarantined, rate limited, …); the header just names it.
+    if (error instanceof RedditRateLimitError) {
+      return (
+        <div className={styles.top}>
+          <ListingTitle compact title={communityName(name)} />
+        </div>
+      )
+    }
+    return (
+      <div className={styles.top}>
+        <CommunityHeader
+          banner={null}
+          icon={null}
+          members={null}
+          name={name}
+          status={REFUSALS[handleReadError(error)]}
+        />
+      </div>
+    )
   }
   // The menu is optional: without multis (or if Reddit fails), the header still works.
-  const multis: MultiView[] | null = await getMyMultis().catch(() => null)
+  const multis = await optionalRead('subreddit-multis', getMyMultis, undefined)
+  const blurred = subreddit.nsfw && (await getSettings()).blurNsfw
+  const person = subreddit.kind === 'user'
+  // Nobody can follow themselves.
+  const own = person && isOwnProfile((await requireAuth()).username, subreddit.name)
 
   return (
-    <header className={styles.root}>
-      <div
-        className={styles.banner}
-        style={{
-          backgroundColor: subreddit.color ?? undefined,
-          backgroundImage: subreddit.banner
-            ? `url(${JSON.stringify(subreddit.banner)})`
-            : undefined,
-        }}
-      />
-      <div className={styles.identity}>
-        {subreddit.icon ? (
-          <img alt="" className={styles.icon} height={64} src={subreddit.icon} width={64} />
-        ) : (
-          <span aria-hidden="true" className={styles.iconFallback}>
-            r/
-          </span>
-        )}
-        <div className={styles.names}>
-          <h1 className={styles.title}>r/{subreddit.name}</h1>
-          <p className={styles.meta}>
-            {subreddit.title ? <span>{subreddit.title}</span> : null}
-            {subreddit.subscribers !== null ? (
-              <span>{compactNumber(subreddit.subscribers)} members</span>
+    <div className={styles.top}>
+      <CommunityHeader
+        actions={
+          <>
+            {multis ? (
+              <AddToMultiMenu
+                label={`${person ? 'u/' : 'r/'}${subreddit.name}`}
+                member={person ? profileMember(subreddit.name) : subreddit.name}
+                multis={multis}
+              />
             ) : null}
-            {subreddit.nsfw ? <span className={styles.nsfw}>NSFW</span> : null}
-          </p>
-        </div>
-        <div className={styles.actions}>
-          <SubscribeButton
-            key={String(subreddit.subscribed)}
-            kind="community"
-            name={subreddit.name}
-            subscribed={subreddit.subscribed}
-          />
-          {multis ? (
-            <AddToMultiMenu label={`r/${subreddit.name}`} member={subreddit.name} multis={multis} />
-          ) : null}
-        </div>
-      </div>
-      {subreddit.description ? (
-        <RedditHtml className={styles.description} html={subreddit.description} />
-      ) : null}
-    </header>
-  )
-}
-
-function PlainHeader({ title }: { title: string }) {
-  return (
-    <header className={styles.plain}>
-      <h1 className={styles.title}>{title}</h1>
-    </header>
+            {own ? null : (
+              <SubscribeButton
+                kind={subreddit.kind}
+                name={subreddit.name}
+                subscribed={subreddit.subscribed}
+              />
+            )}
+          </>
+        }
+        banner={subreddit.banner}
+        blurred={blurred}
+        color={subreddit.color}
+        description={
+          subreddit.description ? (
+            <FormattedText place="post">
+              <RedditHtml html={subreddit.description} />
+            </FormattedText>
+          ) : undefined
+        }
+        icon={subreddit.icon}
+        members={subreddit.subscribers}
+        name={person ? `u_${subreddit.name}` : subreddit.name}
+        nsfw={subreddit.nsfw}
+        tagline={taglineOf(subreddit.title, subreddit.name)}
+      />
+    </div>
   )
 }
 
 export function SubredditHeaderSkeleton() {
   return (
-    <div aria-busy="true" className={styles.root}>
-      <span className="visually-hidden">Loading community…</span>
-      <span aria-hidden="true" className={`skeleton ${styles.banner}`} />
-      <div aria-hidden="true" className={styles.identity}>
-        <span className={`skeleton ${styles.iconFallback}`} />
-        <div className={styles.names}>
-          <span className={`skeleton ${styles.titleSkeleton}`} />
-          <span className={`skeleton ${styles.metaSkeleton}`} />
-        </div>
-      </div>
+    <div className={styles.top}>
+      <CommunityHeaderSkeleton />
     </div>
   )
 }

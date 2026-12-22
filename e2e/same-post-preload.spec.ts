@@ -109,8 +109,8 @@ const PAGES: PageCase[] = [
   {
     name: 'search results',
     path: '/search?q=pics&tab=posts',
-    ready: 'main article',
-    link: 'main article h2 a',
+    ready: 'main h3 a',
+    link: 'main h3 a',
   },
   { name: 'active threads', path: '/active', ready: 'main h2 a', link: 'main h2 a' },
   {

@@ -54,7 +54,7 @@ vi.mock('@/lib/auth/session', () => ({
 }))
 
 const actions = await import('@/app/actions/multis')
-const { RedditApiError, RedditNotFoundError, RedditRateLimitError } =
+const { RedditApiError, RedditForbiddenError, RedditNotFoundError, RedditRateLimitError } =
   await import('@/lib/reddit/errors')
 
 const form = (values: Record<string, string>) => {
@@ -101,7 +101,7 @@ describe('createMultiForm', () => {
     createMulti.mockRejectedValueOnce(new RedditApiError('conflict', 409, 'MULTI_EXISTS'))
     expect(await actions.createMultiForm(null, form({ displayName: 'News' }))).toEqual({
       ok: false,
-      error: { code: 'REDDIT', message: 'You already have a multireddit with that name.' },
+      error: { code: 'REDDIT', message: 'You already have a custom feed with that name.' },
     })
   })
 })
@@ -208,10 +208,10 @@ describe('setMembership', () => {
 
   it('removes a person without a lookup', async () => {
     await actions.setMembership(
-      form({ multi: 'news', subreddit: 'u_funsized-fucktoy', member: 'false' }),
+      form({ multi: 'news', subreddit: 'u_potted-basil', member: 'false' }),
     )
     expect(getProfile).not.toHaveBeenCalled()
-    expect(setMultiMembership).toHaveBeenCalledWith('news', 'u_funsized-fucktoy', false)
+    expect(setMultiMembership).toHaveBeenCalledWith('news', 'u_potted-basil', false)
   })
 
   it('removes without a lookup', async () => {
@@ -227,6 +227,17 @@ describe('setMembership', () => {
     ).toEqual({
       ok: false,
       error: { code: 'REDDIT', message: "r/nopenope doesn't exist." },
+    })
+    expect(setMultiMembership).not.toHaveBeenCalled()
+  })
+
+  it("says a banned subreddit doesn't exist, and writes nothing", async () => {
+    getSubreddit.mockRejectedValueOnce(new RedditForbiddenError('banned'))
+    expect(
+      await actions.setMembership(form({ multi: 'news', subreddit: 'goneplace', member: 'true' })),
+    ).toEqual({
+      ok: false,
+      error: { code: 'REDDIT', message: "r/goneplace doesn't exist." },
     })
     expect(setMultiMembership).not.toHaveBeenCalled()
   })
@@ -249,10 +260,49 @@ describe('setMembership', () => {
     expect(setMultiMembership).not.toHaveBeenCalled()
   })
 
+  it.each([
+    ['news:true', true],
+    ['news:false', false],
+  ])('takes a tick as one feed pair, %s', async (feed, member) => {
+    expect(await actions.setMembership(form({ subreddit: 'pics', feed }))).toEqual({
+      ok: true,
+      data: { subreddit: 'pics', member },
+    })
+    expect(setMultiMembership).toHaveBeenCalledWith('news', 'pics', member)
+  })
+
+  it.each([
+    '',
+    'news',
+    'news:',
+    ':true',
+    'news:TRUE',
+    'news:maybe',
+    'news:true:false',
+    'news:true\n',
+    'bad name:true',
+    '../x:true',
+  ])('rejects the feed pair %j, whatever the other fields say', async (feed) => {
+    const values = { subreddit: 'pics', feed, multi: 'news', member: 'true' }
+    expect(await actions.setMembership(form(values))).toMatchObject({
+      ok: false,
+      error: { code: 'INVALID' },
+    })
+    expect(setMultiMembership).not.toHaveBeenCalled()
+  })
+
   it('backs the "Add a community" form', async () => {
     expect(
       await actions.addToMultiForm(null, form({ multi: 'news', subreddit: 'aww' })),
     ).toMatchObject({ ok: true })
     expect(setMultiMembership).toHaveBeenCalledWith('news', 'aww', true)
+  })
+})
+
+describe('a description posted with CRLF newlines', () => {
+  it('counts each newline once, as the text box does', async () => {
+    const description = `${'x'.repeat(480)}${'\r\ny'.repeat(10)}`
+    const values = { name: 'news', displayName: 'News', description, visibility: 'public' }
+    expect((await actions.updateMultiForm(null, form(values)))?.ok).toBe(true)
   })
 })

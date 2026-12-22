@@ -6,7 +6,7 @@ import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 
 const toast = vi.fn()
-vi.mock('@/lib/toasts', () => ({ toast }))
+vi.mock('@/lib/browser/toasts', () => ({ toast }))
 const warn = vi.fn()
 vi.mock('@datadog/browser-logs', () => ({ datadogLogs: { logger: { warn } } }))
 
@@ -91,7 +91,7 @@ function pageMarkup(count: number) {
     </div>
     <div>
       <article aria-labelledby="post-abc-title"><h1 id="post-abc-title">Best pizza?</h1>
-        <div data-reddit-html=""><p>Looking for a slice. <span class="md-spoiler-text">Mario wins</span></p></div></article>
+        <div data-reddit-html=""><p>Looking for a slice. <label data-spoiler=""><input type="checkbox"><span>Mario wins</span></label></p></div></article>
       <section id="comments"><div id="island"></div><ol>${comments}
         <li><article><details open><summary>[deleted]</summary>
           <div><p>Deleted by its author.</p></div></details></article></li>
@@ -114,6 +114,9 @@ const tap = () =>
   })
 
 beforeEach(() => {
+  // happy-dom has no popovers, and the button's tooltip opens one when focus returns to it.
+  HTMLElement.prototype.showPopover = () => {}
+  HTMLElement.prototype.hidePopover = () => {}
   toast.mockClear()
   warn.mockClear()
 })
@@ -122,6 +125,8 @@ afterEach(() => {
   cleanup()
   document.body.innerHTML = ''
   vi.unstubAllGlobals()
+  Reflect.deleteProperty(HTMLElement.prototype, 'showPopover')
+  Reflect.deleteProperty(HTMLElement.prototype, 'hidePopover')
 })
 
 describe('ThreadSummary', () => {
@@ -154,6 +159,18 @@ describe('ThreadSummary', () => {
     expect(input).not.toContain('Deleted by its author')
     expect(input).not.toContain('older page')
     expect(input).not.toContain('ghost')
+  })
+
+  it('describes the Summarize button with a tooltip, without changing its name', async () => {
+    installSummarizer()
+    renderIsland()
+    await settle()
+    const button = island().getByRole('button', { name: 'Summarize' })
+    const tip = document.getElementById(button.getAttribute('aria-describedby') ?? '')
+    expect(tip?.getAttribute('role')).toBe('tooltip')
+    expect(tip?.textContent).toBe(
+      "Uses your browser's built-in AI, like Google Chrome's. Comments stay on your device.",
+    )
   })
 
   it('renders nothing on the server or in a browser without the API', async () => {

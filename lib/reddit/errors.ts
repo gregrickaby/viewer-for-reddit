@@ -27,6 +27,13 @@ export class RedditForbiddenError extends RedditError {
   }
 }
 
+/** The sign-in lacks a permission the request needs, so signing in again is the way forward. */
+export class RedditScopeError extends RedditError {
+  constructor(readonly scope: string) {
+    super(`The sign-in doesn't include the ${scope} permission`, 403)
+  }
+}
+
 /** 404, or a non-JSON response to a GET (Reddit sometimes serves an HTML page instead). */
 export class RedditNotFoundError extends RedditError {
   constructor() {
@@ -36,8 +43,12 @@ export class RedditNotFoundError extends RedditError {
 
 /** 429, or our own pre-emptive budget check. */
 export class RedditRateLimitError extends RedditError {
+  /** When the wait ends, in epoch milliseconds. */
+  readonly endsAt: number
+
   constructor(readonly resetSeconds: number) {
     super(`Reddit rate limit reached; retry in ${resetSeconds}s`, 429)
+    this.endsAt = Date.now() + resetSeconds * 1000
   }
 }
 
@@ -55,13 +66,27 @@ export class RedditApiError extends RedditError {
   }
 }
 
+/**
+ * An API path safe to log: no query, no username in `/user/<name>` or `u_<name>`, and no
+ * custom feed name after `/m/` or `/multis/`.
+ */
+export function redactEndpoint(endpoint: string): string {
+  return endpoint
+    .replace(/\?.*$/, '')
+    .replace(/(\/(?:user|m|multis)\/|(?<=[/+])u_)[\w-]+/gi, '$1:name')
+}
+
 /** An envelope (not an individual listing item) failed validation. */
 export class RedditSchemaError extends RedditError {
+  readonly endpoint: string
+
   constructor(
-    readonly endpoint: string,
+    endpoint: string,
     readonly issues: unknown,
   ) {
-    super(`Unexpected response shape from ${endpoint}`, 502)
+    const safe = redactEndpoint(endpoint)
+    super(`Unexpected response shape from ${safe}`, 502)
+    this.endpoint = safe
   }
 }
 

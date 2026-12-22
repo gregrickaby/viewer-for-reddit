@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures'
+import { openOptions } from './thread'
 
 /*
  * Optimistic writes: the UI answers before Reddit does, keeps
@@ -44,7 +45,7 @@ test.describe('voting and saving', () => {
     const title = (await card.locator('h2').textContent())!.trim()
     const save = card.getByRole('button', { name: /^Save/ })
     await save.click()
-    await expect(save).toHaveAttribute('aria-pressed', 'true', { timeout: 300 })
+    await expect(save).toHaveAccessibleName('Saved', { timeout: 300 })
     await expect.poll(async () => (await mock.state()).saved.length).toBeGreaterThan(0)
 
     await page.goto('/saved')
@@ -82,10 +83,11 @@ test.describe('comments', () => {
     await expect(mine).toBeVisible()
     await expect(page.getByText('sending…')).toHaveCount(0)
 
-    await mine.getByRole('button', { name: 'Delete' }).click()
-    const dialog = page.getByRole('dialog', { name: 'Delete comment' })
+    await openOptions(mine)
+    await mine.getByRole('button', { name: 'Delete comment' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Delete this comment?' })
     await expect(dialog).toBeVisible()
-    await dialog.getByRole('button', { name: 'Delete' }).click()
+    await dialog.getByRole('button', { name: 'Delete', exact: true }).click()
     await expect(mine).toHaveCount(0)
   })
 
@@ -112,6 +114,7 @@ test.describe('copy as Markdown', () => {
     const postCard = page.locator('main article').first()
     const title = (await postCard.getByRole('heading').first().textContent())!.trim()
     const copiedToast = page.getByRole('status').getByText('Copied as Markdown', { exact: true })
+    await openOptions(postCard)
     await postCard.getByRole('button', { name: 'Copy as Markdown' }).click()
     await expect(copiedToast).toBeVisible()
     const post = await readClipboard()
@@ -121,6 +124,7 @@ test.describe('copy as Markdown', () => {
     await page.getByRole('status').getByRole('button', { name: 'Close notification' }).click()
     await expect(copiedToast).toBeHidden()
     const comment = page.locator('#comments article').first()
+    await openOptions(comment)
     await comment.getByRole('button', { name: 'Copy as Markdown' }).click()
     await expect(copiedToast).toBeVisible()
     const copied = await readClipboard()
@@ -135,21 +139,22 @@ test.describe('communities', () => {
     signedIn: page,
     mock,
   }) => {
-    await page.goto('/search?q=anything')
-    const firstJoin = page
-      .locator('main')
-      .getByRole('button', { name: /^Join r\// })
+    await page.goto('/search?q=anything&tab=communities')
+    // A row's Join button is named by its text; the row's link names the community.
+    const firstRow = page
+      .locator('main li')
+      .filter({ has: page.getByRole('button', { name: 'Join', exact: true }) })
       .first()
-    const name = (await firstJoin.getAttribute('aria-label'))!.replace('Join ', '')
+    const name = (await firstRow.getByRole('link', { name: /^r\// }).first().innerText()).trim()
     // Pin the row by name: after joining it no longer has a Join button.
     const row = page.locator('main li', { has: page.getByRole('link', { name, exact: true }) })
-    await row.getByRole('button', { name: `Join ${name}` }).click()
-    await expect(row.getByRole('button', { name: `Joined ${name}` })).toBeVisible({ timeout: 300 })
+    await row.getByRole('button', { name: 'Join', exact: true }).click()
+    await expect(row.getByRole('button', { name: 'Joined', exact: true })).toBeVisible({
+      timeout: 300,
+    })
     await expect
       .poll(async () => (await mock.state()).subscribed)
       .toContain(name.slice(2).toLowerCase())
-    await expect(
-      page.getByRole('navigation', { name: 'Communities' }).getByRole('link', { name }),
-    ).toBeVisible()
+    await expect(page.locator('#app-sidebar').getByRole('link', { name })).toBeVisible()
   })
 })

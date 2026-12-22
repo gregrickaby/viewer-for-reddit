@@ -1,0 +1,38 @@
+/* The whole order, as in layers.css: a chunk may load this sheet first. */
+@layer reset, tokens, design-tokens, base, components, utilities;
+
+/* The signed-out pages' own look. Only their stylesheets read these; the signed-in app keeps
+   design-tokens.css. Loaded by SiteShell and Storybook. */
+@layer design-tokens {
+  :root {
+    --public-orangered: #ff4500;
+
+    /* Surfaces and text */
+    --public-page: light-dark(#fff, #0e0e10);
+    --public-card: light-dark(#fff, #1a1a1b);
+    --public-sunken: light-dark(#f6f7f8, #0a0a0b);
+    --public-hover: light-dark(#f6f7f8, #272729);
+    --public-border: light-dark(#dadde1, #343536);
+    --public-border-strong: light-dark(#878a8c, #717375);
+    --public-text-1: light-dark(#1c1c1c, #d7dadc);
+    --public-text-2: light-dark(#4f5a60, #b0b3b8);
+    --public-text-3: light-dark(#6a6f73, #909296);
+
+    /* Accent: #ff4500 on white is too faint for text, so light mode uses a darker step */
+    --public-accent: light-dark(#cb3400, #ff4500);
+    --public-accent-soft: light-dark(#ffeee4, #3a1a0c);
+    --public-accent-fill: #cb3400;
+    --public-accent-fill-hover: #b22900;
+    --public-accent-contrast: #fff;
+    --public-focus-ring: light-dark(#0079d3, #4fbcff);
+
+    /* Type */
+    --public-step-3: clamp(1.6rem, 1.4rem + 0.9vw, 2rem);
+    --public-step-4: clamp(2rem, 1.7rem + 1.5vw, 2.8rem);
+
+    /* Space, width and shadow */
+    --public-space-8: 4rem;
+    --public-column: min(100% - var(--space-6), 72rem);
+    --public-shadow: 0 8px 24px color-mix(in srgb, #000 20%, transparent);
+  }
+}

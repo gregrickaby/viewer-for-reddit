@@ -3,9 +3,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { datadogLogs } from '@datadog/browser-logs'
 
-import { toast } from '@/lib/toasts'
-
-import styles from './translate-button.module.css'
+import { Action } from '@/components/design/ui/action'
+import { toast } from '@/lib/browser/toasts'
 
 // Chrome's built-in AI APIs. Only the parts used here are declared.
 type Availability = 'unavailable' | 'downloadable' | 'downloading' | 'available'
@@ -190,8 +189,10 @@ function getTranslator(
 }
 
 async function translateNode(translator: TranslatorInstance, text: string): Promise<string> {
-  const [, lead = '', core = '', trail = ''] = /^(\s*)([\s\S]*?)(\s*)$/.exec(text) ?? []
-  return lead + (await translator.translate(core)) + trail
+  // No pattern: one that keeps the outer spaces backtracks badly on a long inner run.
+  const core = text.trim()
+  const start = text.indexOf(core)
+  return text.slice(0, start) + (await translator.translate(core)) + text.slice(start + core.length)
 }
 
 const LABELS: Record<Phase, string> = {
@@ -207,13 +208,7 @@ const LABELS: Record<Phase, string> = {
  * Translator and LanguageDetector APIs. It swaps the text of the item's `data-translate`
  * regions node by node, so links and formatting stay. Elsewhere it renders nothing.
  */
-export function TranslateButton({
-  fullname,
-  iconOnly = false,
-}: {
-  fullname: string
-  iconOnly?: boolean
-}) {
+export function TranslateButton({ fullname }: { fullname: string }) {
   const ref = useRef<HTMLSpanElement>(null)
   const [source, setSource] = useState<string | null>(null)
   const [phase, setPhase] = useState<Phase>('idle')
@@ -241,7 +236,8 @@ export function TranslateButton({
   async function onClick() {
     const apis = getApis()
     const article = ref.current?.closest('article')
-    if (!apis || !article || !source) return
+    // Marked busy, not disabled, so it can still be pressed.
+    if (!apis || !article || !source || busy) return
 
     const done = swap.current
     if (done && [...done.originals.keys()].every((node) => node.isConnected)) {
@@ -292,26 +288,38 @@ export function TranslateButton({
     }
   }
 
+  // An edit or a live update can replace the translated text under the button.
+  const swapped = phase === 'translated' || phase === 'original'
+  useEffect(() => {
+    const article = ref.current?.closest('article')
+    if (!swapped || !article) return
+    const observer = new MutationObserver(() => {
+      const done = swap.current
+      // With some translated text still showing, the button's words still hold.
+      if (!done || [...done.originals.keys()].some((node) => node.isConnected)) return
+      swap.current = null
+      setPhase('idle')
+    })
+    observer.observe(article, { childList: true, subtree: true })
+    return () => observer.disconnect()
+  }, [swapped])
+
   const busy = phase === 'downloading' || phase === 'translating'
   const label = phase === 'downloading' ? `${LABELS.downloading} ${percent}%` : LABELS[phase]
 
+  // `display: contents`: an item without a button keeps its spacing.
   return (
-    <span className={styles.root} ref={ref}>
+    <span ref={ref} style={{ display: 'contents' }}>
       {source ? (
-        <button
+        <Action
           aria-busy={busy || undefined}
-          className={styles.button}
-          disabled={busy}
+          aria-disabled={busy || undefined}
+          aria-label={label}
+          label={label}
           onClick={onClick}
+          place="comment"
           title={phase === 'idle' ? `Translate from ${getLanguageName(source)}` : label}
-          type="button"
-        >
-          <svg aria-hidden="true" focusable="false" height="16" viewBox="0 0 20 20" width="16">
-            <path d="M2.5 4.5h8M6.5 2.5v2M8.5 4.5c0 3.5-2.5 6.5-6 8M4.5 7.5c1 2 3 3.5 5 4" />
-            <path d="M10.5 17.5l3-7.5 3 7.5M11.5 15h4" />
-          </svg>
-          <span className={iconOnly && !busy ? 'visually-hidden' : undefined}>{label}</span>
-        </button>
+        />
       ) : null}
     </span>
   )

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { CommentNode, CommentView, ThreadView } from '@/lib/view-models'
+import { sanitizeRedditHtml } from '@/lib/reddit/sanitize'
+import type { CommentNode, CommentView, PostView, ThreadView } from '@/lib/view-models'
 import { renderServer } from '@/tests/helpers/render-server'
 import { html, postView } from '@/tests/helpers/views'
 
@@ -20,17 +21,12 @@ vi.mock('@/lib/settings', () => ({
 }))
 vi.mock('@/lib/request-time', () => ({ requestTime: vi.fn(async () => 1_700_003_600_000) }))
 vi.mock('@/app/actions/things', () => ({ vote: vi.fn(), setSaved: vi.fn() }))
-vi.mock('@/components/islands/copy-markdown', () => ({
-  CopyMarkdown: ({ fullname, post }: { fullname: string; post: string | null }) => (
-    <i data-copy={fullname} data-post={post ?? 'none'} />
-  ),
-}))
 vi.mock('@/components/islands/translate-button', () => ({
   TranslateButton: ({ fullname, iconOnly }: { fullname: string; iconOnly?: boolean }) => (
     <i data-icon-only={iconOnly ? '' : undefined} data-translate-for={fullname} />
   ),
 }))
-vi.mock('@/app/actions/thread-live', () => ({ pollThreadLive: vi.fn() }))
+vi.mock('@/app/actions/thread-live', () => ({ pollThreadLive: vi.fn(), pollPostMedia: vi.fn() }))
 vi.mock('@/components/islands/thread-summary', () => ({
   ThreadSummary: ({ commentCount, title }: { commentCount: number; title: string }) => (
     <i data-summary-count={commentCount} data-summary-title={title} />
@@ -39,6 +35,7 @@ vi.mock('@/components/islands/thread-summary', () => ({
 vi.mock('@/app/actions/comments', () => ({
   postComment: vi.fn(),
   editComment: vi.fn(),
+  deleteThing: vi.fn(),
   deleteCommentForm: vi.fn(),
 }))
 vi.mock('next/navigation', () => ({
@@ -48,7 +45,7 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/r/pics/comments/abc/a_great_post',
 }))
 
-const { CommentTree, CommentTreeSkeleton } = await import('@/components/thread/comment-tree')
+const { CommentTree } = await import('@/components/thread/comment-tree')
 const { ThreadSection, ThreadSkeleton } = await import('@/components/thread/thread-section')
 const postPage = await import('@/app/(app)/r/[subreddit]/comments/[id]/[[...rest]]/page')
 const postOverPage =
@@ -116,6 +113,7 @@ const tree = (nodes: CommentNode[], overrides: Partial<typeof ctx> = {}) =>
   renderServer(<CommentTree ctx={{ ...ctx, ...overrides }} nodes={nodes} />)
 
 beforeEach(() => {
+  getThread.mockClear()
   state.thread = {
     post: postView(),
     sort: 'confidence',
@@ -130,15 +128,43 @@ describe('CommentTree', () => {
   it('renders a collapsible comment with its actions', async () => {
     const out = await tree([node(commentView())])
     expect(out).toMatch(/<article [^>]*id="c-c1"/)
-    expect(out).toContain('<details class="details" open="">')
-    expect(out).toContain('u/alice')
-    expect(out).toContain('>1h</time>')
+    expect(out).toContain('>alice</span>')
+    expect(out).toContain('>1 hr. ago</time>')
     expect(out).toContain('<p>Hello</p>')
     expect(out).toContain('aria-label="Upvote comment, score 42"')
-    expect(out).toContain('<summary class="action">Reply</summary>')
-    expect(out).not.toContain('Edit')
-    expect(out).not.toContain('Delete')
+    expect(out).toContain('<span>Reply</span></summary>')
+    expect(out).not.toContain('Edit comment')
+    expect(out).not.toContain('Delete comment')
     expect(out).toContain('href="/r/pics/comments/abc/a_post/c1"')
+  })
+
+  it('posts each reply form to its own comment without script', async () => {
+    const out = await tree([
+      node(commentView(), [node(commentView({ id: 'c2', fullname: 't1_c2' }))]),
+    ])
+    const forms = (out.match(/<form[\s\S]*?<\/form>/g) ?? []).filter((form) =>
+      form.includes('name="parent"'),
+    )
+    expect(forms.map((form) => /name="parent" value="([^"]+)"/.exec(form)?.[1])).toEqual([
+      't1_c1',
+      't1_c2',
+    ])
+    for (const form of forms) expect(form).toContain('type="submit"')
+  })
+
+  it('keeps spoilers, code blocks and tables out of the fold control', async () => {
+    const body = sanitizeRedditHtml(
+      '<p><span class="md-spoiler-text">x</span></p><pre>code</pre><table><tr><th>a</th></tr></table>',
+    )!
+    const out = await tree([node(commentView({ body }), [node(commentView({ id: 'c2' }))])])
+    const folds = out.indexOf('<details')
+    const summaryEnd = out.indexOf('</summary>', folds)
+    expect(folds).toBeGreaterThan(-1)
+    expect(summaryEnd).toBeGreaterThan(folds)
+    expect(out.slice(folds, summaryEnd)).not.toMatch(/data-spoiler|<pre|data-table-scroll/)
+    for (const target of ['<label data-spoiler', '<pre', '<div data-table-scroll']) {
+      expect(out.indexOf(target), target).toBeGreaterThan(summaryEnd)
+    }
   })
 
   it('shows badges, edits, collapse state, and nested replies', async () => {
@@ -165,18 +191,32 @@ describe('CommentTree', () => {
       ),
     ])
     expect(out).toContain('<details class="details">')
-    for (const text of ['OP', 'Mod', 'Admin', 'Expert', 'edited', 'Pinned'])
+    for (const text of ['OP', 'MOD', 'ADMIN', 'Expert', 'edited', 'Stickied comment'])
       expect(out).toContain(text)
     expect(out).toContain('id="c-c2"')
   })
 
   it('offers edit and a delete confirm on your own comments', async () => {
     const out = await tree([node(commentView({ mine: true, bodyMarkdown: 'Hello' }))])
-    expect(out).toContain('<summary class="action">Edit</summary>')
+    expect(out).toContain('Edit comment')
+    expect(out).toContain('id="edit-c1"')
     expect(out).toContain('>Hello</textarea>')
-    expect(out).toMatch(/popoverTarget="[^"]+" type="button">Delete<\/button>/)
-    expect(out).toContain('Delete this comment? This can&#x27;t be undone.')
-    expect(out).toContain('popoverTargetAction="hide"')
+    expect(out).toContain('Delete comment')
+    expect(out).toContain('name="thing"')
+    expect(out).toContain('value="t1_c1"')
+  })
+
+  it('still offers delete when the permalink has no post id to poll for', async () => {
+    const out = await tree([node(commentView({ mine: true, permalink: '/odd' }))])
+    expect(out).toContain('Delete')
+  })
+
+  it('offers delete without JavaScript on your own comment in a locked thread', async () => {
+    const out = await tree([node(commentView({ mine: true, bodyMarkdown: null }))], {
+      readOnly: true,
+    })
+    expect(out).toMatch(/<noscript><button[^>]*popoverTarget="delete-c1"[^>]*>Delete<\/button>/)
+    expect(out).not.toContain('id="edit-c1"')
   })
 
   it('mutes deleted and removed comments but keeps their replies', async () => {
@@ -187,11 +227,11 @@ describe('CommentTree', () => {
       node(commentView({ id: 'c3', body: null, removal: 'removed' })),
     ])
     expect(out).toContain('[deleted]')
-    expect(out).toContain('Deleted by its author.')
-    expect(out).toContain('Removed.')
+    expect(out).toContain('Comment deleted by user')
+    expect(out).toContain('Comment removed')
     expect(out).toContain('id="c-c2"')
     // Only the live reply (c2) can be answered.
-    expect(out.match(/>Reply<\/summary>/g)).toHaveLength(1)
+    expect(out.match(/<span>Reply<\/span><\/summary>/g)).toHaveLength(1)
   })
 
   it('marks readable comments for the thread summary, leaving removed ones and hidden scores out', async () => {
@@ -204,25 +244,27 @@ describe('CommentTree', () => {
     expect(out).toMatch(
       /<article [^>]*data-comment-author="alice" data-comment-depth="0" data-comment-score="42"/,
     )
-    expect(out).toMatch(/data-comment-author="" data-comment-depth="1"(?! data-comment-score)/)
-    expect(out).toMatch(/<article (?![^>]*data-comment-depth)[^>]*id="c-c3"/)
+    // The design comment marks a deleted author's article without an author and a hidden score as `hidden`.
+    expect(out).toMatch(/<article [^>]*data-comment-depth="1" data-comment-score="hidden"/)
+    expect(out).toMatch(
+      /<article [^>]*data-comment-depth="0" data-comment-score="42"[^>]*id="c-c3"/,
+    )
     expect(out).toContain('data-reddit-html=""')
   })
 
   it('offers copy as Markdown with the post, unless the comment is gone', async () => {
     const live = await tree([node(commentView({ fullname: 't1_c9', postFullname: 't3_zzz' }))])
-    expect(live).toContain('<i data-copy="t1_c9" data-post="t3_zzz"></i>')
+    expect(live).toContain('Copy as Markdown')
     const gone = await tree([
       node(commentView({ body: null, removal: 'deleted' })),
       node(commentView({ id: 'c3', body: null, removal: 'removed' })),
       node(commentView({ id: 'c4', postFullname: null })),
     ])
-    expect(gone).not.toContain('data-copy')
+    expect(gone).not.toContain('Copy as Markdown')
   })
 
   it('offers translation for comments with text, unless the comment is gone', async () => {
     const live = await tree([node(commentView({ fullname: 't1_c9' }))])
-    expect(live).toContain('<i data-translate-for="t1_c9"></i>')
     expect(live).toMatch(/<div [^>]*data-translate=""><p>Hello<\/p>/)
     const gone = await tree([
       node(commentView({ body: null, removal: 'deleted' })),
@@ -234,41 +276,77 @@ describe('CommentTree', () => {
 
   it('disables voting and replies on read-only threads', async () => {
     const out = await tree([node(commentView())], { readOnly: true })
-    expect(out).not.toContain('>Reply</summary>')
+    expect(out).not.toContain('<span>Reply</span></summary>')
     expect(out).toMatch(/<button[^>]*disabled/)
   })
 
   it('links "load more" in place, anchored to the parent', async () => {
     const out = await tree([node(commentView(), [more({ count: 1, children: ['x'] })])])
     expect(out).toContain('href="/r/pics/comments/abc/a_post?more=m1#c-c1"')
-    expect(out).toContain('Load <!-- -->1<!-- --> more <!-- -->reply')
+    expect(out).toContain('1 more reply')
     const top = await tree([more({ parentId: 't3_abc' })])
     expect(top).toContain('#comments"')
-    expect(top).toContain('replies')
+    expect(top).toContain('3 more replies')
+  })
+
+  it('links a leftover that is already expanded to an address that loads further', async () => {
+    const out = await tree([more({ parentId: 't3_abc' })], {
+      query: parseThreadQuery({ more: 'm1' }),
+    })
+    expect(out).toContain('href="/r/pics/comments/abc/a_post?more=m1.2#comments"')
+  })
+
+  it('keeps the thread-level more link past the cap, closing the oldest expansion', async () => {
+    const full = parseThreadQuery({
+      more: Array.from({ length: 20 }, (_, i) => `m${i}x`).join(','),
+    })
+    const out = await tree([more({ parentId: 't3_abc' })], { query: full })
+    expect(out).toContain('3 more replies')
+    expect(out).toContain('m19x%2Cm1#comments"')
+    expect(out).not.toContain('m0x%2C')
+  })
+
+  it('opens on Reddit what no further click here can load', async () => {
+    const top = await tree([more({ parentId: 't3_abc', spent: true })])
+    expect(top).toContain('href="https://www.reddit.com/r/pics/comments/abc/a_post"')
+    expect(top).toContain('Open on Reddit')
+    const under = await tree([node(commentView(), [more({ spent: true })])])
+    expect(under).toContain('href="https://www.reddit.com/r/pics/comments/abc/a_post/c1"')
+  })
+
+  it('keeps the link for a list that a reload could still load', async () => {
+    const out = await tree([more({ parentId: 't3_abc' })], {
+      query: parseThreadQuery({ more: 'm1.4' }),
+    })
+    expect(out).toContain('?more=m1.4#comments"')
+    expect(out).not.toContain('Open on Reddit')
+  })
+
+  it('lists what a nested list sits under just before it', async () => {
+    const out = await tree([node(commentView(), [more({ id: 'n', under: ['a'] })])], {
+      query: parseThreadQuery({ more: 'a,b.3' }),
+    })
+    expect(out).toContain('?more=b.3%2Ca%2Cn#c-c1"')
   })
 
   it('continues deep threads on their own page', async () => {
     const out = await tree([node(commentView(), [more({ count: 0, children: [] })])])
     expect(out).toContain('href="/r/pics/comments/abc/a_post/c1"')
-    expect(out).toContain('Continue this thread →')
+    expect(out).toContain('Continue this thread')
   })
 
   it('falls back to continuing the thread past the expansion cap, and skips it at the top level', async () => {
     const full = parseThreadQuery({
       more: Array.from({ length: 20 }, (_, i) => `m${i}x`).join(','),
     })
-    expect(await tree([more({})], { query: full })).toContain('Continue this thread →')
-    expect(await tree([more({ parentId: 't3_abc', count: 0, children: [] })])).toBe(
-      '<ol class="tree" role="list"><li></li></ol>',
+    expect(await tree([more({})], { query: full })).toContain('Continue this thread')
+    expect(await tree([more({ parentId: 't3_abc', count: 0, children: [] })])).not.toContain(
+      'data-comment-more',
     )
   })
 
   it('highlights the focused comment', async () => {
     expect(await tree([node(commentView())], { focusCommentId: 'c1' })).toContain('data-focus=""')
-  })
-
-  it('has a skeleton', async () => {
-    expect(await renderServer(<CommentTreeSkeleton />)).toContain('Loading comments…')
   })
 })
 
@@ -288,14 +366,78 @@ describe('ThreadSection', () => {
       query: { sort: null, more: [] },
       focusCommentId: null,
     })
-    expect(out).toMatch(/<a [^>]*href="\/r\/pics"[^>]*>← r\/pics<\/a>/)
-    expect(out).toMatch(/<h1 [^>]*id="post-abc-title"/)
-    expect(out).toContain('href="#comments"')
+    expect(out).toMatch(
+      /<a [^>]*href="\/r\/pics"[^>]*aria-label="Back to r\/pics"|<a [^>]*aria-label="Back to r\/pics"[^>]*href="\/r\/pics"/,
+    )
+    expect(out).toMatch(/<h1 [^>]*id="post-title-abc"/)
+    expect(out).toContain('aria-label="12 comments"')
     expect(out).toContain('12 comments</h2>')
     expect(out).toContain('href="/r/pics/comments/abc/a_post?sort=qa"')
     expect(out).toContain('placeholder="What are your thoughts?"')
     expect(out).toContain('id="c-c1"')
     expect(out).toContain('<i data-summary-count="1" data-summary-title="A post"></i>')
+  })
+
+  it('puts the composer first, then the sort row with the summary in it, then the comments', async () => {
+    const out = await section(['a_post'])
+    const order = [
+      'placeholder="What are your thoughts?"',
+      'id="comment-sort-abc"',
+      'data-summary-count',
+      'id="c-c1"',
+    ].map((part) => out.indexOf(part))
+    expect(order).not.toContain(-1)
+    expect(order).toEqual(order.toSorted((a, b) => a - b))
+  })
+
+  const image = {
+    blurred: null,
+    src: 'https://i.redd.it/original.jpg',
+    srcSet: undefined,
+    width: 640,
+    height: 480,
+  }
+
+  it.each([
+    ['text', { body: html('<p>Original words</p>') }, />Original words</g],
+    ['image', { media: { type: 'image' as const, image } }, /<img[^>]* alt="A post"/g],
+  ] as [string, Partial<PostView>, RegExp][])(
+    'draws what a crossposted %s post borrows once, under its credit',
+    async (_, borrowed, one) => {
+      state.thread = {
+        ...state.thread!,
+        post: postView({
+          ...borrowed,
+          crosspostFrom: {
+            subreddit: 'aww',
+            author: 'someone',
+            permalink: '/r/aww/comments/zzz/the_original',
+            title: 'The original',
+            createdUtc: 1_700_000_000,
+            score: 7,
+            hideScore: false,
+            numComments: 2,
+          },
+        }),
+      }
+      const out = await section(['a_post'])
+
+      expect(out.match(/aria-label="Original post"/g)).toHaveLength(1)
+      expect(out.match(one)).toHaveLength(1)
+    },
+  )
+
+  it('keeps an empty place for a body a watched post may gain', async () => {
+    state.thread = {
+      ...state.thread!,
+      sort: 'new',
+      post: postView({ body: null, createdUtc: 1_700_003_000 }),
+    }
+    const watched = await section()
+    expect(watched).toMatch(/<div class="[^"]*postBody[^"]*"><\/div>/)
+
+    state.thread = { ...state.thread, sort: 'top' }
+    expect(await section()).not.toContain('postBody')
   })
 
   describe('watching for new comments', () => {
@@ -342,8 +484,9 @@ describe('ThreadSection', () => {
     state.thread = { ...state.thread!, sort: 'new', post: postView({ suggestedSort: 'new' }) }
     const out = await section(['a_post'])
     // Only New is current, and it is the one link without a sort in it.
-    expect(out.match(/aria-current="page"/g)).toHaveLength(1)
-    const current = out.match(/<a [^>]*aria-current="page"[^>]*>/)![0]
+    const sortPanel = out.slice(out.indexOf('id="comment-sort-abc"'))
+    expect(sortPanel.match(/aria-current="true"/g)).toHaveLength(1)
+    const current = sortPanel.match(/<a [^>]*aria-current="true"[^>]*>/)![0]
     expect(current).toContain('href="/r/pics/comments/abc/a_post"')
     expect(out).toContain('href="/r/pics/comments/abc/a_post?sort=confidence"')
     expect(out).toContain('href="/r/pics/comments/abc/a_post"')
@@ -359,7 +502,7 @@ describe('ThreadSection', () => {
 
   it.each([
     [{ archived: true, locked: false }, 'This thread is archived.'],
-    [{ archived: false, locked: true }, 'Comments are locked.'],
+    [{ archived: false, locked: true }, 'Locked post. New comments cannot be posted.'],
   ])('explains read-only threads and hides the composer (%o)', async (flags, text) => {
     state.thread = {
       post: postView({ flags: { nsfw: false, spoiler: false, stickied: false, ...flags } }),
@@ -418,5 +561,113 @@ describe('post opened over the page', () => {
 
   it('leaves the slot empty when no post is open', () => {
     expect(NoPost()).toBeNull()
+  })
+})
+
+describe('comment search', () => {
+  const section = async (search: Record<string, string>, rest?: string[]) =>
+    renderServer(
+      <ThreadSection
+        params={Promise.resolve({ subreddit: 'pics', id: 'abc', rest })}
+        searchParams={Promise.resolve(search)}
+      />,
+    )
+  const thread = () => {
+    state.thread!.comments = [
+      node(commentView({ body: html('<p>Nothing here</p>') }), [
+        node(commentView({ id: 'c2', fullname: 't1_c2', body: html('<p>A fern</p>') })),
+      ]),
+      more({ parentId: 't3_abc' }),
+    ]
+  }
+  const permalink = () => state.thread!.post.permalink
+
+  it('offers a GET form on the post, keeping the sort', async () => {
+    const out = await section({ sort: 'top' })
+    expect(out).toContain(`action="${permalink()}#comments"`)
+    expect(out).toMatch(/<input [^>]*name="q"/)
+    state.thread!.sort = 'top'
+    expect(await section({ sort: 'top' })).toMatch(/<input [^>]*name="sort"[^>]*value="top"/)
+  })
+
+  it('shows only the matches, saying how many comments it searched', async () => {
+    thread()
+    const out = await section({ q: 'fern' })
+    expect(out).toContain('id="c-c2"')
+    expect(out).not.toContain('id="c-c1"')
+    expect(out).not.toContain('3 more replies')
+    expect(out).not.toContain('data-summary-count')
+    expect(out).toContain('1 comment matches')
+    expect(out).toContain('Searched the 2 comments loaded here')
+    expect(out).toContain('View in thread')
+    expect(getThread).toHaveBeenCalledOnce()
+  })
+
+  it('links back to all comments, in the same sort', async () => {
+    thread()
+    state.thread!.sort = 'top'
+    const out = await section({ q: 'fern', sort: 'top' })
+    expect(out).toContain(`href="${permalink()}?sort=top#comments"`)
+    expect(out).toContain('Show all comments')
+    expect(out).toContain('q=fern&amp;sort=new')
+  })
+
+  // Next's server sends nothing for a navigation from a query to a bare address, and the router
+  // asks a second time (`e2e/post-page.spec.ts` counts the requests).
+  it('keeps a query on the links that leave a search or a sort', async () => {
+    thread()
+    const found = await section({ q: 'fern' })
+    expect(found).toContain(`href="${permalink()}?sort=confidence#comments"`)
+    expect(found).not.toContain(`href="${permalink()}#comments"`)
+
+    state.thread!.sort = 'top'
+    const sorted = await section({ sort: 'top' })
+    expect(sorted).toContain(`href="${permalink()}?sort=confidence"`)
+  })
+
+  it('says when no comment matches', async () => {
+    thread()
+    const out = await section({ q: 'cactus' })
+    expect(out).toContain('No comments match &quot;cactus&quot;')
+    expect(out).toContain('Searched the 2 comments loaded here')
+  })
+})
+
+describe('a post Reddit is still processing', () => {
+  const page = async (createdUtc: number) => {
+    state.thread = {
+      post: postView({
+        createdUtc,
+        media: {
+          type: 'link',
+          url: 'https://v.redd.it/abc',
+          domain: 'v.redd.it',
+          thumbnail: null,
+        },
+        processing: 'video',
+      }),
+      sort: 'confidence',
+      comments: [],
+      focusCommentId: null,
+    }
+    return renderServer(
+      await ThreadSection({
+        params: Promise.resolve({ subreddit: 'pics', id: 'abc' }),
+        searchParams: Promise.resolve({}),
+      }),
+    )
+  }
+
+  it('says so under a young post, and keeps the address for a reader without script', async () => {
+    const markup = await page(1_700_003_500)
+    expect(markup).toContain('Reddit is processing the video.')
+    expect(markup).toContain('data-replaces-link')
+    expect(markup).toContain('href="https://v.redd.it/abc"')
+  })
+
+  it('shows the link alone once the post is 10 minutes old', async () => {
+    const markup = await page(1_700_003_000)
+    expect(markup).not.toContain('Reddit is processing')
+    expect(markup).toContain('href="https://v.redd.it/abc"')
   })
 })

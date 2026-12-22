@@ -1,0 +1,27 @@
+@layer components {
+  .heading {
+    display: grid;
+    padding-inline: var(--space-4);
+  }
+
+  .title {
+    color: var(--text-1);
+    font: var(--type-large-title);
+    overflow-wrap: anywhere;
+  }
+
+  .compact {
+    font: var(--type-page-title);
+  }
+
+  .owner {
+    color: var(--text-2);
+    font: var(--type-label);
+  }
+
+  .description {
+    margin-block-start: var(--space-2);
+    color: var(--text-2);
+    font: var(--type-label);
+  }
+}

@@ -32,7 +32,7 @@ function join(values: readonly string[]): string {
   return [...new Set(values)].join(' ')
 }
 
-export interface HeaderOptions {
+interface HeaderOptions {
   dev: boolean
   /** Served over HTTPS: only then upgrade requests and send HSTS. */
   https: boolean

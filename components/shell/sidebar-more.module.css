@@ -1,0 +1,31 @@
+@layer components {
+  .list {
+    display: grid;
+    margin-block-start: 16px;
+    padding-block-start: 16px;
+    border-block-start: 1px solid var(--border);
+    margin-inline: 0;
+    padding-inline: 0;
+    list-style: none;
+  }
+
+  .link {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-block-size: 40px;
+    color: var(--text-2);
+    font: var(--type-label);
+    text-decoration: none;
+
+    &:hover {
+      color: var(--text-1);
+      text-decoration: underline;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+  }
+}

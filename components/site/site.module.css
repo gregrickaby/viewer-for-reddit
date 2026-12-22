@@ -1,346 +1,233 @@
 @layer components {
+  /* The glow sits at the top of the page, behind the header and the opening. */
   .page {
-    /* The glow behind the preview can reach past a narrow screen. */
-    overflow-x: clip;
-    display: grid;
-    grid-template-rows: auto 1fr auto;
+    display: flex;
+    flex-direction: column;
     min-block-size: 100dvh;
+    overflow-x: clip;
     background:
       radial-gradient(
         60rem 34rem at 50% -8%,
-        color-mix(in srgb, var(--orangered-6) 16%, transparent),
+        color-mix(in srgb, var(--public-orangered) 16%, transparent),
         transparent 70%
       ),
-      var(--surface-page);
+      var(--public-page);
+    color: var(--public-text-1);
+    font-family:
+      var(--font-reddit-sans, system-ui), -apple-system, 'Segoe UI', roboto, helvetica, arial,
+      sans-serif;
+    font-size: var(--step-0);
+    line-height: 1.5;
   }
 
-  .inner {
-    inline-size: min(100% - var(--space-6), 72rem);
+  .main {
+    flex: 1;
+  }
+
+  /* The column of a signed-out page. Its sections space themselves. */
+  .content {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    inline-size: var(--public-column);
     margin-inline: auto;
-  }
 
-  .header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-4);
-    padding-block: var(--space-4);
-  }
+    & :is(h1, h2) {
+      margin: 0;
+      color: var(--public-text-1);
+      font-weight: 700;
+      text-wrap: balance;
+    }
 
-  .brand {
-    display: inline-flex;
-    color: inherit;
-    white-space: nowrap;
-  }
+    & h1 {
+      font-size: var(--public-step-4);
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+    }
 
-  .nav {
-    display: flex;
-    align-items: center;
-    gap: var(--space-4);
-    white-space: nowrap;
-    font-size: var(--step-minus-1);
-    font-weight: 600;
+    & h2 {
+      font-size: var(--public-step-3);
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+    }
 
-    & a {
-      color: var(--text-2);
+    & p {
+      margin: 0;
+    }
 
-      &:hover {
-        color: var(--accent);
-      }
+    & p a {
+      color: var(--public-accent);
+      text-decoration: underline;
     }
   }
 
-  /* GitHub is in the footer too, so a phone header keeps only the two page links. */
-  .navExtra {
-    @media (width < 32rem) {
-      display: none;
+  .lead {
+    color: var(--public-text-2);
+    font-size: var(--step-1);
+    line-height: 1.5;
+  }
+
+  /* The centered opening of the other pages. */
+  .intro {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: var(--space-4);
+    padding-block: var(--space-7) var(--space-6);
+    text-align: center;
+
+    & .lead {
+      max-inline-size: 46ch;
     }
   }
 
   .eyebrow {
     padding: var(--space-1) var(--space-3);
     border-radius: var(--radius-pill);
-    background: var(--accent-soft);
-    color: var(--accent);
+    background: var(--public-accent-soft);
+    color: var(--public-accent);
     font-size: var(--step-minus-1);
     font-weight: 700;
-  }
-
-  .title {
-    font-size: var(--step-4);
-    line-height: 1.05;
-    letter-spacing: -0.03em;
-  }
-
-  .lede {
-    max-inline-size: 38ch;
-    color: var(--text-2);
-    font-size: var(--step-1);
-    line-height: 1.5;
-  }
-
-  .note {
-    color: var(--text-3);
-    font-size: var(--step-minus-1);
-    max-inline-size: 42ch;
-
-    & a {
-      color: var(--accent);
-      text-decoration: underline;
-    }
-  }
-
-  .section {
-    display: grid;
-    justify-items: center;
-    gap: var(--space-6);
-    padding-block: var(--space-7);
-  }
-
-  .sectionTitle {
-    font-size: var(--step-3);
-    line-height: 1.15;
-    letter-spacing: -0.02em;
-    text-align: center;
-  }
-
-  .cards {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: var(--space-4);
-    inline-size: 100%;
-
-    @media (width >= 36rem) {
-      grid-template-columns: repeat(2, 1fr);
-    }
-
-    @media (width >= 60rem) {
-      grid-template-columns: repeat(3, 1fr);
-    }
-  }
-
-  .card {
-    display: grid;
-    align-content: start;
-    justify-items: start;
-    gap: var(--space-2);
-    padding: var(--space-5);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-3);
-    background: var(--surface-card);
-
-    /* Cards side by side share the grid's rows, so icons, titles, text, and
-       buttons line up across a row. Cards hold two to four children (icon, title,
-       text, button): a fifth would land on the fourth. A card with fewer children
-       stretches its last one to the bottom row, so no empty row adds a gap. */
-    @supports (grid-template-rows: subgrid) {
-      grid-row: span 4;
-      grid-template-rows: subgrid;
-
-      /* A button keeps its height when a neighbor's wraps to two lines. */
-      & > .cardAction {
-        align-self: start;
-      }
-
-      & > :nth-child(2):last-child {
-        grid-row: 2 / -1;
-      }
-
-      & > :nth-child(3):last-child {
-        grid-row: 3 / -1;
-      }
-    }
-  }
-
-  .icon {
-    display: grid;
-    place-items: center;
-    inline-size: 2.5rem;
-    block-size: 2.5rem;
-    margin-block-end: var(--space-2);
-    border-radius: var(--radius-2);
-    background: var(--accent-soft);
-    color: var(--accent);
-  }
-
-  .cardTitle {
-    font-size: var(--step-1);
-    font-weight: 700;
-  }
-
-  .cardText {
-    color: var(--text-2);
-    line-height: 1.55;
-  }
-
-  .faq {
-    inline-size: min(100%, 48rem);
-    border-block-start: var(--border-width) solid var(--border);
-  }
-
-  .faqItem {
-    border-block-end: var(--border-width) solid var(--border);
-  }
-
-  .faqQuestion {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-4);
-    padding-block: var(--space-4);
-    font-size: var(--step-1);
-    font-weight: 600;
-    cursor: pointer;
-    list-style: none;
-
-    &::-webkit-details-marker {
-      display: none;
-    }
-
-    &::after {
-      content: '+';
-      flex: none;
-      color: var(--accent);
-      font-size: var(--step-2);
-      line-height: 1;
-    }
-  }
-
-  .faqItem[open] > .faqQuestion::after {
-    content: '−';
-  }
-
-  .faqAnswer {
-    padding-block-end: var(--space-4);
-    color: var(--text-2);
-    line-height: 1.6;
-
-    & a {
-      color: var(--accent);
-      text-decoration: underline;
-    }
-  }
-
-  .closing {
-    display: grid;
-    justify-items: center;
-    gap: var(--space-4);
-    inline-size: 100%;
-    padding: var(--space-8) var(--space-5);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-3);
-    background:
-      radial-gradient(
-        40rem 16rem at 50% 0%,
-        color-mix(in srgb, var(--orangered-6) 14%, transparent),
-        transparent 70%
-      ),
-      var(--surface-card);
-    text-align: center;
-
-    & .lede {
-      max-inline-size: 52ch;
-      text-align: center;
-    }
-
-    & .note {
-      text-align: center;
-    }
-  }
-
-  .footer {
-    display: grid;
-    justify-items: center;
-    gap: var(--space-3);
-    padding-block: var(--space-6);
-    border-block-start: var(--border-width) solid var(--border);
-    text-align: center;
-  }
-
-  .disclaimer {
-    max-inline-size: 48ch;
-    color: var(--text-3);
-    font-size: var(--step-minus-2);
-  }
-
-  /* Inner pages (About, Donate, 404): a centered heading block, then the same sections. */
-  .pageHero {
-    display: grid;
-    justify-items: center;
-    gap: var(--space-4);
-    padding-block: var(--space-7) var(--space-6);
-    text-align: center;
-
-    & .lede {
-      max-inline-size: 46ch;
-    }
-  }
-
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: var(--space-3);
-  }
-
-  .cardsTwo {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: var(--space-4);
-    inline-size: 100%;
-
-    @media (width >= 40rem) {
-      grid-template-columns: repeat(2, 1fr);
-    }
-  }
-
-  /* Three cards: one column, then three across, so a tablet never leaves one alone. */
-  .cardsThree {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: var(--space-4);
-    inline-size: 100%;
-
-    @media (width >= 48rem) {
-      grid-template-columns: repeat(3, 1fr);
-    }
-  }
-
-  .cardAction {
-    display: inline-flex;
-    align-items: center;
-    margin-block-start: var(--space-2);
-    padding: var(--space-2) var(--space-4);
-    border: var(--border-width) solid var(--border-strong);
-    border-radius: var(--radius-pill);
-    color: var(--text-1);
-    font-size: var(--step-minus-1);
-    font-weight: 600;
-
-    &:hover {
-      border-color: var(--accent);
-      color: var(--accent);
-    }
-  }
-
-  /* Beside a large button, the pill grows to match it. */
-  .actions .cardAction {
-    margin-block-start: 0;
-    padding: var(--space-3) var(--space-5);
-    font-size: var(--step-0);
-  }
-
-  .cardText a,
-  .lede a {
-    color: var(--accent);
-    text-decoration: underline;
   }
 
   .bigNumber {
-    color: var(--accent);
+    color: var(--public-accent);
     font-size: clamp(4rem, 3rem + 8vw, 8rem);
     font-weight: 800;
     line-height: 1;
     letter-spacing: -0.04em;
+  }
+
+  .note {
+    max-inline-size: 42ch;
+    color: var(--public-text-3);
+    font-size: var(--step-minus-1);
+  }
+
+  /* Home's opening: centered and stacked, then words and the app side by side. */
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-7);
+    padding-block: var(--space-7) var(--public-space-8);
+
+    @media (width >= 56rem) {
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      align-items: center;
+    }
+  }
+
+  .heroText {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-4);
+    text-align: center;
+
+    @media (width >= 56rem) {
+      justify-items: start;
+      text-align: start;
+    }
+
+    & .lead {
+      max-inline-size: 38ch;
+    }
+  }
+
+  .preview {
+    inline-size: min(100%, 36rem);
+    margin-inline: auto;
+
+    @media (width >= 56rem) {
+      inline-size: 100%;
+    }
+  }
+
+  /* The sign-in form and the rows of buttons draw their buttons in orange, and larger. */
+  .signIn,
+  .buttons {
+    --primary-contrast: var(--public-accent-contrast);
+    --primary-fill: var(--public-accent-fill);
+    --primary-fill-hover: var(--public-accent-fill-hover);
+    --action-contrast: var(--public-text-1);
+    --action-fill: var(--public-card);
+    --action-fill-hover: var(--public-hover);
+    --focus-ring: var(--public-focus-ring);
+    --type-button: 600 var(--step-1) / 1 var(--font-reddit-sans, system-ui), sans-serif;
+  }
+
+  /* A label too long for its line wraps, and the button grows with it. */
+  .signIn button,
+  .buttons :is(a, button) {
+    block-size: auto;
+    min-block-size: 48px;
+    padding-block: var(--space-2);
+
+    /* An even number of pixels over the font size, so a label on one line doesn't move. */
+    line-height: calc(1em + var(--space-2));
+    text-align: center;
+    white-space: normal;
+  }
+
+  /* The sign-in form: its button fills it. */
+  .signIn {
+    display: grid;
+    inline-size: 100%;
+    max-inline-size: 22rem;
+    margin-block-start: var(--space-2);
+  }
+
+  .alert {
+    --border: color-mix(in srgb, var(--danger) 40%, transparent);
+    --surface-card: color-mix(in srgb, var(--danger) 10%, transparent);
+    --type-label: 400 var(--step-minus-1) / 1.5 var(--font-reddit-sans, system-ui), sans-serif;
+
+    inline-size: min(100%, 30rem);
+    text-align: start;
+  }
+
+  .section {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+    padding-block: var(--space-7);
+    text-align: center;
+  }
+
+  /* The panel that closes a page. */
+  .closing {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: var(--space-4);
+    margin-block: var(--space-7);
+
+    /* The sides give way when large text leaves the words no room. */
+    padding: var(--public-space-8) min(var(--space-5), 10%);
+    border: var(--border-width) solid var(--public-border);
+    border-radius: var(--radius-3);
+    background:
+      radial-gradient(
+        40rem 16rem at 50% 0%,
+        color-mix(in srgb, var(--public-orangered) 14%, transparent),
+        transparent 70%
+      ),
+      var(--public-card);
+    text-align: center;
+
+    & .lead {
+      max-inline-size: 52ch;
+    }
+  }
+
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: center;
+    gap: var(--space-3);
+
+    /* The second button is outlined. */
+    & > a:last-child {
+      border-color: var(--public-border-strong);
+    }
   }
 }

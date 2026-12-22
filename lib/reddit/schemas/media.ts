@@ -8,7 +8,6 @@ import {
   OembedSchema,
   PreviewSchema,
   RedditVideoSchema,
-  SourceSchema,
   VariantsSchema,
 } from './generated'
 
@@ -18,14 +17,12 @@ import {
  * may omit rather than what our samples happened to contain.
  */
 
-export const ImageSource = SourceSchema
-
-export const PreviewImage = ImageSchema.pick({ source: true, resolutions: true }).extend({
+const PreviewImage = ImageSchema.pick({ source: true, resolutions: true }).extend({
   // gif, mp4, obfuscated (pre-blurred), nsfw (pre-blurred)
   variants: VariantsSchema.optional(),
 })
 
-export const RedditVideo = RedditVideoSchema.pick({
+const RedditVideo = RedditVideoSchema.pick({
   hls_url: true,
   fallback_url: true,
   width: true,

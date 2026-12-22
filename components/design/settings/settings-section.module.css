@@ -1,0 +1,23 @@
+@layer components {
+  .section {
+    min-inline-size: 0;
+    scroll-margin-block-start: calc(57px + env(safe-area-inset-top, 0px));
+  }
+
+  .title {
+    margin-block: var(--space-4) var(--space-2);
+    color: var(--text-body);
+    font: var(--type-section-title);
+    line-height: 24px;
+    letter-spacing: -0.005em;
+  }
+
+  .rows {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .section [role='switch'] {
+    min-block-size: 48px;
+  }
+}

@@ -2,22 +2,27 @@
 
 import { createContext, use, useLayoutEffect, useSyncExternalStore } from 'react'
 
+import { createListeners } from '@/lib/browser/listeners'
+
 /** True inside a post opened over the page (`PostStack`). */
 export const InPost = createContext(false)
 
 let openPosts = 0
-const listeners = new Set<() => void>()
+const listeners = createListeners()
 
-function subscribe(onChange: () => void) {
-  listeners.add(onChange)
-  return () => {
-    listeners.delete(onChange)
-  }
+/** Calls `onChange` when a post opens or closes. Returns the function that stops it. */
+export function watchPostOpen(onChange: () => void) {
+  return listeners.subscribe(onChange)
 }
 
 function setOpen(change: number) {
   openPosts += change
-  for (const onChange of listeners) onChange()
+  listeners.notify()
+}
+
+/** Whether a post is open over the page on screen. A hidden page's post doesn't count. */
+export function isPostOpen() {
+  return openPosts > 0
 }
 
 /**
@@ -40,7 +45,7 @@ export function useMarkPostOpen() {
 export function useUnderPost(): boolean {
   const inside = use(InPost)
   const open = useSyncExternalStore(
-    subscribe,
+    watchPostOpen,
     () => openPosts > 0,
     () => false,
   )

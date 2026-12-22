@@ -3,7 +3,7 @@ import type { Config } from 'stylelint'
 const config: Config = {
   extends: ['stylelint-config-standard'],
   plugins: ['./stylelint/require-components-layer.ts'],
-  ignoreFiles: ['.next/**', 'coverage/**', 'node_modules/**'],
+  ignoreFiles: ['.next/**', 'coverage/**', 'node_modules/**', 'storybook-static/**'],
   rules: {
     'viewer-for-reddit/require-components-layer': true,
     // CSS Modules are consumed from TS as `styles.fooBar`.
@@ -11,34 +11,24 @@ const config: Config = {
       '^[a-z][a-zA-Z0-9]*$',
       { message: 'Use camelCase class names in CSS Modules.' },
     ],
-    // Colors come from tokens (app/styles/tokens.css) only.
+    // Colors come from tokens (app/styles/tokens.css and design-tokens.css) only.
     'color-no-hex': true,
     'color-named': 'never',
     'declaration-no-important': true,
   },
   overrides: [
     {
-      files: ['app/styles/tokens.css'],
+      files: [
+        'app/styles/tokens.css',
+        'app/styles/design-tokens.css',
+        'app/styles/public-tokens.css',
+      ],
       rules: { 'color-no-hex': null },
     },
     {
       // Global styles may target Reddit's own markup classes and state attributes.
       files: ['app/styles/*.css'],
       rules: { 'selector-class-pattern': null },
-    },
-    {
-      // CSS Carousel is newer than Stylelint's selector lists:
-      // `::scroll-button(left|right)` arguments and `:target-current` are spec syntax.
-      files: ['components/media/gallery.module.css'],
-      rules: {
-        'selector-type-no-unknown': [true, { ignoreTypes: ['left', 'right'] }],
-        'selector-pseudo-class-no-unknown': [true, { ignorePseudoClasses: ['target-current'] }],
-      },
-    },
-    {
-      // `:global` keeps Reddit's own markup classes unhashed inside a CSS Module.
-      files: ['components/reddit-html.module.css'],
-      rules: { 'selector-pseudo-class-no-unknown': [true, { ignorePseudoClasses: ['global'] }] },
     },
     {
       // Reduced-motion overrides must beat component animations.

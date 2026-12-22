@@ -8,7 +8,9 @@ import {
   ACCESS_COOKIE,
   OAUTH_COOKIE,
   REFRESH_COOKIE,
+  sealAccess,
   sealOAuthState,
+  sealRefresh,
   unsealAccess,
   unsealOAuthState,
   unsealRefresh,
@@ -238,7 +240,7 @@ describe('callback logging', () => {
 
 describe('GET /api/auth/signout', () => {
   it('clears the session and explains an expiry', async () => {
-    const response = signout(get('/api/auth/signout?reason=expired&next=/r/pics'))
+    const response = await signout(get('/api/auth/signout?reason=expired&next=/r/pics'))
     const url = location(response)
     expect(url.pathname).toBe('/')
     expect(url.searchParams.get('error')).toBe('session_expired')
@@ -248,7 +250,87 @@ describe('GET /api/auth/signout', () => {
   })
 
   it('redirects plainly without a reason', async () => {
-    const url = location(signout(get('/api/auth/signout')))
+    const url = location(await signout(get('/api/auth/signout')))
     expect(url.search).toBe('')
+  })
+})
+
+describe('GET /api/auth/signout with a session', () => {
+  async function session() {
+    const access = await sealAccess({ accessToken: 'at', expiresAt: Date.now() + 3_600_000 })
+    const refresh = await sealRefresh({ v: 1, refreshToken: 'rt', username: 'u', scope: '' })
+    return `${ACCESS_COOKIE}=${access}; ${REFRESH_COOKIE}=${refresh}`
+  }
+  const from = (site: string, cookie: string) =>
+    new NextRequest(new URL('/api/auth/signout?reason=expired&next=/r/pics', ORIGIN), {
+      headers: { cookie, 'sec-fetch-site': site },
+    })
+
+  it.each(['cross-site', 'same-site'])('asks first when the session works (%s)', async (site) => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json({ name: 'u' })),
+    )
+    const response = await signout(from(site, await session()))
+    expect(location(response).pathname).toBe('/signout')
+    expect(response.headers.getSetCookie()).toEqual([])
+  })
+
+  it('asks first when Reddit cannot say whether the session works', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new Error('network')
+      }),
+    )
+    const response = await signout(from('cross-site', await session()))
+    expect(location(response).pathname).toBe('/signout')
+  })
+
+  it.each(['cross-site', 'same-origin'])(
+    'clears a session Reddit rejects, so the app can send a reader there (%s)',
+    async (site) => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => new Response('', { status: 401 })),
+      )
+      const response = await signout(from(site, await session()))
+      expect(location(response).searchParams.get('error')).toBe('session_expired')
+      expect(location(response).searchParams.get('next')).toBe('/r/pics')
+      expect(response.cookies.get(ACCESS_COOKIE)?.value).toBe('')
+      expect(response.cookies.get(REFRESH_COOKIE)?.value).toBe('')
+    },
+  )
+
+  it.each(['same-origin', 'none', ''])(
+    'asks first for a %j request too, which a link in the site itself would be',
+    async (site) => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => Response.json({ name: 'u' })),
+      )
+      const response = await signout(from(site, await session()))
+      expect(location(response).pathname).toBe('/signout')
+      expect(response.headers.getSetCookie()).toEqual([])
+    },
+  )
+
+  it('clears without asking Reddit when there is no session', async () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    const response = await signout(from('same-origin', ''))
+    expect(location(response).pathname).toBe('/')
+    expect(response.headers.getSetCookie().join()).toMatch(/__Host-rv_rt=;.*Secure/)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+})
+
+describe('signing in again after a failed attempt', () => {
+  it('keeps the page to return to', async () => {
+    const cookie = `${OAUTH_COOKIE}=${await sealOAuthState({ state: STATE, next: '/r/pics' })}`
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const response = await callback(get('/api/auth/callback/reddit?error=access_denied', cookie))
+    expect(location(response).searchParams.get('next')).toBe('/r/pics')
+    vi.restoreAllMocks()
   })
 })

@@ -27,25 +27,26 @@ export const SITE = {
   ],
 } as const
 
+/** The icons of the signed-out pages' cards (`components/site/landing-icons.tsx`). */
 export type FeatureIconName =
   | 'no-ads'
+  | 'no-id'
   | 'sort'
+  | 'live'
+  | 'star'
+  | 'chat'
+  | 'sparkle'
   | 'user'
   | 'lock'
-  | 'code'
   | 'read'
-  | 'chat'
   | 'play'
   | 'server'
+  | 'code'
   | 'heart'
-  | 'star'
   | 'bug'
   | 'share'
-  | 'live'
-  | 'no-id'
-  | 'sparkle'
 
-/** The landing page's reasons to sign in: a short title and one sentence each. */
+/** The landing page's reasons to sign in: an icon, a short title and one sentence each. */
 export const FEATURES: ReadonlyArray<{ icon: FeatureIconName; title: string; text: string }> = [
   {
     icon: 'no-ads',
@@ -73,7 +74,7 @@ export const FEATURES: ReadonlyArray<{ icon: FeatureIconName; title: string; tex
     text: 'The Active page lists the busiest game, match, and daily threads from the last 12 hours.',
   },
   {
-    icon: 'read',
+    icon: 'live',
     title: 'Reddit live threads',
     text: "Open a Reddit live thread here, and new updates appear as they're posted.",
   },
@@ -94,6 +95,31 @@ export const FEATURES: ReadonlyArray<{ icon: FeatureIconName; title: string; tex
   },
 ]
 
+/** Invented posts for the home page's picture of a feed, so it needs no one else's content. */
+export const SAMPLE_POSTS = [
+  {
+    community: 'woodworking',
+    age: '5h',
+    title: "I rebuilt my grandfather's workbench from reclaimed oak",
+    score: '2.4K',
+    comments: '184',
+  },
+  {
+    community: 'AskReddit',
+    age: '3h',
+    title: 'What small habit made your mornings better?',
+    score: '1.1K',
+    comments: '962',
+  },
+  {
+    community: 'selfhosted',
+    age: '7h',
+    title: 'My home server now runs on a Raspberry Pi and a spare hard drive',
+    score: '864',
+    comments: '73',
+  },
+] as const
+
 /** How it works, in order. */
 export const STEPS = [
   {
@@ -102,7 +128,7 @@ export const STEPS = [
   },
   {
     title: 'Choose what to read',
-    text: 'Open your home feed, a community, or a multireddit, then pick how to sort it.',
+    text: 'Open your home feed, a community, or a custom feed, then pick how to sort it.',
   },
   {
     title: 'Join in',
@@ -212,6 +238,9 @@ export const SHARE_IMAGE = {
   type: 'image/png',
 } as const
 
+/** The home page's title in search results, link previews, and Twitter cards. */
+export const HOME_TITLE = `${SITE.name}: Browse Reddit Without Ads`
+
 /**
  * Open Graph fields every page shares. Next merges metadata shallowly, so a
  * page that sets `openGraph` spreads this in rather than losing it. (The
@@ -255,6 +284,7 @@ export const PRIVATE_PREFIXES = [
   '/saved',
   '/search',
   '/settings',
+  '/submit',
   '/subreddits',
   '/user/',
 ] as const

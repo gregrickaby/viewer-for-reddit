@@ -1,7 +1,8 @@
 'use client'
 
-import { useEffect, useRef, useSyncExternalStore, type FocusEvent } from 'react'
+import { useEffect, useRef, useSyncExternalStore, type FocusEvent, type MouseEvent } from 'react'
 
+import { Toast } from '@/components/design/ui/toast'
 import {
   dismiss,
   getServerSnapshot,
@@ -9,8 +10,8 @@ import {
   pause,
   resume,
   subscribe,
-  type Toast,
-} from '@/lib/toasts'
+  type Toast as ToastData,
+} from '@/lib/browser/toasts'
 
 import styles from './toaster.module.css'
 
@@ -23,9 +24,40 @@ import styles from './toaster.module.css'
 export function Toaster() {
   const toasts = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)
   const root = useRef<HTMLDivElement>(null)
+  /** Where focus was before it came into the toasts, for when the last one closes. */
+  const before = useRef<HTMLElement | null>(null)
+
+  function remember(from: EventTarget | null) {
+    // No origin means focus came back with the window: where it was before still stands.
+    if (!from || (from instanceof Node && root.current?.contains(from))) return
+    before.current = from instanceof HTMLElement ? from : null
+  }
+
+  /**
+   * A keyboard reader's focus moves to the next toast, else the previous one, else back where it
+   * was, instead of dropping to the top of the page. A pointer's click moves nothing, so it
+   * doesn't hold the next toast's timer.
+   */
+  function close(id: number) {
+    const focused = document.activeElement
+    const item = focused?.closest(`[data-toast="${id}"]`)
+    if (root.current && item && focused?.matches(':focus-visible')) {
+      const buttons = [...root.current.querySelectorAll('button')]
+      const index = buttons.findIndex((button) => button === focused)
+      const next = buttons[index + 1] ?? buttons[index - 1]
+      // The toasts are fixed on screen; the place on the page may have scrolled out of view.
+      if (next) next.focus({ preventScroll: true })
+      else before.current?.focus()
+    }
+    dismiss(id)
+  }
+
+  function renderToast(item: ToastData) {
+    return <ToastItem item={item} key={item.id} onClose={() => close(item.id)} onEnter={remember} />
+  }
 
   // Reopening moves the region to the top of the top layer, so a toast shows
-  // above a dialog (the gallery lightbox) opened after the page loaded. A modal
+  // above a dialog (the full-screen picture viewer) opened after the page loaded. A modal
   // dialog leaves it inert, so there it can be read but not closed or paused.
   useEffect(() => {
     const element = root.current
@@ -37,7 +69,13 @@ export function Toaster() {
   }, [toasts])
 
   return (
-    <div className={styles.root} popover="manual" ref={root}>
+    <div
+      aria-label="Notifications"
+      className={styles.root}
+      popover="manual"
+      ref={root}
+      role="region"
+    >
       <div aria-atomic="false" className={styles.region} role="status">
         {toasts.filter((item) => item.tone === 'success').map(renderToast)}
       </div>
@@ -48,35 +86,42 @@ export function Toaster() {
   )
 }
 
-function renderToast(item: Toast) {
-  return <ToastItem item={item} key={item.id} />
-}
-
-function ToastItem({ item }: { item: Toast }) {
+function ToastItem({
+  item,
+  onClose,
+  onEnter,
+}: {
+  item: ToastData
+  onClose: () => void
+  /** Called with what had focus before it came to this toast. */
+  onEnter: (from: EventTarget | null) => void
+}) {
   function onBlur(event: FocusEvent<HTMLDivElement>) {
-    if (!event.currentTarget.contains(event.relatedTarget)) resume(item.id)
+    // The pointer still over it holds it when focus leaves.
+    if (event.currentTarget.contains(event.relatedTarget)) return
+    if (!event.currentTarget.matches(':hover')) resume(item.id)
+  }
+
+  function onFocus(event: FocusEvent<HTMLDivElement>) {
+    pause(item.id)
+    onEnter(event.relatedTarget)
+  }
+
+  // Focus inside still holds the toast when the pointer leaves it.
+  function onMouseLeave(event: MouseEvent<HTMLDivElement>) {
+    if (!event.currentTarget.contains(document.activeElement)) resume(item.id)
   }
 
   return (
-    <div
-      className={styles.toast}
-      data-tone={item.tone}
+    <Toast
+      data-toast={item.id}
+      message={item.message}
       onBlur={onBlur}
-      onFocus={() => pause(item.id)}
+      onClose={onClose}
+      onFocus={onFocus}
       onMouseEnter={() => pause(item.id)}
-      onMouseLeave={() => resume(item.id)}
-    >
-      <p className={styles.message}>{item.message}</p>
-      <button
-        aria-label="Close notification"
-        className={styles.close}
-        onClick={() => dismiss(item.id)}
-        type="button"
-      >
-        <svg aria-hidden="true" focusable="false" height="14" viewBox="0 0 14 14" width="14">
-          <path d="M3 3l8 8M11 3l-8 8" />
-        </svg>
-      </button>
-    </div>
+      onMouseLeave={onMouseLeave}
+      tone={item.tone}
+    />
   )
 }

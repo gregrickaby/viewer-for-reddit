@@ -27,12 +27,13 @@ async function signIn(page: Page) {
 
 function topPost(page: Page) {
   return page.evaluate(() => {
-    const header = document.querySelector('header')!.getBoundingClientRect().bottom
-    return (
-      document
-        .elementFromPoint(window.innerWidth / 2, header + 8)
-        ?.closest<HTMLElement>('li[data-fullname]')?.dataset.fullname ?? null
+    const header = Math.max(0, document.querySelector('header')!.getBoundingClientRect().bottom)
+    // The feed saves the next post when one shows 8px or less under the header (SLIVER).
+    const sliver = 8
+    const post = [...document.querySelectorAll<HTMLElement>('main li[data-fullname]')].find(
+      (li) => li.getBoundingClientRect().bottom > header + sliver,
     )
+    return post?.dataset.fullname ?? null
   })
 }
 
@@ -59,7 +60,7 @@ async function run(browser: Browser, label: string, options: Parameters<Browser[
   await page.waitForTimeout(1500)
   const first = await page.locator(POSTS).first().getAttribute('data-fullname')
   const gap = await page.evaluate((fullname) => {
-    const header = document.querySelector('header')!.getBoundingClientRect().bottom
+    const header = Math.max(0, document.querySelector('header')!.getBoundingClientRect().bottom)
     const el = document.querySelector(`li[data-fullname="${fullname}"]`)
     return el ? Math.round(el.getBoundingClientRect().top - header) : null
   }, post)

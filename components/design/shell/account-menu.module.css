@@ -1,0 +1,37 @@
+@layer components {
+  /* The avatar is the button: a 32px circle, with a 44px tap area on touch screens. */
+  .trigger {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    block-size: 32px;
+    inline-size: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: none;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    @media (pointer: coarse) {
+      &::after {
+        content: '';
+        position: absolute;
+        inset: -6px;
+      }
+    }
+  }
+
+  /* The small menu is at least 256px wide; the list inside scrolls when the panel is too tall. */
+  .body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-block-size: 0;
+    min-inline-size: 256px;
+  }
+}

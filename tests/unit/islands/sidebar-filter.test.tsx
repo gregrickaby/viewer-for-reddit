@@ -1,130 +1,112 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const push = vi.fn()
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
+import type { NavSection } from '@/components/design/shell/nav-list'
+import { SidebarNav } from '@/components/islands/sidebar-nav'
 
-const { SidebarFilter } = await import('@/components/islands/sidebar-filter')
+vi.mock('next/navigation', () => ({ usePathname: () => '/r/Baking' }))
+
+const MANAGE = { href: '/subreddits', label: 'Manage communities' }
+const SECTIONS: NavSection[] = [
+  {
+    open: true,
+    title: 'Communities',
+    rows: [
+      MANAGE,
+      { href: '/r/houseplants', label: 'r/houseplants' },
+      { href: '/r/Baking', label: 'r/Baking' },
+    ],
+  },
+]
+
+function show(sections = SECTIONS) {
+  return render(
+    <SidebarNav
+      filter={{ keep: MANAGE.href, section: 'Communities' }}
+      ignore={[MANAGE.href]}
+      rows={[]}
+      sections={sections}
+    />,
+  )
+}
+
+const box = () => screen.getByRole('searchbox', { name: 'Filter sidebar communities' })
+const type = (value: string) => fireEvent.change(box(), { target: { value } })
+const shown = () => screen.getAllByRole('link').map((link) => link.textContent)
+const details = () => document.querySelector('details')!
+const status = () => screen.getByRole('status').textContent
+
+beforeEach(() => {
+  vi.useFakeTimers()
+})
 
 afterEach(() => {
   cleanup()
-  push.mockClear()
+  vi.useRealTimers()
 })
 
-function communities(count: number) {
-  return Array.from({ length: count }, (_, i) => ({
-    key: `t5_${i}`,
-    name: `Sub${i}`,
-    label: `r/Sub${i}`,
-    href: `/r/Sub${i}`,
-    icon: null,
-  }))
-}
-
-describe('SidebarFilter', () => {
-  it('keeps the tab when it filters people without JavaScript', () => {
-    render(
-      <SidebarFilter
-        fallback="u"
-        items={communities(60)}
-        limit={50}
-        manageFields={{ tab: 'people' }}
-        manageHref="/subreddits"
-        noun="people"
-      />,
-    )
-    expect(screen.getByRole('search').querySelector('input[name="tab"]')).toHaveProperty(
-      'value',
-      'people',
-    )
-    expect(screen.getByRole('link', { name: 'All 60 people →' }).getAttribute('href')).toBe(
-      '/subreddits?tab=people',
-    )
+describe('filtering communities in the sidebar', () => {
+  it('names its box for the sidebar, apart from the page filter', () => {
+    show()
+    expect(box().getAttribute('placeholder')).toBe('Filter communities')
   })
 
-  it('lists the first few, links to the rest, and filters all of them as you type', () => {
-    render(
-      <SidebarFilter
-        fallback="r"
-        items={communities(60)}
-        limit={50}
-        manageHref="/subreddits"
-        noun="communities"
-      />,
-    )
-    expect(screen.getAllByRole('link', { name: /^r\/Sub/ })).toHaveLength(50)
-    expect(screen.getByRole('link', { name: 'All 60 communities →' })).toBeTruthy()
-
-    fireEvent.change(screen.getByRole('searchbox'), { target: { value: ' sub5' } })
-    const names = screen.getAllByRole('link').map((link) => link.getAttribute('href'))
-    expect(names).toContain('/r/Sub5')
-    expect(names).toContain('/r/Sub59')
-    expect(names).not.toContain('/r/Sub4')
-    expect(screen.queryByRole('link', { name: /^All/ })).toBeNull()
+  it('narrows the rows at once, keeping the manage row and the current mark', () => {
+    show()
+    type('r/BAK')
+    expect(shown()).toEqual(['Manage communities', 'r/Baking'])
+    expect(screen.getByRole('link', { name: 'r/Baking' }).getAttribute('aria-current')).toBe('page')
   })
 
-  it('opens the first match on Enter', () => {
-    render(
-      <SidebarFilter
-        fallback="r"
-        items={communities(12)}
-        limit={50}
-        manageHref="/subreddits"
-        noun="communities"
-      />,
-    )
-    const input = screen.getByRole('searchbox')
-    fireEvent.change(input, { target: { value: 'sub1' } })
-    act(() => {
-      fireEvent.submit(input.closest('form')!)
-    })
-    expect(push).toHaveBeenCalledWith('/r/Sub1')
+  it('opens a closed section to show a match, and closes it again when cleared', () => {
+    show()
+    details().open = false
+    type('bak')
+    expect(details().open).toBe(true)
+    type('')
+    expect(details().open).toBe(false)
   })
 
-  it('says so when nothing matches, and stays put on Enter', () => {
-    render(
-      <SidebarFilter
-        fallback="r"
-        items={communities(12)}
-        limit={50}
-        manageHref="/subreddits"
-        noun="communities"
-      />,
-    )
-    const input = screen.getByRole('searchbox')
-    fireEvent.change(input, { target: { value: 'zzz' } })
-    expect(screen.getByRole('status').textContent).toBe('No communities match "zzz".')
-    fireEvent.submit(input.closest('form')!)
-    expect(push).not.toHaveBeenCalled()
+  it('says in words that nothing matches', () => {
+    show()
+    type('zzz')
+    expect(screen.getByText('No communities match "zzz".')).toBeTruthy()
+    expect(shown()).toEqual(['Manage communities'])
   })
 
-  it('skips the filter for a list of ten or fewer', () => {
-    render(
-      <SidebarFilter
-        fallback="r"
-        items={communities(10)}
-        limit={50}
-        manageHref="/subreddits"
-        noun="communities"
-      />,
-    )
+  it('clears on Escape, and lets Escape through once empty', () => {
+    show()
+    type('bak')
+    expect(fireEvent.keyDown(box(), { key: 'Escape' })).toBe(false)
+    expect((box() as HTMLInputElement).value).toBe('')
+    expect(shown()).toHaveLength(3)
+    expect(fireEvent.keyDown(box(), { key: 'Escape' })).toBe(true)
+  })
+
+  it('clears with the Clear filter button and keeps focus in the box', () => {
+    show()
+    type('bak')
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filter' }))
+    expect(shown()).toHaveLength(3)
+    expect(document.activeElement).toBe(box())
+  })
+
+  it('announces the result once typing pauses, not on every key', () => {
+    show()
+    type('b')
+    act(() => vi.advanceTimersByTime(200))
+    type('ba')
+    act(() => vi.advanceTimersByTime(400))
+    expect(status()).toBe('')
+    act(() => vi.advanceTimersByTime(200))
+    expect(status()).toBe('1 community matches')
+    type('')
+    expect(status()).toBe('')
+  })
+
+  it('has no box when there are no communities', () => {
+    show([{ open: true, rows: [MANAGE], title: 'Communities' }])
     expect(screen.queryByRole('searchbox')).toBeNull()
-    expect(screen.getAllByRole('link')).toHaveLength(10)
-  })
-
-  it('submits to the Subscriptions page without JavaScript', () => {
-    render(
-      <SidebarFilter
-        fallback="r"
-        items={communities(12)}
-        limit={50}
-        manageHref="/subreddits"
-        noun="communities"
-      />,
-    )
-    const form = screen.getByRole('search')
-    expect(form.getAttribute('action')).toBe('/subreddits')
-    expect(form.getAttribute('method')).toBe('get')
   })
 })

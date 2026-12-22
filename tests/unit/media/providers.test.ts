@@ -4,7 +4,7 @@ import { resolveMedia } from '@/lib/media/detect'
 import { giphy, imgur, redgifs } from '@/lib/media/providers/animated-hosts'
 import { social, soundcloud, spotify } from '@/lib/media/providers/audio-and-social'
 import { cspSources, findProvider, PROVIDERS } from '@/lib/media/providers/registry'
-import { aspectOf } from '@/lib/media/providers/shared'
+import { aspectOf, embed } from '@/lib/media/providers/shared'
 import type { Provider } from '@/lib/media/providers/types'
 import { streamable, tiktok, twitch, vimeo } from '@/lib/media/providers/video-hosts'
 import { parseStart, youtube } from '@/lib/media/providers/youtube'
@@ -91,7 +91,7 @@ describe('YouTube', () => {
     const embed = embedOf('https://youtu.be/dQw4w9WgXcQ?t=1m30s')
     expect(embed).toMatchObject({ provider: 'youtube', aspectRatio: 16 / 9, height: null })
     expect(embed.iframeSrc).toBe(
-      'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&playsinline=1&start=90',
+      'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&mute=1&playsinline=1&start=90',
     )
     const media = resolveMedia(linkTo('https://youtu.be/dQw4w9WgXcQ')) as Embed
     expect(media.poster?.src).toBe('https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg')
@@ -175,15 +175,15 @@ describe('video hosts', () => {
 describe('animated hosts', () => {
   it('Redgifs embeds its own player (it has sound), from any URL form', () => {
     for (const url of [
-      'https://www.redgifs.com/watch/palegreensamelcont',
-      'https://redgifs.com/ifr/palegreensamelcont',
-      'https://v3.redgifs.com/watch/palegreensamelcont',
-      'https://thumbs2.redgifs.com/PaleGreenSamelCont-mobile.mp4',
+      'https://www.redgifs.com/watch/quietgreenmeadowlark',
+      'https://redgifs.com/ifr/quietgreenmeadowlark',
+      'https://v3.redgifs.com/watch/quietgreenmeadowlark',
+      'https://thumbs2.redgifs.com/QuietGreenMeadowLark-mobile.mp4',
     ]) {
-      expect(parse(redgifs, url)).toEqual({ id: 'palegreensamelcont' })
+      expect(parse(redgifs, url)).toEqual({ id: 'quietgreenmeadowlark' })
     }
-    expect(embedOf('https://www.redgifs.com/watch/palegreensamelcont').iframeSrc).toBe(
-      'https://www.redgifs.com/ifr/palegreensamelcont',
+    expect(embedOf('https://www.redgifs.com/watch/quietgreenmeadowlark').iframeSrc).toBe(
+      'https://www.redgifs.com/ifr/quietgreenmeadowlark',
     )
   })
 
@@ -387,5 +387,38 @@ describe('registry', () => {
 
   it('falls back to 16:9 without size information', () => {
     expect(aspectOf(linkTo('https://example.com/'))).toBe(16 / 9)
+  })
+})
+
+describe('addresses that only look like videos', () => {
+  it.each([
+    'https://www.youtube.com/embed/videoseries?list=PL123',
+    'https://www.youtube.com/embed/live_stream?channel=UC123',
+  ])('takes %s for no single video', (url) => {
+    expect(parse(youtube, url)).toBeNull()
+  })
+
+  it.each(['https://www.redgifs.com/users/somecreator', 'https://redgifs.com/niches/somename'])(
+    'takes %s for no single gif',
+    (url) => {
+      expect(parse(redgifs, url)).toBeNull()
+    },
+  )
+
+  it('keeps a permalink on reddit.com', () => {
+    const value = sample('Link', (v) => v.is_self === false && !v.removed_by_category)
+    const link = Link.parse({ ...value, url: 'x', url_overridden_by_dest: undefined })
+    const media = embed(
+      { ...link, permalink: '@example.test/' },
+      { provider: 'youtube', iframeSrc: '' },
+    )
+    expect(media).toMatchObject({ embed: { originalUrl: 'https://www.reddit.com/@example.test/' } })
+  })
+})
+
+describe('audio players in the content security policy', () => {
+  it('frames exactly the Spotify and SoundCloud player hosts', () => {
+    expect(spotify.csp).toEqual({ frameSrc: ['https://open.spotify.com'] })
+    expect(soundcloud.csp).toEqual({ frameSrc: ['https://w.soundcloud.com'] })
   })
 })

@@ -1,0 +1,6 @@
+/* The design uses the device font. */
+@layer base {
+  html {
+    font-family: var(--font-ui);
+  }
+}

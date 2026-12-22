@@ -24,12 +24,22 @@ interface Fixtures {
       failNext?: number
       /** Repeat the front page's samples this many times, for a feed many pages deep. */
       feedCopies?: number
+      /** Make the front page's first post the signed-in reader's. */
+      ownPost?: boolean
+      /** Add a video Reddit is still processing, at /r/pics/comments/e2efresh. */
+      freshVideo?: boolean
       /** Post a comment to the busy game thread, /r/pics/comments/e2elive. */
       addLiveComment?: string
       /** Replace that thread's body, like a score bot editing it. */
       liveBody?: string
       /** Add an update to the live thread /live/e2elivethread1. */
       addLiveUpdate?: string
+      /** Space-separated scopes that sign-ins after this are not granted, such as `report`. */
+      omitScope?: string
+      /** Turn refresh tokens down, as after a reader removes the app's access. */
+      revoked?: boolean
+      /** Freeze the subscriber list as it is now, as when Reddit's list trails a join or leave. */
+      lagSubscriptions?: boolean
     }): Promise<void>
     state(): Promise<MockState>
   }
@@ -54,11 +64,13 @@ function setCookies(response: APIResponse): Array<{ name: string; value: string 
 }
 
 /**
- * Signs in by following the OAuth redirects with the request client, then gives
- * the page the session cookies without their `Secure` flag. WebKit on Linux drops
- * `Secure` cookies on http://localhost, so the browser flow loses its state cookie.
+ * Signs in by following the OAuth redirects with the request client, then gives the page the
+ * session. WebKit can't sign in through the page here: the mock sends the reader back to the
+ * http address, and the state cookie stays behind. Over https (the e2e run, see tls-proxy.ts)
+ * the session cookies go in `Secure`, as the app sets them. Over http, which the QA tools use,
+ * they go in without it, and only WebKit on a Mac keeps them.
  */
-async function signInWithoutSecure(page: Page, request: APIRequestContext, baseURL: string) {
+export async function signInWithoutSecure(page: Page, request: APIRequestContext, baseURL: string) {
   const login = await request.get(`${baseURL}/api/auth/login`, { maxRedirects: 0 })
   const authorize = await request.get(login.headers().location!, { maxRedirects: 0 })
   const state = setCookies(login).map(({ name, value }) => `${name}=${value}`)
@@ -67,9 +79,10 @@ async function signInWithoutSecure(page: Page, request: APIRequestContext, baseU
     maxRedirects: 0,
   })
   const session = setCookies(callback)
-  expect(session.map(({ name }) => name).sort()).toEqual(['rv_at', 'rv_rt'])
-  await page.context().addCookies(session.map((cookie) => ({ ...cookie, url: baseURL })))
-  await page.goto('/home')
+  expect(session.map(({ name }) => name).sort()).toEqual(['__Host-rv_at', '__Host-rv_rt'])
+  const secure = baseURL.startsWith('https:')
+  await page.context().addCookies(session.map((cookie) => ({ ...cookie, url: baseURL, secure })))
+  await page.goto(`${baseURL}/home`)
 }
 
 export async function signIn(page: Page) {

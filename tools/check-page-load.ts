@@ -1,6 +1,6 @@
 /*
  * Checks in WebKit that each page load can tell RUM why it happened
- * (`lib/page-load.ts`): a reload sees the previous page's note, a normal unload marks
+ * (`lib/browser/page-load.ts`): a reload sees the previous page's note, a normal unload marks
  * it `pagehide` (a script setting `location.href` too, as Next.js does when it falls
  * back to a full page load), and a signed-in `GET /` reads as a new navigation, not a
  * reload.
@@ -10,55 +10,16 @@
  * Starts the mock Reddit on port 4012 and `next dev` on port 3102. Prints `ok` or what
  * went wrong.
  */
-import { spawn, type ChildProcess } from 'node:child_process'
 import { webkit, type Page } from '@playwright/test'
 
+import { signInWithoutSecure } from '@/e2e/fixtures'
 import { appEnv } from '@/playwright.config'
+import { start, stopAll, waitFor } from '@/tools/lib/servers'
 
 const APP_PORT = 3102
 const MOCK_PORT = 4012
 const APP_URL = `http://localhost:${APP_PORT}`
 const MOCK_URL = `http://localhost:${MOCK_PORT}`
-
-const children: ChildProcess[] = []
-
-/** Starts a server. The promise rejects with its stderr if it exits early. */
-function start(command: string, args: string[], env: NodeJS.ProcessEnv): Promise<never> {
-  const child = spawn(command, args, { env, stdio: ['ignore', 'ignore', 'pipe'], detached: true })
-  children.push(child)
-  let stderr = ''
-  child.stderr?.on('data', (chunk: Buffer) => {
-    stderr = (stderr + chunk.toString()).slice(-2000)
-  })
-  return new Promise((_, reject) => {
-    child.on('exit', (code) =>
-      reject(new Error(`${command} ${args.join(' ')} exited (${code}):\n${stderr}`)),
-    )
-  })
-}
-
-function stopAll() {
-  for (const child of children) {
-    try {
-      if (child.pid) process.kill(-child.pid, 'SIGTERM')
-    } catch {
-      // already gone
-    }
-  }
-}
-
-async function waitFor(url: string, timeoutMs: number) {
-  const until = Date.now() + timeoutMs
-  while (Date.now() < until) {
-    try {
-      if ((await fetch(url)).status < 500) return
-    } catch {
-      // not up yet
-    }
-    await new Promise((resolve) => setTimeout(resolve, 500))
-  }
-  throw new Error(`${url} did not answer within ${timeoutMs / 1000}s`)
-}
 
 interface Seen {
   navigation: string | undefined
@@ -121,9 +82,7 @@ async function main() {
         sessionStorage.getItem('page-state')
     })
 
-    await page.goto(APP_URL)
-    await page.getByRole('button', { name: 'Sign in with Reddit' }).first().click()
-    await page.waitForURL('**/home', { timeout: 120_000 })
+    await signInWithoutSecure(page, page.context().request, APP_URL)
     await page.locator('main article').first().waitFor()
     // The note refreshes every 10 seconds; let it count the posts.
     await page.waitForTimeout(11_000)

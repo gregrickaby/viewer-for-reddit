@@ -1,36 +1,45 @@
-import { ForbiddenPanel } from '@/components/feed/forbidden-panel'
+import { EmptyState } from '@/components/design/ui/empty-state'
+import { readFailure } from '@/components/feed/read-failure'
+import { Pulled } from '@/components/islands/pulled'
 import { getActiveThreads } from '@/lib/reddit/active'
-import { handleReadError } from '@/lib/reddit/read-errors'
 import { requestTime } from '@/lib/request-time'
 import { getSettings } from '@/lib/settings'
 import type { PostView } from '@/lib/view-models'
 
-import { FeedItems } from './feed-items'
-import styles from './feed.module.css'
+import { HomePosts } from './home-posts'
+import posts from './home-posts.module.css'
+import styles from './listing-feed.module.css'
 
-/** Busy game, match, and daily threads from the last 12 hours. */
+/** Busy game, match, and daily threads from the last 12 hours, on one page of the approved cards. */
 export async function ActiveSection() {
   const now = await requestTime()
-  let posts: PostView[]
+  let threads: PostView[]
   try {
-    posts = await getActiveThreads(now)
+    threads = await getActiveThreads(now)
   } catch (error) {
-    return <ForbiddenPanel reason={handleReadError(error)} />
+    return readFailure(error)
   }
-  const { blurNsfw } = await getSettings()
+  return <Pulled request={{ type: 'active' }}>{await drawActive(threads)}</Pulled>
+}
 
-  if (posts.length === 0) {
+/** The threads as cards: the server renders draw them, and so does a pull to refresh. */
+export async function drawActive(threads: PostView[]) {
+  const now = await requestTime()
+  const { blurNsfw, feedView } = await getSettings()
+
+  if (threads.length === 0) {
     return (
-      <div className={styles.notice}>
-        <p className={styles.noticeTitle}>Nothing busy right now</p>
-        <p>Game, match, and daily threads show up here while people are in them.</p>
+      <div data-feed-empty>
+        <EmptyState title="Nothing busy right now">
+          Game, match, and daily threads show up here while people are in them.
+        </EmptyState>
       </div>
     )
   }
   return (
     <section aria-label="Active threads" className={styles.feed}>
-      <ol className={`${styles.items} ${styles.posts}`} role="list">
-        <FeedItems blurNsfw={blurNsfw} now={now} posts={posts} showSubreddit />
+      <ol className={posts.list} role="list">
+        <HomePosts blurNsfw={blurNsfw} eagerFirst now={now} posts={threads} view={feedView} />
       </ol>
     </section>
   )

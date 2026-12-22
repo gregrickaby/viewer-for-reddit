@@ -1,0 +1,83 @@
+@layer components {
+  .root {
+    display: grid;
+  }
+
+  .row {
+    --box-color: var(--text-2);
+
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    inline-size: 100%;
+    min-block-size: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-1);
+    background: none;
+    color: var(--text-1);
+    font: var(--type-label);
+    text-align: start;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+  }
+
+  .row[aria-checked='true'] {
+    --box-color: var(--primary-fill);
+  }
+
+  .row[aria-checked]:disabled {
+    --box-color: var(--checkbox-disabled);
+
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .row.invalid {
+    --box-color: var(--danger);
+  }
+
+  @media (hover: hover) {
+    .row:hover:not(:disabled, .invalid) {
+      --box-color: var(--text-1);
+    }
+
+    .row[aria-checked='true']:hover:not(:disabled, .invalid) {
+      --box-color: var(--primary-fill-hover);
+    }
+  }
+
+  .box {
+    flex: none;
+    color: var(--box-color);
+  }
+
+  .label {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .error {
+    margin: 0;
+    padding-inline-start: 20px;
+    color: var(--danger);
+    font: var(--type-action);
+    font-weight: 400;
+    overflow-wrap: anywhere;
+  }
+
+  /* Forced colors takes the fills away: the box keeps its two shapes in the system colors. */
+  @media (forced-colors: active) {
+    .box {
+      color: ButtonText;
+    }
+
+    .row:disabled .box {
+      color: GrayText;
+    }
+  }
+}

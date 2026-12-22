@@ -29,9 +29,14 @@ const Env = z.object({
     z.string().default('viewer-for-reddit'),
   ),
   DD_ENV: optional,
+  // `off` removes the service worker from every browser that has it. Read again on each request for /sw.js, so changing it needs no build.
+  SERVICE_WORKER: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.enum(['on', 'off']).default('on'),
+  ),
 })
 
-export type Env = z.infer<typeof Env>
+type Env = z.infer<typeof Env>
 
 function parseEnv(): Env {
   const result = Env.safeParse(process.env)
@@ -41,4 +46,5 @@ function parseEnv(): Env {
   return result.data
 }
 
+/** The validated environment. Importing this throws when a variable is missing or wrong. */
 export const env = parseEnv()

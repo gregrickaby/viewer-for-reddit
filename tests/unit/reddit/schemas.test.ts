@@ -6,6 +6,7 @@ import type * as z from 'zod'
 import { parseListing } from '@/lib/reddit/listing'
 import { Account, Me } from '@/lib/reddit/schemas/account'
 import { Comment, CommentOrMore, More } from '@/lib/reddit/schemas/comment'
+import { Fullname } from '@/lib/reddit/schemas/fullname'
 import { crosspostParent, Link, LinkThing } from '@/lib/reddit/schemas/link'
 import { MediaMetadataItem, Oembed } from '@/lib/reddit/schemas/media'
 import { Multi, MultiThing } from '@/lib/reddit/schemas/multi'
@@ -17,7 +18,6 @@ import {
 } from '@/lib/reddit/schemas/responses'
 import { Subreddit } from '@/lib/reddit/schemas/subreddit'
 import { ListingEnvelope } from '@/lib/reddit/schemas/things'
-import { Fullname } from '@/lib/url-state'
 import { RAW_DIR, sample, samples } from '@/tests/helpers/fixtures'
 
 const CURATED: Record<string, z.ZodType> = {
@@ -205,5 +205,14 @@ describe.skipIf(!existsSync(RAW_DIR))('curated schemas over the raw capture', ()
       else if (!file.includes('about'))
         expect(ListingEnvelope.safeParse(json).success, file).toBe(true)
     }
+  })
+})
+
+describe('fields nothing reads', () => {
+  it('does not drop a post that leaves them out', () => {
+    const value = sample('Link')
+    delete value.subreddit_name_prefixed
+    delete value.is_video
+    expect(Link.safeParse(value).success).toBe(true)
   })
 })

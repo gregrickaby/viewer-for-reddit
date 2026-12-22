@@ -1,0 +1,84 @@
+@layer components {
+  .section {
+    min-width: 0;
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4) 0;
+  }
+
+  .title {
+    min-width: 0;
+    margin: 0;
+    color: var(--text-1);
+    font: var(--type-section-title);
+    overflow-wrap: anywhere;
+  }
+
+  .more {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    border-radius: var(--radius-pill);
+    color: var(--text-body);
+    font: var(--type-action);
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+  }
+
+  /* A tap area on touch screens: 12px above, 4px below and 6px to each side, with no change to the link. */
+  @media (pointer: coarse) {
+    .more {
+      position: relative;
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset: -12px -6px -4px;
+      }
+    }
+  }
+
+  /*
+   * Each row has 4px above and below it, and a 1px hairline in the gap under it: inset 16px from
+   * 768px, full width under it.
+   */
+  .list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 9px;
+    margin: 0;
+    padding: 4px 0;
+    list-style: none;
+
+    & > li {
+      position: relative;
+    }
+
+    & > li::after {
+      content: '';
+      position: absolute;
+      inset-inline: 0;
+      top: calc(100% + 4px);
+      height: 1px;
+      background: var(--border);
+      pointer-events: none;
+
+      @media (width >= 768px) {
+        inset-inline: var(--space-4);
+      }
+    }
+  }
+}

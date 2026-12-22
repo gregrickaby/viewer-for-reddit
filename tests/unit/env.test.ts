@@ -13,6 +13,17 @@ describe('env', () => {
     expect(env.REDDIT_API_BASE).toBe('https://oauth.reddit.com')
   })
 
+  it('turns the service worker on unless SERVICE_WORKER says off', async () => {
+    vi.stubEnv('SERVICE_WORKER', '')
+    expect((await import('@/lib/env')).env.SERVICE_WORKER).toBe('on')
+    vi.resetModules()
+    vi.stubEnv('SERVICE_WORKER', 'off')
+    expect((await import('@/lib/env')).env.SERVICE_WORKER).toBe('off')
+    vi.resetModules()
+    vi.stubEnv('SERVICE_WORKER', 'maybe')
+    await expect(import('@/lib/env')).rejects.toThrow(/SERVICE_WORKER/)
+  })
+
   it('fails fast with a readable message', async () => {
     vi.stubEnv('SESSION_SECRET', 'too-short')
     vi.stubEnv('BASE_URL', 'not a url')

@@ -1,0 +1,54 @@
+@layer components {
+  .create {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-inline-size: 40px;
+    block-size: 40px;
+    border-radius: var(--radius-pill);
+    color: var(--text-1);
+    font: var(--type-button);
+    text-decoration: none;
+    white-space: nowrap;
+
+    &:active {
+      background: var(--surface-hover);
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--surface-hover);
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+  }
+
+  /* A 44px tap area on touch screens, around the 40px link. */
+  @media (pointer: coarse) {
+    .create::after {
+      content: '';
+      position: absolute;
+      inset: -2px;
+    }
+  }
+
+  .text {
+    display: none;
+  }
+
+  @media (width >= 768px) {
+    .create {
+      padding-inline: var(--space-3);
+    }
+
+    .text {
+      display: inline;
+    }
+  }
+}

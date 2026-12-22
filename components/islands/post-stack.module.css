@@ -6,7 +6,7 @@
    */
   .stack {
     position: fixed;
-    inset: var(--header-height) 0 0;
+    inset: var(--header-pinned) 0 0;
     z-index: calc(var(--z-sticky) - 1);
     display: grid;
     grid-template-rows: 100%;
@@ -22,7 +22,7 @@
       display: none;
     }
 
-    @media (width >= 64rem) {
+    @media (width >= 1200px) {
       inset-inline-start: var(--sidebar-width);
     }
 
@@ -57,15 +57,36 @@
   .content {
     position: relative;
     block-size: 100%;
-    padding: var(--space-4) max(var(--space-3), (100% - 48rem) / 2 + var(--space-3)) var(--space-7);
+    padding: var(--space-4) max(var(--space-3), (100% - 48rem) / 2 + var(--space-3))
+      calc(var(--space-7) + var(--bottom-tabs-space, 0px));
     overflow: hidden auto;
     overscroll-behavior-y: contain;
+
+    /* The installed app's own pull to refresh takes the place of the bounce. */
+    @media (display-mode: standalone) {
+      overscroll-behavior-y: none;
+    }
+
     background: var(--surface-page);
     box-shadow: var(--shadow-2);
     outline: none;
 
     @media (width >= 40rem) {
       padding-inline: max(var(--space-5), (100% - 48rem) / 2 + var(--space-5));
+    }
+
+    /* A post with a sidebar takes the same width as `.main` does (layout.module.css). */
+    @media (width >= 40rem) {
+      &:has([data-page-columns]) {
+        padding-inline: max(var(--space-5), (100% - 70rem) / 2 + var(--space-5));
+      }
+    }
+
+    /* An open menu sheet locks the post's own scrolling, as base.css locks the page's. */
+    @media (width < 768px) and (pointer: coarse) {
+      &:has([data-sheet]:popover-open) {
+        overflow-y: hidden;
+      }
     }
 
     /* `<main>` already pads the post, and the layout's button scrolls the window. */

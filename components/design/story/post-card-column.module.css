@@ -1,0 +1,22 @@
+@layer components {
+  /* The feed column on reddit.com at 1280px: 620px wide, full width on a phone. */
+  .column {
+    max-width: 620px;
+  }
+
+  .narrow {
+    width: 360px;
+  }
+
+  .narrowest {
+    width: 320px;
+  }
+
+  /* The short heading over each card in a story that shows several. */
+  .heading {
+    margin: 0;
+    padding: var(--space-6) var(--space-4) var(--space-2);
+    color: var(--text-2);
+    font: var(--type-label);
+  }
+}

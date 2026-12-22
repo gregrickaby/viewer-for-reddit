@@ -1,0 +1,54 @@
+@layer components {
+  .row {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--space-2);
+    block-size: 56px;
+    padding: var(--space-2) var(--space-4);
+    box-sizing: border-box;
+  }
+
+  .shape {
+    display: block;
+    flex: none;
+    border-radius: var(--radius-pill);
+    background-color: var(--skeleton-fill);
+    background-image: var(--skeleton-shine);
+    background-size: 200% 100%;
+  }
+
+  .picture {
+    inline-size: 40px;
+    block-size: 40px;
+  }
+
+  .text {
+    display: grid;
+    gap: var(--space-2);
+    padding-inline-end: var(--space-4);
+  }
+
+  .name {
+    inline-size: 40%;
+    block-size: 12px;
+  }
+
+  .line {
+    inline-size: 75%;
+    block-size: 10px;
+  }
+
+  .action {
+    inline-size: 66px;
+    block-size: 32px;
+  }
+
+  @media (forced-colors: active) {
+    .shape {
+      forced-color-adjust: none;
+      background: GrayText;
+      animation: none;
+    }
+  }
+}

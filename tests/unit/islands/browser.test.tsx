@@ -3,8 +3,11 @@ import type { ReactNode } from 'react'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const nav = { pathname: '/home', pending: false }
-vi.mock('next/navigation', () => ({ usePathname: () => nav.pathname }))
+const nav = { pathname: '/home', search: '', pending: false }
+vi.mock('next/navigation', () => ({
+  usePathname: () => nav.pathname,
+  useSearchParams: () => new URLSearchParams(nav.search),
+}))
 vi.mock('next/link', () => ({
   default: ({
     href,
@@ -25,7 +28,6 @@ const addNextjsError = vi.fn()
 vi.mock('@datadog/browser-rum-nextjs', () => ({ addNextjsError }))
 vi.mock('@/app/actions/settings', () => ({ setTheme: vi.fn(), setBlurNsfw: vi.fn() }))
 
-const { ThemeToggle } = await import('@/components/islands/theme-toggle')
 const { PopoverDismiss } = await import('@/components/islands/popover-dismiss')
 const { LinkPendingHint } = await import('@/components/islands/link-pending-hint')
 
@@ -49,79 +51,86 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 
-describe('ThemeToggle', () => {
-  it('mirrors the device while following it', () => {
-    deviceDark = true
-    render(<ThemeToggle theme="system" />)
-    expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('true')
-    expect(screen.getByText('Matches your device')).toBeTruthy()
-    expect(screen.queryByText('Match my device')).toBeNull()
-  })
-
-  it('starts from a saved choice, whatever the device says', () => {
-    deviceDark = true
-    render(<ThemeToggle theme="light" />)
-    expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('false')
-    expect(screen.getByText('Always light')).toBeTruthy()
-  })
-
-  it('applies the choice inside a view transition and remembers it', () => {
-    const startViewTransition = vi.fn((apply: () => void) => apply())
-    Object.assign(document, { startViewTransition })
-    render(<ThemeToggle theme="system" />)
-    fireEvent.click(screen.getByRole('switch'))
-    expect(startViewTransition).toHaveBeenCalledOnce()
-    expect(document.documentElement.dataset.theme).toBe('dark')
-    expect(document.cookie).toContain('rv_theme=dark')
-    expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('true')
-    expect(screen.getByText('Always dark')).toBeTruthy()
-  })
-
-  it('skips the crossfade under reduced motion, and can hand control back to the device', () => {
-    reducedMotion = true
-    const startViewTransition = vi.fn()
-    Object.assign(document, { startViewTransition })
-    render(<ThemeToggle theme="dark" />)
-    fireEvent.click(screen.getByRole('switch'))
-    expect(document.documentElement.dataset.theme).toBe('light')
-    fireEvent.click(screen.getByText('Match my device'))
-    expect(document.documentElement.dataset.theme).toBe('system')
-    expect(startViewTransition).not.toHaveBeenCalled()
-    expect(screen.queryByText('Match my device')).toBeNull()
-  })
-
-  it('follows the device when it changes while set to system', () => {
-    render(<ThemeToggle theme="system" />)
-    expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('false')
-    act(() => {
-      deviceDark = true
-      for (const listener of deviceListeners) listener()
-    })
-    expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('true')
-  })
-})
-
 describe('PopoverDismiss', () => {
-  it('closes open auto popovers, not the manual toaster, when the route changes', () => {
-    const hidePopover = vi.fn()
-    const open = document.createElement('div')
+  let open: HTMLElement
+  let hidePopover: ReturnType<typeof vi.fn>
+  let link: HTMLAnchorElement
+  let query: ReturnType<typeof vi.spyOn>
+
+  beforeEach(() => {
+    nav.pathname = '/home'
+    nav.search = ''
+    hidePopover = vi.fn()
+    open = document.createElement('div')
     open.setAttribute('popover', 'auto')
     Object.assign(open, { hidePopover })
+    link = document.createElement('a')
+    link.href = '/home?sort=hot'
+    open.append(link)
     document.body.append(open)
-    const query = vi
+    query = vi
       .spyOn(document, 'querySelectorAll')
       .mockImplementation(((selector: string) =>
         selector === '[popover="auto"]:popover-open'
           ? [open]
           : []) as unknown as typeof document.querySelectorAll)
+  })
 
+  afterEach(() => {
+    query.mockRestore()
+    open.remove()
+  })
+
+  it('leaves a menu opened before the script arrived open', () => {
+    render(<PopoverDismiss />)
+    expect(hidePopover).not.toHaveBeenCalled()
+  })
+
+  it('closes open auto popovers, not the manual toaster, when the route changes', () => {
     const { rerender } = render(<PopoverDismiss />)
     hidePopover.mockClear()
     nav.pathname = '/r/pics'
     rerender(<PopoverDismiss />)
     expect(hidePopover).toHaveBeenCalledOnce()
-    query.mockRestore()
-    open.remove()
+  })
+
+  it('closes them when only the query changes', () => {
+    const { rerender } = render(<PopoverDismiss />)
+    hidePopover.mockClear()
+    nav.search = 'sort=hot'
+    rerender(<PopoverDismiss />)
+    expect(hidePopover).toHaveBeenCalledOnce()
+  })
+
+  it('closes a popover on a plain click on a link inside it, and lets the link navigate', () => {
+    render(<PopoverDismiss />)
+    hidePopover.mockClear()
+    const proceeded = fireEvent.click(link)
+    expect(hidePopover).toHaveBeenCalledOnce()
+    expect(proceeded).toBe(true)
+  })
+
+  it.each([
+    ['cmd', { metaKey: true }],
+    ['ctrl', { ctrlKey: true }],
+    ['shift', { shiftKey: true }],
+    ['alt', { altKey: true }],
+    ['middle', { button: 1 }],
+  ])('keeps it open for a %s click', (_name, init) => {
+    render(<PopoverDismiss />)
+    hidePopover.mockClear()
+    fireEvent.click(link, init)
+    expect(hidePopover).not.toHaveBeenCalled()
+  })
+
+  it('keeps it open for a link that opens a new tab, and for a click outside any link', () => {
+    render(<PopoverDismiss />)
+    hidePopover.mockClear()
+    link.target = '_blank'
+    fireEvent.click(link)
+    link.target = ''
+    fireEvent.click(open)
+    expect(hidePopover).not.toHaveBeenCalled()
   })
 })
 

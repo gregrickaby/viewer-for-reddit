@@ -3,9 +3,10 @@
 import type { ReactNode } from 'react'
 import * as z from 'zod'
 
-import { HoverCardBody, HoverCardNotice } from '@/components/hover-card/hover-card'
+import { PreviewNotice } from '@/components/design/ui/hover-card'
+import { HoverCardBody } from '@/components/hover-card/hover-card'
 import type { ActionResult } from '@/lib/actions/result'
-import { invalid, runAction } from '@/lib/actions/run-action'
+import { invalid, runInPlace } from '@/lib/actions/run-action'
 import { getHoverCard, type HoverCardKind } from '@/lib/reddit/cards'
 import { RedditForbiddenError, RedditNotFoundError } from '@/lib/reddit/errors'
 import { isSubredditName, isUsername } from '@/lib/reddit/names'
@@ -35,12 +36,12 @@ async function renderCard(kind: HoverCardKind, name: string): Promise<ReactNode>
     if (error instanceof RedditForbiddenError) {
       const reason = FORBIDDEN[error.reason]
       return (
-        <HoverCardNotice message={reason ? `${label} ${reason}` : `Reddit won't show ${label}.`} />
+        <PreviewNotice message={reason ? `${label} ${reason}` : `Reddit won't show ${label}.`} />
       )
     }
     if (error instanceof RedditNotFoundError) {
       const gone = kind === 'subreddit' ? 'was banned' : 'was deleted'
-      return <HoverCardNotice message={`${label} doesn't exist or ${gone}.`} />
+      return <PreviewNotice message={`${label} doesn't exist or ${gone}.`} />
     }
     throw error
   }
@@ -56,7 +57,7 @@ export async function loadHoverCard(input: unknown): Promise<ActionResult<ReactN
   const { kind, name } = parsed.data
   if (!(kind === 'subreddit' ? isSubredditName(name) : isUsername(name))) return invalid()
 
-  const result = await runAction(() => renderCard(kind, name))
+  const result = await runInPlace(() => renderCard(kind, name))
   // The cap may be this reader's, not Reddit's, and the link still works either way.
   if (!result.ok && result.error.code === 'RATE_LIMITED') {
     return { ok: false, error: { code: 'RATE_LIMITED', message: PAUSED } }

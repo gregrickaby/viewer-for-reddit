@@ -1,22 +1,23 @@
 import 'server-only'
 
-import { requireAuth } from '@/lib/auth/session'
+import { previewText } from '@/components/feed/preview-text'
 import type { SubredditView, UserView } from '@/lib/view-models'
 
-import { RedditRateLimitError } from './errors'
 import { mapSubreddit } from './mappers/community'
 import { getProfile } from './people'
-import { secondsUntilAllowed } from './rate-limit'
+import { readerAllowance } from './rate-limit'
+import { requireReader } from './reader'
+import { uncached } from './reader-cache'
 import { readSubreddit } from './reads'
 
 /*
- * Hover cards: a short preview of a subreddit or a user. Reddit's budget is about
- * 100 requests a minute for the whole app, so cards are optional reads with three limits:
+ * Hover cards: a short preview of a subreddit or a user. Reddit's budget is limited, so cards
+ * are optional reads with three limits:
  *
  * - A card is kept for `CARD_TTL_MS` and shared by every reader. It was fetched with one
  *   reader's token, so it holds public fields only, and only subreddits anyone may read.
  * - One reader loads at most `READER_LIMIT` cards from Reddit a minute.
- * - Cards stop while fewer than `CARD_RESERVE` requests remain, leaving those to page loads.
+ * - A reader's cards stop while fewer than `CARD_RESERVE` of their requests remain.
  */
 
 export type HoverCardKind = 'subreddit' | 'user'
@@ -36,16 +37,15 @@ const CARD_TTL_MS = 6 * 60 * 60 * 1000
 const CARD_MAX = 1000
 /** Reddit reads per reader per minute. */
 export const READER_LIMIT = 10
-const READER_WINDOW_MS = 60_000
 const CARD_RESERVE = 25
 
 const cards = new Map<string, { at: number; card: HoverCardData }>()
-const readers = new Map<string, number[]>()
+const allowance = readerAllowance('cards', READER_LIMIT, CARD_RESERVE)
 
 /** Test hook. */
 export function clearHoverCards(): void {
   cards.clear()
-  readers.clear()
+  allowance.clear()
 }
 
 function cached(key: string, now: number): HoverCardData | null {
@@ -62,30 +62,16 @@ function remember(key: string, card: HoverCardData, now: number): void {
   cards.set(key, { at: now, card })
 }
 
-/** Counts one Reddit read against the reader's allowance, or throws if it is spent. */
-function spend(username: string, now: number): void {
-  const wait = secondsUntilAllowed(now, CARD_RESERVE)
-  if (wait > 0) throw new RedditRateLimitError(wait)
-
-  const recent = (readers.get(username) ?? []).filter((at) => now - at < READER_WINDOW_MS)
-  if (recent.length >= READER_LIMIT) {
-    throw new RedditRateLimitError(Math.ceil((recent[0]! + READER_WINDOW_MS - now) / 1000))
-  }
-  recent.push(now)
-  // Re-inserted, so the Map stays ordered by last read and the oldest reader goes first.
-  readers.delete(username)
-  readers.set(username, recent)
-  while (readers.size > CARD_MAX) readers.delete(readers.keys().next().value!)
-}
-
 async function readCard(
   kind: HoverCardKind,
   name: string,
 ): Promise<{ card: HoverCardData; shareable: boolean }> {
   if (kind === 'subreddit') {
-    const raw = await readSubreddit(name)
-    const { title, subscribers, icon, nsfw } = mapSubreddit(raw)
-    const description = raw.public_description?.trim() || null
+    // A card is shared by every reader, so it is made from what Reddit says now.
+    const raw = await uncached(() => readSubreddit(name))
+    const { title, subscribers, icon, nsfw, description: html } = mapSubreddit(raw)
+    // From the HTML, as the search rows are: the plain field is markdown.
+    const description = previewText(html) ?? null
     const readableByAnyone =
       (raw.subreddit_type === 'public' || raw.subreddit_type === 'restricted') &&
       raw.quarantine !== true
@@ -114,12 +100,12 @@ export async function getHoverCard(
   name: string,
   now = Date.now(),
 ): Promise<HoverCardData> {
-  const { username } = await requireAuth()
+  const auth = await requireReader()
   const key = `${kind}:${name.toLowerCase()}`
   const hit = cached(key, now)
   if (hit) return hit
 
-  spend(username, now)
+  allowance.spend(auth, now)
   const { card, shareable } = await readCard(kind, name)
   if (shareable) remember(key, card, now)
   return card

@@ -1,0 +1,21 @@
+@layer components {
+  .notice {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    min-height: 56px;
+    margin: 0;
+    padding: var(--space-2) 15px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-1);
+    background: var(--surface-card);
+    color: var(--text-2);
+    font: var(--type-label);
+
+    & svg {
+      flex: none;
+      color: var(--text-1);
+    }
+  }
+}

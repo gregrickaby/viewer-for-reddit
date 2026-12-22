@@ -13,6 +13,7 @@ import { hostMatches, REDDIT_MEDIA_HOSTS } from '@/lib/media/url'
 import { Link, type RedditLink } from '@/lib/reddit/schemas/link'
 
 import { fileName, selectCorpus } from './corpus'
+import { ACCOUNT_CAPTURES } from './manifest'
 
 const RAW = path.join(process.cwd(), 'tests/fixtures/reddit/raw')
 const OUT = path.join(process.cwd(), 'tests/media/corpus')
@@ -36,8 +37,14 @@ function* links(value: unknown, seen: Set<string>): Generator<RedditLink> {
 async function main() {
   const seen = new Set<string>()
   const all: RedditLink[] = []
-  for (const file of (await readdir(RAW)).filter((name) => name.endsWith('.json')).sort()) {
+  const names = (await readdir(RAW)).filter(
+    (name) => name.endsWith('.json') && !ACCOUNT_CAPTURES.has(name),
+  )
+  for (const file of names.sort()) {
     all.push(...links(JSON.parse(await readFile(path.join(RAW, file), 'utf8')), seen))
+  }
+  if (all.length === 0) {
+    throw new Error('No posts in the raw captures: the committed corpus is left as it was')
   }
   const info = console.info
   console.info = () => {}

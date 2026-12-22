@@ -15,6 +15,11 @@ const REDDIT_HOSTS = new Set([
   'sh.reddit.com',
 ])
 
+/** Whether `hostname` is one of Reddit's own sites. */
+export function isRedditHost(hostname: string): boolean {
+  return REDDIT_HOSTS.has(hostname.toLowerCase())
+}
+
 const NAME = '[A-Za-z0-9_-]{1,50}'
 
 /** Path shapes the app renders, normalized to our route segments. */
@@ -26,10 +31,12 @@ const INTERNAL_ROUTES: Array<[pattern: RegExp, toPath: (m: RegExpExecArray) => s
   [new RegExp(`^/(?:u|user)/(${NAME})/m/(${NAME})/?$`, 'i'), (m) => `/user/${m[1]}/m/${m[2]}`],
   [new RegExp(`^/(?:u|user)/(${NAME})/?$`, 'i'), (m) => `/user/${m[1]}`],
   [new RegExp(`^/r/(${NAME})/?$`, 'i'), (m) => `/r/${m[1]}`],
+  [new RegExp(`^/r/(${NAME})/search/?$`, 'i'), (m) => `/r/${m[1]}/search`],
+  [/^\/search\/?$/i, () => '/search'],
   [/^\/live\/([a-z0-9]{10,16})\/?$/i, (m) => `/live/${m[1]!.toLowerCase()}`],
 ]
 
-export interface ResolvedLink {
+interface ResolvedLink {
   href: string
   internal: boolean
 }
@@ -49,7 +56,7 @@ export function resolveRedditLink(href: string): ResolvedLink | null {
   if (url.protocol === 'mailto:') return { href: url.href, internal: false }
   if (url.protocol !== 'https:' && url.protocol !== 'http:') return null
 
-  if (REDDIT_HOSTS.has(url.hostname.toLowerCase())) {
+  if (isRedditHost(url.hostname)) {
     for (const [pattern, toPath] of INTERNAL_ROUTES) {
       const match = pattern.exec(url.pathname)
       if (match) return { href: `${toPath(match)}${url.search}${url.hash}`, internal: true }

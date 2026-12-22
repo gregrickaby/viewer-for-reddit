@@ -8,11 +8,21 @@ vi.mock('@/lib/auth/session', () => ({
   requireAuth: vi.fn(async () => ({ accessToken: 'tok', username: 'fixture_user' })),
 }))
 
-const { getProfile, getSaved, getUserListing, searchPeople, searchPosts, searchSubreddits } =
-  await import('@/lib/reddit/people')
+const {
+  getProfile,
+  getSaved,
+  getUserListing,
+  searchAll,
+  searchCommunityPosts,
+  searchPeople,
+  searchPeoplePreview,
+  searchPosts,
+  searchSubreddits,
+} = await import('@/lib/reddit/people')
 const { setSubscription } = await import('@/lib/reddit/writes')
-const { RedditNotFoundError } = await import('@/lib/reddit/errors')
-const { parseFeedQuery, PROFILE_SORTS } = await import('@/lib/url-state')
+const { RedditApiError, RedditNotFoundError, RedditRateLimitError } =
+  await import('@/lib/reddit/errors')
+const { parseFeedQuery, parseSearchQuery, PROFILE_SORTS } = await import('@/lib/url-state')
 
 const listing = (children: unknown[], after: string | null = null) => ({
   kind: 'Listing',
@@ -117,6 +127,8 @@ describe('searchPeople', () => {
     expect(redditFetch.mock.calls[0]![1].query).toMatchObject({ q: 'spez', include_over_18: 'on' })
     expect(page.items[0]).toMatchObject({ kind: 'user', name: account.name })
     expect(page.items[0]!.href).toBe(`/user/${account.name}`)
+    // The cursor the Previous link sends, so it has to be the account's own fullname.
+    expect(page.items[0]!.fullname).toBe(`t2_${account.id}`)
     expect(page.after).toBe('t2_next')
   })
 
@@ -138,7 +150,7 @@ describe('searchPeople', () => {
 describe('searchPosts', () => {
   it('searches all of Reddit for links, most relevant first', async () => {
     redditFetch.mockResolvedValue(listing([{ kind: 't3', data: sample('Link') }], 't3_next'))
-    const page = await searchPosts('typescript', parseFeedQuery({}, ['new']))
+    const page = await searchPosts('typescript', parseSearchQuery({}))
     expect(redditFetch.mock.calls[0]![0]).toBe('/search')
     expect(redditFetch.mock.calls[0]![1].query).toMatchObject({
       q: 'typescript',
@@ -147,6 +159,89 @@ describe('searchPosts', () => {
     })
     expect(page.items[0]!.kind).toBe('post')
     expect(page.after).toBe('t3_next')
+  })
+})
+
+describe('searchAll', () => {
+  const first = parseSearchQuery({})
+  const community = (name: string) => ({
+    kind: 't5',
+    data: { ...sample('Subreddit'), id: name, display_name: name, subreddit_type: 'public' },
+  })
+
+  it('asks once for communities and posts, and keeps three communities', async () => {
+    redditFetch.mockResolvedValue([
+      listing(['a', 'b', 'c', 'd'].map(community)),
+      listing([post], 't3_next'),
+    ])
+    const found = await searchAll('typescript', first)
+    expect(redditFetch).toHaveBeenCalledTimes(1)
+    expect(redditFetch.mock.calls[0]![1].query).toMatchObject({ q: 'typescript', type: 'sr,link' })
+    expect(found.communities.map((item) => item.name)).toEqual(['a', 'b', 'c'])
+    expect(found.posts.items).toHaveLength(1)
+    expect(found.posts.after).toBe('t3_next')
+  })
+
+  it('takes the listings in either order, and an empty communities listing', async () => {
+    redditFetch.mockResolvedValue([listing([post]), listing([community('a')])])
+    const swapped = await searchAll('typescript', first)
+    expect(swapped.communities.map((item) => item.name)).toEqual(['a'])
+    expect(swapped.posts.items).toHaveLength(1)
+
+    redditFetch.mockResolvedValue([listing([]), listing([post])])
+    const none = await searchAll('typescript', first)
+    expect(none.communities).toEqual([])
+    expect(none.posts.items).toHaveLength(1)
+  })
+
+  it('takes one plain listing as posts', async () => {
+    redditFetch.mockResolvedValue(listing([post], 't3_next'))
+    const found = await searchAll('typescript', first)
+    expect(found.communities).toEqual([])
+    expect(found.posts.items).toHaveLength(1)
+  })
+
+  it('asks for posts only when the query has a colon or a cursor', async () => {
+    redditFetch.mockResolvedValue(listing([post]))
+    await searchAll('author:spez', first)
+    await searchAll('typescript', parseSearchQuery({ after: 't3_a', count: '25' }))
+    expect(redditFetch.mock.calls.map((call) => call[1].query.type)).toEqual(['link', 'link'])
+  })
+
+  it('retries once for posts only when Reddit rejects the combined call', async () => {
+    redditFetch.mockRejectedValueOnce(new RedditApiError('bad request', 400))
+    redditFetch.mockResolvedValueOnce(listing([post]))
+    const found = await searchAll('typescript', first)
+    expect(redditFetch.mock.calls.map((call) => call[1].query.type)).toEqual(['sr,link', 'link'])
+    expect(found.posts.items).toHaveLength(1)
+  })
+
+  it('does not retry when Reddit fails with a 5xx', async () => {
+    redditFetch.mockRejectedValue(new RedditApiError('down', 503))
+    await expect(searchAll('typescript', first)).rejects.toBeInstanceOf(RedditApiError)
+    expect(redditFetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not retry a rate limit', async () => {
+    redditFetch.mockRejectedValue(new RedditRateLimitError(30))
+    await expect(searchAll('typescript', first)).rejects.toBeInstanceOf(RedditRateLimitError)
+    expect(redditFetch).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('searchPeoplePreview', () => {
+  it('asks for a few people and gives their karma', async () => {
+    const account = sample('Account')
+    redditFetch.mockResolvedValue(
+      listing([
+        { kind: 't2', data: { name: 'gone', is_suspended: true } },
+        { kind: 't2', data: account },
+      ]),
+    )
+    const people = await searchPeoplePreview('spez')
+    expect(redditFetch.mock.calls[0]![1].query).toMatchObject({ q: 'spez', type: 'user', limit: 3 })
+    expect(people.map((item) => item.name)).toEqual([account.name])
+    expect(people[0]!.karma).toBeTypeOf('number')
   })
 })
 
@@ -159,5 +254,41 @@ describe('setSubscription', () => {
       { action: 'sub', sr_name: 'typescript', skip_initial_defaults: true },
       { action: 'unsub', sr_name: 'u_spez', skip_initial_defaults: true },
     ])
+  })
+})
+
+describe('searchCommunityPosts', () => {
+  const first = parseSearchQuery({})
+
+  it('asks for the sort and time it was given, on the All tab too', async () => {
+    redditFetch.mockResolvedValue(listing([post]))
+    const query = parseSearchQuery({ sort: 'top', t: 'week' })
+    await searchCommunityPosts('nfl', 'draft', query)
+    await searchAll('draft', query)
+    for (const call of redditFetch.mock.calls) {
+      expect(call[1].query).toMatchObject({ sort: 'top', t: 'week' })
+    }
+  })
+
+  it("searches one community's posts, restricted to it", async () => {
+    redditFetch.mockResolvedValue(listing([post], 't3_next'))
+    const page = await searchCommunityPosts('nfl', 'draft', first)
+    expect(redditFetch).toHaveBeenCalledTimes(1)
+    expect(redditFetch.mock.calls[0]![0]).toBe('/r/nfl/search')
+    expect(redditFetch.mock.calls[0]![1].query).toMatchObject({
+      q: 'draft',
+      restrict_sr: 'on',
+      type: 'link',
+      sort: 'relevance',
+      include_over_18: 'on',
+    })
+    expect(page.after).toBe('t3_next')
+  })
+
+  it('refuses a name that is not a community', async () => {
+    await expect(searchCommunityPosts('../x', 'draft', first)).rejects.toBeInstanceOf(
+      RedditNotFoundError,
+    )
+    expect(redditFetch).not.toHaveBeenCalled()
   })
 })

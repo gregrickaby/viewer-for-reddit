@@ -1,0 +1,51 @@
+@layer components {
+  .panel {
+    display: grid;
+    gap: var(--space-2);
+    align-content: start;
+    padding: var(--space-4);
+    border-radius: var(--space-4);
+    background: var(--surface-panel);
+    color: var(--text-1);
+  }
+
+  .heading {
+    margin: 0;
+    font: var(--type-panel-title);
+  }
+
+  .title {
+    margin: 0;
+    color: var(--text-2);
+    font: var(--type-label);
+  }
+
+  .list {
+    margin: 0;
+    padding-inline-start: var(--space-4);
+    font: var(--type-label);
+  }
+
+  .rule {
+    padding-block: var(--space-2);
+
+    & summary {
+      cursor: pointer;
+
+      &:focus-visible {
+        outline: 2px solid var(--focus-ring);
+        outline-offset: 2px;
+      }
+
+      @media (pointer: coarse) {
+        min-block-size: 44px;
+        align-content: center;
+      }
+    }
+  }
+
+  .description {
+    color: var(--text-2);
+    overflow-wrap: anywhere;
+  }
+}

@@ -1,6 +1,7 @@
 import { devices, type CDPSession, type Page } from '@playwright/test'
 
 import { expect, test } from './fixtures'
+import { chooseCommentSort } from './thread'
 
 /*
  * On a touch screen a post opened from the feed slides over it, and swiping right
@@ -89,12 +90,38 @@ test.describe('swiping back from a post on a touch screen', () => {
     const cdp = await page.context().newCDPSession(page)
     const left = await openPostMidFeed(page)
     const width = page.viewportSize()!.width
-    const sorts = strip(page).getByRole('navigation', { name: 'Sort comments' })
-    await sorts.getByRole('link', { name: 'New' }).click()
+    await chooseCommentSort(page, 'Best', 'New')
     await page.waitForURL(/sort=new/)
 
     await drag(cdp, page, 60, 60 + width * 0.7)
 
+    await page.waitForURL(/\/home$/)
+    await expect(strip(page)).toHaveCount(0)
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(left)
+  })
+
+  test('a comment search stays in the post, and Back leaves the results, then the post', async ({
+    signedIn: page,
+  }) => {
+    const left = await openPostMidFeed(page)
+    const post = page.url()
+    const comments = strip(page).locator('#comments article')
+    const all = await comments.count()
+    const field = strip(page).getByRole('searchbox', { name: 'Search comments' })
+
+    await field.fill('zzqxv')
+    await field.press('Enter')
+    await page.waitForURL(/q=zzqxv/)
+    await expect(strip(page).getByText('Show all comments')).toBeVisible()
+    await expect(comments).toHaveCount(0)
+    await expect(field).toBeInViewport()
+
+    await page.goBack()
+    await expect(page).toHaveURL(post)
+    await expect(comments).toHaveCount(all)
+    await expect(field).toHaveValue('')
+
+    await page.goBack()
     await page.waitForURL(/\/home$/)
     await expect(strip(page)).toHaveCount(0)
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(left)
@@ -105,10 +132,9 @@ test.describe('swiping back from a post on a touch screen', () => {
   }) => {
     await page.goto('/r/mildlyinteresting/comments/e2e0/post_0')
     await expect(page.locator('#comments article').first()).toBeVisible()
-    const sorts = page.getByRole('navigation', { name: 'Sort comments' })
-    await sorts.getByRole('link', { name: 'New' }).click()
+    await chooseCommentSort(page, 'Best', 'New')
     await page.waitForURL(/sort=new/)
-    await expect(sorts.getByRole('link', { name: 'New' })).toHaveAttribute('aria-current', 'page')
+    await expect(page.getByRole('button', { name: 'Sort by New', exact: true })).toBeVisible()
     await expect(strip(page)).toHaveCount(0)
     await expect(page.locator('#comments')).toHaveCount(1)
   })
@@ -119,9 +145,54 @@ test.describe('swiping back from a post on a touch screen', () => {
     await page.goto('/r/mildlyinteresting/comments/e2e0/post_0')
     const first = page.locator('#comments article').first()
     await expect(first).toBeVisible()
-    await first.getByRole('link', { name: 'Link', exact: true }).click()
+    await first.locator('header a:has(time)').click()
     await page.waitForURL(/\/e2e0c0\/?$/)
     await expect(page.getByRole('link', { name: /View all comments/ })).toBeVisible()
     await expect(strip(page)).toHaveCount(0)
+  })
+})
+
+test.describe('an opened post beside the header and the bottom tabs, at 390px', () => {
+  test.beforeEach(async ({ signedIn: page }) => {
+    await page.setViewportSize({ width: 390, height: 800 })
+  })
+
+  test('starts below the header, and stays below it while the post scrolls', async ({
+    signedIn: page,
+  }) => {
+    await openPostMidFeed(page)
+    const header = await page.locator('header').first().boundingBox()
+    const top = async () => (await strip(page).boundingBox())!.y
+    // The header is held at the top while a post is open, so it ends where the post starts.
+    expect(header!.y).toBeGreaterThanOrEqual(0)
+    expect(await top()).toBeGreaterThanOrEqual(header!.y + header!.height - 1)
+    await strip(page)
+      .locator('[data-scroll-root]')
+      .evaluate((el) => el.scrollTo(0, el.scrollHeight / 2))
+    expect(await top()).toBeGreaterThanOrEqual(header!.y + header!.height - 1)
+    const held = await page.locator('header').first().boundingBox()
+    expect(held!.y).toBeGreaterThanOrEqual(0)
+    expect(held!.y + held!.height).toBeLessThanOrEqual((await top()) + 1)
+  })
+
+  test('ends clear of the bottom tabs, scrolled to the end of the post', async ({
+    signedIn: page,
+  }) => {
+    // Opened from the feed, the post scrolls in its own strip; a direct load scrolls the window.
+    await openPostMidFeed(page)
+    const root = strip(page).locator('[data-scroll-root]')
+    await root.evaluate((el) => el.scrollTo(0, el.scrollHeight))
+    await expect
+      .poll(() => root.evaluate((el) => el.scrollTop + el.clientHeight >= el.scrollHeight - 1))
+      .toBe(true)
+    const tabs = await page
+      .locator('nav[aria-label="Main"]:not([popover])')
+      .filter({ has: page.locator('a[href="/saved"]') })
+      .boundingBox()
+    const last = await root.evaluate((el) => {
+      const parts = [...el.children].filter((child) => !child.hasAttribute('data-scroll-to-top'))
+      return parts.at(-1)!.getBoundingClientRect().bottom
+    })
+    expect(last).toBeLessThanOrEqual(tabs!.y + 1)
   })
 })

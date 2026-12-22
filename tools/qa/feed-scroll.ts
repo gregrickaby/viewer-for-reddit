@@ -10,8 +10,10 @@ import { mkdirSync } from 'node:fs'
 import path from 'node:path'
 import { chromium, webkit, type Browser, type BrowserType } from '@playwright/test'
 
+import { signInWithoutSecure } from '@/e2e/fixtures'
+
 const [app = 'http://localhost:3100', out = 'test-results/qa'] = process.argv.slice(2)
-const POSTS = 'ol[role="list"] > li:has(> article[aria-labelledby])'
+const POSTS = 'ol[role="list"] > li:has(> div > article[aria-labelledby])'
 const results: string[] = []
 const problems: string[] = []
 
@@ -42,9 +44,13 @@ async function openFeed(browser: Browser, colorScheme: 'light' | 'dark', width: 
     if (response.url().startsWith(app) && response.status() >= 400)
       problems.push(`${response.status()} ${response.url()}`)
   })
-  await page.goto('/')
-  await page.getByRole('button', { name: 'Sign in with Reddit' }).first().click()
-  await page.waitForURL('**/home')
+  // WebKit drops the session cookies the sign-in sets over http://localhost.
+  if (browser.browserType() === webkit) await signInWithoutSecure(page, context.request, app)
+  else {
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Sign in with Reddit' }).first().click()
+    await page.waitForURL('**/home')
+  }
   await page.locator(POSTS).first().waitFor()
   return page
 }
@@ -80,12 +86,12 @@ async function check(type: BrowserType, colorScheme: 'light' | 'dark', width: nu
     record(`${label}: scrolling appends the next page`, count > first, `${first} -> ${count} posts`)
 
     if (width === 375) {
-      // A gallery's lightbox is a modal <dialog>; containment on its post must not trap it.
-      const opener = page.locator('[data-gallery] a[data-index]').first()
+      // The picture viewer is a modal <dialog>; containment on its post must not trap it.
+      const opener = page.locator('[data-pictures] a[data-picture]').first()
       if (await opener.count()) {
         await opener.scrollIntoViewIfNeeded()
         await opener.click()
-        const dialog = page.locator('[data-gallery] dialog[open]').first()
+        const dialog = page.locator('dialog[open]').first()
         await dialog.waitFor()
         await page.waitForTimeout(400)
         const box = await dialog.evaluate((element) => {

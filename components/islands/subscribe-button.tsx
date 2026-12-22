@@ -1,40 +1,39 @@
 'use client'
 
-import { useId, useOptimistic, useState } from 'react'
+import { useOptimistic, useState } from 'react'
 
 import { setSubscription } from '@/app/actions/subscriptions'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/design/ui/button'
+import { useEnhancedForm } from '@/components/islands/hooks/use-enhanced-form'
 
 import styles from './subscribe-button.module.css'
-import { useEnhancedForm } from './use-enhanced-form'
 
-export interface SubscribeButtonProps {
+interface SubscribeButtonProps {
   /** A subreddit name, or a username for `kind: 'user'`. */
   name: string
   kind: 'community' | 'user'
   subscribed: boolean
-  /** On the manage page, leaving asks first. */
-  confirmLeave?: boolean
+  /** Leaves the button's name as its visible text. For a row that already names the community or person next to it. */
+  plain?: boolean
 }
 
 /**
- * Join/Joined, or Follow/Following. Flips at once; the action
+ * Join/Joined, or Follow/Following: Join filled, Joined outlined. Flips at once; the action
  * re-renders the page, so the sidebar and every other button settle too.
  */
-export function SubscribeButton({
-  name,
-  kind,
-  subscribed,
-  confirmLeave = false,
-}: SubscribeButtonProps) {
+export function SubscribeButton({ name, kind, subscribed, plain = false }: SubscribeButtonProps) {
   const [confirmed, setConfirmed] = useState(subscribed)
+  // Adopted here, not with a key, which would replace the button and drop keyboard focus.
+  const [seen, setSeen] = useState(subscribed)
+  if (seen !== subscribed) {
+    setSeen(subscribed)
+    setConfirmed(subscribed)
+  }
   const [view, setView] = useOptimistic(confirmed)
-  const confirmId = useId()
 
   const { formProps, isPending } = useEnhancedForm(setSubscription, {
     transitionType: 'list-change',
     optimistic: (formData) => {
-      document.getElementById(confirmId)?.hidePopover()
       setView(formData.get('subscribe') === 'true')
     },
     success: (result) => {
@@ -57,51 +56,16 @@ export function SubscribeButton({
       <input name="name" type="hidden" value={name} />
       <input name="kind" type="hidden" value={kind} />
       <input name="subscribe" type="hidden" value={String(!view)} />
-      {view && confirmLeave ? (
-        <>
-          <button
-            className={`${styles.button} ${styles.on}`}
-            popoverTarget={confirmId}
-            type="button"
-          >
-            {on}
-          </button>
-          <div
-            aria-label={`Leave ${label}`}
-            className={styles.confirm}
-            id={confirmId}
-            popover="auto"
-            role="dialog"
-          >
-            <p>
-              {kind === 'user' ? 'Unfollow' : 'Leave'} {label}?
-            </p>
-            <div className={styles.confirmActions}>
-              <Button
-                popoverTarget={confirmId}
-                popoverTargetAction="hide"
-                size="sm"
-                variant="secondary"
-              >
-                Cancel
-              </Button>
-              <Button size="sm" type="submit" variant="danger">
-                {kind === 'user' ? 'Unfollow' : 'Leave'}
-              </Button>
-            </div>
-          </div>
-        </>
-      ) : (
-        <button
-          aria-busy={isPending}
-          aria-label={`${view ? on : off} ${label}`}
-          aria-pressed={view}
-          className={`${styles.button} ${view ? styles.on : styles.off}`}
-          type="submit"
-        >
-          {view ? on : off}
-        </button>
-      )}
+      <Button
+        aria-busy={isPending}
+        aria-label={plain ? undefined : `${view ? on : off} ${label}`}
+        aria-pressed={view}
+        data-dd-action-name={view ? on : off}
+        type="submit"
+        variant={view ? 'outlined' : 'primary'}
+      >
+        {view ? on : off}
+      </Button>
     </form>
   )
 }

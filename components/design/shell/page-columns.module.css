@@ -1,0 +1,32 @@
+@layer components {
+  .page {
+    min-inline-size: 0;
+  }
+
+  .sidebar {
+    display: none;
+  }
+
+  @media (width >= 768px) {
+    .columns {
+      display: grid;
+      grid-template-columns: minmax(0, 732px) 316px;
+      gap: var(--space-5);
+      justify-content: center;
+      align-items: start;
+    }
+
+    /*
+     * A feed pulls its cards out into the main column's side padding to reach a phone's edges.
+     * Beside a sidebar that would eat the gap.
+     */
+    .page {
+      --main-pad-inline: 0px;
+    }
+
+    .sidebar {
+      display: block;
+      min-inline-size: 0;
+    }
+  }
+}

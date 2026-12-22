@@ -10,14 +10,34 @@ const createOnRequestError = vi.fn(() => handler)
 const registerHeartbeat = vi.fn()
 vi.mock('@gregrickaby/next-datadog/server', () => ({ createOnRequestError, registerHeartbeat }))
 
+const scrubTraces = vi.fn()
+vi.mock('@/lib/logging/trace-scrub', () => ({ scrubTraces }))
+
 afterEach(() => {
   vi.unstubAllEnvs()
   createOnRequestError.mockClear()
   registerHeartbeat.mockClear()
   handler.mockClear()
+  scrubTraces.mockClear()
 })
 
 describe('register', () => {
+  it.each(['production', 'development'])(
+    'scrubs traces on the Node runtime in %s',
+    async (mode) => {
+      vi.stubEnv('NEXT_RUNTIME', 'nodejs')
+      vi.stubEnv('NODE_ENV', mode)
+      await register()
+      expect(scrubTraces).toHaveBeenCalled()
+    },
+  )
+
+  it('leaves the tracer alone on the edge runtime', async () => {
+    vi.stubEnv('NEXT_RUNTIME', 'edge')
+    await register()
+    expect(scrubTraces).not.toHaveBeenCalled()
+  })
+
   it('starts the heartbeat on the Node runtime in production', async () => {
     vi.stubEnv('NEXT_RUNTIME', 'nodejs')
     vi.stubEnv('NODE_ENV', 'production')

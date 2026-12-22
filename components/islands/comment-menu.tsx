@@ -1,0 +1,146 @@
+'use client'
+
+import { startTransition, useOptimistic, useState, type FormEvent } from 'react'
+
+import { setSaved } from '@/app/actions/things'
+import { CommentMenu as CommentMenuView } from '@/components/design/comments/comment-menu'
+import { unreachable } from '@/components/islands/hooks/use-enhanced-form'
+import { formAction } from '@/lib/actions/form-action'
+import { toast } from '@/lib/browser/toasts'
+
+import { DeleteConfirm } from './delete-confirm'
+import { useMarkDeleted } from './thread-me'
+import { writeMarkdown } from './write-markdown'
+import { trackWrite } from './writes-in-flight'
+
+interface CommentMenuProps {
+  /** What tells this menu's button from the others, such as `comment by fern, 3 hr. ago`. */
+  about?: string
+  /** The comment's id, which the panel ids are built from. */
+  id: string
+  fullname: string
+  /** The post's fullname, which Copy as Markdown adds as context. Null leaves the row out. */
+  post: string | null
+  /** The post's id, for the delete action's poll. */
+  postId: string
+  permalink: string
+  saved: boolean
+  /** The comment is deleted or removed: no Save or Copy as Markdown. */
+  gone: boolean
+  /** The reader wrote it: Delete. */
+  mine: boolean
+  /** The id of the `<details>` that holds the edit form. Without one, there is no Edit row. */
+  editPanelId: string | null
+}
+
+/**
+ * The "..." menu on a comment. Save posts a form, so it works without JavaScript and
+ * shows its result at once with it. Copy as Markdown, Edit and Delete need the browser: Edit opens
+ * the comment's edit form, Delete asks first.
+ */
+export function CommentMenu({
+  about,
+  id,
+  fullname,
+  post,
+  postId,
+  permalink,
+  saved,
+  gone,
+  mine,
+  editPanelId,
+}: CommentMenuProps) {
+  const markDeleted = useMarkDeleted()
+  const [confirmed, setConfirmed] = useState(saved)
+  const [view, setView] = useOptimistic(confirmed)
+  const menuId = `comment-menu-${id}`
+  const deleteId = `delete-${id}`
+  const aboutId = `${menuId}-about`
+
+  /** The Save row is a plain form; this takes over its submit once the page is hydrated. */
+  function onSubmit(event: FormEvent<HTMLElement>) {
+    const form = event.target
+    if (!(form instanceof HTMLFormElement) || !form.elements.namedItem('saved')) return
+    event.preventDefault()
+    const formData = new FormData(form)
+    startTransition(async () => {
+      setView(formData.get('saved') === 'true')
+      const result = await trackWrite(setSaved(formData)).catch(unreachable<{ saved: boolean }>)
+      startTransition(() => {
+        if (result.ok) {
+          setConfirmed(result.data.saved)
+          toast({ tone: 'success', message: result.data.saved ? 'Saved' : 'Removed from saved' })
+        } else toast({ tone: 'error', message: result.error.message })
+      })
+    })
+  }
+
+  function copy() {
+    document.getElementById(menuId)?.hidePopover()
+    writeMarkdown(fullname, post).then(
+      () => toast({ tone: 'success', message: 'Copied as Markdown' }),
+      (caught: unknown) =>
+        toast({
+          tone: 'error',
+          message: caught instanceof Error ? caught.message : "Couldn't copy.",
+        }),
+    )
+  }
+
+  function edit() {
+    document.getElementById(menuId)?.hidePopover()
+    const panel = document.getElementById(editPanelId ?? '')
+    if (!(panel instanceof HTMLDetailsElement)) return
+    panel.open = true
+    panel.scrollIntoView({ block: 'nearest' })
+    panel.querySelector('textarea')?.focus()
+  }
+
+  function remove() {
+    document.getElementById(menuId)?.hidePopover()
+    document.getElementById(deleteId)?.showPopover()
+  }
+
+  return (
+    <>
+      <span onSubmit={onSubmit} style={{ display: 'contents' }}>
+        <CommentMenuView
+          about={about ? aboutId : undefined}
+          commentId={id}
+          copyMarkdown={gone || !post ? undefined : { onClick: copy }}
+          delete={mine ? { onClick: remove } : undefined}
+          edit={editPanelId ? { onClick: edit } : undefined}
+          openOnReddit={`https://www.reddit.com${permalink}`}
+          save={
+            gone
+              ? undefined
+              : {
+                  action: formAction(setSaved),
+                  fields: (
+                    <>
+                      <input name="id" type="hidden" value={fullname} />
+                      <input name="saved" type="hidden" value={String(!view)} />
+                    </>
+                  ),
+                  saved: view,
+                }
+          }
+        />
+        {about ? (
+          <span hidden id={aboutId}>
+            {about}
+          </span>
+        ) : null}
+      </span>
+      {mine ? (
+        <DeleteConfirm
+          id={deleteId}
+          onDeleted={() => markDeleted(fullname)}
+          postId={postId}
+          thing={fullname}
+          title="Delete this comment?"
+        />
+      ) : null}
+    </>
+  )
+}

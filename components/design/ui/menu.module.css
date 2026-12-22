@@ -1,0 +1,181 @@
+@layer components {
+  /* The rows scroll inside the panel when it is too tall, and the last one clears the home bar. */
+  .list {
+    flex: 1 1 auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0 var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    list-style: none;
+    touch-action: pan-y;
+  }
+
+  .row {
+    margin: 0;
+    padding: 0;
+  }
+
+  /* A row only a phone shows, such as Share on a comment's menu. */
+  .phoneOnly {
+    @media (width >= 768px) {
+      display: none;
+    }
+  }
+
+  .form {
+    margin: 0;
+  }
+
+  /* Icon and label in a 44px row; the icon sits 8px in from the line above, and the label 16px after it. */
+  .item {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    width: 100%;
+    min-height: 44px;
+    margin: 0;
+    padding: var(--space-2);
+    border: 0;
+    border-radius: var(--radius-2);
+    background: none;
+    color: var(--text-1);
+    font: inherit;
+    text-align: start;
+    text-decoration: none;
+    cursor: pointer;
+
+    &:visited {
+      color: var(--text-1);
+    }
+
+    &:active {
+      background: var(--surface-hover);
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--surface-hover);
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: -2px;
+    }
+
+    &:disabled {
+      color: var(--text-disabled);
+      cursor: not-allowed;
+    }
+
+    /* A mouse press or a tap opened the menu; the first key press brings the ring back. */
+    [data-pointer] &:focus-visible {
+      outline: none;
+    }
+  }
+
+  /* The 20px glyph sits in the 24px slot, so the label stays where it is. */
+  .icon {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+  }
+
+  .label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  /* A picture wider than the 24px icon slot keeps its size and spills 4px each side, so labels line up. */
+  .media {
+    display: flex;
+    flex: none;
+    margin-inline: calc(-1 * var(--space-1));
+  }
+
+  /* The second line, as the search box's rows show theirs. */
+  .description {
+    display: block;
+    color: var(--text-2);
+    font: 400 12px/16px var(--font-ui);
+  }
+
+  /* A 1px line with room above and below. */
+  .divider {
+    block-size: 0;
+    margin-block: var(--space-2);
+    margin-inline: 0;
+    border: 0;
+    border-block-start: 1px solid var(--divider);
+  }
+
+  /* The current choice, as a gray row. */
+  .on,
+  .on:active {
+    background: var(--action-fill);
+  }
+
+  @media (hover: hover) {
+    .on:hover {
+      background: var(--action-fill-hover);
+    }
+  }
+
+  .pending {
+    color: var(--text-2);
+    pointer-events: none;
+  }
+
+  /* From 768px, in a menu a browser can anchor, the list and rows are tighter. */
+  @media (width >= 768px) {
+    @supports (position-area: block-end) {
+      .list {
+        padding: var(--space-1) var(--space-2) var(--space-2);
+      }
+
+      .item {
+        min-height: 40px;
+        padding-inline: var(--space-3);
+        gap: var(--space-3);
+      }
+    }
+  }
+
+  @media (width >= 768px) and (pointer: coarse) {
+    @supports (position-area: block-end) {
+      .item {
+        min-height: 44px;
+      }
+    }
+  }
+
+  /*
+   * A dropdown's list (`MenuList`) is the small menu at every width, so its rows are as tight as the anchored
+   * menu's: 40px, and 44px on a touch screen. The same values as the rules above, without the
+   * 768px condition.
+   */
+  @supports (position-area: block-end) {
+    .dropdownList {
+      padding: var(--space-1) var(--space-2) var(--space-2);
+
+      & .item {
+        min-height: 40px;
+        padding-inline: var(--space-3);
+        gap: var(--space-3);
+      }
+    }
+  }
+
+  @media (pointer: coarse) {
+    @supports (position-area: block-end) {
+      .dropdownList .item {
+        min-height: 44px;
+      }
+    }
+  }
+}

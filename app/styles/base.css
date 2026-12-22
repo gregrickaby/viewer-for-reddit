@@ -1,8 +1,11 @@
+/* The whole order, as in layers.css: a chunk may load this sheet first. */
+@layer reset, tokens, design-tokens, base, components, utilities;
+
 @layer base {
   html {
     background: var(--surface-page);
     color: var(--text-1);
-    font-family: var(--font-sans);
+    font-family: var(--font-ui);
     font-size: 100%;
     accent-color: var(--accent);
 
@@ -36,6 +39,12 @@
   ::selection {
     background: var(--accent-soft);
     color: var(--text-1);
+  }
+
+  /* A comment search's matched words. Here, since CSS Modules would rename the highlight. */
+  ::highlight(comment-match) {
+    background-color: var(--divider);
+    text-decoration: underline;
   }
 
   code,
@@ -164,13 +173,65 @@
       animation-delay: 0s !important;
     }
 
-    *,
+    /* `data-keeps-fade` marks a gentle fade that its own stylesheet swaps in for the motion. */
+    *:where(:not([data-keeps-fade])),
     *::before,
     *::after {
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
+    }
+  }
+
+  /*
+   * The installed app has its own pull to refresh (components/islands/pull-to-refresh.tsx), so
+   * the browser's pull circle and bounce are off there. A browser tab keeps both.
+   */
+  @media (display-mode: standalone) {
+    html {
+      overscroll-behavior-y: none;
+    }
+  }
+
+  /*
+   * On iOS a drag that starts on a row of an open menu sheet passes the scroll to the page behind,
+   * because the list has nothing to scroll and `overscroll-behavior` only holds a scroller that
+   * does. While a sheet is open the page stops scrolling and keeps its position: under 768px, and
+   * at every width in a browser without anchor positioning, which keeps the sheet. A centered
+   * panel (the report panel) is a sheet at every width, so it locks the page at every width too;
+   * the small menu from 768px doesn't, and a dropdown panel is that small menu at every width, so
+   * it locks only where it falls back to the sheet. The panels (components/design/ui/menu-panel.tsx)
+   * carry `data-sheet`, set to `anchored`, `dropdown` or `centered`. Where scrollbars take space, the gutter stays
+   * reserved so a page that scrolls doesn't jump sideways. A page too short to scroll has no
+   * scrollbar, so it still narrows by the scrollbar's width while the panel is open. A post opened
+   * over the page scrolls on its own and isn't locked.
+   */
+  @media (width < 768px) {
+    html:has([data-sheet]:not([data-sheet='dropdown']):popover-open) {
+      overflow: hidden;
+      scrollbar-gutter: stable;
+    }
+
+    @supports not (position-area: block-end) {
+      html:has([data-sheet='dropdown']:popover-open) {
+        overflow: hidden;
+        scrollbar-gutter: stable;
+      }
+    }
+  }
+
+  @media (width >= 768px) {
+    html:has([data-sheet='centered']:popover-open) {
+      overflow: hidden;
+      scrollbar-gutter: stable;
+    }
+
+    @supports not (position-area: block-end) {
+      html:has([data-sheet]:popover-open) {
+        overflow: hidden;
+        scrollbar-gutter: stable;
+      }
     }
   }
 }

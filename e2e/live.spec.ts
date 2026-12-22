@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures'
+import { chooseCommentSort } from './thread'
 
 const GAME = '/r/pics/comments/e2elive/game_thread'
 /** One poll is 15 seconds, and a shared read can be up to 10 seconds old. */
@@ -12,9 +13,17 @@ test.describe('a game thread', () => {
     mock,
   }) => {
     await page.goto(GAME)
-    const tab = (name: string) => page.getByRole('link', { name, exact: true })
-    await expect(tab('New')).toHaveAttribute('aria-current', 'page')
-    await expect(tab('Best')).toHaveAttribute('href', `${GAME}?sort=confidence`)
+    await page.getByRole('button', { name: 'Sort by New', exact: true }).click()
+    const sorts = page.getByRole('dialog', { name: 'Sort by' })
+    await expect(sorts.getByRole('link', { name: 'New', exact: true })).toHaveAttribute(
+      'aria-current',
+      'true',
+    )
+    await expect(sorts.getByRole('link', { name: 'Best', exact: true })).toHaveAttribute(
+      'href',
+      `${GAME}?sort=confidence`,
+    )
+    await page.keyboard.press('Escape')
     await expect(page.getByText('Watching for new comments')).toBeVisible()
     await expect(page.getByText('Score: 0-0')).toBeVisible()
 
@@ -25,7 +34,7 @@ test.describe('a game thread', () => {
     await expect(stream.getByText('Goal for the home side')).toBeVisible(POLL)
     await expect(page.getByText('Score: 1-0')).toBeVisible()
     await expect(page.getByText('Score: 0-0')).toBeHidden()
-    await expect(stream.getByRole('link', { name: 'u/fan' })).toBeVisible()
+    await expect(stream.getByRole('link', { name: 'fan', exact: true })).toBeVisible()
   })
 
   test('pauses and resumes, and says what is paused', async ({ signedIn: page, mock }) => {
@@ -62,12 +71,9 @@ test.describe('a game thread', () => {
 
   test('does not watch when sorted by best', async ({ signedIn: page }) => {
     await page.goto(GAME)
-    await page.getByRole('link', { name: 'Best', exact: true }).click()
+    await chooseCommentSort(page, 'New', 'Best')
     await page.waitForURL(/sort=confidence$/)
-    await expect(page.getByRole('link', { name: 'Best', exact: true })).toHaveAttribute(
-      'aria-current',
-      'page',
-    )
+    await expect(page.getByRole('button', { name: 'Sort by Best', exact: true })).toBeVisible()
     await expect(page.getByText('Watching for new comments')).toBeHidden()
   })
 })
@@ -80,7 +86,8 @@ test.describe('a live thread', () => {
     await page.goto('/live/e2elivethread1')
     await expect(page.getByRole('heading', { level: 1, name: 'Election Night' })).toBeVisible()
     await expect(page.getByText('Results as they come in')).toBeVisible()
-    await expect(page.getByText(/Live · 12 viewers/)).toBeVisible()
+    await expect(page.getByRole('status').filter({ hasText: 'Live' })).toBeVisible()
+    await expect(page.getByText('· 12 viewers')).toBeVisible()
     await expect(page.getByText('Polls have closed')).toBeVisible()
 
     await mock.control({ addLiveUpdate: 'First results are in' })
@@ -94,10 +101,7 @@ test.describe('active threads', () => {
   test('lists busy recent threads from the sidebar, and leaves out old ones', async ({
     signedIn: page,
   }) => {
-    await page
-      .getByRole('navigation', { name: 'Feeds' })
-      .getByRole('link', { name: 'Active' })
-      .click()
+    await page.locator('#app-sidebar').getByRole('link', { name: 'Active threads' }).click()
     await page.waitForURL('**/active')
     await expect(page.getByRole('heading', { level: 1, name: 'Active threads' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Game Thread: Pics @ Memes' })).toBeVisible()

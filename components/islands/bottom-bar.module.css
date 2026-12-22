@@ -1,0 +1,16 @@
+@layer components {
+  /* Spans the top of the page; the bar shrinks once it has scrolled away. */
+  .sentinel {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    inline-size: 1px;
+    block-size: 64px;
+    pointer-events: none;
+  }
+
+  /* The bar is the page's to place, so this wrapper takes no box. */
+  .host {
+    display: contents;
+  }
+}

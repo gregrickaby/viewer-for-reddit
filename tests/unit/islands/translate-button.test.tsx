@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { TranslateButton as TranslateButtonType } from '@/components/islands/translate-button'
 
 const toast = vi.fn()
-vi.mock('@/lib/toasts', () => ({ toast }))
+vi.mock('@/lib/browser/toasts', () => ({ toast }))
 const warnLog = vi.fn()
 vi.mock('@datadog/browser-logs', () => ({ datadogLogs: { logger: { warn: warnLog } } }))
 
@@ -86,7 +86,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function Comment({ id = 't1_es', iconOnly = false }: { id?: string; iconOnly?: boolean }) {
+function Comment({ id = 't1_es' }: { id?: string }) {
   return (
     <article>
       <h1 data-translate="">Una pregunta sobre libros</h1>
@@ -100,7 +100,7 @@ function Comment({ id = 't1_es', iconOnly = false }: { id?: string; iconOnly?: b
         </pre>
       </div>
       <footer>
-        <TranslateButton fullname={id} iconOnly={iconOnly} />
+        <TranslateButton fullname={id} />
       </footer>
       <article>
         <div data-translate="">
@@ -260,15 +260,26 @@ describe('TranslateButton', () => {
       await new Promise<void>((resolve) => (finish = resolve))
       return { translate: (text: string) => translate(text) }
     })
-    render(<Comment iconOnly />)
+    render(<Comment />)
     await nearViewport()
     await tap('Translate')
     await act(async () => {
       progress!(Object.assign(new Event('downloadprogress'), { loaded: 0.42 }))
     })
     expect(screen.getByRole('button').textContent).toContain('Downloading 42%')
+    // Still pressable while busy, so a second press must do nothing.
+    await act(async () => fireEvent.click(screen.getByRole('button')))
+    expect(create).toHaveBeenCalledTimes(1)
     await act(async () => finish())
     expect(screen.getByRole('button', { name: 'Show original' }).title).toBe('Show original')
+  })
+
+  it('shows the word Translate with no icon as a design action', async () => {
+    render(<Comment />)
+    await nearViewport()
+    const button = screen.getByRole('button', { name: 'Translate' })
+    expect(button.textContent).toBe('Translate')
+    expect(button.querySelector('svg')).toBeNull()
   })
 
   it('starts from the original everywhere when a live update replaced part of the text', async () => {
@@ -286,6 +297,28 @@ describe('TranslateButton', () => {
     expect(container.querySelector('p')!.textContent).toBe('[Una respuesta nueva con este mapa]')
     await tap('Show original')
     expect(heading.textContent).toBe('Una pregunta sobre libros')
+  })
+
+  it('offers Translate again once an edit has replaced all the translated text', async () => {
+    const { container } = render(<Comment />)
+    await nearViewport()
+    await tap('Translate')
+    await act(async () => {
+      for (const region of container.querySelectorAll('h1, p')) region.replaceChildren('Editado')
+    })
+    expect(screen.getByRole('button').textContent).toContain('Translate')
+    await tap('Translate')
+    expect(container.querySelector('p')!.textContent).toBe('[Editado]')
+  })
+
+  it('translates text with a very long run of spaces inside it without stalling', async () => {
+    const { container } = render(<Comment />)
+    await nearViewport()
+    container.querySelector('h1')!.textContent = ` a${' '.repeat(60_000)}b `
+    const started = performance.now()
+    await tap('Translate')
+    expect(performance.now() - started).toBeLessThan(1500)
+    expect(container.querySelector('h1')!.textContent).toBe(` [a${' '.repeat(60_000)}b] `)
   })
 
   it('shares one observer between every button', async () => {

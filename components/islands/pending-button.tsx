@@ -3,26 +3,24 @@
 import type { ReactNode } from 'react'
 import { useFormStatus } from 'react-dom'
 
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/design/ui/button'
 
 /**
- * A submit button that shows it's working: disabled and
- * `aria-busy` while its form's action runs. Forms driven by
- * `useEnhancedForm` pass `pending` themselves.
+ * The design `Button` as a submit button that shows it's working: disabled and `aria-busy` while
+ * its form's action runs.
  */
 export function PendingButton({
   children,
-  pending,
+  size,
   variant = 'primary',
 }: {
   children: ReactNode
-  pending?: boolean
-  variant?: 'primary' | 'secondary' | 'ghost' | 'danger'
+  size?: 'default' | 'sm'
+  variant?: 'primary' | 'secondary'
 }) {
-  const status = useFormStatus()
-  const busy = pending ?? status.pending
+  const { pending } = useFormStatus()
   return (
-    <Button aria-busy={busy} disabled={busy} size="sm" type="submit" variant={variant}>
+    <Button aria-busy={pending} disabled={pending} size={size} type="submit" variant={variant}>
       {children}
     </Button>
   )

@@ -1,5 +1,3 @@
-import * as z from 'zod'
-
 /*
  * Feed state lives in the URL, so every view is a link. Parsing never throws:
  * anything unexpected falls back to a default, so a hand-edited URL still renders.
@@ -7,9 +5,15 @@ import * as z from 'zod'
 
 export const HOME_SORTS = ['best', 'hot', 'new', 'top', 'rising'] as const
 export const LISTING_SORTS = ['hot', 'new', 'top', 'rising'] as const
+/** What Reddit's search can sort by, for a community filtered by flair. It has no `rising`. */
+export const FLAIR_SORTS = ['hot', 'new', 'top', 'relevance', 'comments'] as const
+/** Every sort a feed address can name. */
+export const FEED_SORTS = ['best', 'hot', 'new', 'top', 'rising', 'relevance', 'comments'] as const
+/** What Reddit's search can sort by. The first is its default. */
+export const SEARCH_SORTS = ['relevance', 'hot', 'new', 'top', 'comments'] as const
 export const TIME_RANGES = ['hour', 'day', 'week', 'month', 'year', 'all'] as const
 
-export type FeedSort = (typeof HOME_SORTS)[number]
+export type FeedSort = (typeof FEED_SORTS)[number]
 export type TimeRange = (typeof TIME_RANGES)[number]
 
 /** Page size for every feed. */
@@ -26,21 +30,32 @@ export interface FeedQuery {
 
 type SearchParams = Record<string, string | string[] | undefined>
 
-/** A Reddit fullname such as `t3_abc123`. */
-export const Fullname = z.string().regex(/^t[1-6]_[a-z0-9]{1,12}$/)
+/** A community's name. Exported for the islands, which can't import `lib/reddit/names.ts`. */
+export const SUBREDDIT_PATTERN = /^[A-Za-z0-9_]{2,21}$/
+
+/** The id part of a post or comment: Reddit's older ids run to 7 characters, newer comment ids to 13. */
+export const THING_ID_BODY = '[a-z0-9]{1,20}'
+
+export const FULLNAME_PATTERN = new RegExp(`^t[1-6]_${THING_ID_BODY}$`)
+
+/** Whether `value` is a Reddit fullname such as `t3_abc123`. */
+export function isFullname(value: unknown): value is string {
+  return typeof value === 'string' && FULLNAME_PATTERN.test(value)
+}
 
 function first(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value
 }
 
+/** A feed's sort and page from the URL. Unknown values fall back to the defaults. */
 export function parseFeedQuery(
   params: SearchParams,
   sorts: readonly FeedSort[] = HOME_SORTS,
 ): FeedQuery {
   const sort = first(params.sort)
   const t = first(params.t)
-  const after = Fullname.safeParse(first(params.after))
-  const before = Fullname.safeParse(first(params.before))
+  const after = first(params.after)
+  const before = first(params.before)
   const count = Number(first(params.count))
 
   return {
@@ -48,10 +63,24 @@ export function parseFeedQuery(
     // Top opens on the past week: a single day is often empty in smaller communities.
     t: TIME_RANGES.find((value) => value === t) ?? 'week',
     // Reddit takes one cursor at a time; `after` wins if both are present.
-    after: after.success ? after.data : null,
-    before: after.success ? null : before.success ? before.data : null,
+    after: isFullname(after) ? after : null,
+    before: isFullname(after) || !isFullname(before) ? null : before,
     count: Number.isInteger(count) && count >= 0 && count <= 10_000 ? count : 0,
   }
+}
+
+/** A search's sort, time and page. Unlike a feed, it covers all time unless the URL says less. */
+export function parseSearchQuery(params: SearchParams): FeedQuery {
+  const t = first(params.t)
+  return {
+    ...parseFeedQuery(params, SEARCH_SORTS),
+    t: TIME_RANGES.find((value) => value === t) ?? 'all',
+  }
+}
+
+/** A search's sort and time as its address carries them: the defaults are left out. */
+export function searchOrder({ sort, t }: Pick<FeedQuery, 'sort' | 't'>) {
+  return { sort: sort === SEARCH_SORTS[0] ? null : sort, t: t === 'all' ? null : t }
 }
 
 /** Only `top` (and `controversial`) take a time range. */
@@ -104,7 +133,8 @@ export function sortHref(
 function keepSort(query: Pick<FeedQuery, 'sort' | 't'>, defaultSort: FeedSort): HrefQuery {
   return {
     sort: query.sort === defaultSort ? null : query.sort,
-    t: usesTimeRange(query.sort) ? query.t : null,
+    // Left out, not null: a search keeps its time whatever the sort, as other URL state.
+    ...(usesTimeRange(query.sort) ? { t: query.t } : {}),
   }
 }
 
@@ -148,6 +178,41 @@ export function prevHref(
   })
 }
 
+// ── Flair filter ─────────────────────────────────────────────────────────────
+
+/** Reddit caps flair text at 64 characters; the room above it is for names it may count shorter. */
+const FLAIR_NAME_MAX = 100
+/** `flair_name:"…"`, where a quote inside the name has a backslash before it. */
+const FLAIR_FILTER = /^flair_name:"((?:\\.|[^"\\])*)"$/
+
+/** Whether `name` can be searched for: something to read, on one line, and not too long. */
+export function isFlairName(name: unknown): name is string {
+  return (
+    typeof name === 'string' &&
+    name.trim() !== '' &&
+    name.length <= FLAIR_NAME_MAX &&
+    !/\p{Cc}/u.test(name)
+  )
+}
+
+/** reddit.com's `f` value, which is also the search Reddit runs. */
+export function flairFilter(name: string): string {
+  return `flair_name:"${name.replace(/["\\]/g, '\\$&')}"`
+}
+
+/** The flair an address filters by, or null when its `f` can't be used. */
+export function parseFlair(value: string | string[] | undefined): string | null {
+  const match = FLAIR_FILTER.exec(first(value) ?? '')
+  if (!match) return null
+  const name = match[1]!.replace(/\\(["\\])/g, '$1')
+  return isFlairName(name) ? name : null
+}
+
+/** A community's posts with one flair, or null when the name can't be searched for. */
+export function flairHref(community: string, name: string): string | null {
+  return isFlairName(name) ? withQuery(`/r/${community}`, { f: flairFilter(name) }) : null
+}
+
 // ── Threads ──────────────────────────────────────────────────────────────────
 
 export const COMMENT_SORTS = ['confidence', 'top', 'new', 'controversial', 'old', 'qa'] as const
@@ -160,47 +225,86 @@ export const MAX_MORE_IDS = 20
 export interface ThreadQuery {
   sort: CommentSort | null
   more: string[]
+  /** The comment search, left out when there is none. */
+  q?: string
 }
 
-const MORE_ID = /^[a-z0-9]{1,12}$/
+/** A `more` id, with how many times it was expanded when that is over once. */
+const MORE_TOKEN = new RegExp(`^(${THING_ID_BODY})(?:\\.([2-9]|[1-9]\\d))?$`)
+/** More would ask for more calls than a page makes (lib/reddit/more.ts). */
+const MAX_TIMES = 4
 
+function moreId(token: string): string {
+  return token.split('.')[0]!
+}
+
+/** The token that expands `id` once more than the URL already does. */
+export function nextMoreToken(tokens: readonly string[], id: string): string {
+  const current = tokens.find((token) => moreId(token) === id)
+  if (!current) return id
+  const times = Number(current.split('.')[1] ?? 1)
+  return `${id}.${Math.min(times + 1, MAX_TIMES)}`
+}
+
+/** A thread's comment sort and expanded `more` ids from the URL, invalid ones dropped. */
 export function parseThreadQuery(params: SearchParams): ThreadQuery {
   const sort = first(params.sort)
-  const more = (first(params.more) ?? '')
-    .split(',')
-    .filter((id) => MORE_ID.test(id))
-    .slice(0, MAX_MORE_IDS)
+  // One token per id, the one expanded the most times.
+  const more = new Map<string, { token: string; times: number }>()
+  for (const token of (first(params.more) ?? '').split(',')) {
+    const match = MORE_TOKEN.exec(token)
+    if (!match) continue
+    const id = match[1]!
+    const times = Math.min(Number(match[2] ?? 1), MAX_TIMES)
+    if (times > (more.get(id)?.times ?? 0)) {
+      more.set(id, { token: times > 1 ? `${id}.${times}` : id, times })
+    }
+  }
+  const q = parseText(params.q)
   return {
     sort: COMMENT_SORTS.find((value) => value === sort) ?? null,
-    more: [...new Set(more)],
+    more: [...more.values()].slice(0, MAX_MORE_IDS).map(({ token }) => token),
+    ...(q ? { q } : {}),
   }
 }
 
 /**
  * A thread URL with a comment sort; changing the sort collapses expansions. The thread's
  * default sort (`confidence`, or what its moderators suggest) is left out of the URL.
+ * A comment search stays.
  */
 export function threadSortHref(
   base: string,
   sort: CommentSort,
   defaultSort: CommentSort = 'confidence',
+  q?: string,
 ): string {
-  return withQuery(base, { sort: sort === defaultSort ? null : sort })
+  return withQuery(base, { q, sort: sort === defaultSort ? null : sort })
+}
+
+/**
+ * A thread URL for a link that takes the reader off a sort or a search on the post they are
+ * on. It names the default sort too: Next's server renders nothing for a navigation from a
+ * query to a bare address, so the router would ask a second time.
+ */
+export function samePostHref(base: string, sort: CommentSort, q?: string): string {
+  return withQuery(base, { q, sort })
 }
 
 /**
  * The same thread with one more `more` node expanded, anchored at the
- * comment it belongs under so the reader stays in place. Returns null when other ids fill the cap.
+ * comment it belongs under so the reader stays in place. `token` is the node's id, or what
+ * `nextMoreToken` gives for one already listed. Returns null when other ids fill the cap.
  */
 export function expandMoreHref(
   base: string,
   query: ThreadQuery,
-  moreId: string,
+  token: string,
   anchor: string,
 ): string | null {
-  const others = query.more.filter((id) => id !== moreId)
+  const others = query.more.filter((other) => moreId(other) !== moreId(token))
   if (others.length >= MAX_MORE_IDS) return null
-  const more = [...others, moreId].join(',')
+  const more = [...others, token].join(',')
   const href = withQuery(base, { sort: query.sort, more })
   return `${href}#${anchor}`
 }
@@ -217,7 +321,8 @@ export const PROFILE_SORTS = ['new', 'hot', 'top'] as const satisfies readonly F
 export const SUBSCRIPTION_TABS = ['communities', 'people'] as const
 export type SubscriptionTab = (typeof SUBSCRIPTION_TABS)[number]
 
-export const SEARCH_TABS = ['communities', 'people', 'posts'] as const
+/** All is the default and has no `tab` in its address; `people` is the Profiles tab. */
+export const SEARCH_TABS = ['all', 'posts', 'communities', 'people'] as const
 export type SearchTab = (typeof SEARCH_TABS)[number]
 
 /** One value from a fixed list, or the list's first (the default). */
@@ -227,6 +332,17 @@ export function pick<T extends string>(
 ): T {
   const wanted = first(value)
   return values.find((candidate) => candidate === wanted) ?? values[0]!
+}
+
+/** A search tab; an old community cursor with no `tab` means Communities. */
+export function searchTab(
+  tab: string | string[] | null | undefined,
+  cursor: string | null | undefined,
+): SearchTab {
+  const wanted = first(tab ?? undefined)
+  return wanted === undefined && cursor?.startsWith('t5_')
+    ? 'communities'
+    : pick(SEARCH_TABS, wanted)
 }
 
 /** A free-text query (search, filter): trimmed and capped; empty is "". */

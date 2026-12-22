@@ -1,0 +1,128 @@
+@layer components {
+  /*
+   * The page's own width. Under 768px it is the community page's column: the main column's side
+   * padding is pulled back out so cards run to the screen's edge, and each row that has no
+   * padding of its own takes 16px. From 768px a 316px side panel sits beside the column, held at
+   * the top while the column scrolls; from 1280px the two are 960px wide, which is wider than
+   * the signed-in main column, so the page centers on it and extends past its padding.
+   */
+  .page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+    max-inline-size: 620px;
+    margin-inline: max(calc(-1 * var(--main-pad-inline, 0px)), (100% - 620px) / 2);
+
+    /* The 16px inside each card and row keeps content clear of a notch in landscape. */
+    padding-inline: max(0px, calc(env(safe-area-inset-left) - var(--space-4)))
+      max(0px, calc(env(safe-area-inset-right) - var(--space-4)));
+
+    @media (width >= 768px) {
+      grid-template-columns: minmax(0, 1fr) 316px;
+      align-items: start;
+      column-gap: var(--space-5);
+      max-inline-size: none;
+      margin-inline: 0;
+      padding-inline: 0;
+    }
+
+    @media (width >= 1280px) {
+      inline-size: 960px;
+      margin-inline: calc((100% - 960px) / 2);
+    }
+  }
+
+  .top {
+    display: grid;
+    min-inline-size: 0;
+
+    @media (width >= 768px) {
+      grid-column: 1;
+      grid-row: 1;
+    }
+  }
+
+  /* The folded box under 768px sits 16px in from the screen's edge. */
+  .about {
+    min-inline-size: 0;
+    padding-inline: var(--space-4);
+
+    @media (width >= 768px) {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      position: sticky;
+      inset-block-start: calc(var(--header-height, 0px) + var(--space-4));
+      padding-inline: 0;
+      margin-block-start: var(--space-4);
+    }
+  }
+
+  .about:empty {
+    display: none;
+  }
+
+  .aboutSkeleton {
+    display: none;
+
+    @media (width >= 768px) {
+      display: block;
+      block-size: 12rem;
+      border-radius: var(--radius-3);
+    }
+  }
+
+  .body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+    min-inline-size: 0;
+
+    @media (width >= 768px) {
+      grid-column: 1;
+      grid-row: 2;
+    }
+  }
+
+  /* The tab row lines up with the text under it: 16px in on a phone, 4px on a wider screen. */
+  .tabs {
+    padding-inline: var(--space-4);
+
+    @media (width >= 768px) {
+      padding-inline: var(--space-1);
+    }
+  }
+
+  .toolbar {
+    display: flex;
+    justify-content: flex-start;
+    padding-inline: var(--space-4);
+
+    @media (width >= 768px) {
+      padding-inline: var(--space-2);
+    }
+  }
+
+  .toolbarSkeleton {
+    display: block;
+    inline-size: 7.5rem;
+    block-size: 32px;
+  }
+
+  /* The cards are direct siblings, so the card's own hairline and spacing between them hold. */
+  .feed {
+    display: block;
+    min-inline-size: 0;
+  }
+
+  .pages {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding-inline: var(--space-4);
+  }
+
+  .pageLink {
+    color: var(--link);
+    font: var(--type-button);
+  }
+}

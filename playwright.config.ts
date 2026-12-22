@@ -3,14 +3,18 @@ import { defineConfig, devices } from '@playwright/test'
 /*
  * End-to-end tests: a production build of the app talking
  * to the mock Reddit server (e2e/mock-reddit/server.ts). Runs over plain HTTP
- * on localhost, which browsers treat as a secure context, so the app's Secure
- * cookies still work.
+ * on localhost, which Chromium treats as a secure context, so the app's Secure
+ * cookies still work there. WebKit doesn't keep them there, so it opens the app
+ * over https (e2e/tls-proxy.ts) and signs in through `signInWithoutSecure`
+ * (e2e/fixtures.ts).
  */
 
 const APP_PORT = 3100
 const MOCK_PORT = 4010
-export const APP_URL = `http://localhost:${APP_PORT}`
-export const MOCK_URL = `http://localhost:${MOCK_PORT}`
+const TLS_PORT = 3443
+const TLS_URL = `https://localhost:${TLS_PORT}`
+const APP_URL = `http://localhost:${APP_PORT}`
+const MOCK_URL = `http://localhost:${MOCK_PORT}`
 
 export const appEnv = {
   BASE_URL: APP_URL,
@@ -26,6 +30,12 @@ export const appEnv = {
   DD_API_KEY: '',
   USER_AGENT: 'web-app:viewer-for-reddit:e2e (by u/fixture_user)',
 }
+
+/*
+ * A server already on a port may be from another checkout or an older build, so reusing one is
+ * asked for: `E2E_REUSE_SERVER=1`.
+ */
+const reuseExistingServer = Boolean(process.env.E2E_REUSE_SERVER)
 
 export default defineConfig({
   testDir: './e2e',
@@ -46,14 +56,18 @@ export default defineConfig({
       grep: /@nojs/,
     },
     // Safari's engine on an iPhone viewport, for behavior that differs in WebKit.
-    { name: 'webkit', use: { ...devices['iPhone 13'] }, grep: /@webkit/ },
+    {
+      name: 'webkit',
+      use: { ...devices['iPhone 13'], baseURL: TLS_URL, ignoreHTTPSErrors: true },
+      grep: /@webkit/,
+    },
   ],
   webServer: [
     {
       command: `npx tsx e2e/mock-reddit/server.ts`,
       url: `${MOCK_URL}/__mock/state`,
       env: { MOCK_REDDIT_PORT: String(MOCK_PORT) },
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer,
       stdout: 'pipe',
     },
     {
@@ -61,7 +75,17 @@ export default defineConfig({
       url: APP_URL,
       env: appEnv,
       timeout: 300_000,
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer,
+      stdout: 'pipe',
+    },
+    {
+      command: `npx tsx e2e/tls-proxy.ts`,
+      url: TLS_URL,
+      ignoreHTTPSErrors: true,
+      env: { APP_PORT: String(APP_PORT), TLS_PORT: String(TLS_PORT) },
+      // It answers once the app behind it does, so it waits out the same build.
+      timeout: 300_000,
+      reuseExistingServer,
       stdout: 'pipe',
     },
   ],

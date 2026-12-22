@@ -1,0 +1,123 @@
+@layer components {
+  .root {
+    display: block;
+    inline-size: 100%;
+    min-inline-size: 0;
+  }
+
+  .box {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    box-sizing: border-box;
+    block-size: 32px;
+    padding-inline-end: 8px;
+    border: 1px solid var(--divider);
+    border-radius: var(--radius-2);
+    color: var(--text-body);
+
+    /* The tap area: 44px high around the 32px box, counted from the padding edge inside the 1px border. */
+    &::after {
+      content: '';
+      position: absolute;
+      inset-block: -7px;
+      inset-inline: 0;
+      z-index: -1;
+    }
+
+    &:focus-within {
+      border-color: transparent;
+      outline: 2px solid var(--focus-ring);
+    }
+
+    @media (width >= 768px) {
+      block-size: 40px;
+    }
+  }
+
+  .icon {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 10px;
+    display: flex;
+    translate: 0 -50%;
+    color: var(--text-body);
+    pointer-events: none;
+  }
+
+  .input {
+    display: block;
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-inline-size: 0;
+    block-size: 100%;
+    margin: 0;
+    padding-block: 0;
+    padding-inline: 38px 8px;
+    border: 0;
+    appearance: none;
+    background: none;
+    color: var(--text-2);
+    font: var(--type-label);
+    outline: none;
+    text-overflow: ellipsis;
+
+    &::placeholder {
+      color: var(--text-2);
+      opacity: 1;
+    }
+
+    &::-webkit-search-cancel-button,
+    &::-webkit-search-decoration {
+      appearance: none;
+      display: none;
+    }
+  }
+
+  .clear {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    inline-size: 28px;
+    block-size: 28px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--text-2);
+    cursor: pointer;
+
+    /* The tap area: 44px square around the 28px link. */
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -8px;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 0;
+    }
+  }
+
+  /* The box that filters in the browser: no zoom on focus on iOS. */
+  .live {
+    @media (pointer: coarse) {
+      .input {
+        font-size: 16px;
+      }
+    }
+  }
+
+  @media (hover: hover) {
+    .clear:hover {
+      background: var(--action-fill);
+      color: var(--text-1);
+    }
+  }
+}

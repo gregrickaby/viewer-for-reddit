@@ -1,13 +1,24 @@
-import type { ImageSet, MultiView, PostView, SafeHtml, SubredditView } from '@/lib/view-models'
+import type {
+  ImageSet,
+  MultiView,
+  PostView,
+  SafeHtml,
+  SubredditView,
+  UserView,
+} from '@/lib/view-models'
 
 /* Small view-model builders for component tests. */
 
 export const html = (value: string) => value as SafeHtml
 
 export function imageSet(overrides: Partial<ImageSet> = {}): ImageSet {
+  const srcSet =
+    overrides.srcSet ?? 'https://preview.redd.it/a.jpg?width=320 320w, https://i.redd.it/a.jpg 640w'
   return {
     src: 'https://i.redd.it/a.jpg',
-    srcSet: 'https://preview.redd.it/a.jpg?width=320 320w, https://i.redd.it/a.jpg 640w',
+    srcSet,
+    cardSrcSet: srcSet,
+    fullSrcSet: srcSet,
     width: 640,
     height: 480,
     blurred: null,
@@ -43,6 +54,7 @@ export function postView(overrides: Partial<PostView> = {}): PostView {
     media: { type: 'none' },
     crosspostFrom: null,
     suggestedSort: null,
+    mine: false,
     ...overrides,
   }
 }
@@ -63,6 +75,25 @@ export function subredditView(overrides: Partial<SubredditView> = {}): Subreddit
     quarantined: false,
     subscribed: true,
     favorited: false,
+    type: 'public',
+    moderated: false,
+    createdUtc: 1_221_282_054,
+    ...overrides,
+  }
+}
+
+export function userView(overrides: Partial<UserView> = {}): UserView {
+  return {
+    name: 'fernfan',
+    fullname: 't2_abc',
+    icon: null,
+    karma: { total: 3, post: 1, comment: 2 },
+    createdUtc: 1_100_000_000,
+    verified: true,
+    premium: false,
+    followed: false,
+    bio: null,
+    nsfw: false,
     ...overrides,
   }
 }

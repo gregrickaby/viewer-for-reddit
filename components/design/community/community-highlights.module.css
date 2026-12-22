@@ -1,0 +1,249 @@
+@layer components {
+  /* A flow root, so the row's negative bottom margin shortens the block instead of collapsing out of it. */
+  .root {
+    display: flow-root;
+  }
+
+  /* The row is the toggle: 32px tall with 16px at each side. */
+  .summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 32px;
+    padding-inline: var(--space-4);
+    border-radius: 12px;
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: -2px;
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .summary:hover {
+      background: var(--surface-hover);
+    }
+  }
+
+  /* A 44px tap area on touch screens, with no change to the 32px row. */
+  @media (pointer: coarse) {
+    .summary {
+      position: relative;
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset-block: -6px;
+        inset-inline: 0;
+      }
+    }
+  }
+
+  .heading {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    color: var(--text-plain);
+    font: var(--type-label);
+  }
+
+  .chevron {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    color: var(--text-2);
+  }
+
+  .root[open] .chevron {
+    transform: rotate(180deg);
+  }
+
+  /* One scrolling row that snaps to each card, with no visible scrollbar and 16px before the first and after the last. */
+  .list {
+    display: flex;
+    gap: var(--space-3);
+
+    /* The 4px of padding above and below keeps the focus ring (2px and 2px offset) inside the scroll box; the margin takes the bottom 4px back, so the cards still start 4px under the heading and the block is no taller. */
+    margin: 0 0 calc(var(--space-1) * -1);
+    padding: var(--space-1) var(--space-4);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: var(--space-4);
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    list-style: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  /* At least 174px, and spare width is shared equally. The card reads this box's width. */
+  .item {
+    flex: 1 0 174px;
+    min-width: 174px;
+    container: highlight / inline-size;
+    scroll-snap-align: start;
+  }
+
+  /* Narrow: 160px tall, the title over the picture on a dark gradient. */
+  .card {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    box-sizing: border-box;
+    height: 160px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-3);
+    background: var(--surface-card);
+    color: var(--text-on-dark);
+    text-decoration: none;
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .card:hover {
+      background: var(--surface-hover);
+    }
+  }
+
+  .card:active {
+    background: var(--surface-hover);
+  }
+
+  .thumbnail {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+
+    & img {
+      object-fit: cover;
+    }
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to bottom, transparent 30%, var(--scrim) 100%);
+    }
+  }
+
+  .plain {
+    color: var(--text-1);
+  }
+
+  .text {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 0;
+    padding: var(--space-3);
+  }
+
+  .title {
+    display: -webkit-box;
+    flex: none;
+    margin: 0;
+    overflow: hidden;
+    font: var(--type-label);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  /* One line, so the row's height never changes with the width; a long pair is cut with an ellipsis. */
+  .counts {
+    flex: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text-on-dark);
+    font: var(--type-action);
+    font-weight: 400;
+  }
+
+  .plain .counts {
+    color: var(--text-2);
+  }
+
+  .author {
+    flex: none;
+    display: none;
+  }
+
+  /* Wide: 120px tall, the picture at the left, the title, counts and author beside it. */
+  @container highlight (width >= 260px) {
+    .card {
+      align-items: stretch;
+      gap: var(--space-3);
+      height: 120px;
+      padding: var(--space-2);
+      color: var(--text-1);
+    }
+
+    .thumbnail {
+      position: relative;
+      flex: none;
+      align-self: center;
+      width: 120px;
+      height: 102px;
+      border-radius: 12px;
+
+      &::after {
+        content: none;
+      }
+    }
+
+    /* 94px inside the card for 48px of title, 16px of counts and 24px of author: 2px gaps leave 92. */
+    .text {
+      flex: 1;
+      gap: 2px;
+      justify-content: flex-start;
+      padding: var(--space-1) 0;
+    }
+
+    .title {
+      font: var(--type-post-title);
+      font-size: 18px;
+      line-height: 24px;
+      font-weight: 600;
+    }
+
+    .counts,
+    .plain .counts {
+      color: var(--text-2);
+    }
+
+    .author {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      margin-block-start: auto;
+      color: var(--text-plain);
+      font: var(--type-community);
+    }
+
+    .name {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+}

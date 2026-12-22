@@ -1,0 +1,20 @@
+@layer components {
+  /* A card-header-like row with the "..." at the right, and room under it for the open menu. */
+  .stage {
+    box-sizing: border-box;
+    display: flex;
+    justify-content: flex-end;
+    min-height: 460px;
+    max-width: 480px;
+    padding: var(--space-4);
+  }
+
+  .start {
+    align-items: flex-start;
+    justify-content: flex-start;
+  }
+
+  .bottom {
+    align-items: flex-end;
+  }
+}

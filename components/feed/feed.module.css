@@ -1,131 +1,11 @@
 @layer components {
-  .feed {
-    display: grid;
-    gap: var(--space-3);
-  }
-
-  /* Same-route navigation (sort, page) keeps the old list visible but dimmed. */
-  .list {
-    transition: opacity var(--duration-exit) var(--ease-out);
-  }
-
-  .feed:has([data-pending]) .list {
-    opacity: 0.6;
-  }
-
-  .items {
-    display: grid;
-    gap: var(--space-3);
-  }
-
-  .item {
-    container-type: inline-size;
-  }
-
-  /* Posts are rows split by a hairline, like reddit.com; the card inside lifts on hover. */
-  .posts {
-    gap: 0;
-  }
-
-  .post {
-    padding-block: var(--space-1);
-    border-block-end: var(--border-width) solid var(--border);
-
-    /* A restored reload scrolls a post into view below the sticky header. */
-    scroll-margin-block-start: var(--header-height, 3.5rem);
-
-    /* Each post keeps its layout and paint to itself, WebKit included; the skipping below implies it. */
-    contain: layout paint;
-  }
-
   /*
-   * A long feed holds up to 200 posts, so the browser skips layout and paint for
-   * those off screen. Until a post first renders it holds a typical post's height;
-   * `auto` keeps its real height after that, so scrolling back up doesn't jump.
-   * WebKit is left out: in a skipped post it loads lazy images and attaches
-   * players only once they're on screen. `hanging-punctuation` stands in for
-   * WebKit because no other engine has it; once one ships it, that engine loses
-   * this too, and `npx tsx e2e/feed-scroll.ts perf` fails in Chromium.
+   * Posts are rows split by a hairline, like reddit.com. Block layout lets each card's margins
+   * collapse into the space between rows, and an appended page starts that far under the last.
    */
-  @supports not (hanging-punctuation: first) {
-    .post {
-      content-visibility: auto;
-      contain-intrinsic-block-size: auto 40rem;
-    }
-  }
-
-  .toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
-  }
-
-  .tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1);
-  }
-
-  .tab,
-  .rangeButton {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    min-block-size: 2rem;
-    padding-inline: var(--space-3);
-    border: 0;
-    border-radius: var(--radius-pill);
-    background: transparent;
-    color: var(--text-2);
-    font: inherit;
-    font-size: var(--step-minus-1);
-    font-weight: 700;
-    cursor: pointer;
-
-    &:hover {
-      background: var(--surface-hover);
-      color: var(--text-1);
-      text-decoration: none;
-    }
-  }
-
-  .tab[aria-current='page'] {
-    background: var(--surface-hover);
-    color: var(--text-1);
-  }
-
-  .rangeButton {
-    anchor-name: --time-range;
-    border: var(--border-width) solid var(--border);
-  }
-
-  /* Time range menu: a popover anchored under its button. */
-  .menu {
-    position-anchor: --time-range;
-    position-area: bottom span-right;
-    position-try-fallbacks: flip-block;
-    min-inline-size: 10rem;
-    margin: var(--space-1) 0 0;
-    padding: var(--space-1);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-2);
-    background: var(--surface-card);
-    box-shadow: var(--shadow-2);
-    color: var(--text-1);
-  }
-
-  .menuItem {
-    display: flex;
-    padding: var(--space-2) var(--space-3);
-    border-radius: var(--radius-1);
-    color: var(--text-1);
-
-    &:hover,
-    &[aria-current='page'] {
-      background: var(--surface-hover);
-      text-decoration: none;
-    }
+  .posts {
+    display: block;
+    margin-block-start: 9px;
   }
 
   .pagination {
@@ -152,20 +32,9 @@
     }
   }
 
-  /* The infinite-scroll sentinel: it keeps a little height so it can come into view. */
-  .more {
-    display: grid;
-    place-items: center;
-    min-block-size: 3rem;
-    color: var(--text-3);
-    font-size: var(--step-minus-1);
-  }
-
-  .end {
-    padding-block: var(--space-4);
-    color: var(--text-3);
-    font-size: var(--step-minus-1);
-    text-align: center;
+  /* The infinite-scroll sentinel holds focus after Try again; it isn't a control. */
+  .sentinel {
+    outline: none;
   }
 
   .notice {
@@ -183,12 +52,5 @@
     color: var(--text-1);
     font-size: var(--step-1);
     font-weight: 700;
-  }
-
-  .tabsSkeleton {
-    display: block;
-    inline-size: 18rem;
-    block-size: 2rem;
-    border-radius: var(--radius-pill);
   }
 }

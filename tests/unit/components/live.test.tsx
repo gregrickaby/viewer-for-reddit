@@ -57,7 +57,8 @@ vi.mock('next/navigation', () => ({
   unstable_rethrow: vi.fn(),
 }))
 
-const { LiveSection, LiveSkeleton } = await import('@/components/live/live-section')
+const { LiveSection } = await import('@/components/live/live-section')
+const { LiveSkeleton } = await import('@/components/design/live/live-skeleton')
 const livePage = await import('@/app/(app)/live/[id]/page')
 const errors = await import('@/lib/reddit/errors')
 
@@ -84,7 +85,7 @@ describe('LiveSection', () => {
     expect(markup).toContain('Sources')
     expect(markup).toContain('href="/user/alice"')
     expect(markup).toContain('Goal')
-    expect(markup).toContain('· 12 viewers')
+    expect(markup).toContain('12 viewers')
     expect(markup).toContain('<noscript>')
     expect(markup).toContain(`/live/abc1234567?after=${CURSOR}`)
     expect(getLiveUpdates).toHaveBeenCalledWith('abc1234567', { after: null })
@@ -146,6 +147,6 @@ describe('live page', () => {
   })
 
   it('has a skeleton', async () => {
-    expect(await renderServer(<LiveSkeleton />)).toContain('skeleton')
+    expect(await renderServer(<LiveSkeleton />)).toContain('Loading live thread')
   })
 })

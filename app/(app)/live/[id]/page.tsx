@@ -1,9 +1,11 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 
-import styles from '@/app/(app)/feed-page.module.css'
-import { SectionError } from '@/components/islands/section-error'
-import { LiveSection, LiveSkeleton } from '@/components/live/live-section'
+import { LiveSkeleton } from '@/components/design/live/live-skeleton'
+import styles from '@/components/feed/listing-feed.module.css'
+import { ListingBackLink } from '@/components/feed/listing-heading'
+import { FeedError } from '@/components/islands/feed-error'
+import { LiveSection } from '@/components/live/live-section'
 import { PageTransition, Reveal, SkeletonExit } from '@/components/motion/transitions'
 
 type Props = PageProps<'/live/[id]'>
@@ -14,7 +16,8 @@ export default function LivePage({ params, searchParams }: Props) {
   return (
     <PageTransition>
       <div className={styles.page}>
-        <SectionError title="Couldn't load this live thread">
+        <ListingBackLink href="/home">Home</ListingBackLink>
+        <FeedError title="Couldn't load this live thread">
           <Suspense
             fallback={
               <SkeletonExit>
@@ -23,12 +26,10 @@ export default function LivePage({ params, searchParams }: Props) {
             }
           >
             <Reveal>
-              <div className={styles.page}>
-                <LiveSection params={params} searchParams={searchParams} />
-              </div>
+              <LiveSection params={params} searchParams={searchParams} />
             </Reveal>
           </Suspense>
-        </SectionError>
+        </FeedError>
       </div>
     </PageTransition>
   )

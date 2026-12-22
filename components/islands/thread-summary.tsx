@@ -3,6 +3,8 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { datadogLogs } from '@datadog/browser-logs'
 
+import { SummaryButton, SummaryPanel } from '@/components/design/comments/thread-summary'
+import { toast } from '@/lib/browser/toasts'
 import { plural } from '@/lib/format'
 import {
   fitSummaryInput,
@@ -10,7 +12,6 @@ import {
   SUMMARY_MIN_COMMENTS,
   type SummaryComment,
 } from '@/lib/thread-summary'
-import { toast } from '@/lib/toasts'
 
 import styles from './thread-summary.module.css'
 
@@ -76,13 +77,13 @@ function subscribe() {
 function textOf(element: Element | null | undefined): string {
   if (!element) return ''
   const copy = element.cloneNode(true) as Element
-  for (const spoiler of copy.querySelectorAll('.md-spoiler-text')) spoiler.replaceWith('[spoiler]')
+  for (const spoiler of copy.querySelectorAll('[data-spoiler]')) spoiler.replaceWith('[spoiler]')
   return copy.textContent?.replace(/\s+/g, ' ').trim() ?? ''
 }
 
 /**
- * The post body and the comment tree as rendered. Comments the live poll adds render as
- * cards without the hooks, so they're left out, like removed comments. Next keeps pages
+ * The post body and the comment tree as rendered. Comments the live poll adds carry the same
+ * hooks, so they're read too; removed comments have no text and are skipped. Next keeps pages
  * you left in the document, hidden, so this reads only from the island's own page.
  */
 function readThread(
@@ -90,8 +91,9 @@ function readThread(
   postId: string,
 ): { body: string; comments: SummaryComment[] } {
   const section = island.closest('section')
-  const post = section?.parentElement
-    ?.querySelector(`[id="post-${postId}-title"]`)
+  const page = section?.parentElement
+  const post = page
+    ?.querySelector(`[id="post-title-${postId}"], [id="post-${postId}-title"]`)
     ?.closest('article')
   const comments: SummaryComment[] = []
   for (const article of section?.querySelectorAll<HTMLElement>('article[data-comment-depth]') ??
@@ -105,7 +107,7 @@ function readThread(
     const { commentAuthor, commentDepth, commentScore } = article.dataset
     comments.push({
       author: commentAuthor || null,
-      score: commentScore === undefined ? null : Number(commentScore),
+      score: commentScore === undefined || commentScore === 'hidden' ? null : Number(commentScore),
       depth: Number(commentDepth),
       text,
     })
@@ -139,8 +141,6 @@ export function ThreadSummary({
   const [coverage, setCoverage] = useState({ kept: 0, total: 0 })
   const run = useRef<AbortController | null>(null)
   const root = useRef<HTMLDivElement>(null)
-  const heading = useRef<HTMLHeadingElement>(null)
-  const button = useRef<HTMLButtonElement>(null)
   const focusNext = useRef<'heading' | 'button' | null>(null)
   const headingId = useId()
   const open = phase.kind !== 'idle'
@@ -172,8 +172,9 @@ export function ThreadSummary({
   // The tapped button and the closed panel leave the page, so focus moves with them. Only
   // a tap asks for it, so showing a page again doesn't steal focus or scroll.
   useEffect(() => {
-    const target = focusNext.current === 'heading' ? heading.current : button.current
-    if (focusNext.current) target?.focus()
+    // The panel holds its heading, and the button's place holds the button.
+    const target = focusNext.current === 'heading' ? 'h3' : 'button'
+    if (focusNext.current) root.current?.querySelector<HTMLElement>(target)?.focus()
     focusNext.current = null
   }, [open])
 
@@ -248,76 +249,24 @@ export function ThreadSummary({
   const points = parseKeyPoints(text)
 
   return (
-    <div className={styles.root} ref={root}>
+    <div className={styles.slot} ref={root}>
       {open ? (
-        <section aria-labelledby={headingId} className={styles.panel}>
-          <header className={styles.header}>
-            <h3 className={styles.title} id={headingId} ref={heading} tabIndex={-1}>
-              Summary
-            </h3>
-            <button
-              aria-label="Close summary"
-              className={styles.close}
-              onClick={close}
-              title="Close summary"
-              type="button"
-            >
-              <svg aria-hidden="true" focusable="false" height="16" viewBox="0 0 20 20" width="16">
-                <path d="M5 5l10 10M15 5L5 15" />
-              </svg>
-            </button>
-          </header>
-
-          {phase.kind === 'downloading' ? (
-            <div className={styles.status}>
-              {/* Announced once; the progress bar carries the number. */}
-              <p role="status">
-                Downloading the summary model{' '}
-                <span aria-hidden="true">{Math.round(phase.loaded * 100)}%</span>
-              </p>
-              <progress
-                aria-label="Summary model download"
-                className={styles.progress}
-                max={1}
-                value={phase.loaded}
-              />
-            </div>
-          ) : null}
-
-          {/* Busy holds the announcement until every point has arrived. */}
-          <div aria-busy={busy} aria-live="polite">
-            {points.length > 0 ? (
-              <ul className={styles.points}>
-                {points.map((point, index) => (
-                  <li key={index}>{point}</li>
-                ))}
-              </ul>
-            ) : phase.kind === 'summarizing' ? (
-              <p className={styles.status}>Summarizing…</p>
-            ) : null}
-          </div>
-
-          {coverage.total > 0 ? (
-            <p className={styles.note}>
-              {coverage.kept < coverage.total
+        <SummaryPanel
+          busy={busy}
+          coverage={
+            coverage.total > 0
+              ? coverage.kept < coverage.total
                 ? `Covers ${coverage.kept} of ${plural(coverage.total, 'comment')} on this page, top-level and highest-scored first.`
-                : `Covers all ${plural(coverage.total, 'comment')} on this page.`}
-            </p>
-          ) : null}
-          <p className={styles.note}>Made on this device by your browser. It can be wrong.</p>
-        </section>
+                : `Covers all ${plural(coverage.total, 'comment')} on this page.`
+              : null
+          }
+          download={phase.kind === 'downloading' ? phase.loaded : undefined}
+          headingId={headingId}
+          onClose={close}
+          points={points}
+        />
       ) : (
-        <>
-          <button className={styles.button} onClick={summarize} ref={button} type="button">
-            <svg aria-hidden="true" focusable="false" height="16" viewBox="0 0 20 20" width="16">
-              <path d="M4 5h12M4 10h12M4 15h7" />
-            </svg>
-            Summarize
-          </button>
-          {availability === 'available' ? null : (
-            <p className={styles.note}>The first summary downloads a model to this device.</p>
-          )}
-        </>
+        <SummaryButton firstTime={availability !== 'available'} onClick={summarize} />
       )}
     </div>
   )

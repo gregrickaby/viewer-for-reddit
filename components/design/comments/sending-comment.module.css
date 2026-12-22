@@ -1,0 +1,66 @@
+@layer components {
+  .comment {
+    --avatar: 24px;
+
+    min-inline-size: 0;
+    font-family: var(--font-ui);
+
+    @media (width >= 768px) {
+      --avatar: 32px;
+    }
+  }
+
+  .who {
+    position: relative;
+    min-block-size: var(--avatar);
+    box-sizing: border-box;
+    margin: 0;
+    padding-block-start: 3px;
+    padding-inline-start: calc(var(--avatar) + var(--space-2));
+    color: var(--text-2);
+    font: 400 12px/16px var(--font-ui);
+    overflow-wrap: anywhere;
+
+    @media (width >= 768px) {
+      padding-block-start: 8px;
+    }
+  }
+
+  /* The picture is the 32px atom, scaled to 24px under 768px. */
+  .avatar {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    display: block;
+    inline-size: var(--avatar);
+    block-size: var(--avatar);
+
+    & > * {
+      transform-origin: 0 0;
+      scale: 0.75;
+
+      @media (width >= 768px) {
+        scale: 1;
+      }
+    }
+  }
+
+  .name {
+    color: var(--text-1);
+    font-weight: 700;
+  }
+
+  .text {
+    margin: 0;
+    margin-inline-start: var(--avatar);
+    padding: var(--space-1);
+    color: var(--text-body);
+    font: 400 14px/20px var(--font-ui);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+
+    @media (width >= 768px) {
+      padding-inline: var(--space-2);
+    }
+  }
+}

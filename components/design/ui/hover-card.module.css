@@ -1,0 +1,154 @@
+@layer components {
+  /* The one shared popover. The link that showed it is its implicit anchor. */
+  .popover {
+    position-area: block-end span-inline-end;
+    position-try-fallbacks:
+      flip-block,
+      flip-inline,
+      flip-block flip-inline;
+    box-sizing: border-box;
+    inline-size: min(20rem, calc(100vw - 2 * var(--space-4)));
+    margin: var(--space-2) 0;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-2);
+
+    /* White in light, one step above the page in dark, as the small menu. */
+    background: light-dark(var(--surface-card), var(--surface-hover));
+    box-shadow: var(--shadow-2);
+    color: var(--text-1);
+    font: var(--type-label);
+    text-align: start;
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition:
+        opacity var(--duration-enter) var(--ease-out),
+        display var(--duration-enter),
+        overlay var(--duration-enter);
+      transition-behavior: allow-discrete;
+    }
+
+    &:not(:popover-open) {
+      opacity: 0;
+    }
+
+    @starting-style {
+      &:popover-open {
+        opacity: 0;
+      }
+    }
+
+    & p {
+      margin: 0;
+    }
+  }
+
+  .card {
+    display: grid;
+    gap: var(--space-3);
+    padding: var(--space-4);
+  }
+
+  .identity {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .noPicture {
+    display: flex;
+    flex: none;
+    color: var(--text-1);
+  }
+
+  .blurred {
+    display: flex;
+    flex: none;
+    overflow: hidden;
+    border-radius: var(--radius-pill);
+
+    & img {
+      filter: blur(8px);
+    }
+  }
+
+  .names {
+    display: grid;
+    flex: 1;
+    gap: 2px;
+    min-inline-size: 0;
+  }
+
+  .name {
+    font: var(--type-panel-title);
+    overflow-wrap: anywhere;
+  }
+
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px var(--space-2);
+    color: var(--text-2);
+    font: 400 12px/16px var(--font-ui);
+  }
+
+  .title {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .description {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    color: var(--text-body);
+    overflow-wrap: anywhere;
+  }
+
+  .title + .description {
+    margin-block-start: var(--space-1);
+  }
+
+  .note {
+    color: var(--text-2);
+    overflow-wrap: anywhere;
+  }
+
+  .shape {
+    display: block;
+    border-radius: var(--radius-pill);
+    background-color: var(--skeleton-fill);
+    background-image: var(--skeleton-shine);
+    background-size: 200% 100%;
+  }
+
+  .circle {
+    flex: none;
+    inline-size: 48px;
+    block-size: 48px;
+  }
+
+  .line {
+    inline-size: 70%;
+    block-size: 14px;
+  }
+
+  .short {
+    inline-size: 40%;
+    margin-block-start: 6px;
+  }
+
+  @media (forced-colors: active) {
+    .popover {
+      border-color: CanvasText;
+    }
+
+    .shape {
+      forced-color-adjust: none;
+      background: GrayText;
+      animation: none;
+    }
+  }
+}

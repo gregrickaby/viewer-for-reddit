@@ -93,6 +93,13 @@ describe('resolveMedia: real posts', () => {
     expect(poster?.src).toBeTruthy()
   })
 
+  it.each([true, false, undefined])('carries has_audio %s through to the video', (hasAudio) => {
+    const link = post((v) => v.is_video === true)
+    const video = (link.secure_media ?? link.media)!.reddit_video!
+    video.has_audio = hasAudio
+    expect(expectType(resolveMedia(link), 'video').video.hasAudio).toBe(hasAudio)
+  })
+
   it("prefers the provider's own player (with sound) to Reddit's silent transcode", () => {
     const imgur = expectType(resolveMedia(post((v) => v.domain === 'imgur.com')), 'embed')
     expect(imgur.embed.provider).toBe('imgur')

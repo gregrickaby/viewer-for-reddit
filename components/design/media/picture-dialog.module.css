@@ -1,0 +1,120 @@
+@layer components {
+  /*
+   * The panel is the whole screen, in the card color in light and the hover surface in dark. Its
+   * width is 100%, not 100svw: the viewport units include the page's scrollbar, which would
+   * cover the right edge.
+   */
+  .dialog {
+    width: 100%;
+    max-width: none;
+    height: 100svh;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    overflow: hidden;
+    background: light-dark(var(--surface-card), var(--surface-hover));
+    color: var(--text-on-dark);
+
+    /* Full screen is for looking closely, so HDR pictures show at full brightness here. */
+    dynamic-range-limit: no-limit;
+
+    &:modal {
+      overscroll-behavior: contain;
+    }
+
+    &::backdrop {
+      overflow: hidden;
+      overscroll-behavior: contain;
+      background: light-dark(var(--surface-card), var(--surface-hover));
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      &[open] {
+        animation: grow 200ms ease-out;
+      }
+    }
+  }
+
+  @keyframes grow {
+    from {
+      opacity: 0;
+      transform: scale(0.94);
+    }
+  }
+
+  /* Inside the notch, the home bar and the rounded corners. */
+  .stage {
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+      env(safe-area-inset-left);
+  }
+
+  .close {
+    position: absolute;
+    inset-block-start: calc(0.75rem + env(safe-area-inset-top));
+    inset-inline-end: calc(0.75rem + env(safe-area-inset-right));
+    z-index: 10;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--scrim);
+    color: var(--text-on-dark);
+    cursor: pointer;
+    touch-action: manipulation;
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--scrim-hover);
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+  }
+
+  /* Centered on the 48px close button, at the other top corner. */
+  .original {
+    position: absolute;
+    inset-block-start: calc(0.75rem + env(safe-area-inset-top) + 8px);
+    inset-inline-start: calc(0.75rem + env(safe-area-inset-left));
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    height: 32px;
+    padding: 0 12px;
+    border-radius: var(--radius-pill);
+    background: var(--scrim);
+    color: var(--text-on-dark);
+    font: var(--type-action);
+    text-decoration: none;
+    touch-action: manipulation;
+
+    /* The tap area is 44px tall, with no change to the 32px pill. */
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -6px;
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--scrim-hover);
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+  }
+}

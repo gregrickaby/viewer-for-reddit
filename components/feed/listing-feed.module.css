@@ -1,0 +1,82 @@
+@layer components {
+  /*
+   * The page's own width. In the signed-in shell the main column pads its sides, and the cards
+   * run to the screen's edge, so the column's side padding (`--main-pad-inline`) is pulled back
+   * out until the page is as wide as it gets.
+   */
+  .page {
+    display: grid;
+
+    /* A wide child, such as the highlights' row, scrolls in its own box and never widens the page. */
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+    max-inline-size: 620px;
+    margin-inline: max(calc(-1 * var(--main-pad-inline, 0px)), (100% - 620px) / 2);
+
+    /* The 16px inside each card and row keeps content clear of a notch in landscape. */
+    padding-inline: max(0px, calc(env(safe-area-inset-left) - var(--space-4)))
+      max(0px, calc(env(safe-area-inset-right) - var(--space-4)));
+  }
+
+  .heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: var(--space-4);
+  }
+
+  .titleSkeleton {
+    display: block;
+    inline-size: 12rem;
+    max-inline-size: 100%;
+    block-size: 36px;
+  }
+
+  .ownerSkeleton {
+    display: block;
+    inline-size: 8rem;
+    max-inline-size: 100%;
+    block-size: 20px;
+  }
+
+  .toolbarSkeleton {
+    display: block;
+    inline-size: 6rem;
+    block-size: 32px;
+  }
+
+  .toolbar {
+    display: flex;
+    justify-content: flex-start;
+    padding-inline: var(--space-4);
+  }
+
+  /* `display: none` also takes the menus out of the accessibility tree. */
+  .page:has([data-feed-refused]) > .toolbar {
+    display: none;
+  }
+
+  /* The cards are direct siblings, so the card's own hairline and spacing between them hold. */
+  .feed {
+    display: block;
+  }
+
+  /* The rule under a community's highlights: 1px, with 8px above and below. */
+  .divider {
+    margin-block: var(--space-2);
+    margin-inline: 0;
+    border: 0;
+    border-block-start: 1px solid var(--border);
+  }
+
+  .pages {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding-inline: var(--space-4);
+  }
+
+  .pageLink {
+    color: var(--link);
+    font: var(--type-button);
+  }
+}

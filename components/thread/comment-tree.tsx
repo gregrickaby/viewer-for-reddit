@@ -1,29 +1,32 @@
-import type { Route } from 'next'
-import Link from 'next/link'
-import { useId } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 
-import { deleteCommentForm } from '@/app/actions/comments'
-import { ActionForm } from '@/components/islands/action-form'
-import type { CommentComposerProps } from '@/components/islands/comment-composer'
-import { ComposerDetails } from '@/components/islands/composer-details'
-import { CopyMarkdown } from '@/components/islands/copy-markdown'
+import { postComment } from '@/app/actions/comments'
+import { Comment, ReplyToggle } from '@/components/design/comments/comment'
+import { CommentBox } from '@/components/design/comments/comment-box'
+import { CommentMore } from '@/components/design/comments/comment-more'
+import { CommentThread } from '@/components/design/comments/comment-thread'
+import { ButtonLink } from '@/components/design/ui/button'
+import { FormattedText } from '@/components/design/ui/formatted-text'
+import { CommentEdit } from '@/components/islands/comment-edit'
+import { CommentMenu } from '@/components/islands/comment-menu'
+import { CommentText } from '@/components/islands/comment-text'
+import { COMMENT_MAX_CHARS, placeholderFor } from '@/components/islands/composer-copy'
 import { LinkPendingHint } from '@/components/islands/link-pending-hint'
 import { LiveTime } from '@/components/islands/live-time'
-import { PendingButton } from '@/components/islands/pending-button'
-import { SaveButton } from '@/components/islands/save-button'
+import { ReplyBox } from '@/components/islands/reply-box'
 import { TranslateButton } from '@/components/islands/translate-button'
-import { VoteButtons } from '@/components/islands/vote-buttons'
-import { RedditHtml } from '@/components/reddit-html'
-import { Button } from '@/components/ui/button'
-import { FlairText } from '@/components/ui/flair-text'
-import { absoluteTime, compactNumber } from '@/lib/format'
-import { expandMoreHref, type ThreadQuery } from '@/lib/url-state'
+import { Vote } from '@/components/islands/vote'
+import { AuthorAvatar } from '@/components/thread/author-avatar'
+import { formAction } from '@/lib/actions/form-action'
+import { absoluteTime, isoTime, timeAgo } from '@/lib/format'
+import type { Avatars } from '@/lib/reddit/avatars'
+import { expandMoreHref, nextMoreToken, type ThreadQuery } from '@/lib/url-state'
+import { commentPostId } from '@/lib/view-models'
 import type { CommentNode, CommentView, MoreNode } from '@/lib/view-models'
 
 import styles from './comment-tree.module.css'
-import { ComposerForm } from './composer-form'
 
-export interface TreeContext {
+interface TreeContext {
   /** The post's own path, for "continue this thread" links. */
   postPath: string
   /** The URL being viewed (post, or single thread), for "load more" links. */
@@ -35,232 +38,267 @@ export interface TreeContext {
   /** The post is locked or archived: no voting or replying anywhere. */
   readOnly: boolean
   focusCommentId: string | null
+  /** The authors' pictures. Left out, everyone has the generic icon. */
+  avatars?: Avatars
+  blurNsfw?: boolean
 }
 
 /** A comment tree: Server Components all the way down; only actions hydrate. */
 export function CommentTree({ nodes, ctx }: { nodes: CommentNode[]; ctx: TreeContext }) {
-  return (
-    <ol className={styles.tree} role="list">
-      {nodes.map((node) => (
-        <li key={node.kind === 'more' ? `more-${node.id}` : node.comment.id}>
-          {node.kind === 'more' ? (
-            <MoreLink ctx={ctx} node={node} />
-          ) : (
-            <Comment comment={node.comment} ctx={ctx} replies={node.replies} />
-          )}
-        </li>
-      ))}
-    </ol>
-  )
+  return <CommentThread label="Comments">{nodesOf(nodes, 0, ctx)}</CommentThread>
 }
 
-function Comment({
+function nodesOf(nodes: CommentNode[], depth: number, ctx: TreeContext): ReactElement[] {
+  return nodes.flatMap((node) => {
+    if (node.kind === 'more') {
+      const link = moreLink(node, ctx)
+      return link ? [link] : []
+    }
+    const { comment } = node
+    return [
+      <ThreadComment
+        avatar={
+          ctx.avatars && comment.authorId ? (
+            <AuthorAvatar avatars={ctx.avatars} blurNsfw={ctx.blurNsfw} id={comment.authorId} />
+          ) : undefined
+        }
+        comment={comment}
+        deeper={
+          node.replies.length > 0 ? (
+            <CommentMore
+              href={`${ctx.postPath}/${comment.id}`}
+              key={`deeper-${comment.id}`}
+              prefetch={false}
+            />
+          ) : undefined
+        }
+        depth={depth}
+        key={comment.id}
+        linked={comment.id === ctx.focusCommentId}
+        me={ctx.me}
+        now={ctx.now}
+        readOnly={ctx.readOnly}
+        replies={nodesOf(node.replies, depth + 1, ctx)}
+      />,
+    ]
+  })
+}
+
+/**
+ * One comment on the design `Comment`, with its islands as slots: the vote, a reply box that
+ * posts a form, and the options menu.
+ */
+export function ThreadComment({
+  avatar,
   comment,
+  depth,
+  now,
+  readOnly,
   replies,
-  ctx,
+  deeper,
+  linked = false,
+  me = '',
+  replyTo,
 }: {
   comment: CommentView
-  replies: CommentNode[]
-  ctx: TreeContext
+  depth: number
+  now: number
+  readOnly: boolean
+  replies?: ReactNode
+  deeper?: ReactNode
+  linked?: boolean
+  /** The signed-in username, for a pending reply. */
+  me?: string
+  /** The author this comment answers, for a comment shown out of place. */
+  replyTo?: string | null
+  /** The author's picture, for an `AuthorAvatar`. */
+  avatar?: ReactElement
 }) {
-  const headingId = `c-${comment.id}-h`
-  const locked = ctx.readOnly || comment.flags.locked || comment.flags.archived
   const gone = comment.removal !== null
+  const locked = readOnly || comment.flags.locked || comment.flags.archived
+  const canReply = !locked && !gone
+  const canEdit = comment.mine && !locked && !gone && comment.bodyMarkdown !== null
+  const editId = `edit-${comment.id}`
 
   return (
-    <article
-      aria-labelledby={headingId}
-      className={styles.comment}
-      // What the thread summary reads; removed comments have nothing to say.
-      data-comment-author={gone ? undefined : (comment.author ?? '')}
-      data-comment-depth={gone ? undefined : comment.depth}
-      data-comment-score={gone || comment.scoreHidden ? undefined : comment.score}
-      data-focus={comment.id === ctx.focusCommentId ? '' : undefined}
-      id={`c-${comment.id}`}
-    >
-      <details className={styles.details} open={!comment.flags.collapsed}>
-        <summary className={styles.header} id={headingId}>
-          <span className={styles.author}>
-            {comment.author ? `u/${comment.author}` : '[deleted]'}
-          </span>
-          {comment.flags.isSubmitter ? <span className={styles.op}>OP</span> : null}
-          {comment.distinguished ? (
-            <span className={styles.mod}>
-              {comment.distinguished === 'admin' ? 'Admin' : 'Mod'}
-            </span>
-          ) : null}
-          {comment.flair ? (
-            <span className={styles.flair}>
-              <FlairText flair={comment.flair} />
-            </span>
-          ) : null}
-          {/* The poll renders comments with this same component, so the route has to bundle it. */}
-          <LiveTime now={ctx.now} utc={comment.createdUtc} />
-          {comment.editedUtc ? <span title={absoluteTime(comment.editedUtc)}>edited</span> : null}
-          {comment.flags.stickied ? <span className={styles.op}>Pinned</span> : null}
-        </summary>
-
-        <div className={styles.body}>
-          {gone ? (
-            <p className={styles.removed}>
-              {comment.removal === 'deleted' ? 'Deleted by its author.' : 'Removed.'}
-            </p>
-          ) : comment.body ? (
-            <RedditHtml html={comment.body} translatable />
-          ) : null}
-
-          <footer className={styles.actions}>
-            <VoteButtons
-              disabled={locked || gone}
-              fullname={comment.fullname}
-              hideScore={comment.scoreHidden}
-              key={`${comment.likes}:${comment.score}`}
-              likes={comment.likes}
-              noun="comment"
-              score={comment.score}
-            />
-            {gone ? null : (
-              <SaveButton
-                fullname={comment.fullname}
-                key={String(comment.saved)}
-                saved={comment.saved}
-              />
-            )}
-            {gone || !comment.postFullname ? null : (
-              <CopyMarkdown fullname={comment.fullname} post={comment.postFullname} />
-            )}
-            {gone || !comment.body ? null : <TranslateButton fullname={comment.fullname} />}
-            {locked || gone ? null : (
-              <Composer
-                props={{ mode: 'reply', parent: comment.fullname, me: ctx.me, label: 'Reply' }}
-                summary="Reply"
-              />
-            )}
-            {comment.mine && !locked && comment.bodyMarkdown !== null ? (
-              <Composer
-                props={{ mode: 'edit', thing: comment.fullname, initial: comment.bodyMarkdown }}
-                summary="Edit"
-              />
+    <Comment
+      author={comment.author}
+      authorHref={comment.author ? `/user/${comment.author}` : undefined}
+      avatar={avatar}
+      body={
+        comment.body ? (
+          <div className={styles.own}>
+            <div className={styles.text}>
+              <FormattedText>
+                {replyTo ? <p>Replying to u/{replyTo}</p> : null}
+                <CommentText html={comment.body} thing={comment.fullname} />
+              </FormattedText>
+            </div>
+            {canEdit || comment.mine ? (
+              <div className={styles.owner}>
+                {canEdit ? (
+                  <details className={styles.edit} id={editId}>
+                    <summary className={`${styles.action} ${styles.editSummary}`}>Edit</summary>
+                    <CommentEdit
+                      initial={comment.bodyMarkdown!}
+                      shown={comment.body}
+                      thing={comment.fullname}
+                    />
+                  </details>
+                ) : null}
+                {comment.mine ? (
+                  <noscript>
+                    <button
+                      className={styles.action}
+                      popoverTarget={`delete-${comment.id}`}
+                      type="button"
+                    >
+                      Delete
+                    </button>
+                  </noscript>
+                ) : null}
+              </div>
             ) : null}
-            {comment.mine ? (
-              <DeleteComment fullname={comment.fullname} permalink={comment.permalink} />
-            ) : null}
-            <Link
-              className={styles.action}
-              href={comment.permalink as Route}
-              prefetch={false}
-              transitionTypes={['nav-forward']}
-            >
-              Link
-            </Link>
-          </footer>
-
-          {replies.length > 0 ? <CommentTree ctx={ctx} nodes={replies} /> : null}
-        </div>
-      </details>
-    </article>
-  )
-}
-
-function Composer({ summary, props }: { summary: string; props: CommentComposerProps }) {
-  return (
-    <ComposerDetails
-      className={styles.inline}
-      composer={props}
-      fallback={<ComposerForm {...props} />}
-      summary={summary}
-      summaryClassName={styles.action}
+          </div>
+        ) : null
+      }
+      collapsed={comment.flags.collapsed}
+      dateTime={isoTime(comment.createdUtc)}
+      deeper={deeper}
+      depth={depth}
+      distinguished={comment.distinguished}
+      edited={
+        comment.editedUtc
+          ? { dateTime: isoTime(comment.editedUtc), title: absoluteTime(comment.editedUtc) }
+          : null
+      }
+      flair={comment.flair}
+      id={comment.id}
+      linked={linked}
+      locked={comment.flags.locked}
+      more={
+        <>
+          <CommentMenu
+            about={`comment by ${comment.author ?? '[deleted]'}, ${timeAgo(comment.createdUtc, now)}`}
+            editPanelId={canEdit ? editId : null}
+            fullname={comment.fullname}
+            gone={gone}
+            id={comment.id}
+            key={String(comment.saved)}
+            mine={comment.mine}
+            permalink={comment.permalink}
+            post={comment.postFullname}
+            postId={commentPostId(comment)}
+            saved={comment.saved}
+          />
+          {comment.body ? <TranslateButton fullname={comment.fullname} /> : null}
+        </>
+      }
+      op={comment.flags.isSubmitter}
+      permalink={comment.permalink}
+      prefetch={false}
+      removal={comment.removal}
+      replies={replies}
+      reply={canReply ? <ReplyToggle /> : null}
+      replyBox={
+        canReply ? (
+          <ReplyBox
+            fallback={
+              <CommentBox
+                action={formAction(postComment)}
+                fields={<input name="parent" type="hidden" value={comment.fullname} />}
+                id={`text-${comment.fullname}`}
+                label="Reply"
+                maxLength={COMMENT_MAX_CHARS}
+                placeholder={placeholderFor(comment.fullname)}
+                submitLabel="Reply"
+              />
+            }
+            me={me}
+            parent={comment.fullname}
+          />
+        ) : null
+      }
+      score={comment.scoreHidden ? 'hidden' : comment.score}
+      stickied={comment.flags.stickied}
+      time={<LiveTime now={now} utc={comment.createdUtc} />}
+      vote={
+        <Vote
+          disabled={locked || gone}
+          fullname={comment.fullname}
+          hideScore={comment.scoreHidden}
+          key={`${comment.likes}:${comment.score}`}
+          likes={comment.likes}
+          place="comment"
+          score={comment.score}
+        />
+      }
     />
   )
 }
 
-/** Deleting asks first, in a native popover. Works without JavaScript. */
-function DeleteComment({ fullname, permalink }: { fullname: string; permalink: string }) {
-  const id = useId()
-  const post = /\/comments\/([a-z0-9]+)\//.exec(permalink)?.[1] ?? ''
-  return (
-    <>
-      <button className={styles.action} popoverTarget={id} type="button">
-        Delete
-      </button>
-      <div
-        aria-label="Delete comment"
-        className={styles.confirm}
-        id={id}
-        popover="auto"
-        role="dialog"
-      >
-        <p>Delete this comment? This can&apos;t be undone.</p>
-        <div className={styles.confirmActions}>
-          <Button popoverTarget={id} popoverTargetAction="hide" size="sm" variant="secondary">
-            Cancel
-          </Button>
-          <ActionForm action={deleteCommentForm}>
-            <input name="thing" type="hidden" value={fullname} />
-            <input name="post" type="hidden" value={post} />
-            <PendingButton variant="danger">Delete</PendingButton>
-          </ActionForm>
-        </div>
-      </div>
-    </>
-  )
-}
-
 /**
- * "Load N more replies" expands in place through the URL;
- * "Continue this thread" (Reddit's count-0 marker, or past the URL cap)
- * opens the parent comment's own thread.
+ * "N more replies" expands in place through the URL; "Continue this thread" (Reddit's count-0
+ * marker, or past the URL cap under a comment) opens the parent comment's own thread. Once one
+ * list has had every call a page makes, what is left opens on Reddit.
  */
-function MoreLink({ node, ctx }: { node: MoreNode; ctx: TreeContext }) {
+function moreLink(node: MoreNode, ctx: TreeContext): ReactElement | null {
   const parentComment = node.parentId.startsWith('t1_') ? node.parentId.slice(3) : null
-  const expand =
-    node.count > 0 && node.children.length > 0
-      ? expandMoreHref(
-          ctx.threadBase,
-          ctx.query,
-          node.id,
-          parentComment ? `c-${parentComment}` : 'comments',
-        )
-      : null
+  let expand: string | null = null
+  if (node.count > 0 && node.children.length > 0) {
+    const anchor = parentComment ? `c-${parentComment}` : 'comments'
+    const token = nextMoreToken(ctx.query.more, node.id)
+    // No click here can load more of it.
+    if (node.spent) {
+      const path = parentComment ? `${ctx.postPath}/${parentComment}` : ctx.postPath
+      return (
+        <ButtonLink
+          href={`https://www.reddit.com${path}`}
+          key={`more-${node.id}`}
+          rel="noopener noreferrer"
+          target="_blank"
+          variant="secondary"
+        >
+          Open on Reddit
+        </ButtonLink>
+      )
+    }
+    // What it sits under goes just before it, so that loads first and it is served next.
+    const under = node.under ?? []
+    const above = (other: string) => under.indexOf(other.split('.')[0]!)
+    const listed = [
+      ...ctx.query.more.filter((other) => above(other) < 0),
+      ...ctx.query.more
+        .filter((other) => above(other) >= 0)
+        .toSorted((a, b) => above(a) - above(b)),
+    ]
+    const ordered = { ...ctx.query, more: listed }
+    expand = expandMoreHref(ctx.threadBase, ordered, token, anchor)
+    // At the cap, a reply list under a comment has its own thread to open. The thread's own
+    // has none, so the oldest expansion closes to make room.
+    if (!expand && !parentComment) {
+      const query = { ...ordered, more: listed.slice(1) }
+      expand = expandMoreHref(ctx.threadBase, query, token, anchor)
+    }
+  }
 
   if (expand) {
     return (
-      <Link className={styles.more} href={expand as Route} prefetch={false} scroll={false}>
-        Load {compactNumber(node.count)} more {node.count === 1 ? 'reply' : 'replies'}
-        <LinkPendingHint />
-      </Link>
+      <CommentMore
+        count={node.count}
+        hint={<LinkPendingHint />}
+        href={expand}
+        key={`more-${node.id}`}
+        prefetch={false}
+      />
     )
   }
   if (!parentComment) return null
   return (
-    <Link
-      className={styles.more}
-      href={`${ctx.postPath}/${parentComment}` as Route}
+    <CommentMore
+      href={`${ctx.postPath}/${parentComment}`}
+      key={`more-${node.id}`}
       prefetch={false}
-      transitionTypes={['nav-forward']}
-    >
-      Continue this thread →
-    </Link>
-  )
-}
-
-export function CommentTreeSkeleton() {
-  // Depths 0, 1, 2, 0: the shape of a typical thread's first comments.
-  return (
-    <div aria-busy="true" className={styles.skeleton}>
-      <span className="visually-hidden">Loading comments…</span>
-      {[0, 1, 2, 0].map((depth, index) => (
-        <div
-          aria-hidden="true"
-          className={styles.skeletonComment}
-          key={index}
-          style={{ marginInlineStart: `${depth * 1.25}rem` }}
-        >
-          <span className={`skeleton ${styles.skeletonMeta}`} />
-          <span className={`skeleton ${styles.skeletonLine}`} />
-          <span className={`skeleton ${styles.skeletonLine} ${styles.short}`} />
-        </div>
-      ))}
-    </div>
+    />
   )
 }

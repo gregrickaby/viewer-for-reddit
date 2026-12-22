@@ -5,18 +5,15 @@ import './styles/base.css'
 import './styles/utilities.css'
 
 import type { Metadata, Viewport } from 'next'
-import { Reddit_Mono, Reddit_Sans } from 'next/font/google'
+import { Reddit_Mono } from 'next/font/google'
 import { Suspense } from 'react'
 import { DatadogAppRouter } from '@datadog/browser-rum-nextjs'
 
 import { env } from '@/lib/env'
+import { LAUNCH_SCREENS, PAGE_COLORS } from '@/lib/launch-screens'
+import { NAV_SCRIPT } from '@/lib/nav-cookie'
 import { OPEN_GRAPH, SITE, TWITTER } from '@/lib/site'
-
-const redditSans = Reddit_Sans({
-  subsets: ['latin'],
-  variable: '--font-reddit-sans',
-  display: 'swap',
-})
+import { THEME_COOKIE } from '@/lib/theme-cookie'
 
 const redditMono = Reddit_Mono({
   subsets: ['latin'],
@@ -30,7 +27,7 @@ const redditMono = Reddit_Mono({
  * bundled "Preventing flash before hydration" guide). The regex accepts only
  * known values, so the cookie can't inject anything.
  */
-const THEME_SCRIPT = `(function(){try{var m=document.cookie.match(/(?:^|; )rv_theme=(system|light|dark)(?:;|$)/);if(m)document.documentElement.setAttribute("data-theme",m[1])}catch(e){}})()`
+const THEME_SCRIPT = `(function(){try{var m=document.cookie.match(/(?:^|; )${THEME_COOKIE}=(system|light|dark)(?:;|$)/);if(m)document.documentElement.setAttribute("data-theme",m[1])}catch(e){}})()`
 
 /*
  * Site-wide SEO. The icons come from the `favicon`, `icon`, and `apple-icon`
@@ -51,26 +48,28 @@ export const metadata: Metadata = {
   openGraph: OPEN_GRAPH,
   twitter: TWITTER,
   robots: { index: true, follow: true },
+  // iOS shows one of these while an installed app opens, and fetches it for that alone.
+  appleWebApp: {
+    capable: true,
+    startupImage: LAUNCH_SCREENS.map(({ media, url }) => ({ media, url })),
+  },
+  // Older iOS versions want Apple's own name for `capable` before they show a launch picture.
+  other: { 'apple-mobile-web-app-capable': 'yes' },
   verification: env.GOOGLE_SITE_VERIFICATION ? { google: env.GOOGLE_SITE_VERIFICATION } : undefined,
 }
 
 export const viewport: Viewport = {
   themeColor: [
     { media: '(prefers-color-scheme: light)', color: '#ffffff' },
-    { media: '(prefers-color-scheme: dark)', color: '#0e0e10' },
+    { media: '(prefers-color-scheme: dark)', color: PAGE_COLORS.dark },
   ],
 }
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html
-      className={`${redditSans.variable} ${redditMono.variable}`}
-      data-theme="system"
-      lang="en"
-      suppressHydrationWarning
-    >
+    <html className={redditMono.variable} data-theme="system" lang="en" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: `${THEME_SCRIPT};${NAV_SCRIPT}` }} />
       </head>
       <body>
         {env.DD_APPLICATION_ID && env.DD_CLIENT_TOKEN ? (

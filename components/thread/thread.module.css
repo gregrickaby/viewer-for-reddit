@@ -1,59 +1,20 @@
 @layer components {
-  .breadcrumb {
-    font-size: var(--step-minus-1);
-    font-weight: 700;
-  }
-
-  .banner {
-    padding: var(--space-2) var(--space-3);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-2);
-    background: var(--surface-sunken);
-    color: var(--text-2);
-    font-size: var(--step-minus-1);
-  }
-
+  /* No gap: the sort row's margins space the composer, the row and what follows. */
   .comments {
     display: grid;
-    gap: var(--space-3);
     scroll-margin-block-start: calc(var(--header-height, 3.5rem) + var(--space-3));
   }
 
-  .toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-2);
+  /* Under the card, the page's gap goes: the card's own 8px is all that is above the composer. */
+  article + .comments,
+  :has(> article) + .comments {
+    margin-block-start: calc(-1 * var(--space-4));
   }
 
-  .heading {
-    font-size: var(--step-1);
-    font-weight: 700;
-  }
-
-  .tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1);
-  }
-
-  .tab {
-    display: inline-flex;
-    align-items: center;
-    min-block-size: 2rem;
-    padding-inline: var(--space-3);
-    border-radius: var(--radius-pill);
-    color: var(--text-2);
-    font-size: var(--step-minus-1);
-    font-weight: 700;
-
-    &:hover,
-    &[aria-current='page'] {
-      background: var(--surface-hover);
-      color: var(--text-1);
-      text-decoration: none;
-    }
+  /* With 8px between them, the card's hairline would lie on the composer's top edge. */
+  article:has(+ .comments)::after,
+  :has(+ .comments) > article::after {
+    display: none;
   }
 
   /* A new sort keeps the old tree visible but dimmed until it arrives. */
@@ -61,7 +22,7 @@
     transition: opacity var(--duration-exit) var(--ease-out);
   }
 
-  .comments:has(.tabs [data-pending]) .tree {
+  .comments:has([data-pending]) .tree {
     opacity: 0.6;
   }
 
@@ -75,10 +36,16 @@
     display: grid;
     gap: var(--space-4);
   }
+}
 
-  .breadcrumbSkeleton {
-    display: block;
-    inline-size: 6rem;
-    block-size: 1rem;
+@layer components {
+  /* Translate on a post: its own line under the text, its label level with it. */
+  .translate {
+    margin-block-start: var(--space-1);
+    margin-inline-start: calc(-1 * var(--space-3));
+
+    &:not(:has(button)) {
+      display: none;
+    }
   }
 }

@@ -1,0 +1,24 @@
+@layer components {
+  /*
+   * The switches line up with the title: the sheet's head has 16px of margin and the title 16px
+   * of padding, so the list starts 32px in on a phone. The small menu's title has 16px, so its
+   * list starts 16px in. The last one clears the home bar, and the list scrolls when too tall.
+   */
+  .list {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-height: 0;
+    padding: var(--space-2) var(--space-6) calc(var(--space-4) + env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+
+    @media (width >= 768px) {
+      @supports (position-area: block-end) {
+        padding: var(--space-1) var(--space-4) var(--space-3);
+      }
+    }
+  }
+}

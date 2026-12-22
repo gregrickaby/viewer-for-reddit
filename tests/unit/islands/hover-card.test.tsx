@@ -167,3 +167,23 @@ describe('hoverCardTarget', () => {
     expect(hoverCardTarget(pathname)).toEqual(expected)
   })
 })
+
+describe('HoverCard with an ended session', () => {
+  it('shows nothing and stops asking, on the next page too', async () => {
+    const error = { code: 'SIGNED_OUT' as const, message: 'Reddit needs you to sign in again.' }
+    loadHoverCard.mockResolvedValue({ ok: false, error })
+    const view = render(<HoverCard />)
+    await hover(link('/r/pics'))
+    expect(document.getElementById('hover-card')).toBeNull()
+    pathname = '/r/pics'
+    view.rerender(<HoverCard />)
+    expect(document.getElementById('hover-card')).toBeNull()
+    expect(loadHoverCard).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('an address with no about page', () => {
+  it.each(['/r/pics+aww', '/r/pics%2Baww', '/r/all', '/r/popular'])('gets no card: %s', (path) => {
+    expect(hoverCardTarget(path)).toBeNull()
+  })
+})

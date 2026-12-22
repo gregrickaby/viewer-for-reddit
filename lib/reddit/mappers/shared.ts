@@ -1,8 +1,10 @@
 import 'server-only'
 
+import { withoutEmojiCodes } from '@/lib/format'
 import { safeMediaUrl } from '@/lib/media/url'
 import { resolveRedditLink } from '@/lib/reddit/links'
 import type { FlairRichtext } from '@/lib/reddit/schemas/generated'
+import { isFlairName } from '@/lib/url-state'
 import type { Distinguished, FlairPart, FlairView, Removal, Vote } from '@/lib/view-models'
 
 /** Reddit's `likes`: true → 1, false → -1, null → 0. */
@@ -64,6 +66,7 @@ function trimParts(parts: FlairPart[]): FlairPart[] {
   return trimmed.filter((part) => part.kind !== 'text' || part.text !== '')
 }
 
+/** Null when there is nothing to show. Emoji parts come from `richtext`, else `text` is used. */
 export function flairFrom(
   text: string | null | undefined,
   background: string | null | undefined,
@@ -72,8 +75,8 @@ export function flairFrom(
 ): FlairView | null {
   const rich = trimParts(flairParts(richtext ?? []))
   const trimmed = text?.trim()
-  const parts: FlairPart[] =
-    rich.length > 0 ? rich : trimmed ? [{ kind: 'text', text: trimmed }] : []
+  const shown = withoutEmojiCodes(trimmed ?? '')
+  const parts: FlairPart[] = rich.length > 0 ? rich : shown ? [{ kind: 'text', text: shown }] : []
   if (parts.length === 0) return null
   return {
     text:
@@ -83,6 +86,66 @@ export function flairFrom(
     backgroundColor: hexColor(background),
     textColor: textColor === 'light' ? 'light' : 'dark',
   }
+}
+
+/** A flair with the template it was made from, when Reddit names one. */
+export function withTemplate(
+  flair: FlairView | null,
+  templateId: string | null | undefined,
+): FlairView | null {
+  return flair && templateId ? { ...flair, templateId } : flair
+}
+
+/** A post's own flair, which also links to the community's other posts with it. */
+export function postFlairFrom(...args: Parameters<typeof flairFrom>): FlairView | null {
+  const flair = flairFrom(...args)
+  const raw = args[0]
+  return flair && isFlairName(raw) ? { ...flair, filter: raw } : flair
+}
+
+/** An emoji code, which has a letter, so a time such as 12:30:45 isn't one. */
+const EMOJI_CODE = /:(?=[\w-]*[a-z])[\w-]+:/gi
+
+/**
+ * A flair to pick, as its parts: emoji with a picture are drawn, and codes without one are left
+ * out. A flair that is nothing but codes keeps their names.
+ */
+function flairChoiceParts(text: string, richtext?: readonly FlairRichtext[] | null): FlairPart[] {
+  const source = flairFrom(text, null, null, richtext)?.parts ?? []
+  const parts = trimParts(
+    source.map((part) =>
+      part.kind === 'text'
+        ? { ...part, text: part.text.replace(EMOJI_CODE, '').replace(/\s{2,}/g, ' ') }
+        : part,
+    ),
+  )
+  if (parts.length > 0) return parts
+  const names = text.match(EMOJI_CODE)?.map((code) => code.slice(1, -1)) ?? []
+  return [{ kind: 'text', text: names.join(' ') || text }]
+}
+
+/** Reddit's `flairselector` answer as flairs to pick. */
+export function mapFlairChoices({
+  choices,
+}: {
+  choices?:
+    | {
+        flair_template_id: string
+        flair_text?: string | null
+        flair_text_editable?: boolean | null
+        richtext?: FlairRichtext[] | null
+      }[]
+    | null
+}) {
+  return (choices ?? []).map((choice) => {
+    const text = choice.flair_text || 'Flair'
+    return {
+      id: choice.flair_template_id,
+      text,
+      parts: flairChoiceParts(text, choice.richtext),
+      editable: choice.flair_text_editable === true,
+    }
+  })
 }
 
 /** Reddit's permalink as an app route, or `fallback` when it isn't one we render. */

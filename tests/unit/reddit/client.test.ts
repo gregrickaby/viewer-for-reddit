@@ -10,7 +10,13 @@ import {
   RedditSchemaError,
   RedditTimeoutError,
 } from '@/lib/reddit/errors'
-import { MIN_REMAINING, resetRateLimit } from '@/lib/reddit/rate-limit'
+import {
+  MAX_BUDGETS,
+  MIN_REMAINING,
+  recordRateLimit,
+  resetRateLimit,
+  secondsUntilAllowed,
+} from '@/lib/reddit/rate-limit'
 
 function respond(body: string, init: ResponseInit = { status: 200 }) {
   const fn = vi.fn(async () => new Response(body, init))
@@ -36,6 +42,32 @@ describe('redditFetch', () => {
     expect(init.method).toBe('GET')
   })
 
+  it.each([
+    ['an absolute URL', 'https://evil.test/x'],
+    ['a protocol-relative URL', '//evil.test/x'],
+    ['a protocol-relative URL on the API host', '//oauth.reddit.test/x'],
+    ['a backslash', '/\\\\evil.test'],
+    ['a tab hiding a second slash', '/\t/evil.test'],
+    ['userinfo', '@evil.test'],
+    ['a URL that does not parse', '//['],
+    ['no leading slash', 'r/pics/hot'],
+    ['dot segments', '/r/../api/v1/me'],
+    ['encoded dot segments', '/r/%2e%2e/api/v1/me'],
+  ])('refuses %s without sending the token', async (_case, path) => {
+    const fetchMock = respond('{}')
+    const error = await redditFetch(path, { token: 'secret-token' }).catch((e: unknown) => e)
+    expect(error).toEqual(new Error('Refused a Reddit API path'))
+    expect(Object.keys(error as Error)).toEqual([])
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('takes the plus of a joined community address as written', async () => {
+    const fetchMock = respond('{}')
+    await redditFetch('/r/pics+aww/hot', { token: 't' })
+    const [url] = fetchMock.mock.calls[0] as unknown as [URL]
+    expect(url.pathname).toBe('/r/pics+aww/hot')
+  })
+
   it('posts forms url-encoded', async () => {
     const fetchMock = respond('{}')
     await redditFetch('/api/vote', { token: 't', method: 'POST', form: { id: 't3_abc', dir: 1 } })
@@ -59,6 +91,17 @@ describe('redditFetch', () => {
   })
 
   it.each([
+    ['an error status', '{}', { status: 500 }],
+    ['a page that is not JSON', '<html>', { status: 200 }],
+    ['a redirect', '', { status: 302 }],
+  ])('leaves the username and feed name out of the message for %s', async (_case, body, init) => {
+    respond(body, init)
+    await expect(
+      redditFetch('/api/multi/user/some-reader_1/m/plants', { token: 't', method: 'POST' }),
+    ).rejects.toThrow(/\/user\/:name\/m\/:name$/)
+  })
+
+  it.each([
     ['private', 'private'],
     ['quarantined', 'quarantined'],
     ['banned', 'banned'],
@@ -68,6 +111,29 @@ describe('redditFetch', () => {
     await expect(redditFetch('/r/x/about', { token: 't' })).rejects.toMatchObject({
       reason: expected,
     })
+  })
+
+  const bannedBody = JSON.stringify({ reason: 'banned', message: 'Not Found', error: 404 })
+
+  it.each(['/r/x/about', '/r/x/hot'])('reports a banned community from %s', async (path) => {
+    respond(bannedBody, { status: 404 })
+    await expect(redditFetch(path, { token: 't' })).rejects.toMatchObject({
+      name: 'RedditForbiddenError',
+      reason: 'banned',
+    })
+  })
+
+  it.each([
+    ['another reason', '/r/x/about', '{"reason":"private","error":404}'],
+    ['no reason', '/r/x/about', '{"message":"Not Found","error":404}'],
+    ['an HTML page', '/r/x/about', '<!doctype html>'],
+    ['an empty body', '/r/x/about', ''],
+    ['a huge body', '/r/x/about', `{"reason":"banned","pad":"${'x'.repeat(10_000)}"}`],
+    ['a user address', '/user/x/about', bannedBody],
+    ['joined communities', '/r/x+y/hot', bannedBody],
+  ])('keeps a 404 with %s as not found', async (_case, path, body) => {
+    respond(body, { status: 404 })
+    await expect(redditFetch(path, { token: 't' })).rejects.toBeInstanceOf(RedditNotFoundError)
   })
 
   it('treats a redirect or HTML response to a GET as not found', async () => {
@@ -117,6 +183,35 @@ describe('redditFetch', () => {
     await redditFetch('/x', { token: 't' })
     await expect(redditFetch('/x', { token: 't' })).rejects.toBeInstanceOf(RedditRateLimitError)
     expect(fetchMock).toHaveBeenCalledOnce()
+  })
+
+  it("leaves one reader's spent budget out of another's way", async () => {
+    const fetchMock = respond('{}', {
+      headers: { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': '30' },
+    })
+    await redditFetch('/x', { token: 'first' })
+    await redditFetch('/x', { token: 'second' })
+    await expect(redditFetch('/x', { token: 'first' })).rejects.toBeInstanceOf(RedditRateLimitError)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('makes only the reader who got a 429 wait, even with no budget headers', async () => {
+    const fetchMock = respond('{}', { status: 429 })
+    await redditFetch('/x', { token: 'first' }).catch(() => {})
+    await redditFetch('/x', { token: 'first' }).catch(() => {})
+    expect(fetchMock).toHaveBeenCalledOnce()
+    await redditFetch('/x', { token: 'second' }).catch(() => {})
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('remembers a bounded number of readers, and drops those whose window ended', () => {
+    const spent = new Headers({ 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': '30' })
+    for (let i = 0; i <= MAX_BUDGETS; i += 1) recordRateLimit(`t${i}`, spent, 0)
+    expect(secondsUntilAllowed('t0', 0)).toBe(0)
+    expect(secondsUntilAllowed('t1', 0)).toBe(30)
+    recordRateLimit('later', spent, 31_000)
+    // Dropped, not only past: asked about its own window, it is still unknown.
+    expect(secondsUntilAllowed('t1', 0)).toBe(0)
   })
 
   it('keeps sending while the budget is healthy', async () => {
@@ -197,5 +292,41 @@ describe('redditFetch timeouts', () => {
     const error = await pending.catch((e: unknown) => e)
     expect(error).not.toBeInstanceOf(RedditTimeoutError)
     expect(error).toMatchObject({ message: 'navigated away' })
+  })
+})
+
+describe('redditFetch streams', () => {
+  it('reports a timeout, not a missing page, when it fires while a 404 body is read', async () => {
+    const timeout = new AbortController()
+    vi.spyOn(AbortSignal, 'timeout').mockReturnValue(timeout.signal)
+    const body = new ReadableStream({
+      pull(controller) {
+        timeout.abort(new DOMException('timed out', 'TimeoutError'))
+        controller.error(timeout.signal.reason)
+      },
+    })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(body, { status: 404 })),
+    )
+    await expect(redditFetch('/r/x/about', { token: 't' })).rejects.toBeInstanceOf(
+      RedditTimeoutError,
+    )
+  })
+
+  it.each([
+    [401, '/api/v1/me'],
+    [404, '/api/v1/me'],
+    [429, '/api/v1/me'],
+    [302, '/api/v1/me'],
+  ])('releases the body of a %i', async (status, path) => {
+    const cancel = vi.fn()
+    const body = new ReadableStream({ cancel })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(body, { status })),
+    )
+    await expect(redditFetch(path, { token: 't' })).rejects.toThrow()
+    expect(cancel).toHaveBeenCalled()
   })
 })

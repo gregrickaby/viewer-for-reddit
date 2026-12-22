@@ -1,10 +1,18 @@
 'use server'
 
+import * as z from 'zod'
+
 import type { ActionResult } from '@/lib/actions/result'
 import { formText, invalid, runAction } from '@/lib/actions/run-action'
 import { getThingMarkdown } from '@/lib/reddit/copy'
 import { isCommentFullname, isPostFullname, isVotableFullname } from '@/lib/reddit/names'
-import { castVote, saveThing } from '@/lib/reddit/writes'
+import {
+  castVote,
+  reportPost,
+  saveThing,
+  setPostFollowed,
+  setPostHidden,
+} from '@/lib/reddit/writes'
 import type { Vote } from '@/lib/view-models'
 
 /*
@@ -54,6 +62,52 @@ export async function setSaved(formData: FormData): Promise<ActionResult<{ saved
     },
     { write: true },
   )
+}
+
+const Reason = z.string().trim().min(1).max(100)
+
+/** `hidden` is the state to set, as `"true"` or `"false"`. Hiding needs the `report` permission. */
+export async function setHidden(formData: FormData): Promise<ActionResult<{ hidden: boolean }>> {
+  if (!(formData instanceof FormData)) return invalid()
+  const id = formText(formData, 'id')
+  const hidden = formData.get('hidden')
+  if (!isPostFullname(id) || (hidden !== 'true' && hidden !== 'false')) return invalid()
+
+  return runAction(
+    async () => {
+      await setPostHidden(id, hidden === 'true')
+      return { hidden: hidden === 'true' }
+    },
+    { write: true },
+  )
+}
+
+/** `followed` is the state to set, as `"true"` or `"false"`. */
+export async function setFollowed(
+  formData: FormData,
+): Promise<ActionResult<{ followed: boolean }>> {
+  if (!(formData instanceof FormData)) return invalid()
+  const id = formText(formData, 'id')
+  const followed = formData.get('followed')
+  if (!isPostFullname(id) || (followed !== 'true' && followed !== 'false')) return invalid()
+
+  return runAction(
+    async () => {
+      await setPostFollowed(id, followed === 'true')
+      return { followed: followed === 'true' }
+    },
+    { write: true },
+  )
+}
+
+/** One call: Reddit hides a reported post for the reporter, so there is no `/api/hide` after it. */
+export async function report(formData: FormData): Promise<ActionResult<void>> {
+  if (!(formData instanceof FormData)) return invalid()
+  const id = formText(formData, 'id')
+  const reason = Reason.safeParse(formData.get('reason'))
+  if (!isPostFullname(id) || !reason.success) return invalid('Pick a reason to report this post.')
+
+  return runAction(() => reportPost(id, reason.data), { write: true })
 }
 
 /**

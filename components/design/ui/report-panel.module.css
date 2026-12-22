@@ -1,0 +1,70 @@
+@layer components {
+  /* The form fills the sheet under the title, so the reasons can scroll above the buttons. */
+  .form {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    margin: 0;
+
+    /* A sending Report stays in the tab order, so focus isn't lost, but it takes no press and reads as faded. */
+    & button[aria-disabled='true'] {
+      opacity: 0.6;
+      cursor: progress;
+      pointer-events: none;
+    }
+  }
+
+  /* The reasons scroll here when there are many; the buttons under them never move. */
+  .scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+
+    /* 24px, and the 8px inside each row and heading brings their content to the title's 32px. */
+    padding: 0 calc(var(--space-6) - var(--space-2));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-block-end: 1px solid var(--border);
+    touch-action: pan-y;
+  }
+
+  .fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0 0 var(--space-2);
+    border: 0;
+  }
+
+  .legend {
+    padding: var(--space-4) var(--space-2) var(--space-1);
+    color: var(--text-body);
+    font: var(--type-label);
+  }
+
+  .group {
+    margin: var(--space-3) 0 var(--space-1);
+    padding-inline: var(--space-2);
+    color: var(--text-2);
+    font: var(--type-community);
+    overflow-wrap: anywhere;
+  }
+
+  /* Sending: the reasons fade and take no tap, and the chosen radio keeps focus. */
+  .pending .scroll {
+    opacity: 0.6;
+    cursor: progress;
+
+    & label {
+      pointer-events: none;
+    }
+  }
+
+  .error {
+    flex: none;
+    margin: 0;
+    padding: var(--space-3) var(--space-6) 0;
+    color: var(--text-1);
+    font: var(--type-label);
+    overflow-wrap: anywhere;
+  }
+}

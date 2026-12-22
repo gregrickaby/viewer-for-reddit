@@ -9,7 +9,15 @@ import { sample, samples } from '@/tests/helpers/fixtures'
 const links = samples('Link').map((value) => Link.parse(value))
 const image: PostMedia = {
   type: 'image',
-  image: { src: 'x', srcSet: '', width: 1, height: 1, blurred: null },
+  image: {
+    src: 'x',
+    srcSet: '',
+    cardSrcSet: '',
+    fullSrcSet: '',
+    width: 1,
+    height: 1,
+    blurred: null,
+  },
 }
 const everyHost = () => true
 
@@ -110,6 +118,22 @@ describe('extract-corpus CLI', () => {
       expect.stringContaining(String(post.name)),
     )
     expect(log).toHaveBeenCalledWith('1 buckets, 1 posts from 1')
+  })
+
+  it('leaves the committed corpus alone when the raw captures hold no posts', async () => {
+    const rm = vi.fn(async () => {})
+    vi.doMock('node:fs/promises', () => ({
+      readdir: vi.fn(async () => ['notes.txt']),
+      readFile: vi.fn(),
+      writeFile: vi.fn(),
+      rm,
+      mkdir: vi.fn(),
+    }))
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    await import('@/scripts/reddit/extract-corpus')
+    await vi.waitFor(() => expect(error).toHaveBeenCalled())
+    expect(rm).not.toHaveBeenCalled()
+    process.exitCode = 0
   })
 
   it('exits non-zero on failure', async () => {

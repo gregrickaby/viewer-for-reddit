@@ -1,0 +1,210 @@
+import { Meta } from '@storybook/addon-docs/blocks'
+
+import { Swatch, SwatchGrid } from '../story/swatch'
+
+<Meta
+  title="Foundations/Colors"
+  summary="Every color token with its light and dark value, measured from reddit.com. Use the token name in CSS, never the hex value."
+/>
+
+# Colors
+
+Every color is a CSS custom property in `app/styles/design-tokens.css`. The values are measured from reddit.com. Use the token name in CSS and never write a hex value in a component. Where the light and dark values differ, the token uses `light-dark()`, so the theme switch changes it with no extra code. The left half of each swatch is light and the right half is dark.
+
+Values that are the same in both themes read the same twice. Alpha values (`#0000003f`) are shown over white on the left and black on the right.
+
+## Surfaces and text
+
+<SwatchGrid>
+  <Swatch name="--surface-page" light="#fff" dark="#0e1113" />
+  <Swatch name="--surface-card" light="#fff" dark="#0e1113" />
+  <Swatch name="--surface-hover" light="#f6f8f9" dark="#181c1f" />
+  <Swatch name="--surface-panel" light="#f6f8f9" dark="#000" />
+  <Swatch name="--surface-panel-hover" light="#eef1f3" dark="#0e1113" />
+  <Swatch name="--border" light="#00000019" dark="#ffffff19" />
+  <Swatch name="--text-1" light="#181c1f" dark="#eef1f3" />
+  <Swatch name="--text-strong" light="#131313" dark="#f2f2f2" />
+  <Swatch name="--text-body" light="#333d42" dark="#b7cad4" />
+  <Swatch name="--text-2" light="#5c6c74" dark="#8ba2ad" />
+  <Swatch name="--text-plain" light="#181c1f" dark="#dbe4e9" />
+  <Swatch name="--text-disabled" light="#0000003f" dark="#ffffff3f" />
+  <Swatch name="--text-on-dark" light="#fff" dark="#fff" />
+  <Swatch name="--link" light="#115bca" dark="#648efc" />
+  <Swatch name="--link-hover" light="#0a449b" dark="#90a9fd" />
+  <Swatch name="--mark-nsfw" light="#b2007f" dark="#fdaeda" />
+  <Swatch name="--mark-gold" light="#b78800" dark="#ddbd37" />
+  <Swatch name="--mark-moderator" light="#008a10" dark="#46d160" />
+  <Swatch name="--mark-admin" light="#d93900" dark="#ff4500" />
+  <Swatch name="--mark-op" light="#115bca" dark="#115bca" />
+  <Swatch name="--scrim" light="#0009" dark="#0009" />
+  <Swatch name="--video-fill" light="#000" dark="#000" />
+  <Swatch name="--scrim-hover" light="#000c" dark="#000c" />
+  <Swatch name="--scrim-border" light="#ffffff19" dark="#ffffff19" />
+  <Swatch name="--player-track" light="#434343" dark="#434343" />
+  <Swatch name="--player-shade" light="#0006" dark="#0006" />
+  <Swatch name="--player-glyph-shadow" light="#00000080" dark="#00000080" />
+</SwatchGrid>
+
+On reddit.com the page and its cards are one color, split by hairline borders. `--text-1` is for titles, `--text-strong` for the names in a comment's credit line, `--text-body` for body text and community names, `--text-2` for quiet text such as counts and timestamps, and `--text-plain` for plain text such as a tab label or the current tab's bar. `--text-on-dark` is for text on a vote fill. `--surface-panel` is the fill of the side panel and `--surface-panel-hover` a row's fill under the pointer there. `--link` colors the address on a link post and `--link-hover` a title link under the pointer, `--mark-nsfw` the NSFW mark, `--mark-gold` the locked and archived icons, `--mark-moderator` the stickied icon and the moderator mark, `--mark-admin` the admin mark, `--mark-op` the OP mark on a comment (the same blue in both themes, as on reddit.com), `--text-body` the Spoiler tag, and `--scrim` the dark round badge over a link post's thumbnail. `--video-fill` is the black behind a video. `--scrim-hover` and `--scrim-border` are the hover fill and the edge of the "View NSFW content" button, which sits on `--scrim`. The video player is white on black in both themes: `--player-track` is the unplayed part of its progress and volume bars, `--player-shade` the shade at the foot of the picture behind the bar, `--player-glyph-shadow` the shadow under the big play button.
+
+## Primary and fills
+
+<SwatchGrid>
+  <Swatch name="--accent" light="#ff4500" dark="#ff4500" />
+  <Swatch name="--primary-fill" light="#000" dark="#eef1f3" />
+  <Swatch name="--primary-fill-hover" light="#21272a" dark="#fff" />
+  <Swatch name="--primary-contrast" light="#fff" dark="#000" />
+  <Swatch name="--action-fill" light="#e5ebee" dark="#2a3236" />
+  <Swatch name="--action-fill-hover" light="#dbe4e9" dark="#333d42" />
+  <Swatch name="--action-contrast" light="#000" dark="#fff" />
+  <Swatch name="--action-outline" light="#0000007f" dark="#ffffff7f" />
+  <Swatch name="--fill-selected" light="#c9d7de" dark="#3d494e" />
+  <Swatch name="--fill-disabled" light="#0000000c" dark="#ffffff0c" />
+</SwatchGrid>
+
+`--primary-fill` is the primary button, black in light and near-white in dark, and `--primary-contrast` is the text on it. `--primary-fill-hover` is its pressed state. `--accent` is the Reddit orange. `--action-fill` is the gray pill behind post actions and secondary buttons, and `--action-contrast` is the text on it, pure black or white. `--action-outline` is the 1px border of the outlined button, such as Joined; its text is `--text-plain`. `--fill-selected` is the fill of the current tab in a row of pills.
+
+## Votes
+
+<SwatchGrid>
+  <Swatch name="--upvote" light="#ff4500" dark="#ff4500" />
+  <Swatch name="--upvote-fill" light="#d93900" dark="#d93900" />
+  <Swatch name="--upvote-fill-hover" light="#ae2c00" dark="#ae2c00" />
+  <Swatch name="--downvote" light="#6a5cff" dark="#6a5cff" />
+  <Swatch name="--downvote-fill" light="#6a5cff" dark="#6a5cff" />
+  <Swatch name="--downvote-fill-hover" light="#523dff" dark="#523dff" />
+  <Swatch name="--upvote-disabled" light="#ae2c004d" dark="#ff45004d" />
+  <Swatch name="--downvote-disabled" light="#523dff4d" dark="#9580ff4d" />
+</SwatchGrid>
+
+`--upvote` and `--downvote` color the arrow on a comment. The `-fill` tokens fill the whole pill on a post. The `-disabled` tokens color the cast arrow when voting is closed.
+
+## Flair
+
+<SwatchGrid>
+  <Swatch name="--flair-fill" light="#e4e4e4" dark="#303030" />
+  <Swatch name="--flair-text-dark" light="#000" dark="#000" />
+</SwatchGrid>
+
+`--flair-fill` is the post flair pill when the community gave it no color. A flair with its own color keeps that color in both themes. `--flair-text-dark` is the black text on a colored flair that Reddit marks dark. The white text on a light one is `--text-on-dark`, and a flair with no color uses `--action-contrast`.
+
+## Comment thread
+
+<SwatchGrid>
+  <Swatch name="--thread-line" light="#e4e4e4" dark="#303030" />
+  <Swatch name="--thread-line-hover" light="#434343" dark="#acacac" />
+  <Swatch name="--surface-linked" light="#fff9e0" dark="#2a3236" />
+  <Swatch name="--border-linked" light="#fff9e0" dark="#181c1f" />
+</SwatchGrid>
+
+`--thread-line` is the line down a comment's replies and the curve to each reply. `--thread-line-hover` is that line while the pointer is over it or over its fold circle. `--surface-linked` is the box behind the comment a link points to, drawn from the thread line to the comment's end, and `--border-linked` is the 1px edge at its start: the same color as the box in light, so it can't be seen, and darker than the page in dark.
+
+## Formatted text
+
+<SwatchGrid>
+  <Swatch name="--quote-line" light="#f2f2f2" dark="#1e1e1e" />
+  <Swatch name="--divider" light="#0003" dark="#fff3" />
+  <Swatch name="--code-fill" light="#f8f8f8" dark="#131313" />
+  <Swatch name="--spoiler-fill" light="#131313" dark="#f2f2f2" />
+  <Swatch name="--code-block-fill" light="#f2f2f2" dark="#1e1e1e" />
+  <Swatch name="--code-block-line" light="#e4e4e4" dark="#303030" />
+</SwatchGrid>
+
+`--quote-line` is the bar beside a quote, and `--divider` the line of a horizontal rule. `--code-fill` fills inline code and table header cells, `--code-block-fill` fills a code block, and `--code-block-line` is its border. `--spoiler-fill` is the bar over a closed spoiler.
+
+## Switch
+
+<SwatchGrid>
+  <Swatch name="--switch-track-off" light="#a4bdca" dark="#3d494e" />
+  <Swatch name="--switch-track-off-hover" light="#97afbc" dark="#48545b" />
+  <Swatch name="--switch-track-on" light="#000" dark="#97afbc" />
+  <Swatch name="--switch-track-on-hover" light="#21272a" dark="#8ba2ad" />
+  <Swatch name="--switch-track-disabled" light="#f8f8f8" dark="#131313" />
+  <Swatch name="--switch-track-on-disabled" light="#0000003f" dark="#ffffff3f" />
+  <Swatch name="--switch-track-shadow" light="#00000021" dark="#00000021" />
+  <Swatch name="--switch-knob" light="#fff" dark="#fff" />
+  <Swatch name="--switch-knob-disabled" light="#e5ebee" dark="#2a3236" />
+  <Swatch name="--switch-knob-shadow" light="rgb(0 0 0 / 15%)" dark="rgb(0 0 0 / 15%)" />
+  <Swatch name="--switch-knob-check" light="#000" dark="#000" />
+</SwatchGrid>
+
+`--switch-track-off` and `--switch-track-on` are the track of a switch that is off and on, and the two `-hover` tokens are the same under a mouse. `--switch-track-disabled` and `--switch-track-on-disabled` are the track when the switch can't be used. `--switch-knob` is the round knob, `--switch-knob-disabled` the knob of a switch that can't be used, and `--switch-knob-check` the check in a knob that is on. `--switch-track-shadow` is the inset shadow in the track and `--switch-knob-shadow` the shadow under the knob.
+
+## Checkbox
+
+<SwatchGrid>
+  <Swatch name="--checkbox-disabled" light="#d6d6d6" dark="#303030" />
+</SwatchGrid>
+
+`--checkbox-disabled` is the box of a checkbox that can't be used, ticked or not. A ticked box is `--primary-fill`, and `--primary-fill-hover` under a mouse.
+
+## Bottom tabs
+
+<SwatchGrid>
+  <Swatch name="--bottom-tabs-hairline" light="#00000014" dark="#ffffff29" />
+  <Swatch name="--bottom-tabs-shadow" light="rgb(0 0 0 / 12%)" dark="rgb(0 0 0 / 12%)" />
+  <Swatch name="--bottom-tabs-pill" light="#00000016" dark="#ffffff24" />
+</SwatchGrid>
+
+`--bottom-tabs-hairline` is the 1px edge around the bar and the round button and `--bottom-tabs-shadow` the soft shadow under them (the glass itself is the page color at 80%, set in the component). `--bottom-tabs-pill` is the gray pill behind the open tab.
+
+## Sidebar
+
+<SwatchGrid>
+  <Swatch name="--nav-hover" light="#f6f8f9" dark="#21272a" />
+  <Swatch name="--nav-pressed" light="#00000026" dark="#ffffff26" />
+  <Swatch name="--nav-heading" light="#576f76" dark="#748791" />
+  <Swatch name="--nav-toggle-shadow" light="#00000040" dark="#000000ab" />
+  <Swatch name="--nav-toggle-border-hover" light="#181c1f" dark="#f6f8f9" />
+  <Swatch name="--nav-flyout-shadow-near" light="#00000026" dark="#0003" />
+  <Swatch name="--nav-flyout-shadow-far" light="#00000040" dark="#00000080" />
+</SwatchGrid>
+
+`--nav-hover` and `--nav-pressed` fill a sidebar row under the pointer and while it's pressed. `--nav-heading` colors the section headings. `--nav-toggle-shadow` and `--nav-toggle-border-hover` are the shadow and hovered border of the button that collapses the sidebar, and the two `--nav-flyout-shadow` layers lie under the collapsed sidebar when it opens over the page.
+
+## Toast
+
+<SwatchGrid>
+  <Swatch name="--tooltip-fill" light="#0e1113" dark="#fff" />
+  <Swatch name="--tooltip-text" light="#eef1f3" dark="#181c1f" />
+  <Swatch name="--tooltip-shadow-near" light="#0000001a" dark="#0003" />
+  <Swatch name="--tooltip-shadow-far" light="#00000040" dark="#00000080" />
+</SwatchGrid>
+
+`--tooltip-fill` is the box of a toast: near-black in light, white in dark. `--tooltip-text` is its text. The two shadow tokens are the colors of the box's two shadow layers, a tight one and a wide one.
+
+## Pop-up messages
+
+<SwatchGrid>
+  <Swatch name="--toast-danger" light="#ff4f40" dark="#bc0117" />
+  <Swatch name="--toast-ring" light="#02b9fb" dark="#01668d" />
+</SwatchGrid>
+
+The bar of a pop-up message is the reverse of the page, so `--toast-danger` (its error icon) and `--toast-ring` (the focus ring on its Close button) are `--danger` and `--focus-ring` with light and dark swapped.
+
+## Focus
+
+<SwatchGrid>
+  <Swatch name="--focus-ring" light="#01668d" dark="#02b9fb" />
+  <Swatch name="--danger" light="#bc0117" dark="#ff4f40" />
+</SwatchGrid>
+
+`--focus-ring` is the 2px ring around a focused control. `--danger` is for a field or box that failed a check, and for its message.
+
+## Skeleton
+
+<SwatchGrid>
+  <Swatch name="--skeleton-fill" light="#00000008" dark="#ffffff08" />
+  <Swatch
+    name="--skeleton-shine"
+    light="linear-gradient(90deg, #0000 0%, #00000005 20%, #0000000f 50%, #00000008 70%, #0000 100%)"
+    dark="linear-gradient(90deg, #fff0 0%, #ffffff05 20%, #ffffff0f 50%, #ffffff08 70%, #fff0 100%)"
+  />
+  <Swatch
+    name="--skeleton-band"
+    light="linear-gradient(90deg, #fff0 35%, #ffffffb3 50%, #fff0 65%)"
+    dark="linear-gradient(90deg, #fff0 35%, #ffffff14 50%, #fff0 65%)"
+  />
+</SwatchGrid>
+
+`--skeleton-fill` is the base fill of a loading placeholder. `--skeleton-shine` is the gradient laid over it: transparent at the ends with a faint highlight in the middle, black in light and white in dark. `--skeleton-band` is the soft band that sweeps across the shapes, only when the reader allows motion.

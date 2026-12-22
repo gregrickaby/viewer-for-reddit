@@ -4,10 +4,10 @@ import * as z from 'zod'
 
 import { logger } from '@/lib/logger'
 
-import { RedditSchemaError } from './errors'
+import { RedditSchemaError, redactEndpoint } from './errors'
 import { ListingEnvelope } from './schemas/things'
 
-export interface ParsedListing<T> {
+interface ParsedListing<T> {
   items: T[]
   after: string | null
   before: string | null
@@ -44,7 +44,7 @@ export function parseItems<T extends z.ZodType>(
     if (result.success) items.push(result.data)
     else
       logger.warn('[reddit:schema]', {
-        endpoint,
+        endpoint: redactEndpoint(endpoint),
         item: describe(value),
         error: z.prettifyError(result.error),
       })
@@ -67,6 +67,7 @@ export function parseResponse<T extends z.ZodType>(
 function describe(value: unknown): string {
   if (typeof value !== 'object' || value === null) return typeof value
   const { kind, data } = value as { kind?: unknown; data?: { name?: unknown } }
-  const name = typeof data?.name === 'string' ? data.name : '?'
+  // Only a fullname: an account's `name` is its username.
+  const name = typeof data?.name === 'string' && /^t\d_\w+$/.test(data.name) ? data.name : '?'
   return `${typeof kind === 'string' ? kind : '?'} ${name}`
 }

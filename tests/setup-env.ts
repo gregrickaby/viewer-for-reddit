@@ -1,3 +1,7 @@
+import { beforeEach, vi } from 'vitest'
+
+import { clearProcessMaps } from '@/lib/reddit/process-map'
+
 // Deterministic fake configuration for unit tests. `lib/env.ts` parses process.env on import,
 // so these must be set before any module under test loads.
 Object.assign(process.env, {
@@ -10,3 +14,12 @@ Object.assign(process.env, {
   REDDIT_API_BASE: 'https://oauth.reddit.test',
   REDDIT_WWW_BASE: 'https://www.reddit.test',
 })
+
+// `next/font` is compiled away by Next, so a test that renders the signed-out shell needs a stand-in.
+vi.mock('next/font/google', () => ({
+  Reddit_Mono: () => ({ variable: 'font-mono-var' }),
+  Reddit_Sans: () => ({ variable: 'font-sans-var' }),
+}))
+
+// What the server keeps about a reader between requests starts empty in every test.
+beforeEach(() => clearProcessMaps('reader-cache', 'recent-subscriptions'))

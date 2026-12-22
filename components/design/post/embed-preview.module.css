@@ -1,0 +1,93 @@
+@layer components {
+  /* The embed's media box, on black: 220px to 540px high (or a fixed height), in the embed's shape. The GIF box matches it. */
+  .box {
+    position: relative;
+    width: 100%;
+    min-height: 220px;
+    max-height: 540px;
+    overflow: hidden;
+    border-radius: var(--media-radius, var(--radius-3));
+    background: var(--video-fill);
+    color: var(--text-on-dark);
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      border-radius: inherit;
+      box-shadow: inset 0 0 0 1px var(--media-edge, var(--border));
+      pointer-events: none;
+    }
+  }
+
+  /* An audio player is shorter than the least height above. */
+  .fixed {
+    min-height: 0;
+  }
+
+  .cover {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* The whole box is the tap target. It takes clicks back from a card whose link covers the media. */
+  .link {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    pointer-events: auto;
+
+    &:focus-visible {
+      outline: 2px solid var(--text-on-dark);
+      outline-offset: -4px;
+    }
+  }
+
+  /* The play button's link sits over the cover. */
+  .playLink {
+    z-index: 1;
+  }
+
+  .badge {
+    display: block;
+    pointer-events: none;
+  }
+
+  /* rgb(54 54 54) is red through the grayscale filter reddit.com puts on YouTube's badge. */
+  .badgeBody {
+    fill: rgb(54 54 54);
+    transition: fill 0.1s cubic-bezier(0, 0, 0.2, 1);
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+
+  .link:focus-visible .badgeBody {
+    fill: rgb(255 0 0);
+  }
+
+  @media (hover: hover) {
+    .box:hover .badgeBody {
+      fill: rgb(255 0 0);
+    }
+  }
+
+  .frame {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+
+    /* A card's media box passes clicks to its link; the player is for the reader to use. */
+    pointer-events: auto;
+  }
+}

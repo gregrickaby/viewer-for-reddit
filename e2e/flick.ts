@@ -10,10 +10,10 @@
  * (Chromium), it also records them with their script attribution.
  */
 
-/** Feed posts, whichever page appended them. */
-export const POSTS = 'ol[role="list"] > li:has(> article[aria-labelledby])'
+/** The Home feed's posts, whichever page appended them: each card sits in a host `div`. */
+export const POSTS = 'ol[role="list"] > li:has(> div > article[aria-labelledby])'
 
-export interface FlickOptions {
+interface FlickOptions {
   selector: string
   target: number
   /** Pixels per millisecond: 7.2 is 120px a frame at 60Hz, a fast flick on a phone. */
@@ -24,7 +24,7 @@ export interface FlickOptions {
 /** A 200-post flick: 6 appended pages after the first, as `MOCK_FEED_COPIES=6` allows. */
 export const FLICK: FlickOptions = { selector: POSTS, target: 200, speed: 7.2, timeout: 60_000 }
 
-export interface LongFrame {
+interface LongFrame {
   duration: number
   blocking: number
   styleAndLayout: number
@@ -114,7 +114,7 @@ export function flick({ selector, target, speed, timeout }: FlickOptions): Promi
   })
 }
 
-export interface FrameStats {
+interface FrameStats {
   posts: number
   height: number
   frames: number

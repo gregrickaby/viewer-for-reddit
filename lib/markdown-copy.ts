@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { isoTime } from '@/lib/format'
+import { communityName, isoTime } from '@/lib/format'
 import { selfTextSource } from '@/lib/reddit/mappers/post'
 import { authorName } from '@/lib/reddit/mappers/shared'
 import type { RedditComment } from '@/lib/reddit/schemas/comment'
@@ -41,20 +41,22 @@ function postBody(post: RedditLink): string {
   return link(post.title, post.url_overridden_by_dest ?? post.url)
 }
 
+/** A post as Markdown to paste elsewhere: title, byline, link, and body. */
 export function postMarkdown(post: RedditLink): string {
   const header = [
     `# ${post.title}`,
     '',
-    `Post by ${by(post.author)} in r/${post.subreddit} · ${isoTime(post.created_utc)}${points(post.score, post.hide_score)}`,
+    `Post by ${by(post.author)} in ${communityName(post.subreddit)} · ${isoTime(post.created_utc)}${points(post.score, post.hide_score)}`,
     `<${url(post.permalink, `/r/${post.subreddit}/comments/${post.id}`)}>`,
   ]
   const body = postBody(post)
   return (body ? [...header, '', body] : header).join('\n')
 }
 
+/** A comment as Markdown to paste elsewhere: byline, link, and body. */
 export function commentMarkdown(comment: RedditComment, post: RedditLink): string {
   return [
-    `Comment by ${by(comment.author)} on "${post.title}" in r/${comment.subreddit} · ${isoTime(comment.created_utc)}${points(comment.score, comment.score_hidden)}`,
+    `Comment by ${by(comment.author)} on "${post.title}" in ${communityName(comment.subreddit)} · ${isoTime(comment.created_utc)}${points(comment.score, comment.score_hidden)}`,
     `<${url(comment.permalink, `/r/${comment.subreddit}/comments/${post.id}`)}>`,
     '',
     comment.body,

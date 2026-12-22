@@ -3,7 +3,13 @@
  * built from the committed samples in tests/fixtures/reddit/things. Writes are kept
  * in memory so later reads reflect them. Test controls:
  *   POST /__mock/control  {"delayMs": 1500, "failNext": 1}  slow down or fail writes
+ *   POST /__mock/control  {"readDelayMs": 2000}              slow the sidebar's community and feed reads
  *   POST /__mock/control  {"feedCopies": 4}                 a longer front page, for deep scrolls
+ *   POST /__mock/control  {"ownPost": true}                 the front page's first post is yours
+ *   POST /__mock/control  {"freshVideo": true}              a video still processing, at /comments/e2efresh
+ *   POST /__mock/control  {"revoked": true}                 refresh tokens are turned down
+ *   POST /__mock/control  {"omitScope": "report"}           sign-ins after this lack that permission
+ *   POST /__mock/control  {"lagSubscriptions": true}        the subscriber list stops following writes
  *   POST /__mock/reset                                      back to the samples
  *   GET  /__mock/state                                      votes, saves, subscriptions, …
  */
@@ -16,6 +22,20 @@ type Json = Record<string, unknown>
 const THINGS = path.join(process.cwd(), 'tests/fixtures/reddit/things')
 const PORT = Number(process.env.MOCK_REDDIT_PORT ?? 4010)
 const PAGE = 25
+const SCOPES = [
+  'identity',
+  'read',
+  'history',
+  'mysubreddits',
+  'subscribe',
+  'vote',
+  'submit',
+  'edit',
+  'save',
+  'report',
+  'privatemessages',
+  'flair',
+]
 
 function samples(kind: string): Json[] {
   const dir = path.join(THINGS, kind)
@@ -50,6 +70,83 @@ function galleryMetadata(link: Json): Json {
   )
 }
 
+/** A gallery just posted: its pictures' data arrives only after `/api/info` has been asked twice. */
+function processingGallery(id: string, sr: string, title: string): Json {
+  return {
+    ...LINKS.find((link) => link.is_gallery && link.gallery_data)!,
+    id,
+    name: `t3_${id}`,
+    title,
+    author: VIEWER,
+    subreddit: sr,
+    subreddit_name_prefixed: `r/${sr}`,
+    permalink: `/r/${sr}/comments/${id}/new_post/`,
+    url: `https://www.reddit.com/gallery/${id}`,
+    url_overridden_by_dest: `https://www.reddit.com/gallery/${id}`,
+    domain: 'reddit.com',
+    preview: undefined,
+    post_hint: undefined,
+    media_metadata: undefined,
+    over_18: false,
+    spoiler: false,
+    removed_by_category: null,
+    suggested_sort: null,
+    created_utc: isoNow(),
+    num_comments: 0,
+    infoReads: 0,
+  }
+}
+
+/**
+ * A video just posted, as Reddit sends it while working on it: no media, and the post itself as
+ * its `domain`. The player's data arrives only after `/api/info` has been asked twice.
+ */
+function processingVideo(): Json {
+  const id = 'e2efresh'
+  const picture = 'https://external-preview.redd.it/e2efresh.jpg'
+  const permalink = `/r/pics/comments/${id}/fresh_video/`
+  return {
+    ...processingGallery(id, 'pics', 'A new video'),
+    permalink,
+    url: 'https://v.redd.it/e2efresh',
+    url_overridden_by_dest: 'https://v.redd.it/e2efresh',
+    domain: permalink,
+    post_hint: 'hosted:video',
+    thumbnail: `${picture}?width=140&height=78`,
+    preview: {
+      images: [{ source: { url: picture, width: 640, height: 360 }, resolutions: [] }],
+      enabled: false,
+    },
+    is_video: true,
+    is_gallery: false,
+    gallery_data: undefined,
+    media: null,
+    secure_media: null,
+  }
+}
+
+/** Counts a read of a processing post; from the second, its media is ready. */
+function processMore(link: Json): void {
+  link.infoReads = Number(link.infoReads) + 1
+  if (Number(link.infoReads) < 2) return
+  if (!link.is_video) {
+    link.media_metadata = galleryMetadata(link)
+    return
+  }
+  const source = 'https://v.redd.it/e2efresh'
+  const media = {
+    reddit_video: {
+      hls_url: `${source}/HLSPlaylist.m3u8`,
+      fallback_url: `${source}/DASH_360.mp4`,
+      width: 640,
+      height: 360,
+    },
+  }
+  link.domain = 'v.redd.it'
+  link.media = media
+  link.secure_media = media
+}
+
 /** `MOCK_FEED_COPIES=6` repeats the samples so a feed can scroll through 200 posts. */
 const COPIES = Math.max(1, Math.floor(Number(process.env.MOCK_FEED_COPIES)) || 1)
 const LINK_SAMPLES = samples('Link')
@@ -69,6 +166,55 @@ function links(copies: number): Json[] {
 }
 
 const LINKS = links(COPIES)
+/** r/chipfern: a flair widget, and more posts with one flair than a page holds. */
+const CHIP_FEED: Json[] = links(3)
+  .slice(0, 60)
+  .map((link, index) => {
+    const flair = index % 2 === 0 ? 'Highlight' : 'Free "Talk"'
+    return {
+      ...link,
+      id: `e2echip${index}`,
+      name: `t3_e2echip${index}`,
+      title: `${flair} post ${index + 1}`,
+      subreddit: 'chipfern',
+      permalink: `/r/chipfern/comments/e2echip${index}/post_${index}/`,
+      stickied: false,
+      link_flair_text: flair,
+      link_flair_richtext: [],
+      // Highlight posts come without a color of their own, which the widget below has.
+      link_flair_background_color: flair === 'Highlight' ? '' : '#ff4500',
+      link_flair_template_id: flair === 'Highlight' ? 'a' : 'b',
+      link_flair_text_color: 'light',
+    }
+  })
+
+const CHIP_WIDGETS = {
+  items: {
+    flair: {
+      kind: 'post-flair',
+      shortName: 'Filter by flair',
+      order: ['a', 'b'],
+      templates: {
+        a: { text: 'Highlight', backgroundColor: '#0079d3', textColor: 'light' },
+        b: { text: 'Free "Talk"', backgroundColor: '', textColor: 'dark' },
+      },
+    },
+  },
+  layout: { sidebar: { order: ['flair'] } },
+}
+
+/** r/pinnedfern: four pinned posts, so its row of highlights is wider than a phone. */
+const PINNED_FEED: Json[] = [
+  ...LINKS.slice(0, 4).map((link, index) => ({
+    ...link,
+    id: `e2epin${index}`,
+    name: `t3_e2epin${index}`,
+    title: `Pinned post ${index + 1}`,
+    permalink: `/r/pinnedfern/comments/e2epin${index}/pinned_post_${index + 1}/`,
+    stickied: true,
+  })),
+  ...LINKS.slice(4, 7),
+]
 const COMMENTS = samples('Comment')
 const SUBREDDITS = samples('Subreddit')
 const MULTIS = samples('LabeledMulti')
@@ -82,25 +228,45 @@ const LIVE_EVENT_ID = 'e2elivethread1'
 /** An old thread with many comments, for tests that scroll a long post. */
 const LONG_ID = 'e2elong'
 const LONG_COMMENTS = 40
+/** An old thread whose one comment holds a spoiler and a table wider than any screen. */
+const RICH_ID = 'e2erich'
+const RICH_SPOILER = 'the butler did it'
+const RICH_COLUMNS = Array.from({ length: 10 }, (_, index) => `Column${index + 1}`)
+/** A thread whose text and one comment each link to an uploaded picture. */
+const PICTURE_ID = 'e2epic'
+const PICTURE_URL = 'https://i.redd.it/e2epic.jpg'
+/** An old thread with a comment that has one reply, and two more behind "load more". */
+const REPLIES_ID = 'e2ereplies'
 const SELF_POST = LINKS.find((link) => link.is_self === true && !link.removed_by_category)!
 
 const isoNow = () => Math.floor(Date.now() / 1000)
 
 interface State {
   liveBody: string
+  /** The reader's flair in r/chipfern. */
+  userFlair: { id: string; text: string } | null
+  /** Space-separated scopes the next sign-ins are not granted, for a session from before one was added. */
+  omitScope: string
+  /** Refresh tokens are turned down, as after a reader removes the app's access. */
+  revoked: boolean
   liveComments: Json[]
   liveUpdates: Json[]
   liveCreated: number
   votes: Map<string, number>
   saved: Set<string>
   subscribed: Set<string>
+  /** The subscriber list as it was when control `lagSubscriptions` froze it, as if it trailed writes. */
+  listedSubscriptions: string[] | null
   comments: Map<string, Json[]>
   deleted: Set<string>
+  /** Posts made through `/api/submit`. */
+  posts: Json[]
   multis: Map<
     string,
     { display_name: string; description_md: string; visibility: string; subreddits: string[] }
   >
   delayMs: number
+  readDelayMs: number
   failNext: number
   /** The front page repeats the samples this many times (control `feedCopies`). */
   frontPage: Json[]
@@ -110,6 +276,9 @@ interface State {
 function freshState(): State {
   return {
     liveBody: 'Score: 0-0',
+    userFlair: null,
+    omitScope: '',
+    revoked: false,
     liveComments: [],
     liveUpdates: [],
     liveCreated: isoNow() - 600,
@@ -120,8 +289,10 @@ function freshState(): State {
         String(sr.display_name).toLowerCase(),
       ),
     ),
+    listedSubscriptions: null,
     comments: new Map(),
     deleted: new Set(),
+    posts: [],
     multis: new Map(
       MULTIS.map((multi) => [
         String(multi.name),
@@ -134,6 +305,7 @@ function freshState(): State {
       ]),
     ),
     delayMs: 0,
+    readDelayMs: 0,
     failNext: 0,
     frontPage: LINKS,
     writes: [],
@@ -165,12 +337,69 @@ function listing(kind: string, items: Json[], after: string | null = null): Json
   }
 }
 
+/** Comments the mock's people wrote: half answer a comment the mock serves, half answer the post. */
+const ACTIVITY: Json[] = LINKS.slice(0, 8).map((link, index) => ({
+  ...COMMENTS[index % COMMENTS.length]!,
+  id: `act${index}`,
+  name: `t1_act${index}`,
+  author: VIEWER,
+  link_id: link.name,
+  parent_id: index % 2 === 0 ? `t1_${String(link.id)}c0` : link.name,
+  link_title: link.title,
+  link_permalink: link.permalink,
+  subreddit: link.subreddit,
+  subreddit_name_prefixed: `r/${String(link.subreddit)}`,
+  permalink: `${String(link.permalink)}act${index}/`,
+  depth: 0,
+  replies: '',
+  saved: index === 0,
+}))
+
+/** A comment after every third post, so a list shows both kinds. Comments left over come last. */
+function mixed(posts: Json[], comments: Json[]): Json[] {
+  const used = Math.floor(posts.length / 3)
+  return [
+    ...posts.flatMap((post, index) => {
+      const comment = (index + 1) % 3 === 0 ? comments[(index + 1) / 3 - 1] : undefined
+      return comment ? [post, comment] : [post]
+    }),
+    ...comments.slice(used),
+  ]
+}
+
+/** A page of posts and comments: each child's kind follows its name. */
+function mixedPage(items: Json[], query: URLSearchParams): Json {
+  const after = query.get('after')
+  const start = after ? items.findIndex((item) => item.name === after) + 1 : 0
+  const slice = items.slice(start, start + PAGE)
+  const next = start + PAGE < items.length ? String(slice.at(-1)?.name) : null
+  return {
+    kind: 'Listing',
+    data: {
+      after: next,
+      before: null,
+      children: slice.map((data) => ({
+        kind: String(data.name).startsWith('t1_') ? 't1' : 't3',
+        data: withViewerState(data),
+      })),
+    },
+  }
+}
+
 function page(items: Json[], query: URLSearchParams): Json {
   const after = query.get('after')
   const start = after ? items.findIndex((item) => item.name === after) + 1 : 0
   const slice = items.slice(start, start + PAGE)
   const next = start + PAGE < items.length ? String(slice.at(-1)?.name) : null
-  return listing('t3', slice.map(withViewerState), next)
+  const kept = slice.filter((item) => !state.deleted.has(String(item.name)))
+  return listing('t3', kept.map(withViewerState), next)
+}
+
+const RULES = {
+  rules: [
+    { short_name: 'Be kind', description_html: '<div class="md"><p>No insults.</p></div>' },
+    { short_name: 'Stay on topic' },
+  ],
 }
 
 function subreddit(name: string): Json {
@@ -186,7 +415,31 @@ function subreddit(name: string): Json {
   return {
     ...base,
     display_name_prefixed: `r/${String(base.display_name)}`,
+    submission_type: 'any',
+    allow_images: true,
+    allow_videos: true,
+    allow_galleries: true,
     user_is_subscriber: state.subscribed.has(String(base.display_name).toLowerCase()),
+    ...userFlair(name),
+  }
+}
+
+/** Only r/chipfern has user flair, which the reader picks from two. */
+const USER_FLAIRS = [
+  { flair_template_id: 'fan', flair_text: 'Fern fan', flair_text_editable: false },
+  { flair_template_id: 'own', flair_text: 'Write your own', flair_text_editable: true },
+]
+
+function userFlair(name: string): Json {
+  if (name.toLowerCase() !== 'chipfern') return { user_flair_enabled_in_sr: false }
+  return {
+    user_flair_enabled_in_sr: true,
+    can_assign_user_flair: true,
+    user_flair_richtext: [],
+    user_flair_template_id: state.userFlair?.id ?? null,
+    user_flair_text: state.userFlair?.text ?? null,
+    user_flair_background_color: '',
+    user_flair_text_color: 'dark',
   }
 }
 
@@ -273,6 +526,109 @@ function longThread(): Json {
     permalink: `/r/pics/comments/${LONG_ID}/long_thread/long${index}/`,
   }))
   return [listing('t3', [link]), listing('t1', comments)] as unknown as Json
+}
+
+function pictureThread(): Json {
+  const link = liveLink({
+    id: PICTURE_ID,
+    name: `t3_${PICTURE_ID}`,
+    permalink: `/r/pics/comments/${PICTURE_ID}/picture_thread/`,
+    title: 'A thread with pictures',
+    suggested_sort: null,
+    created_utc: isoNow() - 30 * 86_400,
+    num_comments: 1,
+    selftext: PICTURE_URL,
+    selftext_html: `<div class="md"><p><a href="${PICTURE_URL}">${PICTURE_URL}</a></p></div>`,
+  })
+  const comment = {
+    ...liveComment(0, PICTURE_URL, isoNow() - 30 * 86_400 + 60),
+    id: 'pic0',
+    name: 't1_pic0',
+    link_id: `t3_${PICTURE_ID}`,
+    parent_id: `t3_${PICTURE_ID}`,
+    body: PICTURE_URL,
+    body_html: `<div class="md"><p><a href="${PICTURE_URL}">${PICTURE_URL}</a></p></div>`,
+    permalink: `/r/pics/comments/${PICTURE_ID}/picture_thread/pic0/`,
+  }
+  return [listing('t3', [link]), listing('t1', [comment])] as unknown as Json
+}
+
+function richThread(): Json {
+  const link = liveLink({
+    id: RICH_ID,
+    name: `t3_${RICH_ID}`,
+    permalink: `/r/pics/comments/${RICH_ID}/rich_thread/`,
+    title: 'A thread with formatted comments',
+    suggested_sort: null,
+    created_utc: isoNow() - 30 * 86_400,
+    num_comments: 1,
+  })
+  const head = RICH_COLUMNS.map((name) => `<th>${name}${'x'.repeat(24)}</th>`).join('')
+  const cells = RICH_COLUMNS.map((name) => `<td>${name}${'y'.repeat(24)}</td>`).join('')
+  const html =
+    `<div class="md"><p>Read this: <span class="md-spoiler-text">${RICH_SPOILER}</span></p>` +
+    `<table><thead><tr>${head}</tr></thead><tbody><tr>${cells}</tr></tbody></table></div>`
+  const comment = {
+    ...liveComment(0, 'Formatted comment', isoNow() - 30 * 86_400 + 60),
+    id: 'rich0',
+    name: 't1_rich0',
+    link_id: `t3_${RICH_ID}`,
+    parent_id: `t3_${RICH_ID}`,
+    body: `Read this: >!${RICH_SPOILER}!<`,
+    body_html: html,
+    permalink: `/r/pics/comments/${RICH_ID}/rich_thread/rich0/`,
+  }
+  return [listing('t3', [link]), listing('t1', [comment])] as unknown as Json
+}
+
+/** A comment on the replies thread, under the post or under another comment. */
+function threadReply(id: string, parent: string, depth: number): Json {
+  return {
+    ...liveComment(0, `Body of ${id}`, isoNow() - 30 * 86_400 + 60),
+    id,
+    name: `t1_${id}`,
+    author: `writer_${id}`,
+    link_id: `t3_${REPLIES_ID}`,
+    parent_id: parent,
+    depth,
+    permalink: `/r/pics/comments/${REPLIES_ID}/replies_thread/${id}/`,
+  }
+}
+
+/** The replies `/api/morechildren` gives for the replies thread. */
+const moreReplies = () => ['fold2', 'fold3'].map((id) => threadReply(id, 't1_fold0', 1))
+
+function repliesThread(): Json {
+  const link = liveLink({
+    id: REPLIES_ID,
+    name: `t3_${REPLIES_ID}`,
+    permalink: `/r/pics/comments/${REPLIES_ID}/replies_thread/`,
+    title: 'A thread with replies',
+    suggested_sort: null,
+    created_utc: isoNow() - 30 * 86_400,
+    num_comments: 4,
+  })
+  const more = {
+    id: 'more0',
+    name: 't1_more0',
+    parent_id: 't1_fold0',
+    count: 2,
+    depth: 1,
+    children: moreReplies().map((reply) => reply.id),
+  }
+  const replies = {
+    kind: 'Listing',
+    data: {
+      after: null,
+      before: null,
+      children: [
+        { kind: 't1', data: threadReply('fold1', 't1_fold0', 1) },
+        { kind: 'more', data: more },
+      ],
+    },
+  }
+  const parent = { ...threadReply('fold0', `t3_${REPLIES_ID}`, 0), replies }
+  return [listing('t3', [link]), listing('t1', [parent])] as unknown as Json
 }
 
 /** The game thread's comments, newest first. */
@@ -373,20 +729,38 @@ async function readForm(request: IncomingMessage): Promise<Json> {
   return Object.fromEntries(new URLSearchParams(text))
 }
 
+/** Access tokens handed out. A reset keeps them: a signed-in browser outlives it. */
+const issued = new Set<string>()
+
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 async function handle(request: IncomingMessage, response: ServerResponse) {
   const url = new URL(request.url ?? '/', `http://localhost:${PORT}`)
   const { pathname: p, searchParams: q } = url
   const method = request.method ?? 'GET'
+  // Reddit's storage bucket, where an upload goes with the lease's fields and no token.
+  if (p === '/s3') {
+    for await (const _ of request) continue
+    response.writeHead(201)
+    return response.end()
+  }
   const form = method === 'GET' ? {} : await readForm(request)
 
   // Test controls
   if (p === '/__mock/control') {
     state.delayMs = Number(form.delayMs ?? 0)
+    state.readDelayMs = Number(form.readDelayMs ?? 0)
     state.failNext = Number(form.failNext ?? 0)
     if (form.feedCopies !== undefined) state.frontPage = links(Number(form.feedCopies))
+    if (form.ownPost) {
+      const [first, ...rest] = state.frontPage
+      state.frontPage = [{ ...first!, author: VIEWER }, ...rest]
+    }
     if (typeof form.liveBody === 'string') state.liveBody = form.liveBody
+    if (typeof form.omitScope === 'string') state.omitScope = form.omitScope
+    if (form.revoked !== undefined) state.revoked = Boolean(form.revoked)
+    if (form.freshVideo) state.posts.push(processingVideo())
+    if (form.lagSubscriptions) state.listedSubscriptions = [...state.subscribed]
     if (typeof form.addLiveComment === 'string') {
       const index = 2 + state.liveComments.length
       state.liveComments.push(liveComment(index, form.addLiveComment, isoNow()))
@@ -418,15 +792,34 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     return response.end()
   }
   if (p === '/api/v1/access_token') {
+    if (state.revoked && form.grant_type === 'refresh_token') {
+      return send(response, 400, { error: 'invalid_grant' })
+    }
+    const accessToken = `mock-access-${Date.now()}`
+    issued.add(accessToken)
     return send(response, 200, {
-      access_token: `mock-access-${Date.now()}`,
+      access_token: accessToken,
       token_type: 'bearer',
       expires_in: 3600,
-      scope: 'identity read history mysubreddits subscribe vote submit edit save',
+      scope: SCOPES.filter((scope) => !state.omitScope.split(' ').includes(scope)).join(' '),
       refresh_token: 'mock-refresh',
     })
   }
   if (p === '/api/v1/revoke_token') return send(response, 200, {})
+
+  // Everything from here is the API (oauth.reddit.com), which takes only a token from above.
+  if (!issued.has(/^Bearer (.+)$/.exec(request.headers.authorization ?? '')?.[1] ?? '')) {
+    return send(response, 401, { message: 'Unauthorized', error: 401 })
+  }
+
+  // A read that Reddit offers as a POST, so it isn't counted as a write.
+  if (/^\/r\/flairfern\/api\/flairselector$/.test(p)) {
+    return send(response, 200, {
+      choices: [{ flair_template_id: 'news-1', flair_text: 'News', flair_text_editable: false }],
+    })
+  }
+  if (p === '/r/chipfern/api/flairselector') return send(response, 200, { choices: USER_FLAIRS })
+  if (p.endsWith('/api/flairselector')) return send(response, 200, { choices: [] })
 
   // Writes: optionally slow or failing.
   const isWrite = method !== 'GET'
@@ -439,13 +832,26 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     }
   }
 
+  if (p === '/r/chipfern/api/selectflair') {
+    const picked = USER_FLAIRS.find((flair) => flair.flair_template_id === form.flair_template_id)
+    state.userFlair = picked
+      ? { id: picked.flair_template_id, text: String(form.text ?? picked.flair_text) }
+      : null
+    return send(response, 200, { json: { errors: [] } })
+  }
   if (p === '/api/v1/me') return send(response, 200, ME)
+  // A banned community: every read of it is a 404 whose body says why.
+  if (/^\/r\/bannedfern\//.test(p))
+    return send(response, 404, { reason: 'banned', message: 'Not Found', error: 404 })
 
   let match: RegExpExecArray | null
   if ((match = /^\/(best|hot|new|top|rising)$/.exec(p)))
     return send(response, 200, page(state.frontPage, q))
+  if (/^\/r\/chipfern\/(hot|new|top|rising)$/.test(p))
+    return send(response, 200, page(CHIP_FEED, q))
   if ((match = /^\/r\/([^/]+)\/(hot|new|top|rising)$/.exec(p))) {
     const name = match[1]!.toLowerCase()
+    if (name === 'pinnedfern') return send(response, 200, page(PINNED_FEED, q))
     const own = LINKS.filter((link) => String(link.subreddit).toLowerCase() === name)
     return send(
       response,
@@ -458,10 +864,17 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
   }
   if ((match = /^\/user\/[^/]+\/m\/[^/]+\/(hot|new|top|rising)$/.exec(p)))
     return send(response, 200, page(LINKS, q))
+  if (/^\/r\/[^/]+\/about\/rules$/.test(p)) return send(response, 200, RULES)
+  if (p === '/r/chipfern/api/widgets') return send(response, 200, CHIP_WIDGETS)
+  // Elsewhere widgets are refused.
+  if (/^\/r\/[^/]+\/api\/widgets$/.test(p)) return send(response, 403, { message: 'Forbidden' })
   if ((match = /^\/r\/([^/]+)\/about$/.exec(p)))
     return send(response, 200, { kind: 't5', data: subreddit(match[1]!) })
   if (p === `/comments/${LIVE_ID}`) return send(response, 200, liveThread())
   if (p === `/comments/${LONG_ID}`) return send(response, 200, longThread())
+  if (p === `/comments/${RICH_ID}`) return send(response, 200, richThread())
+  if (p === `/comments/${PICTURE_ID}`) return send(response, 200, pictureThread())
+  if (p === `/comments/${REPLIES_ID}`) return send(response, 200, repliesThread())
   if (p === `/live/${LIVE_EVENT_ID}/about`)
     return send(response, 200, {
       kind: 'LiveUpdateEvent',
@@ -477,49 +890,142 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
       },
     })
   if (p === `/live/${LIVE_EVENT_ID}`) return send(response, 200, liveUpdates(q))
-  if (p === '/search')
+  // One community's search: its own posts, or the front page's. `nothing` finds none.
+  if ((match = /^\/r\/([^/]+)\/search$/.exec(p))) {
+    const name = match[1]!.toLowerCase()
+    if (name === 'privatefern') return send(response, 403, { reason: 'private' })
+    if (q.get('restrict_sr') !== 'on') return send(response, 400, { message: 'Not restricted' })
+    const flair = /^flair_name:"(.*)"$/.exec(q.get('q') ?? '')?.[1]?.replace(/\\(.)/g, '$1')
+    if (name === 'chipfern' && flair !== undefined)
+      return send(
+        response,
+        200,
+        page(
+          CHIP_FEED.filter((link) => link.link_flair_text === flair),
+          q,
+        ),
+      )
+    const own = LINKS.filter((link) => String(link.subreddit).toLowerCase() === name)
+    return send(response, 200, page(q.get('q') === 'nothing' ? [] : own.length ? own : LINKS, q))
+  }
+  if (p === '/search') {
+    const types = (q.get('type') ?? '').split(',')
+    if (types.includes('user'))
+      return send(response, 200, listing('t2', [{ ...ACCOUNT, name: q.get('q') ?? 'someone' }]))
+    // `paged` finds two pages of posts, so the results append.
+    const found = [
+      liveLink(),
+      liveLink({
+        id: 'e2estale',
+        name: 't3_e2estale',
+        title: 'Game Thread: Old',
+        created_utc: isoNow() - 3 * 86_400,
+      }),
+    ]
+    const posts = q.get('q') === 'paged' ? page(LINKS, q) : listing('t3', found)
+    // Reddit answers communities and posts together with an array of two listings.
+    if (types.includes('sr'))
+      return send(response, 200, [
+        listing(
+          't5',
+          SUBREDDITS.slice(0, 3).map((sr) => subreddit(String(sr.display_name))),
+        ),
+        posts,
+      ])
+    return send(response, 200, posts)
+  }
+  // Every account asked about has a picture.
+  if (p === '/api/user_data_by_account_ids') {
+    const ids = (q.get('ids') ?? '').split(',')
     return send(
       response,
       200,
-      listing('t3', [
-        liveLink(),
-        liveLink({
-          id: 'e2estale',
-          name: 't3_e2estale',
-          title: 'Game Thread: Old',
-          created_utc: isoNow() - 3 * 86_400,
-        }),
-      ]),
+      Object.fromEntries(
+        ids.map((id) => [
+          id,
+          { profile_img: `https://styles.redditmedia.com/e2e-${id}.png`, profile_over_18: false },
+        ]),
+      ),
     )
+  }
+  // Things by fullname: posts, comments and communities. A post carries no `sr_detail` here,
+  // as Reddit's doesn't, so a community's look comes from its own `t5`.
   if (p === '/api/info') {
     const wanted = new Set((q.get('id') ?? '').split(','))
-    const links = [...LINKS.map(withViewerState), liveLink()]
-    const comments = [...LINKS.flatMap(threadComments), ...liveComments()]
+    const posts: Json[] = [...state.frontPage, ...LINKS, liveLink(), ...state.posts]
+    for (const post of state.posts)
+      if ('infoReads' in post && wanted.has(String(post.name))) processMore(post)
+    const things: Array<{ kind: string; data: Json }> = [
+      ...posts.map((data) => ({ kind: 't3', data: { ...withViewerState(data), sr_detail: null } })),
+      ...[...LINKS.flatMap(threadComments), ...liveComments()].map((data) => ({
+        kind: 't1',
+        data,
+      })),
+      ...posts.map((post) => ({
+        kind: 't5',
+        data: {
+          ...subreddit(String(post.subreddit)),
+          id: String(post.subreddit_id).slice(3),
+          name: String(post.subreddit_id),
+        },
+      })),
+    ]
+    const children = things.filter((child) => wanted.delete(String(child.data.name)))
     return send(response, 200, {
       kind: 'Listing',
-      data: {
-        after: null,
-        before: null,
-        children: [
-          ...links.map((data) => ({ kind: 't3', data })),
-          ...comments.map((data) => ({ kind: 't1', data })),
-        ].filter((child) => wanted.has(String(child.data.name))),
-      },
+      data: { after: null, before: null, children },
     })
   }
+  if ((match = /^\/api\/v1\/([^/]+)\/post_requirements$/.exec(p)))
+    return send(response, 200, {
+      is_flair_required: match[1] === 'flairfern',
+      body_restriction_policy: 'none',
+    })
+  if ((match = /^\/r\/([^/]+)\/about\/rules$/.exec(p)))
+    return send(response, 200, {
+      rules: [{ short_name: 'Be kind', description_html: '<p>Always.</p>', kind: 'all' }],
+    })
   if ((match = /^\/comments\/([a-z0-9]+)$/.exec(p))) {
-    const link = LINKS.find((candidate) => candidate.id === match![1])
+    const link = [...state.frontPage, ...LINKS, ...CHIP_FEED, ...state.posts].find(
+      (candidate) => candidate.id === match![1],
+    )
     if (!link) return send(response, 404, { message: 'Not Found' })
     return send(response, 200, [
-      listing('t3', [withViewerState(link)]),
+      listing('t3', [
+        withViewerState(
+          state.deleted.has(String(link.name))
+            ? { ...link, author: '[deleted]', removed_by_category: 'deleted' }
+            : link,
+        ),
+      ]),
       listing('t1', threadComments(link)),
     ])
   }
-  if (p === '/api/morechildren')
-    return send(response, 200, { json: { errors: [], data: { things: [] } } })
+  if (p === '/api/morechildren') {
+    const wanted = (q.get('children') ?? '').split(',')
+    const things = moreReplies()
+      .filter((reply) => wanted.includes(String(reply.id)))
+      .map((data) => ({ kind: 't1', data }))
+    return send(response, 200, { json: { errors: [], data: { things } } })
+  }
+  if (state.readDelayMs && (p === '/subreddits/mine/subscriber' || p === '/api/multi/mine'))
+    await sleep(state.readDelayMs)
   if (p === '/subreddits/mine/subscriber') {
-    const mine = [...state.subscribed].map((name) => subreddit(name))
+    const listed = state.listedSubscriptions ?? [...state.subscribed]
+    const mine = listed.map((name) => subreddit(name))
     return send(response, 200, listing('t5', mine))
+  }
+  if (p === '/subreddits/search' && q.get('q') === 'paged') {
+    // Two pages of communities with names of their own, so a later page can be told from the first.
+    const all = Array.from({ length: PAGE * 2 }, (_, index) => ({
+      ...subreddit(`paged${index}`),
+      name: `t5_paged${index}`,
+    }))
+    const after = q.get('after')
+    const start = after ? all.findIndex((item) => item.name === after) + 1 : 0
+    const slice = all.slice(start, start + PAGE)
+    const next = start + PAGE < all.length ? String(slice.at(-1)?.name) : null
+    return send(response, 200, listing('t5', slice, next))
   }
   if (p === '/subreddits/search')
     return send(
@@ -555,7 +1061,7 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     if (method === 'POST' && state.multis.has(name)) {
       return send(response, 409, {
         reason: 'MULTI_EXISTS',
-        explanation: 'That multireddit already exists.',
+        explanation: 'That custom feed already exists.',
       })
     }
     const model = JSON.parse(String(form.model)) as {
@@ -568,17 +1074,23 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     return send(response, 200, multiThing(name))
   }
   if ((match = /^\/user\/[^/]+\/saved$/.exec(p))) {
-    const saved = LINKS.filter(
-      (link) =>
-        state.saved.has(String(link.name)) ||
-        (link.saved && !state.saved.has(`-${String(link.name)}`)),
-    )
-    return send(response, 200, page(saved, q))
+    const kept = (item: Json) =>
+      state.saved.has(String(item.name)) ||
+      (item.saved && !state.saved.has(`-${String(item.name)}`))
+    return send(response, 200, mixedPage(mixed(LINKS.filter(kept), ACTIVITY.filter(kept)), q))
   }
+  if ((match = /^\/user\/(suspendedfern)\/about$/.exec(p)))
+    return send(response, 200, { kind: 't2', data: { name: match[1], is_suspended: true } })
   if ((match = /^\/user\/([^/]+)\/about$/.exec(p)))
     return send(response, 200, { kind: 't2', data: { ...ACCOUNT, name: match[1] } })
+  if (/^\/user\/privatefern\/(overview|submitted|comments)$/.test(p))
+    return send(response, 403, { reason: 'private' })
   if ((match = /^\/user\/[^/]+\/(overview|submitted|comments)$/.exec(p)))
-    return send(response, 200, page(LINKS, q))
+    return send(
+      response,
+      200,
+      match[1] === 'submitted' ? page(LINKS, q) : mixedPage(mixed(LINKS, ACTIVITY), q),
+    )
 
   // Writes
   if (p === '/api/vote') {
@@ -596,6 +1108,75 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     }
     return send(response, 200, {})
   }
+  if (p === '/api/hide' || p === '/api/unhide' || p === '/api/follow_post') {
+    return send(response, 200, {})
+  }
+  if (p === '/api/submit') {
+    if (String(form.title).includes('refuse')) {
+      return send(response, 200, {
+        json: { errors: [['SUBMIT_VALIDATION_TITLE', 'that title is not allowed', 'title']] },
+      })
+    }
+    // A picture or video is processed first, so Reddit names no post yet.
+    if (form.kind === 'image' || form.kind === 'video') {
+      return send(response, 200, { json: { errors: [], data: {} } })
+    }
+    const id = `post${state.posts.length + 1}`
+    const sr = String(form.sr)
+    const text = String(form.text ?? '')
+    state.posts.push({
+      ...LINKS[0]!,
+      id,
+      name: `t3_${id}`,
+      title: String(form.title),
+      author: VIEWER,
+      subreddit: sr,
+      subreddit_name_prefixed: `r/${sr}`,
+      permalink: `/r/${sr}/comments/${id}/new_post/`,
+      url: form.url ?? `https://www.reddit.com/r/${sr}/comments/${id}/new_post/`,
+      is_self: form.kind === 'self',
+      selftext: text,
+      selftext_html: null,
+      post_hint: undefined,
+      preview: undefined,
+      media: null,
+      is_gallery: false,
+      is_video: false,
+      num_comments: 0,
+      score: 1,
+    })
+    return send(response, 200, { json: { errors: [], data: { id, name: `t3_${id}` } } })
+  }
+  if (p === '/api/media/asset.json') {
+    const id = `asset${state.writes.length}`
+    return send(response, 200, {
+      args: {
+        action: `//localhost:${PORT}/s3`,
+        fields: [{ name: 'key', value: `uploads/${id}` }],
+      },
+      asset: { asset_id: id },
+    })
+  }
+  if (p === '/api/submit_gallery_post.json') {
+    const sr = String(form.sr)
+    if (String(form.title).includes('processing')) {
+      const id = `post${state.posts.length + 1}`
+      state.posts.push(processingGallery(id, sr, String(form.title)))
+      return send(response, 200, {
+        json: {
+          errors: [],
+          data: { url: `http://localhost:${PORT}/r/${sr}/comments/${id}/gallery/` },
+        },
+      })
+    }
+    return send(response, 200, {
+      json: {
+        errors: [],
+        data: { url: `http://localhost:${PORT}/r/${sr}/comments/${String(LINKS[0]!.id)}/gallery/` },
+      },
+    })
+  }
+  if (p === '/api/report') return send(response, 200, { json: { errors: [] } })
   if (p === '/api/subscribe') {
     const name = String(form.sr_name).toLowerCase()
     if (form.action === 'sub') state.subscribed.add(name)

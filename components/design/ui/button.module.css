@@ -1,0 +1,174 @@
+@layer components {
+  .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    height: 40px;
+    padding: 0 var(--space-3);
+    border: 0;
+    border-radius: var(--radius-pill);
+    font: var(--type-button);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .primary {
+    background: var(--primary-fill);
+    color: var(--primary-contrast);
+
+    &:active {
+      background: var(--primary-fill-hover);
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--primary-fill-hover);
+      }
+    }
+  }
+
+  .secondary {
+    background: var(--action-fill);
+    color: var(--action-contrast);
+
+    &:active {
+      background: var(--action-fill-hover);
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--action-fill-hover);
+      }
+    }
+  }
+
+  /* reddit.com's Joined: clear fill, 1px border and plain text. The border takes the place of the padding it adds, so the height stays 40px. Hover and pressed use the gray hover fill, as secondary does. */
+  .outlined {
+    padding: 0 11px;
+    border: 1px solid var(--action-outline);
+    background: transparent;
+    color: var(--text-plain);
+
+    &:active {
+      background: var(--action-fill-hover);
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--action-fill-hover);
+      }
+    }
+  }
+
+  /* The size classes below reset the border to transparent, so the outline's color needs the weight of two classes to show at every size. */
+  .button.outlined {
+    border-color: var(--action-outline);
+
+    &:disabled {
+      border-color: var(--text-disabled);
+    }
+  }
+
+  /* The 24px button in a post's header: bold 12px type, 11px of padding and a clear 1px border, so 12px a side, which keeps the width reddit.com measured. */
+  .xs {
+    height: 24px;
+    padding: 0 11px;
+    border: 1px solid transparent;
+    font: var(--type-action);
+    font-weight: 700;
+  }
+
+  /* 32px, 12px type, and 10px a side: 9px of padding plus the 1px clear border. */
+  .sm {
+    height: 32px;
+    padding: 0 9px;
+    border: 1px solid transparent;
+    font: var(--type-action);
+  }
+
+  /* 48px, 14px type, and 16px a side: 15px of padding plus the 1px clear border. */
+  .lg {
+    height: 48px;
+    padding: 0 15px;
+    border: 1px solid transparent;
+    font: var(--type-button);
+  }
+
+  .button:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  /* A 44px tap area on touch screens, with no change to the 40px button. */
+  @media (pointer: coarse) {
+    .button {
+      position: relative;
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset: -2px 0;
+      }
+    }
+
+    /* The 1px border sits outside the box this is positioned in, so 3px reaches 44px. */
+    .outlined::after {
+      inset: -3px 0;
+    }
+
+    /* The 1px border sits outside the box this is positioned in, so 11px reaches 44px. */
+    .xs::after {
+      inset: -11px 0;
+    }
+
+    /* The 30px inside the border grows to 44px. */
+    .sm::after {
+      inset: -7px 0;
+    }
+
+    /* Already taller than 44px. */
+    .lg::after {
+      inset: 0;
+    }
+  }
+
+  /* `data-waiting` looks the same and keeps focus: it can be pressed once a wait ends. */
+  .button:disabled,
+  .button[data-waiting] {
+    background: var(--fill-disabled);
+    color: var(--text-disabled);
+    cursor: not-allowed;
+  }
+
+  /* Working: faded, and still focusable, so focus stays put when the work fails. */
+  .button[aria-busy='true']:not(:disabled) {
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  /* A link drawn as a button: no underline, and the visited color doesn't take over. */
+  .link {
+    text-decoration: none;
+
+    &.primary:visited {
+      color: var(--primary-contrast);
+    }
+
+    &.secondary:visited {
+      color: var(--action-contrast);
+    }
+  }
+
+  /* Forced colors drops fills, so the pill edge comes back as a border. */
+  @media (forced-colors: active) {
+    .button {
+      border: 1px solid ButtonText;
+    }
+
+    .button[data-waiting] {
+      border-color: GrayText;
+      color: GrayText;
+    }
+  }
+}

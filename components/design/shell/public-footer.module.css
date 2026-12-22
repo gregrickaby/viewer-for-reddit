@@ -1,0 +1,44 @@
+@layer components {
+  .footer {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-3);
+    inline-size: var(--public-column);
+    margin-inline: auto;
+    padding-block: var(--space-6);
+    border-block-start: var(--border-width) solid var(--public-border);
+    text-align: center;
+
+    & nav {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      column-gap: var(--space-4);
+    }
+
+    & a {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-1);
+      min-block-size: 44px;
+      color: var(--public-text-3);
+      font-size: var(--step-minus-1);
+
+      &:hover {
+        color: var(--public-text-1);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--public-focus-ring);
+        outline-offset: 2px;
+      }
+    }
+  }
+
+  .note {
+    max-inline-size: 48ch;
+    margin: 0;
+    color: var(--public-text-3);
+    font-size: var(--step-minus-2);
+  }
+}

@@ -1,0 +1,162 @@
+@layer components {
+  .tiles {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0;
+    text-align: start;
+
+    @media (width >= 40rem) {
+      &.two {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    /* More than three tiles go two across, then three. */
+    @media (width >= 36rem) {
+      &.three:has(> :nth-child(4)) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    /* Three tiles go straight to three across, so a tablet never leaves one alone. */
+    @media (width >= 48rem) {
+      &.three:not(:has(> :nth-child(4))) {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    @media (width >= 60rem) {
+      &.three:has(> :nth-child(4)) {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+  }
+
+  /*
+   * A tile's rows (icon, title, text, then more text or a button) are the grid's own, so tiles in
+   * a row line up. A tile with only a title and text gives the text the rows left.
+   */
+  .tile {
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    justify-items: start;
+    row-gap: var(--space-2);
+    padding: var(--space-5);
+    border: var(--border-width) solid var(--public-border);
+    border-radius: var(--radius-3);
+    background: var(--public-card);
+    color: var(--public-text-2);
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+
+    & > h3 + :last-child {
+      grid-row: span 2;
+    }
+
+    & > a {
+      align-self: start;
+      margin-block-start: var(--space-2);
+      padding: var(--space-2) var(--space-4);
+
+      /* A long label wraps inside a narrow card. */
+      height: auto;
+      min-block-size: 40px;
+      text-align: center;
+      white-space: normal;
+      border: var(--border-width) solid var(--public-border-strong);
+
+      --action-contrast: var(--public-text-1);
+      --action-fill: var(--public-card);
+      --action-fill-hover: var(--public-hover);
+      --type-button: 600 var(--step-minus-1) / 1.5 var(--font-reddit-sans, system-ui), sans-serif;
+
+      @media (hover: hover) {
+        &:hover {
+          border-color: var(--public-accent);
+          color: var(--public-accent);
+        }
+      }
+    }
+
+    & p {
+      margin: 0;
+    }
+
+    & p a {
+      color: var(--public-accent);
+      text-decoration: underline;
+    }
+  }
+
+  .iconed {
+    grid-row: span 4;
+  }
+
+  .icon {
+    display: grid;
+    place-items: center;
+    inline-size: 2.5rem;
+    block-size: 2.5rem;
+    margin-block-end: var(--space-2);
+    border-radius: var(--radius-2);
+    background: var(--public-accent-soft);
+    color: var(--public-accent);
+  }
+
+  .title {
+    margin: 0;
+    color: var(--public-text-1);
+    font-size: var(--step-1);
+    font-weight: 700;
+    line-height: 1.5;
+  }
+
+  .numbered {
+    gap: var(--space-6);
+    counter-reset: step;
+
+    @media (width >= 40rem) {
+      gap: var(--space-5);
+
+      &.three {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    /* Steps stand on the page, each under its number, which takes a row of its own. */
+    & .tile {
+      grid-row: span 3;
+      padding: 0;
+      border: 0;
+      background: none;
+      counter-increment: step;
+
+      &::before {
+        content: counter(step);
+        display: grid;
+        place-items: center;
+        inline-size: 2.5rem;
+        block-size: 2.5rem;
+        margin-block-end: var(--space-3);
+        border-radius: var(--radius-pill);
+        background: var(--public-accent-fill);
+        color: var(--public-accent-contrast);
+        font-weight: 700;
+      }
+    }
+  }
+
+  .numbered .tile > h3 + :last-child {
+    grid-row: auto;
+  }
+
+  /* Forced colors drops fills, so the number keeps an edge of its own. */
+  @media (forced-colors: active) {
+    .numbered .tile::before {
+      border: 1px solid CanvasText;
+    }
+  }
+}

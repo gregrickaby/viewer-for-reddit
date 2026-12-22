@@ -1,0 +1,114 @@
+@layer components {
+  /* reddit.com's row: a 32px picture, the name over the flair, and a round pencil; 8px apart. */
+  .root {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding-block: var(--space-1);
+  }
+
+  .who {
+    display: grid;
+    flex: 1 1 0;
+    justify-items: start;
+    min-inline-size: 0;
+  }
+
+  .name {
+    max-inline-size: 100%;
+    overflow: hidden;
+    color: var(--text-2);
+    font: var(--type-action);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .edit {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 32px;
+    block-size: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--action-fill);
+    color: var(--action-contrast);
+    cursor: pointer;
+
+    &:hover {
+      background: var(--action-fill-hover);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    @media (pointer: coarse) {
+      inline-size: 44px;
+      block-size: 44px;
+    }
+
+    /* The flairs are read when it is pressed, which takes script. */
+    @media (scripting: none) {
+      display: none;
+    }
+  }
+
+  .form {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-block-size: 0;
+  }
+
+  /* reddit.com's list of flairs scrolls past 320px. */
+  .scroll {
+    flex: 0 1 auto;
+    min-block-size: 0;
+    max-block-size: 320px;
+    padding: var(--space-2) var(--space-6);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+  }
+
+  .choices {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .legend {
+    padding: 0;
+    color: var(--text-2);
+    font: var(--type-action);
+  }
+
+  .none,
+  .error {
+    margin: 0;
+    font: var(--type-label);
+  }
+
+  .words {
+    flex: none;
+    padding-inline: var(--space-6);
+  }
+
+  .error {
+    padding-inline: var(--space-6);
+    color: var(--danger);
+    font-weight: 600;
+  }
+
+  /* reddit.com's two buttons share the panel's width, 16px apart. */
+  .actions {
+    display: grid;
+    flex: 1;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-4);
+  }
+}

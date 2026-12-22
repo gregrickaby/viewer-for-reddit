@@ -1,0 +1,233 @@
+@layer components {
+  /* reddit.com's right rail box: the panel fill, 16px corners, 16px above and below. */
+  .root {
+    box-sizing: border-box;
+    min-inline-size: 0;
+    margin-block: var(--space-4);
+    padding-block-end: var(--space-4);
+    border-radius: var(--radius-3);
+    background: var(--surface-panel);
+    overflow-wrap: anywhere;
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .heading {
+    margin: 18px 0;
+    padding-inline: var(--space-4);
+    color: var(--nav-heading);
+    font: var(--type-action);
+    text-transform: uppercase;
+  }
+
+  .clear {
+    min-block-size: 32px;
+    margin-block: var(--space-4);
+    padding: 0 var(--space-4);
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--link);
+    font: var(--type-label);
+    cursor: pointer;
+
+    &:hover {
+      color: var(--link-hover);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: -2px;
+    }
+
+    @media (pointer: coarse) {
+      min-block-size: 44px;
+      margin-block: var(--space-2);
+    }
+  }
+
+  .list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .item + .item {
+    margin-block-start: var(--space-3);
+    padding-block-start: var(--space-3);
+    border-block-start: 1px solid var(--border);
+  }
+
+  /* The title's link stretches over the row; the community's link sits above it. */
+  .row {
+    position: relative;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-inline: var(--space-4);
+  }
+
+  .credit {
+    display: flex;
+    grid-column: 1;
+    align-items: center;
+    min-inline-size: 0;
+    color: var(--text-2);
+    font: var(--type-small);
+
+    & a {
+      position: relative;
+      z-index: 1;
+      gap: var(--space-2);
+      min-inline-size: 0;
+      height: 24px;
+      color: var(--text-plain);
+    }
+
+    & a > :first-child {
+      flex: none;
+    }
+
+    & a > span:last-child {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+
+  .dot {
+    flex: none;
+    padding-inline: var(--space-1);
+  }
+
+  .time {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  .text {
+    grid-column: 1;
+    margin-block: var(--space-2) var(--space-1);
+  }
+
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-1);
+    font: var(--type-small);
+  }
+
+  .spoiler {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    color: var(--text-body);
+  }
+
+  .title {
+    display: -webkit-box;
+    margin: 0;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    color: var(--text-2);
+    font: var(--type-button);
+
+    /* The unprefixed line-clamp is left out, as in the gallery's caption. */
+    -webkit-line-clamp: 2;
+  }
+
+  .link {
+    color: inherit;
+    text-decoration: none;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+    }
+
+    &:hover {
+      text-decoration: underline;
+    }
+
+    &:focus-visible {
+      outline: none;
+    }
+
+    &:focus-visible::after {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: -2px;
+    }
+  }
+
+  .thumbnail {
+    position: relative;
+    box-sizing: border-box;
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    align-self: start;
+    width: 84px;
+    height: 84px;
+    margin-inline-start: var(--space-3);
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-2);
+    background: var(--action-fill);
+    pointer-events: none;
+
+    & img {
+      object-fit: cover;
+    }
+  }
+
+  .scrim {
+    position: absolute;
+    inset: 0;
+    background: var(--scrim);
+  }
+
+  .warning {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: var(--text-on-dark);
+  }
+
+  .counts {
+    grid-column: 1 / -1;
+    margin: 0;
+    padding-block-start: var(--space-1);
+    color: var(--text-2);
+    font: var(--type-small);
+  }
+
+  .headingSkeleton {
+    display: block;
+    inline-size: 8rem;
+    block-size: 16px;
+    margin: 24px var(--space-4);
+  }
+
+  .rowSkeleton {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .lineSkeleton {
+    display: block;
+    inline-size: 60%;
+    block-size: 16px;
+  }
+
+  .titleSkeleton {
+    display: block;
+    block-size: 40px;
+  }
+}

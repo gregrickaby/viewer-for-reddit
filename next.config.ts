@@ -13,9 +13,25 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   typedRoutes: true,
   poweredByHeader: false,
+  // `proxy.ts` needs the router's headers and `_rsc` to keep a full post page in place.
+  skipProxyUrlNormalize: true,
   // Coolify sets SOURCE_COMMIT. Tabs left open across a deploy reload instead of mixing builds.
   deploymentId: process.env.SOURCE_COMMIT,
+  // Version 9 served profiles at /u/name, so old links still arrive there.
+  redirects() {
+    return [
+      {
+        source: '/u/:username',
+        destination: '/user/:username',
+        permanent: true,
+      },
+    ]
+  },
   experimental: {
+    // Splits CSS by which routes import it. The default merged unrelated routes' styles into the
+    // chunks every signed-in page loads; a request has to save about this many bytes to be worth it.
+    // Storybook loads this file as a build without Turbopack, where Next refuses the option.
+    cssChunking: process.env.STORYBOOK ? undefined : { type: 'graph', requestCost: 5000 },
     // Runs the React Compiler natively instead of through Babel: about 15% faster builds here.
     turbopackRustReactCompiler: true,
     // Retries navigations, prefetches, and Server Actions after a dropped connection.

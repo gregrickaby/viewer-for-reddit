@@ -1,10 +1,10 @@
 'use client'
 
-import type { Route } from 'next'
-import Link from 'next/link'
 import { useSyncExternalStore } from 'react'
 
+import { BackLink } from '@/components/design/ui/back-link'
 import { backLabel, stepsBeforePost } from '@/lib/back-label'
+import { communityName, communityPath } from '@/lib/format'
 import { HOVER_CARD_ID, hoverCardTarget } from '@/lib/hover-card'
 
 /** The page a reader came from: its name, its address, and how many entries back it is. */
@@ -14,7 +14,8 @@ interface Previous {
   steps: number
 }
 
-function subscribe(onChange: () => void) {
+/** Calls `onChange` when the tab moves through its history. Does nothing without the Navigation API. */
+export function subscribe(onChange: () => void) {
   const navigation = window.navigation
   if (!navigation) return () => {}
   // Next pushes history entries inside an insertion effect, where React can't take an update.
@@ -30,7 +31,7 @@ function subscribe(onChange: () => void) {
  * A reload, a new tab, or a page from another site gives null. Returned as JSON,
  * so `useSyncExternalStore` sees a stable value.
  */
-function previousSnapshot(postId: string): string | null {
+export function previousSnapshot(postId: string): string | null {
   const navigation = window.navigation
   if (!navigation?.currentEntry) return null
   const entries = navigation.entries()
@@ -45,34 +46,24 @@ function previousSnapshot(postId: string): string | null {
 }
 
 /**
- * The breadcrumb above a post. The server renders `← r/{subreddit}`, which works
- * without JavaScript. Once hydrated, if the reader came from a page in this tab,
- * it names that page and goes back in history to it, so a feed comes back where
- * they left it instead of opening fresh at the top.
+ * The round back button above a post. The server renders it pointing at the community, which
+ * works without JavaScript. Once hydrated, if the reader came from a page in this tab, it names
+ * that page and goes back in history to it, so a feed comes back where they left it.
  */
-export function ThreadBackLink({
-  subreddit,
-  postId,
-  className,
-}: {
-  subreddit: string
-  postId: string
-  className?: string
-}) {
+export function ThreadBackLink({ subreddit, postId }: { subreddit: string; postId: string }) {
   const snapshot = useSyncExternalStore(
     subscribe,
     () => previousSnapshot(postId),
     () => null,
   )
   const previous = snapshot ? (JSON.parse(snapshot) as Previous) : null
-  const href = previous?.href ?? `/r/${subreddit}`
+  const href = previous?.href ?? communityPath(subreddit)
 
   return (
-    <Link
-      className={className}
-      href={href as Route}
-      // A card only for a link back to a subreddit or user, not to Home or a search.
+    <BackLink
+      href={href}
       interestfor={hoverCardTarget(href.split('?')[0]!) ? HOVER_CARD_ID : undefined}
+      label={previous?.label ?? communityName(subreddit)}
       onClick={(event) => {
         // A modified or middle click opens `href` in a new tab, as any link would.
         const modified = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
@@ -80,9 +71,6 @@ export function ThreadBackLink({
         event.preventDefault()
         window.history.go(-previous.steps)
       }}
-      transitionTypes={['nav-back']}
-    >
-      {`← ${previous?.label ?? `r/${subreddit}`}`}
-    </Link>
+    />
   )
 }

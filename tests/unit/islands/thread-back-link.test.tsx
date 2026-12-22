@@ -1,29 +1,7 @@
 // @vitest-environment happy-dom
-import type { MouseEvent, ReactNode } from 'react'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('next/link', () => ({
-  default: ({
-    href,
-    children,
-    className,
-    interestfor,
-    onClick,
-  }: {
-    href: string
-    children: ReactNode
-    className?: string
-    interestfor?: string
-    onClick?: (event: MouseEvent<HTMLAnchorElement>) => void
-  }) => (
-    <a className={className} href={href} interestfor={interestfor} onClick={onClick}>
-      {children}
-    </a>
-  ),
-}))
-
-const { ThreadBackLink } = await import('@/components/islands/thread-back-link')
+const { previousSnapshot, subscribe } = await import('@/components/islands/thread-back-link')
 
 interface Entry {
   url: string | null
@@ -47,47 +25,27 @@ const here = (path: string, sameDocument = true): Entry => ({
   sameDocument,
 })
 
-function renderLink() {
-  render(<ThreadBackLink className="crumb" postId="abc" subreddit="aww" />)
-  return screen.getByRole('link')
-}
-
-function click(link: HTMLElement, init: MouseEventInit = {}) {
-  const event = new window.MouseEvent('click', { bubbles: true, cancelable: true, ...init })
-  fireEvent(link, event)
-  return event
-}
-
-let go: ReturnType<typeof vi.spyOn>
-beforeEach(() => {
-  go = vi.spyOn(window.history, 'go').mockImplementation(() => {})
-})
-
 afterEach(() => {
-  cleanup()
-  go.mockRestore()
+  vi.unstubAllGlobals()
 })
 
-describe('ThreadBackLink', () => {
-  it('goes back in history to the feed the post was opened from, and names it', () => {
+describe('previousSnapshot', () => {
+  it('returns the page the post was opened from, as JSON', () => {
     stubNavigation([here('/home'), here(POST)])
-    const link = renderLink()
-    expect(link.textContent).toBe('← Home')
-    expect(link.getAttribute('href')).toBe('/home')
-    expect(link.className).toBe('crumb')
-    // The hover card is for the subreddit, so a link back to Home doesn't show it.
-    expect(link.hasAttribute('interestfor')).toBe(false)
-
-    expect(click(link).defaultPrevented).toBe(true)
-    expect(go).toHaveBeenCalledWith(-1)
+    expect(JSON.parse(previousSnapshot('abc')!)).toEqual({
+      label: 'Home',
+      href: '/home',
+      steps: 1,
+    })
   })
 
   it('keeps the feed query in the link, and names a subreddit feed', () => {
     stubNavigation([here('/r/aww?sort=top&t=week'), here(POST)])
-    const link = renderLink()
-    expect(link.textContent).toBe('← r/aww')
-    expect(link.getAttribute('href')).toBe('/r/aww?sort=top&t=week')
-    expect(link.getAttribute('interestfor')).toBe('hover-card')
+    expect(JSON.parse(previousSnapshot('abc')!)).toEqual({
+      label: 'r/aww',
+      href: '/r/aww?sort=top&t=week',
+      steps: 1,
+    })
   })
 
   it('skips entries the post added itself: a comment sort, the #comments jump, more replies', () => {
@@ -98,70 +56,60 @@ describe('ThreadBackLink', () => {
       here(`${POST}?sort=new`),
       here(`${POST}?sort=new&more=c1`),
     ])
-    const link = renderLink()
-    expect(link.textContent).toBe('← Home')
-    click(link)
-    expect(go).toHaveBeenCalledWith(-4)
+    expect(previousSnapshot('abc')).toBe(JSON.stringify({ label: 'Home', href: '/home', steps: 4 }))
   })
 
-  it('leaves a modified or middle click to the browser, so it can open a new tab', () => {
-    stubNavigation([here('/home'), here(POST)])
-    const link = renderLink()
-    for (const init of [
-      { metaKey: true },
-      { ctrlKey: true },
-      { shiftKey: true },
-      { altKey: true },
-    ]) {
-      expect(click(link, init).defaultPrevented).toBe(false)
-    }
-    fireEvent(link, new window.MouseEvent('click', { bubbles: true, cancelable: true, button: 1 }))
-    expect(go).not.toHaveBeenCalled()
-  })
-
-  it('links to the subreddit when the post is the first page in the tab', () => {
+  it('returns null when the post is the first page in the tab', () => {
     stubNavigation([here(`${POST}?sort=new`), here(POST)])
-    const link = renderLink()
-    expect(link.textContent).toBe('← r/aww')
-    expect(link.getAttribute('href')).toBe('/r/aww')
-    expect(link.getAttribute('interestfor')).toBe('hover-card')
-    expect(click(link).defaultPrevented).toBe(false)
-    expect(go).not.toHaveBeenCalled()
+    expect(previousSnapshot('abc')).toBeNull()
   })
 
-  it('links to the subreddit when the page before was loaded separately, as after a reload', () => {
+  it('returns null when the page before was loaded separately, as after a reload', () => {
     stubNavigation([here('/home', false), here(POST)])
-    expect(renderLink().textContent).toBe('← r/aww')
+    expect(previousSnapshot('abc')).toBeNull()
   })
 
-  it('links to the subreddit when the page before is outside the app or has no address', () => {
+  it('returns null when the page before is outside the app, has no address, or is not a named page', () => {
     for (const before of [
       { url: 'https://example.com/home', sameDocument: true },
       { url: null, sameDocument: true },
       here('/about'),
     ]) {
       stubNavigation([before, here(POST)])
-      expect(renderLink().textContent).toBe('← r/aww')
-      cleanup()
+      expect(previousSnapshot('abc')).toBeNull()
     }
   })
 
-  it('links to the subreddit in a browser without the Navigation API', () => {
+  it('returns null in a browser without the Navigation API or a current entry', () => {
     vi.stubGlobal('navigation', undefined)
-    expect(renderLink().textContent).toBe('← r/aww')
+    expect(previousSnapshot('abc')).toBeNull()
+
+    stubNavigation([here('/home'), here(POST)], -1)
+    vi.stubGlobal('navigation', { currentEntry: null })
+    expect(previousSnapshot('abc')).toBeNull()
+  })
+})
+
+describe('subscribe', () => {
+  it('notifies on the next microtask when the current history entry changes', async () => {
+    const navigation = stubNavigation([here('/home'), here(POST)])
+    const onChange = vi.fn()
+    const unsubscribe = subscribe(onChange)
+
+    navigation.dispatchEvent(new Event('currententrychange'))
+    expect(onChange).not.toHaveBeenCalled()
+    await Promise.resolve()
+    expect(onChange).toHaveBeenCalledOnce()
+
+    unsubscribe()
+    navigation.dispatchEvent(new Event('currententrychange'))
+    await Promise.resolve()
+    expect(onChange).toHaveBeenCalledOnce()
   })
 
-  it('updates when the current history entry changes', async () => {
-    const navigation = stubNavigation([here(POST), here('/home')], 0)
-    const link = renderLink()
-    expect(link.textContent).toBe('← r/aww')
-
-    navigation.entries = () =>
-      [here('/home'), here(POST)].map((entry, index) => ({ ...entry, index }))
-    navigation.currentEntry = { index: 1 }
-    await act(async () => {
-      navigation.dispatchEvent(new Event('currententrychange'))
-    })
-    expect(link.textContent).toBe('← Home')
+  it('does nothing in a browser without the Navigation API', () => {
+    vi.stubGlobal('navigation', undefined)
+    const unsubscribe = subscribe(vi.fn())
+    expect(() => unsubscribe()).not.toThrow()
   })
 })

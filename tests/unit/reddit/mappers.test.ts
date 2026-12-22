@@ -126,11 +126,44 @@ describe('shared mapping rules', () => {
 })
 
 describe('mapPost', () => {
+  it("maps the author's flair in the community, and none for a deleted account", () => {
+    const raw = {
+      ...sample('Link', (v) => !v.removed_by_category),
+      author: 'fern',
+      author_flair_text: 'Gardener',
+      author_flair_background_color: '#ff0000',
+      author_flair_text_color: 'light',
+      author_flair_richtext: [],
+    }
+    expect(mapPost(Link.parse(raw)).authorFlair).toMatchObject({
+      text: 'Gardener',
+      backgroundColor: '#ff0000',
+      textColor: 'light',
+    })
+    expect(mapPost(Link.parse({ ...raw, author: '[deleted]' })).authorFlair).toBeNull()
+  })
+
   const post = (predicate: (value: Sample) => boolean, edit?: (value: Sample) => void) => {
     const value = sample('Link', predicate)
     edit?.(value)
     return mapPost(Link.parse(value))
   }
+
+  it.each([
+    ["the community's over_18", { over_18: true }, false, true],
+    ["the community's over18", { over18: true }, false, true],
+    ['the community, over an NSFW post', { over_18: false }, true, false],
+    ["the post's, when the community says nothing", {}, true, true],
+  ])('takes NSFW for the community picture from %s', (_name, detail, over18, expected) => {
+    const view = post(
+      () => true,
+      (v) => {
+        v.sr_detail = detail
+        v.over_18 = over18
+      },
+    )
+    expect(view.communityNsfw).toBe(expected)
+  })
 
   it.each([
     ['new', 'new'],
@@ -148,6 +181,26 @@ describe('mapPost', () => {
       },
     )
     expect(view.suggestedSort).toBe(expected)
+  })
+
+  it.each([
+    ['your own', 'FernFan', null, true],
+    ["someone else's", 'other', null, false],
+    ['a deleted one', 'fernfan', 'deleted', false],
+  ])('knows %s post', (_, author, removed, mine) => {
+    const raw = { ...sample('Link', () => true), author, removed_by_category: removed }
+    expect(mapPost(Link.parse(raw), 'fernfan').mine).toBe(mine)
+    expect(mapPost(Link.parse(raw)).mine).toBe(false)
+  })
+
+  it('knows your own crosspost and your own post on your profile', () => {
+    const raw = {
+      ...sample('Link', () => true),
+      author: 'fernfan',
+      subreddit: 'u_fernfan',
+      crosspost_parent_list: [{ ...sample('Link', () => true), author: 'other' }],
+    }
+    expect(mapPost(Link.parse(raw), 'fernfan').mine).toBe(true)
   })
 
   it('maps an image post', () => {
@@ -244,9 +297,103 @@ describe('mapPost', () => {
       subreddit: original.subreddit,
       author: original.author,
       permalink: expect.stringMatching(new RegExp(`/comments/${String(original.id)}/`)),
+      title: original.title,
+      createdUtc: original.created_utc,
+      score: original.score,
+      hideScore: original.hide_score,
+      numComments: original.num_comments,
     })
     expect(view.body).toMatch(/^<p>/)
     expect(view.media).toEqual({ type: 'none' })
+  })
+
+  it("adds the original's title, age and counts to a crosspost read with community detail too", () => {
+    const original = sample(
+      'Link',
+      (v) => v.is_self === true && !v.removed_by_category && Boolean(v.selftext_html),
+    )
+    const view = post(
+      (v) => v.is_self === false && v.id !== original.id,
+      (v) => {
+        v.crosspost_parent_list = [original]
+        v.sr_detail = {}
+      },
+    )
+    expect(view.crosspostFrom).toMatchObject({
+      title: original.title,
+      createdUtc: original.created_utc,
+      score: original.score,
+      hideScore: original.hide_score,
+      numComments: original.num_comments,
+    })
+  })
+
+  it('leaves the community picture and color out unless the feed asked for them', () => {
+    const view = post((v) => v.sr_detail === undefined)
+    expect(view.communityIcon).toBeUndefined()
+    expect(view.communityColor).toBeUndefined()
+  })
+
+  it.each([
+    [
+      'the community icon with its ampersands unescaped',
+      {
+        community_icon: 'https://styles.redditmedia.com/t5_1/icon.png?width=256&amp;s=abc',
+        icon_img: 'https://b.thumbs.redditmedia.com/other.png',
+        primary_color: '#ff4500',
+        key_color: '#112233',
+      },
+      'https://styles.redditmedia.com/t5_1/icon.png?width=256&s=abc',
+      '#ff4500',
+    ],
+    [
+      'the older icon when the community icon is empty',
+      {
+        community_icon: '',
+        icon_img: 'https://b.thumbs.redditmedia.com/other.png',
+        primary_color: '',
+        key_color: '#112233',
+      },
+      'https://b.thumbs.redditmedia.com/other.png',
+      '#112233',
+    ],
+    [
+      'nothing from an address on another host or a color that is not hex',
+      {
+        community_icon: 'https://evil.example.com/icon.png',
+        icon_img: 'javascript:alert(1)',
+        primary_color: 'red; background: url(x)',
+        key_color: null,
+      },
+      null,
+      null,
+    ],
+    ['nothing when every field is missing', {}, null, null],
+    [
+      'nothing for fields of the wrong type',
+      { community_icon: 5, primary_color: ['#fff'] },
+      null,
+      null,
+    ],
+  ])('reads %s', (_name, detail, icon, color) => {
+    const view = post(
+      () => true,
+      (v) => {
+        v.sr_detail = detail
+      },
+    )
+    expect(view.communityIcon).toBe(icon)
+    expect(view.communityColor).toBe(color)
+  })
+
+  it('keeps the post when the community detail has an unexpected shape', () => {
+    const view = post(
+      () => true,
+      (v) => {
+        v.sr_detail = 'unexpected'
+      },
+    )
+    expect(view.communityIcon).toBeUndefined()
   })
 
   it('falls back to a canonical path for odd permalinks', () => {
@@ -281,6 +428,31 @@ describe('mapComment', () => {
     })
     expect(view.body).toMatch(/^<p>/)
     expect(view.permalink).toMatch(/^\/r\/[^/]+\/comments\/[a-z0-9]+\/[^/]*\/[a-z0-9]+$/)
+  })
+
+  it("fits a comment's GIF within 240 by 240", () => {
+    const view = comment(
+      () => true,
+      (v) => {
+        const key = 'abc123'
+        v.body_html = `<div class="md"><p><a href="https://i.redd.it/${key}.gif">https://i.redd.it/${key}.gif</a></p></div>`
+        v.media_metadata = {
+          [key]: {
+            status: 'valid',
+            e: 'AnimatedImage',
+            m: 'image/gif',
+            id: key,
+            s: {
+              gif: `https://i.redd.it/${key}.gif`,
+              mp4: `https://preview.redd.it/${key}.mp4`,
+              x: 720,
+              y: 1280,
+            },
+          },
+        }
+      },
+    )
+    expect(view.body).toContain('width="135" height="240"')
   })
 
   it("names the comment's post, from link_id or else the permalink", () => {
@@ -398,6 +570,17 @@ describe('mapCommentTree', () => {
       count: more.count,
       children: more.children,
     })
+  })
+
+  it('logs malformed replies without the username in the path', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const [top] = samples('Comment')
+    top!.replies = { kind: 'Listing' }
+    mapCommentTree(listing([thing('t1', top!)]), '/r/u_some-reader_1/comments/x')
+
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(warn.mock.calls[0]![1]).toMatchObject({ endpoint: '/r/u_:name/comments/x' })
+    expect(JSON.stringify(warn.mock.calls)).not.toContain('some-reader_1')
   })
 
   it('degrades malformed replies to none and drops bad children', () => {

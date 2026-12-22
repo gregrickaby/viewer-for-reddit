@@ -37,13 +37,24 @@ const STRUCTURE = [
   'hr',
   'br',
 ]
-const ALLOWED = new Set([...STRUCTURE, 'thead', 'tbody', 'sub', 'a', 'span'])
+const ALLOWED = new Set([
+  ...STRUCTURE,
+  'thead',
+  'tbody',
+  'sub',
+  'a',
+  'span',
+  'div',
+  'label',
+  'input',
+])
 
 const text = (html: string) =>
   sanitizeHtml(html, { allowedTags: [], allowedAttributes: {} }).replace(/\s+/g, ' ').trim()
 const count = (html: string, tag: string) =>
   html.match(new RegExp(`<${tag}[\\s/>]`, 'g'))?.length ?? 0
-const spoilers = (html: string) => html.match(/class="md-spoiler-text"/g)?.length ?? 0
+const spoilers = (html: string) =>
+  html.match(/(?:class="md-spoiler-text"|data-spoiler="")/g)?.length ?? 0
 
 function htmlFrom(value: unknown, into: string[]): string[] {
   if (Array.isArray(value)) for (const item of value) htmlFrom(item, into)

@@ -1,0 +1,93 @@
+@layer components {
+  .root {
+    --avatar: 24px;
+
+    @media (width >= 768px) {
+      --avatar: 32px;
+    }
+  }
+
+  .shape {
+    display: block;
+    flex: none;
+    border-radius: var(--radius-pill);
+    background-color: var(--skeleton-fill);
+    background-image: var(--skeleton-shine);
+    background-size: 200% 100%;
+  }
+
+  .comment + .comment {
+    margin-block-start: var(--space-4);
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    block-size: var(--avatar);
+  }
+
+  .avatar {
+    inline-size: var(--avatar);
+    block-size: var(--avatar);
+  }
+
+  .byline {
+    inline-size: 120px;
+    block-size: 12px;
+  }
+
+  .text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin-block-start: var(--space-1);
+    margin-inline-start: var(--avatar);
+  }
+
+  .textLine {
+    inline-size: 100%;
+    block-size: 14px;
+  }
+
+  .short {
+    inline-size: 70%;
+  }
+
+  .actions {
+    display: flex;
+    gap: var(--space-2);
+    margin-block-start: var(--space-2);
+    margin-inline-start: var(--avatar);
+  }
+
+  .action {
+    block-size: 24px;
+  }
+
+  .wide {
+    inline-size: 56px;
+  }
+
+  .medium {
+    inline-size: 40px;
+  }
+
+  .small {
+    inline-size: 32px;
+  }
+
+  /* The reply sits one picture width in, so its picture starts where the comment's text does, as a real reply's does. */
+  .reply {
+    margin-block-start: var(--space-4);
+    margin-inline-start: var(--avatar);
+  }
+
+  @media (forced-colors: active) {
+    .shape {
+      forced-color-adjust: none;
+      background: GrayText;
+      animation: none;
+    }
+  }
+}

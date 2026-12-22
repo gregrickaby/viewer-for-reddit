@@ -16,12 +16,12 @@ How code in this repo is written. `AGENTS.md` covers the architecture: the singl
 - Imports sort into three groups, separated by a blank line: packages (Node built-ins, then `next` and `react`, then the rest), `@/` paths, and `./` siblings. Oxfmt sorts them on format (lint). Oxfmt moves side-effect imports (`import 'server-only'`, global CSS) to the top and keeps their order.
 - Import from another folder with `@/`, and from the same folder with `./` (lint bans `../`).
 - Modules in `lib/reddit/`, `lib/media/`, `lib/auth/`, and `lib/env.ts` start with `import 'server-only'` (lint). Islands may import only types from them (lint).
-- A module that islands share with the server (`lib/view-models.ts`, `lib/url-state.ts`, `lib/format.ts`) holds types or pure functions only.
+- A module that islands share with the server (`lib/view-models.ts`, `lib/url-state.ts`, `lib/format.ts`) holds types or pure functions only. Browser-only helpers (`lib/browser/scroll-root.ts`, `lib/browser/toasts.ts`) may also live in `lib/`, and a hook such as `lib/browser/use-reduced-motion.ts` may sit there when both islands and design components use it.
 
 ## Functions and components
 
 - Top-level functions are function declarations (lint). Arrow functions are for callbacks, inline handlers, and consts with a type annotation (`const spoiler: sanitizeHtml.Transformer = ...`).
-- Server Components by default. Client code lives in `components/islands/` and never fetches (lint).
+- Server Components by default. Client code lives in `components/islands/`, or in `components/design/` when it only displays, and never fetches (lint).
 - Type props inline in the signature. Name them with an `interface` (`PostCardProps`) only when another module uses the type.
 - A component file may also export its skeleton (`PostCardSkeleton`) and the small pure helpers its tests need.
 - No `memo()`, `useCallback()`, or `useMemo()`: the React Compiler handles it.
@@ -45,18 +45,22 @@ How code in this repo is written. `AGENTS.md` covers the architecture: the singl
 ## Styles
 
 - CSS Modules, with every rule inside `@layer components` (lint).
-- Colors come from the tokens in `app/styles/tokens.css` (lint). `light-dark()` handles the themes.
+- Colors come from the tokens in `app/styles/tokens.css` and `app/styles/design-tokens.css` (lint). `light-dark()` handles the themes.
+- Space and radius tokens (`--space-*`, `--radius-*`) are in `app/styles/tokens.css`, shown in Storybook under Foundations/Spacing and Foundations/Corners. `app/styles/base.css` gives `code`, `pre` and `kbd` the mono font, and a `font` shorthand on one of them replaces it.
 - Inline `style` only for values computed from data, such as an aspect ratio or a flair color.
 
 ## Errors
 
 - Reddit failures are the typed errors in `lib/reddit/errors.ts`. Reads hand them to `handleReadError()`; Server Actions wrap their work in `runAction()` and return an `ActionResult`.
+- `handleReadError()`: 401 signs out, 404 is `notFound()`, 403 gives `ForbiddenPanel` a reason, anything else reaches the section's `FeedError`.
+- Forms that must show errors without JavaScript use a `…Form` action with `ActionForm` (`useActionState`); optimistic islands use `useEnhancedForm`, which reports results as toasts (`lib/browser/toasts.ts`).
 - Server Actions validate every input before doing anything, and return `invalid()` with a message a reader can act on.
 - Client code that awaits a Server Action also handles a rejected promise (a dropped connection, a 5xx from the proxy), so nothing stays stuck in a loading state.
 - App code logs through `lib/logger.ts` on the server and `datadogLogs.logger` (`@datadog/browser-logs`) in the browser, never `console`. Scripts in `scripts/` and `tools/` may print to the console.
 
 ## Tests
 
+- Helpers in `tests/helpers/`: `render-server.tsx` renders server components, `fixtures.ts` loads scrubbed Reddit samples, `views.ts` builds view models, `cookie-jar.ts` fakes `cookies()`.
 - Unit tests live in `tests/unit/`, grouped like the source. Component tests start with `// @vitest-environment happy-dom`.
 - Name tests by behavior: `it('offers a retry when the connection drops, instead of loading forever')`.
 - Assert on output (rendered HTML, returned results), not on which internal functions ran. When matching rendered HTML, match the attribute you care about (`toMatch(/<h1 [^>]*id="post-abc-title"/)`) instead of a whole tag, so prop order doesn't break the test.

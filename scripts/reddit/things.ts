@@ -10,21 +10,23 @@
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 
+import { ACCOUNT_CAPTURES } from './manifest'
+
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json }
 export interface JsonObject {
   [key: string]: Json
 }
 
 /** Always keep this many samples per kind so "typical" shapes are well represented. */
-export const BASELINE = 15
+const BASELINE = 15
 /** Safety valve per kind. */
-export const MAX_PER_KIND = 250
+const MAX_PER_KIND = 250
 /** How deep shape features are computed. */
 const MAX_DEPTH = 6
 /** Objects keyed by ids rather than field names; their keys collapse to `*`. */
 const MAP_FIELDS = new Set(['media_metadata', 'gildings'])
 
-export const KIND_DIRS: Record<string, string> = {
+const KIND_DIRS: Record<string, string> = {
   t1: 'Comment',
   t2: 'Account',
   t3: 'Link',
@@ -117,16 +119,7 @@ function features(value: Json, at: string, union: KeyUnion, out: Set<string>, de
   }
 }
 
-/** Shape features of one sample relative to every sample of its kind (exported for tests). */
-export function shapeFeatures(sample: JsonObject, all: JsonObject[]): Set<string> {
-  const union: KeyUnion = new Map()
-  for (const item of all) collectKeys(item, '$', union)
-  const out = new Set<string>()
-  features(sample, '$', union, out)
-  return out
-}
-
-export interface Selection {
+interface Selection {
   selected: JsonObject[]
   features: number
 }
@@ -176,7 +169,7 @@ export function collectCandidates(
   return new Map([...buckets].map(([dir, bucket]) => [dir, [...bucket.values()]]))
 }
 
-export interface ExtractOptions {
+interface ExtractOptions {
   rawDir: string
   outDir: string
   schemaDir: string
@@ -191,7 +184,7 @@ export async function extractThings({
   log = console.log,
 }: ExtractOptions): Promise<Map<string, Selection>> {
   const names = (await readdir(rawDir).catch(() => [] as string[]))
-    .filter((file) => file.endsWith('.json'))
+    .filter((file) => file.endsWith('.json') && !ACCOUNT_CAPTURES.has(file))
     .sort()
   if (names.length === 0) {
     throw new Error(`No fixtures in ${rawDir}. Capture them first: visit /api/dev/capture.`)
@@ -205,7 +198,6 @@ export async function extractThings({
   )
   const candidates = collectCandidates(files)
 
-  await rm(outDir, { recursive: true, force: true })
   await mkdir(schemaDir, { recursive: true })
 
   const results = new Map<string, Selection>()
@@ -213,6 +205,8 @@ export async function extractThings({
     const selection = selectSamples(samples)
     results.set(dir, selection)
     const target = path.join(outDir, dir)
+    // Only the kinds written here are replaced: the others are kept by hand.
+    await rm(target, { recursive: true, force: true })
     await mkdir(target, { recursive: true })
     await Promise.all(
       selection.selected.map((sample, index) =>

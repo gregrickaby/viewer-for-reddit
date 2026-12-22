@@ -8,6 +8,7 @@ import {
   href,
   LISTING_SORTS,
   MAX_MORE_IDS,
+  nextMoreToken,
   nextHref,
   PAGE_SIZE,
   pageOffset,
@@ -19,6 +20,7 @@ import {
   PROFILE_SORTS,
   PROFILE_TABS,
   SAVED_TYPES,
+  searchTab,
   sortHref,
   SUBSCRIPTION_TABS,
   threadSortHref,
@@ -127,6 +129,12 @@ describe('thread query', () => {
     expect(parseThreadQuery({ sort: 'hot' }).sort).toBeNull()
   })
 
+  it('keeps 13-character more ids and drops absurdly long ones', () => {
+    expect(parseThreadQuery({ more: `19ruo33ofgh8i,${'a'.repeat(21)}` }).more).toEqual([
+      '19ruo33ofgh8i',
+    ])
+  })
+
   it('builds sort links that collapse expansions', () => {
     expect(threadSortHref('/r/a/comments/x/t', 'confidence')).toBe('/r/a/comments/x/t')
     expect(threadSortHref('/r/a/comments/x/t', 'new')).toBe('/r/a/comments/x/t?sort=new')
@@ -190,10 +198,59 @@ describe('list state', () => {
   })
 })
 
+describe('search tab', () => {
+  it('reads an old community cursor as Communities when the tab is missing', () => {
+    expect(searchTab(undefined, 't5_prev')).toBe('communities')
+    expect(searchTab(null, 't5_prev')).toBe('communities')
+    expect(searchTab(undefined, 't3_prev')).toBe('all')
+    expect(searchTab('posts', 't5_prev')).toBe('posts')
+    expect(searchTab('all', 't5_prev')).toBe('all')
+    expect(searchTab(null, undefined)).toBe('all')
+  })
+})
+
 describe('Fullname', () => {
-  it('caps the id part at 12 characters', async () => {
-    const { Fullname } = await import('@/lib/url-state')
-    expect(Fullname.safeParse(`t3_${'a'.repeat(12)}`).success).toBe(true)
-    expect(Fullname.safeParse(`t3_${'a'.repeat(13)}`).success).toBe(false)
+  it('takes 13-character ids and caps the id part at 20 characters', async () => {
+    const { Fullname } = await import('@/lib/reddit/schemas/fullname')
+    expect(Fullname.safeParse('t1_19ruo33ofgh8i').success).toBe(true)
+    expect(Fullname.safeParse(`t3_${'a'.repeat(20)}`).success).toBe(true)
+    expect(Fullname.safeParse(`t3_${'a'.repeat(21)}`).success).toBe(false)
+    expect(Fullname.safeParse('t3_').success).toBe(false)
+  })
+})
+
+describe('a more node expanded more than once', () => {
+  it('keeps one token per id, the one expanded the most', () => {
+    expect(parseThreadQuery({ more: 'a1,b2,a1.3,a1.2,c3.1,d4.0,e5.100' }).more).toEqual([
+      'a1.3',
+      'b2',
+    ])
+  })
+
+  it('asks for no more repeats than one page can load', () => {
+    expect(parseThreadQuery({ more: 'a1.99,b2' }).more).toEqual(['a1.4', 'b2'])
+  })
+
+  it('replaces the id in the URL, so repeats take one place', () => {
+    const query = parseThreadQuery({ more: 'a1,b2' })
+    expect(nextMoreToken(query.more, 'c3')).toBe('c3')
+    expect(nextMoreToken(query.more, 'a1')).toBe('a1.2')
+    expect(nextMoreToken(['a1.4'], 'a1')).toBe('a1.4')
+    expect(expandMoreHref('/p', query, 'a1.2', 'comments')).toBe('/p?more=b2%2Ca1.2#comments')
+  })
+})
+
+describe('comment search', () => {
+  it('reads the search from the URL, trimmed and capped', () => {
+    expect(parseThreadQuery({ q: '  fern  ' }).q).toBe('fern')
+    expect(parseThreadQuery({ q: ['a', 'b'] }).q).toBe('a')
+    expect(parseThreadQuery({ q: 'x'.repeat(200) }).q).toHaveLength(100)
+    expect(parseThreadQuery({ q: '   ' })).toEqual({ sort: null, more: [] })
+  })
+
+  it('keeps the search when the sort changes', () => {
+    expect(threadSortHref('/p', 'top', 'confidence', 'big fern')).toBe('/p?q=big+fern&sort=top')
+    expect(threadSortHref('/p', 'confidence', 'confidence', 'fern')).toBe('/p?q=fern')
+    expect(threadSortHref('/p', 'confidence')).toBe('/p')
   })
 })

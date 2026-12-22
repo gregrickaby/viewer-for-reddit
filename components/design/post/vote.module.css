@@ -1,0 +1,46 @@
+@layer components {
+  .vote {
+    display: inline-flex;
+    align-items: center;
+    height: 32px;
+    border-radius: var(--radius-pill);
+    color: var(--text-2);
+    font: var(--type-action);
+  }
+
+  .post {
+    color: var(--action-contrast);
+    background: var(--action-fill);
+
+    &.up {
+      color: var(--text-on-dark);
+      background: var(--upvote-fill);
+    }
+
+    &.down {
+      color: var(--text-on-dark);
+      background: var(--downvote-fill);
+    }
+  }
+
+  .comment {
+    /* The arrow button is 32px around a 16px icon; this lines the icon up with the text edge. */
+    margin-inline-start: -8px;
+  }
+
+  .post.disabled {
+    background: var(--fill-disabled);
+    color: var(--text-disabled);
+  }
+
+  .count {
+    min-width: 0;
+  }
+
+  /* Forced colors drops fills, so the pill edge comes back as a border. */
+  @media (forced-colors: active) {
+    .post {
+      border: 1px solid ButtonText;
+    }
+  }
+}

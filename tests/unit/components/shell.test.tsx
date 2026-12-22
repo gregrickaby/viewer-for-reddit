@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { MultiView, SubredditView } from '@/lib/view-models'
 import { renderServer } from '@/tests/helpers/render-server'
-import { multiView, postView, subredditView } from '@/tests/helpers/views'
+import { postView, subredditView } from '@/tests/helpers/views'
 
 const state = {
   username: 'spez' as string | null,
@@ -38,12 +38,12 @@ vi.mock('next/navigation', async (importOriginal) => ({
 }))
 vi.mock('@/app/actions/auth', () => ({ signOut: vi.fn() }))
 vi.mock('@/app/actions/things', () => ({ vote: vi.fn(), setSaved: vi.fn() }))
-vi.mock('@/app/actions/settings', () => ({ setTheme: vi.fn(), setBlurNsfw: vi.fn() }))
+vi.mock('@/app/actions/settings', () => ({
+  setFeedView: vi.fn(),
+  setTheme: vi.fn(),
+  setBlurNsfw: vi.fn(),
+}))
 
-const { UserMenu, UserMenuSkeleton } = await import('@/components/shell/user-menu')
-const { SettingsMenu, SettingsMenuSkeleton } = await import('@/components/shell/settings-menu')
-const { SidebarFeeds, SidebarLists, SidebarSkeleton } = await import('@/components/shell/sidebar')
-const { default: AppLayout } = await import('@/app/(app)/layout')
 const { default: HomePage, metadata: homeMetadata } = await import('@/app/(app)/home/page')
 const subredditPage = await import('@/app/(app)/r/[subreddit]/page')
 const ownMultiPage = await import('@/app/(app)/m/[multi]/page')
@@ -52,7 +52,6 @@ const { default: SettingsPage, metadata: settingsMetadata } =
   await import('@/app/(app)/settings/page')
 const { default: NotFound } = await import('@/app/(app)/not-found')
 const rootNotFound = await import('@/app/not-found')
-const errors = await import('@/lib/reddit/errors')
 
 const searchParams = Promise.resolve({})
 
@@ -65,105 +64,13 @@ beforeEach(() => {
   state.listsError = null
 })
 
-describe('UserMenu', () => {
-  it('opens a popover with account links, settings, and sign out', async () => {
-    const out = await renderServer(<UserMenu />)
-    expect(out).toContain('popoverTarget="user-menu"')
-    expect(out).toContain('aria-label="Account menu for u/spez"')
-    expect(out).toContain('src="https://styles.redditmedia.com/avatar.png"')
-    for (const href of ['/user/spez', '/saved', '/multis', '/subreddits', '/settings']) {
-      expect(out).toContain(`href="${href}"`)
-    }
-    expect(out).not.toContain('Blur NSFW media')
-    expect(out).toContain('Sign out')
-  })
-
-  it('works without an avatar when Reddit is unavailable', async () => {
-    state.meError = true
-    const out = await renderServer(<UserMenu />)
-    expect(out).toContain('class="avatarFallback"')
-    expect(out).toContain('>S</span>')
-  })
-
-  it('renders nothing without a session, and has a skeleton', async () => {
-    state.username = null
-    expect(await renderServer(<UserMenu />)).toBe('')
-    expect(await renderServer(<UserMenuSkeleton />)).toContain('skeleton')
-  })
-})
-
-describe('Sidebar', () => {
-  it('always links the main feeds', async () => {
-    const out = await renderServer(<SidebarFeeds />)
-    for (const href of ['/home', '/r/popular', '/r/all', '/saved'])
-      expect(out).toContain(`href="${href}"`)
-  })
-
-  it('splits subscriptions into communities and people, with multis first', async () => {
-    state.multis = [
-      multiView(),
-      multiView({ name: 'dev', displayName: 'Dev', href: '/m/dev', icon: null }),
-    ]
-    state.subscriptions = [
-      subredditView(),
-      subredditView({ name: 'nextjs', fullname: 't5_n', href: '/r/nextjs', icon: null }),
-      subredditView({ name: 'spez', fullname: 't5_u', href: '/user/spez', kind: 'user' }),
-    ]
-    const out = await renderServer(<SidebarLists />)
-    expect(out.indexOf('Multis')).toBeLessThan(out.indexOf('Communities'))
-    expect(out).toContain('href="/m/news"')
-    expect(out).toContain('r/nextjs')
-    expect(out).toContain('aria-label="People"')
-    expect(out).toContain('u/spez')
-    expect(out).toContain('class="iconFallback"')
-  })
-
-  it('caps communities with a link to all of them, and has empty states', async () => {
-    state.subscriptions = Array.from({ length: 51 }, (_, i) =>
-      subredditView({ name: `sub${i}`, fullname: `t5_${i}`, href: `/r/sub${i}` }),
-    )
-    const many = await renderServer(<SidebarLists />)
-    expect(many).toContain('All <!-- -->51<!-- --> <!-- -->communities<!-- --> →')
-    expect(many).not.toContain('sub50<')
-    state.subscriptions = []
-    const none = await renderServer(<SidebarLists />)
-    expect(none).toContain('No multis yet.')
-    expect(none).toContain('You haven&#x27;t joined any communities.')
-    expect(none).not.toContain('aria-label="People"')
-  })
-
-  it('renders nothing when Reddit refuses, and rethrows other failures', async () => {
-    state.listsError = new errors.RedditForbiddenError('unknown')
-    expect(await renderServer(<SidebarLists />)).toBe('')
-    expect(await renderServer(<SidebarSkeleton />)).toContain('Loading your communities…')
-  })
-})
-
-describe('AppLayout', () => {
-  it('lays out header, search, drawer sidebar, and content', async () => {
-    const out = await renderServer(
-      <AppLayout params={Promise.resolve({})} post={null}>
-        <p>content</p>
-      </AppLayout>,
-    )
-    expect(out).toContain('popoverTarget="app-nav"')
-    expect(out).toContain('<form class="search" role="search" action="/search" method="get">')
-    expect(out).toContain('id="app-nav" popover="auto"')
-    expect(out).toContain('<main class="main"><p>content</p></main>')
-    expect(out).toContain('aria-label="Reddit Viewer home"')
-    expect(out).toContain('<a class="siteLink" href="/about">About</a>')
-    expect(out).toContain('<a class="siteLink" href="/donate">Donate</a>')
-    expect(out).toContain('href="https://github.com/gregrickaby/viewer-for-reddit"')
-  })
-})
-
 describe('feed pages', () => {
   it('renders the home feed', async () => {
     expect(homeMetadata).toEqual({ title: 'Home' })
     const out = await renderServer(
       <HomePage params={Promise.resolve({})} searchParams={searchParams} />,
     )
-    expect(out).toContain('<h1 class="title">Home</h1>')
+    expect(out).toContain('<h1 class="visually-hidden">Home</h1>')
     expect(out).toContain('<article')
   })
 
@@ -183,7 +90,35 @@ describe('feed pages', () => {
         searchParams={searchParams}
       />,
     )
-    expect(popular).toContain('class="subreddit"')
+    expect(popular).toContain('aria-label="Sort by: Hot"')
+    expect(popular).not.toContain('class="subreddit"')
+  })
+
+  it('never reads the community for Popular or All, which have no about page', async () => {
+    const { getSubreddit } = await import('@/lib/reddit/reads')
+    vi.mocked(getSubreddit).mockClear()
+    for (const subreddit of ['popular', 'ALL']) {
+      await renderServer(
+        <subredditPage.default
+          params={Promise.resolve({ subreddit })}
+          searchParams={searchParams}
+        />,
+      )
+    }
+    expect(getSubreddit).not.toHaveBeenCalled()
+  })
+
+  it('titles Popular and All in lower case, like their heading, and other names as typed', async () => {
+    const title = async (subreddit: string) =>
+      (
+        await subredditPage.generateMetadata({
+          params: Promise.resolve({ subreddit }),
+          searchParams,
+        })
+      ).title
+    expect(await title('Popular')).toBe('r/popular')
+    expect(await title('ALL')).toBe('r/all')
+    expect(await title('PICS')).toBe('r/PICS')
   })
 
   it("renders the viewer's own multi and someone else's", async () => {
@@ -194,11 +129,10 @@ describe('feed pages', () => {
     const mine = await renderServer(
       <ownMultiPage.default params={own} searchParams={searchParams} />,
     )
-    expect(mine).toContain('m/<!-- -->news')
+    expect(mine).toMatch(/<h1[^>]*>m\/news<\/h1>/)
     expect(mine).not.toContain('by u/')
-    expect(mine).toContain('aria-label="Breadcrumb"')
-    expect(mine).toContain('href="/home"')
-    expect(mine).toContain('← Home')
+    expect(mine).toContain('aria-label="Sort by: Hot"')
+    expect(mine).not.toContain('aria-label="Breadcrumb"')
 
     const theirs = Promise.resolve({ username: 'kn0thing', multi: 'tech' })
     expect(await userMultiPage.generateMetadata({ params: theirs, searchParams })).toEqual({
@@ -218,22 +152,7 @@ describe('feed pages', () => {
         searchParams={searchParams}
       />,
     )
-    expect(out).not.toContain('m/<!-- -->news')
-  })
-})
-
-describe('SettingsMenu', () => {
-  it('is a gear in the header with the theme and NSFW blur toggles', async () => {
-    const out = await renderServer(<SettingsMenu />)
-    expect(out).toContain('aria-label="Settings"')
-    expect(out).toContain('popoverTarget="settings-menu"')
-    expect(out).toContain('Dark mode')
-    expect(out).toContain('Always dark')
-    expect(out).toContain('aria-checked="true"')
-    expect(out).toContain('Hides adult images and videos')
-    expect(out).toContain('aria-checked="false"')
-    expect(out).toContain('Blur NSFW media')
-    expect(await renderServer(<SettingsMenuSkeleton />)).toContain('aria-hidden="true"')
+    expect(out).not.toMatch(/<h1[^>]*>m\/news<\/h1>/)
   })
 })
 
@@ -241,7 +160,7 @@ describe('settings and status pages', () => {
   it('shows both settings with their current values', async () => {
     expect(settingsMetadata).toEqual({ title: 'Settings' })
     const out = await renderServer(<SettingsPage />)
-    expect(out).toContain('Dark mode')
+    expect(out).toContain('Display mode')
     expect(out).toContain('Blur NSFW media')
   })
 

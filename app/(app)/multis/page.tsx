@@ -1,29 +1,42 @@
-import type { Metadata, Route } from 'next'
-import Link from 'next/link'
+import type { Metadata } from 'next'
 import { Suspense } from 'react'
 
-import styles from '@/app/(app)/feed-page.module.css'
 import { createMultiForm } from '@/app/actions/multis'
-import feed from '@/components/feed/feed.module.css'
-import { ForbiddenPanel } from '@/components/feed/forbidden-panel'
+import { SettingsSection } from '@/components/design/settings/settings-section'
+import { ButtonLink } from '@/components/design/ui/button'
+import { EmptyState } from '@/components/design/ui/empty-state'
+import { ListRow, ListRows } from '@/components/design/ui/list-row'
+import { ListRowSkeleton } from '@/components/design/ui/list-row-skeleton'
+import { TextField } from '@/components/design/ui/text-field'
+import styles from '@/components/feed/listing-feed.module.css'
+import { ListingBackLink, ListingTitle } from '@/components/feed/listing-heading'
+import { readFailure } from '@/components/feed/read-failure'
 import { ActionForm } from '@/components/islands/action-form'
+import { FeedError } from '@/components/islands/feed-error'
 import { PendingButton } from '@/components/islands/pending-button'
-import { SectionError } from '@/components/islands/section-error'
 import { PageTransition, Reveal, SkeletonExit } from '@/components/motion/transitions'
-import { SubredditRowsSkeleton } from '@/components/subreddit/subreddit-row'
-import { BackLink } from '@/components/ui/back-link'
-import { handleReadError } from '@/lib/reddit/read-errors'
+import { memberKinds } from '@/lib/reddit/names'
 import { getMyMultis } from '@/lib/reddit/reads'
+import { getSettings } from '@/lib/settings'
 import type { MultiView } from '@/lib/view-models'
 
 import multis from './multis.module.css'
 
-export const metadata: Metadata = { title: 'Multireddits' }
+export const metadata: Metadata = { title: 'Custom feeds' }
 
-const VISIBILITY: Record<string, string> = {
+const VISIBILITY: Record<MultiView['visibility'], string> = {
   private: 'Private',
   public: 'Public',
   hidden: 'Hidden',
+}
+
+function details(multi: MultiView): string {
+  const count = multi.subreddits.length
+  const kinds = memberKinds(multi.subreddits)
+  const one = { communities: 'community', people: 'person' } as Partial<
+    Record<typeof kinds, string>
+  >
+  return `${count} ${count === 1 ? (one[kinds] ?? kinds) : kinds} · ${VISIBILITY[multi.visibility]}`
 }
 
 async function MultiList() {
@@ -31,60 +44,50 @@ async function MultiList() {
   try {
     all = await getMyMultis()
   } catch (error) {
-    return <ForbiddenPanel reason={handleReadError(error)} />
+    return readFailure(error)
   }
   if (all.length === 0) {
     return (
-      <div className={feed.notice}>
-        <p className={feed.noticeTitle}>No multireddits yet</p>
-        <p>A multireddit combines several communities into one feed. Create one below.</p>
-      </div>
+      <EmptyState title="No custom feeds yet">
+        A custom feed combines several communities into one feed. Create one below.
+      </EmptyState>
     )
   }
+  const blurNsfw = all.some((multi) => multi.nsfw) && (await getSettings()).blurNsfw
   return (
-    <ul className={multis.list} role="list">
+    <ListRows>
       {all.map((multi) => (
-        <li className={multis.row} key={multi.name}>
-          <div className={multis.text}>
-            <Link
-              className={multis.name}
-              href={multi.href as Route}
-              transitionTypes={['nav-forward']}
-            >
-              {multi.displayName}
-            </Link>
-            <p className={multis.meta}>
-              {multi.subreddits.length}{' '}
-              {multi.subreddits.length === 1 ? 'community' : 'communities'} ·{' '}
-              {VISIBILITY[multi.visibility]}
-            </p>
-          </div>
-          {multi.canEdit ? (
-            <Link
-              className={multis.edit}
-              href={`/multis/${multi.name}` as Route}
-              transitionTypes={['nav-forward']}
-            >
-              Edit
-            </Link>
-          ) : null}
-        </li>
+        <ListRow
+          actions={
+            multi.canEdit ? (
+              <ButtonLink href={`/multis/${multi.name}`} variant="secondary">
+                Edit
+              </ButtonLink>
+            ) : undefined
+          }
+          blurred={blurNsfw && multi.nsfw}
+          details={details(multi)}
+          href={multi.href}
+          key={`${multi.owner}/${multi.name}`}
+          name={multi.displayName}
+          src={multi.icon}
+        />
       ))}
-    </ul>
+    </ListRows>
   )
 }
 
 export default function MultisPage() {
   return (
     <PageTransition>
-      <div className={styles.page}>
-        <BackLink href="/home">Home</BackLink>
-        <h1 className={styles.title}>Multireddits</h1>
-        <SectionError title="Couldn't load your multireddits">
+      <div className={`${styles.page} ${multis.headings}`}>
+        <ListingBackLink href="/home">Home</ListingBackLink>
+        <ListingTitle title="Custom feeds" />
+        <FeedError title="Couldn't load your custom feeds">
           <Suspense
             fallback={
               <SkeletonExit>
-                <SubredditRowsSkeleton />
+                <ListRowSkeleton />
               </SkeletonExit>
             }
           >
@@ -92,26 +95,23 @@ export default function MultisPage() {
               <MultiList />
             </Reveal>
           </Suspense>
-        </SectionError>
+        </FeedError>
 
-        <section aria-labelledby="new-multi" className={multis.panel}>
-          <h2 className={multis.heading} id="new-multi">
-            New multireddit
-          </h2>
+        <SettingsSection id="new-feed" title="New custom feed">
           <ActionForm action={createMultiForm} className={multis.form}>
-            <label className={multis.field}>
-              <span>Name</span>
-              <input className={multis.input} maxLength={50} name="displayName" required />
-            </label>
-            <label className={multis.field}>
-              <span>Description (optional)</span>
-              <textarea className={multis.input} maxLength={500} name="description" rows={2} />
-            </label>
+            <TextField label="Name" maxLength={50} name="displayName" required />
+            <TextField
+              label="Description (optional)"
+              maxLength={500}
+              multiline
+              name="description"
+              rows={2}
+            />
             <div>
               <PendingButton>Create</PendingButton>
             </div>
           </ActionForm>
-        </section>
+        </SettingsSection>
       </div>
     </PageTransition>
   )

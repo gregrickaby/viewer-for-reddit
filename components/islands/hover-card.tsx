@@ -1,10 +1,17 @@
 'use client'
 
 import { usePathname } from 'next/navigation'
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react'
 
 import { loadHoverCard } from '@/app/actions/hover-card'
-import styles from '@/components/hover-card/hover-card.module.css'
+import { HoverCardBox, PreviewNotice, PreviewSkeleton } from '@/components/design/ui/hover-card'
 import { HOVER_CARD_ID, hoverCardTarget } from '@/lib/hover-card'
 
 /** Hover cards are for a mouse or trackpad. Touch keeps the plain links. */
@@ -17,7 +24,7 @@ function subscribe(onChange: () => void) {
 }
 
 /** Interest invokers (`interestfor`) and a pointer that can hover. */
-export function canShowHoverCards(): boolean {
+function canShowHoverCards(): boolean {
   return (
     'interestForElement' in HTMLAnchorElement.prototype && window.matchMedia(POINTER_QUERY).matches
   )
@@ -44,11 +51,16 @@ interface InterestEvent extends Event {
 export function HoverCard() {
   const supported = useSyncExternalStore(subscribe, canShowHoverCards, () => false)
   const pathname = usePathname()
+  // With the session ended there is nothing to show, so nothing more is asked.
+  const [ended, setEnded] = useState(false)
   // A new page starts with no cards, so the ones kept stay few and current.
-  return supported ? <HoverCardPopover key={pathname} /> : null
+  return supported && !ended ? (
+    <HoverCardPopover key={pathname} onEnded={() => setEnded(true)} />
+  ) : null
 }
 
-function HoverCardPopover() {
+function HoverCardPopover({ onEnded }: { onEnded: () => void }) {
+  const ended = useEffectEvent(onEnded)
   const popover = useRef<HTMLDivElement>(null)
   const requested = useRef(new Set<string>())
   const [current, setCurrent] = useState<string | null>(null)
@@ -74,12 +86,14 @@ function HoverCardPopover() {
       settle({ status: 'loading' }, false)
       loadHoverCard({ kind, name }).then(
         (result) =>
-          result.ok
-            ? settle({ status: 'ready', node: result.data }, false)
-            : settle(
-                { status: 'failed', message: result.error.message },
-                result.error.code !== 'INVALID',
-              ),
+          !result.ok && result.error.code === 'SIGNED_OUT'
+            ? ended()
+            : result.ok
+              ? settle({ status: 'ready', node: result.data }, false)
+              : settle(
+                  { status: 'failed', message: result.error.message },
+                  result.error.code !== 'INVALID',
+                ),
         () => settle({ status: 'failed', message: "Couldn't load this preview." }, true),
       )
     }
@@ -90,19 +104,14 @@ function HoverCardPopover() {
 
   const state = current ? cards.get(current) : undefined
   return (
-    <div className={styles.popover} id={HOVER_CARD_ID} popover="hint" ref={popover}>
+    <HoverCardBox id={HOVER_CARD_ID} ref={popover}>
       {state?.status === 'ready' ? (
         state.node
       ) : state?.status === 'failed' ? (
-        <div className={styles.card}>
-          <p className={styles.notice}>{state.message}</p>
-        </div>
+        <PreviewNotice message={state.message} />
       ) : (
-        <div aria-busy="true" className={styles.card}>
-          <span className={`skeleton ${styles.skeletonLine}`} />
-          <span className={`skeleton ${styles.skeletonLine} ${styles.skeletonShort}`} />
-        </div>
+        <PreviewSkeleton />
       )}
-    </div>
+    </HoverCardBox>
   )
 }

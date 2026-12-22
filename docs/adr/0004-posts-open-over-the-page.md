@@ -1,7 +1,7 @@
 # 0004. Posts open over the page
 
 - Date: 2026-12-14
-- Status: Proposed
+- Status: Accepted
 
 ## Context
 
@@ -15,16 +15,17 @@ A post opened from inside the app renders in the `@post` slot of `app/(app)/layo
 
 The slot goes first in `<main>`. `PostStack` (`components/islands/post-stack.tsx`) wraps the post:
 
-- On a touch screen (`pointer: coarse`) it is a fixed strip below the header: an empty view, then the post, which scrolls on its own (`data-scroll-root`). The page underneath keeps window scrolling. It is `inert`, and it slides and dims on the strip's scroll timeline. When the empty view snaps into sight, the stack goes back to the page under the post.
-- Anything else (a mouse, or no pointer at all) gets the post in place of the page in `<main>`, scrolling with the window, as before.
+- On a touch screen (`pointer: coarse`) it is a fixed strip below the header (`--header-pinned`, which is the header's whole height: 112px on a phone with its 48px search row, 57px from 768px, plus the safe area): an empty view, then the post, which scrolls on its own (`data-scroll-root`). The page underneath keeps window scrolling. It is `inert`, and it slides and dims on the strip's scroll timeline. When the empty view snaps into sight, the stack goes back to the page under the post.
+- On a phone (under 768px) the header scrolls away with the page. While a post is open on a touch screen it is held at the top (`position: sticky`), so the strip never leaves a gap or sits under it. From 768px the header is always sticky. `--header-height` is what sticks to the top of the window (0 on a phone), and `--header-pinned` is what the header covers when held. The post's padding and `<main>`'s clear the bottom tabs (`--bottom-tabs-space`), and the sidebar is a column from 1200px, where the strip starts beside it.
+- Anything else (a mouse, or no pointer at all) gets the post in place of the page in `<main>`, scrolling with the window.
 
 ## Consequences
 
-- Code that scrolls the window to move the reader in a post uses `scrollRoot()` (`lib/scroll-root.ts`), since on a touch screen the post scrolls on its own.
+- Code that scrolls the window to move the reader in a post uses `scrollRoot()` (`lib/browser/scroll-root.ts`), since on a touch screen the post scrolls on its own.
 - The slot keeps the last post through soft navigation to other routes, so `PostStack` hides itself when the path changes. A catch-all page in the slot is not an option: strict route matching rejects it, because it also claims `/about` and `/donate`.
 - Styles that hide or move the page under a post target the children of `<main>` beside `[data-post-stack]`, never `<main>` itself. A transform on `<main>` would become the containing block of the fixed strip.
 - A swipe goes back past the entries the post added itself (a comment sort, more replies), counted with the Navigation API, so it always lands on the page under the post.
-- `proxy.ts` removes the `Next-Url` request header when a request is for the post the reader is already on (`isSamePost`). Without that, a comment sort or "more replies" on a full post page (a shared link or a reload) would open the post over itself. Keep it when changing the proxy. Removing the header makes Next answer that request with one 307, because the `_rsc` hash in the URL covers `Next-Url`. Next strips the flight headers and `_rsc` before the proxy runs, so the proxy can't compute the new hash or fix the redirect. Links to the same post (comment sorts, more replies, a comment's Link, View all comments, and View context on a comment card shown inside its own post, which has no `context`) therefore set `prefetch={false}`: a preload would be redirected too, and a long thread has hundreds of them. Add `prefetch={false}` to any new link that points at the post it is shown on.
-- The page under a post stays rendered and its effects keep running, unlike a page Next hides. `usePolling` rests while `useUnderPost()` is true, so it costs no Reddit calls behind a post.
+- `proxy.ts` removes the `Next-Url` request header when a request is for the post the reader is already on (`isSamePost`). Without that, a comment sort or "more replies" on a full post page (a shared link or a reload) would open the post over itself. Keep it when changing the proxy. Removing the header alone breaks the request: the `_rsc` hash in the URL covers `Next-Url`, Next answers a mismatch with a 307 (`experimental.validateRSCRequestHeaders`, which stays on), and the router replays that redirect up to 20 times, so one sort asked for the post 21 times. So `next.config.ts` sets `skipProxyUrlNormalize`, which lets the proxy see the router's headers and `_rsc`, and `stayOnPost` rewrites the request to the hash of the headers that are left. It does so only when the hash that came in was right. The hash functions are Next internals (`next/dist`), so check them on a Next upgrade; `tests/unit/proxy.test.ts` and `e2e/post-page.spec.ts` count on them. With the option on, the proxy must keep `_rsc` out of any address it hands on, and build redirects and rewrites on `request.url`. Links to the same post (comment sorts, more replies, a comment's time, View all comments, and View context on a comment card shown inside its own post, which has no `context`) set `prefetch={false}`: a long thread has hundreds of them. Add `prefetch={false}` to any new link that points at the post it is shown on. `e2e/same-post-preload.spec.ts` guards it; keep it passing when those links change.
+- The page under a post stays rendered and its effects keep running, unlike a page Next hides. `usePolling` rests while `useUnderPost()` is true, so it costs no Reddit calls behind a post. Video players pause and embeds unload there for the same reason: `inert` doesn't stop sound.
 - Other pages (subreddit, user, settings) keep the browser's own back.
-- With the slot in place, `next dev` reports uncached data on `/home`, with only Next's own frames in the stack. Revisit it once CI shows whether the build agrees.
+- With the slot in place, `next dev` reports uncached data on `/home`, with only Next's own frames in the stack. The production build doesn't report it: it passes in CI.

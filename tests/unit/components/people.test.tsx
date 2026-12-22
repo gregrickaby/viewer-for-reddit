@@ -1,5 +1,7 @@
+import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { Icon } from '@/components/design/ui/icon'
 import type { CommentView, ListItem, Page, ProfileView, SubredditView } from '@/lib/view-models'
 import { renderServer } from '@/tests/helpers/render-server'
 import { html, multiView, postView, subredditView } from '@/tests/helpers/views'
@@ -64,13 +66,22 @@ const getProfile = vi.fn(async () => {
 const searchSubreddits = vi.fn(async () => state.search)
 const searchPeople = vi.fn(async () => state.search)
 const searchPosts = vi.fn(async (): Promise<Page<ListItem>> => state.saved)
+const searchCommunityPosts = vi.fn(async (): Promise<Page<ListItem>> => {
+  if (state.listingError) throw state.listingError
+  return state.saved
+})
+const searchAll = vi.fn(async () => ({ communities: state.search.items, posts: state.saved }))
+const searchPeoplePreview = vi.fn(async (): Promise<SubredditView[]> => [])
 vi.mock('@/lib/reddit/people', () => ({
   getSaved,
   getUserListing,
   getProfile,
+  searchAll,
   searchSubreddits,
   searchPeople,
+  searchPeoplePreview,
   searchPosts,
+  searchCommunityPosts,
 }))
 vi.mock('@/lib/reddit/reads', () => ({
   getMySubscriptions: vi.fn(async () => state.subscriptions),
@@ -80,11 +91,6 @@ vi.mock('@/lib/reddit/reads', () => ({
   }),
 }))
 vi.mock('@/app/actions/multis', () => ({ setMembership: vi.fn() }))
-vi.mock('@/components/islands/copy-markdown', () => ({
-  CopyMarkdown: ({ fullname, post }: { fullname: string; post: string | null }) => (
-    <i data-copy={fullname} data-post={post ?? 'none'} />
-  ),
-}))
 vi.mock('@/components/islands/translate-button', () => ({
   TranslateButton: ({ fullname, iconOnly }: { fullname: string; iconOnly?: boolean }) => (
     <i data-icon-only={iconOnly ? '' : undefined} data-translate-for={fullname} />
@@ -92,11 +98,13 @@ vi.mock('@/components/islands/translate-button', () => ({
 }))
 vi.mock('@/lib/auth/session', () => ({ getUsername: vi.fn(async () => state.viewer) }))
 vi.mock('@/lib/settings', () => ({
-  getSettings: vi.fn(async () => ({ theme: 'system', blurNsfw: true })),
+  getSettings: vi.fn(async () => ({ theme: 'system', blurNsfw: true, feedView: 'card' })),
 }))
 vi.mock('@/lib/request-time', () => ({ requestTime: vi.fn(async () => 1_700_003_600_000) }))
+vi.mock('@/app/actions/settings', () => ({ setFeedView: vi.fn() }))
 vi.mock('@/app/actions/things', () => ({ vote: vi.fn(), setSaved: vi.fn() }))
 vi.mock('@/app/actions/subscriptions', () => ({ setSubscription: vi.fn() }))
+vi.mock('@/app/actions/settings', () => ({ setFeedView: vi.fn() }))
 vi.mock('next/navigation', () => ({
   redirect: vi.fn(),
   notFound: vi.fn(() => {
@@ -106,21 +114,15 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: vi.fn() }),
 }))
 
-const { CommentCard } = await import('@/components/feed/comment-card')
-const { ItemList, firstFullname } = await import('@/components/feed/item-list')
-const { Tabs } = await import('@/components/ui/tabs')
-const { ProfileHeader, ProfileHeaderSkeleton } = await import('@/components/profile/profile-header')
-const { SubredditRows, SubredditRowsSkeleton } =
-  await import('@/components/subreddit/subreddit-row')
 const savedPage = await import('@/app/(app)/saved/page')
 const profilePage = await import('@/app/(app)/user/[username]/page')
 const subscriptionsPage = await import('@/app/(app)/subreddits/page')
 const searchPage = await import('@/app/(app)/search/page')
+const communitySearchPage = await import('@/app/(app)/r/[subreddit]/search/page')
 const errors = await import('@/lib/reddit/errors')
 const { getMySubscriptions } = await import('@/lib/reddit/reads')
 const { redirect } = await import('next/navigation')
 
-const now = 1_700_003_600_000
 const user = {
   name: 'kn0thing',
   fullname: 't2_1' as const,
@@ -145,194 +147,6 @@ beforeEach(() => {
   state.search = { items: [], after: null, before: null }
   state.viewer = 'spez'
   state.multisError = false
-})
-
-describe('CommentCard', () => {
-  it('shows the post it belongs to and a context link', async () => {
-    const out = await renderServer(<CommentCard comment={commentView()} now={now} />)
-    expect(out).toContain('href="/r/pics/comments/abc/a_post"')
-    expect(out).toContain('r/<!-- -->pics')
-    expect(out).toContain('href="/user/alice"')
-    expect(out).toContain('<p>Nice</p>')
-    expect(out).toContain('View context')
-    expect(out).toContain('aria-pressed="true"')
-  })
-
-  it('says who a comment answers when it is shown out of place', async () => {
-    const out = await renderServer(
-      <CommentCard comment={commentView({ context: null })} now={now} replyTo="bob" />,
-    )
-    expect(out).toContain('Replying to u/<!-- -->bob')
-    expect(await renderServer(<CommentCard comment={commentView()} now={now} />)).not.toContain(
-      'Replying to',
-    )
-  })
-
-  it('handles missing context, deleted authors, and removed bodies', async () => {
-    const deleted = await renderServer(
-      <CommentCard
-        comment={commentView({ context: null, author: null, body: null, removal: 'deleted' })}
-        now={now}
-      />,
-    )
-    expect(deleted).toContain('[deleted]')
-    expect(deleted).toContain('Deleted by its author.')
-    const removed = await renderServer(
-      <CommentCard comment={commentView({ body: null, removal: 'removed' })} now={now} />,
-    )
-    expect(removed).toContain('Removed.')
-    expect(deleted).not.toContain('data-copy')
-    expect(removed).not.toContain('data-copy')
-  })
-
-  it('offers translation only when asked, and only for a comment with text', async () => {
-    const plain = await renderServer(<CommentCard comment={commentView()} now={now} />)
-    expect(plain).not.toContain('data-translate')
-    const live = await renderServer(
-      <CommentCard comment={commentView({ fullname: 't1_live' })} now={now} translatable />,
-    )
-    expect(live).toContain('<i data-translate-for="t1_live"></i>')
-    expect(live).toMatch(/<div [^>]*data-translate="">/)
-    const removed = await renderServer(
-      <CommentCard
-        comment={commentView({ body: null, removal: 'removed' })}
-        now={now}
-        translatable
-      />,
-    )
-    expect(removed).not.toContain('data-translate')
-  })
-
-  it("offers copy as Markdown with the comment's post", async () => {
-    const out = await renderServer(
-      <CommentCard comment={commentView({ postFullname: 't3_zzz' })} now={now} />,
-    )
-    expect(out).toContain('<i data-copy="t1_c1" data-post="t3_zzz"></i>')
-    const orphan = await renderServer(
-      <CommentCard comment={commentView({ postFullname: null })} now={now} />,
-    )
-    expect(orphan).not.toContain('data-copy')
-  })
-})
-
-describe('ItemList', () => {
-  const items: ListItem[] = [
-    { kind: 'post', post: postView() },
-    { kind: 'comment', comment: commentView() },
-  ]
-
-  it('renders posts and comments in order', async () => {
-    const out = await renderServer(
-      <ItemList blurNsfw empty={{ title: 'x', detail: 'y' }} items={items} now={now} />,
-    )
-    expect(out.indexOf('post-abc-title')).toBeLessThan(out.indexOf('View context'))
-    expect(firstFullname(items)).toBe('t3_abc')
-    expect(firstFullname([items[1]!])).toBe('t1_c1')
-    expect(firstFullname([])).toBeUndefined()
-  })
-
-  it('has an empty state', async () => {
-    const out = await renderServer(
-      <ItemList blurNsfw empty={{ title: 'Empty', detail: 'None' }} items={[]} now={now} />,
-    )
-    expect(out).toContain('Empty')
-  })
-})
-
-describe('Tabs', () => {
-  it('marks the current tab', async () => {
-    const out = await renderServer(
-      <Tabs
-        label="Kinds"
-        tabs={[
-          { href: '/a', label: 'A', current: true },
-          { href: '/b', label: 'B', current: false },
-        ]}
-      />,
-    )
-    expect(out).toContain('aria-label="Kinds"')
-    expect(out).toMatch(/<a aria-current="page"[^>]*href="\/a"/)
-  })
-})
-
-describe('ProfileHeader', () => {
-  it('shows karma, cake day, bio, and Follow', async () => {
-    const out = await renderServer(
-      <ProfileHeader multis={[multiView()]} profile={{ kind: 'active', user }} viewer="spez" />,
-    )
-    expect(out).toContain('u/<!-- -->kn0thing')
-    expect(out).toContain('12.5k<!-- --> karma')
-    expect(out).toContain('Cake day <!-- -->June 5, 2005')
-    expect(out).toContain('Co-founder')
-    expect(out).toContain('Follow')
-    expect(out).toContain('aria-label="Add u/kn0thing to a multireddit"')
-    expect(out).toContain('name="subreddit" value="u_kn0thing"')
-  })
-
-  it('hides the multi menu without multis', async () => {
-    const out = await renderServer(
-      <ProfileHeader multis={null} profile={{ kind: 'active', user }} viewer="spez" />,
-    )
-    expect(out).not.toContain('a multireddit')
-  })
-
-  it('hides Follow on your own profile and falls back without an avatar', async () => {
-    const out = await renderServer(
-      <ProfileHeader
-        multis={[multiView()]}
-        profile={{ kind: 'active', user: { ...user, icon: null, bio: null, nsfw: true } }}
-        viewer="KN0THING"
-      />,
-    )
-    expect(out).not.toContain('Follow')
-    expect(out).not.toContain('a multireddit')
-    expect(out).toContain('class="avatarFallback"')
-    expect(out).toContain('NSFW')
-  })
-
-  it('explains suspended accounts', async () => {
-    const out = await renderServer(
-      <ProfileHeader
-        multis={[multiView()]}
-        profile={{ kind: 'suspended', name: 'gone' }}
-        viewer={null}
-      />,
-    )
-    expect(out).not.toContain('a multireddit')
-    expect(out).toContain('This account has been suspended by Reddit.')
-    expect(await renderServer(<ProfileHeaderSkeleton />)).toContain('Loading profile…')
-  })
-})
-
-describe('SubredditRows', () => {
-  it('lists communities and people with their buttons', async () => {
-    const out = await renderServer(
-      <SubredditRows
-        confirmLeave
-        items={[
-          subredditView({ title: 'Reddit Pics' }),
-          subredditView({
-            name: 'spez',
-            fullname: 't5_u',
-            href: '/user/spez',
-            kind: 'user',
-            icon: null,
-            subscribers: null,
-            nsfw: true,
-          }),
-        ]}
-        showDescription
-      />,
-    )
-    expect(out).toContain('r/<!-- -->pics')
-    expect(out).toContain('33.5m<!-- --> members')
-    expect(out).toContain('Reddit Pics')
-    expect(out).toContain('<p>Pictures</p>')
-    expect(out).toContain('u/<!-- -->spez')
-    expect(out).toContain('Leave<!-- --> <!-- -->r/pics<!-- -->?')
-    expect(out).toContain('Unfollow<!-- --> <!-- -->u/spez<!-- -->?')
-    expect(await renderServer(<SubredditRowsSkeleton />)).toContain('aria-busy="true"')
-  })
 })
 
 describe('/saved', () => {
@@ -430,9 +244,27 @@ describe('/subreddits', () => {
     )
     expect(out).toContain('Communities (2)')
     expect(out).toContain('People (1)')
-    expect(out).toContain('r/<!-- -->programming')
-    expect(out).not.toContain('u/<!-- -->spez')
-    expect(out).toContain('Leave<!-- --> <!-- -->r/programming<!-- -->?')
+    expect(out).toContain('r/programming')
+    expect(out).not.toContain('u/spez')
+    expect(out).toContain('Leave r/programming?')
+  })
+
+  it('draws a community without a picture with the r/ icon, and a person with the person icon', async () => {
+    state.subscriptions = [
+      subredditView({ icon: null }),
+      subredditView({ name: 'spez', fullname: 't5_u', kind: 'user', icon: null }),
+    ]
+    const icon = (name: 'community-fill' | 'you-filled', size: number) =>
+      renderToStaticMarkup(<Icon name={name} size={size} />)
+    for (const [tab, expected] of [
+      ['communities', icon('community-fill', 40)],
+      ['people', icon('you-filled', 26)],
+    ] as const) {
+      const out = await renderServer(
+        <subscriptionsPage.default params={Promise.resolve({})} searchParams={search({ tab })} />,
+      )
+      expect(out).toContain(expected)
+    }
   })
 
   it('filters by name or title, and switches to people', async () => {
@@ -442,8 +274,8 @@ describe('/subreddits', () => {
         searchParams={search({ q: 'PICS' })}
       />,
     )
-    expect(filtered).toContain('r/<!-- -->pics')
-    expect(filtered).not.toContain('r/<!-- -->programming')
+    expect(filtered).toContain('r/pics')
+    expect(filtered).not.toContain('r/programming')
     expect(filtered).toContain('href="/subreddits?tab=people&amp;q=PICS"')
     const people = await renderServer(
       <subscriptionsPage.default
@@ -451,7 +283,8 @@ describe('/subreddits', () => {
         searchParams={search({ tab: 'people' })}
       />,
     )
-    expect(people).toContain('u/<!-- -->spez')
+    expect(people).toContain('u/spez')
+    expect(people).toContain('Unfollow u/spez?')
     expect(people).toContain('<input type="hidden" name="tab" value="people"/>')
   })
 
@@ -493,14 +326,16 @@ describe('/search', () => {
     const out = await renderServer(
       <searchPage.default
         params={Promise.resolve({})}
-        searchParams={search({ q: 'typescript' })}
+        searchParams={search({ q: 'typescript', tab: 'communities' })}
       />,
     )
     expect(searchSubreddits).toHaveBeenLastCalledWith('typescript', expect.any(Object))
     expect(out).toContain('r/<!-- -->typescript')
-    expect(out).toContain('href="/search?q=typescript&amp;after=t5_ts&amp;count=25"')
+    expect(out).toContain(
+      'href="/search?q=typescript&amp;tab=communities&amp;after=t5_ts&amp;count=25"',
+    )
     expect(out).toContain('<noscript><nav')
-    expect(out).toContain('aria-label="Add r/typescript to a multireddit"')
+    expect(out).toContain('aria-label="+ Multi: Add r/typescript to a custom feed"')
   })
 
   it('still shows results when multis fail to load', async () => {
@@ -513,11 +348,11 @@ describe('/search', () => {
     const out = await renderServer(
       <searchPage.default
         params={Promise.resolve({})}
-        searchParams={search({ q: 'typescript' })}
+        searchParams={search({ q: 'typescript', tab: 'communities' })}
       />,
     )
     expect(out).toContain('r/<!-- -->typescript')
-    expect(out).not.toContain('to a multireddit')
+    expect(out).not.toContain('to a custom feed')
   })
 
   it('searches people and posts from their tabs, and keeps the tab in its links', async () => {
@@ -534,7 +369,7 @@ describe('/search', () => {
     )
     expect(searchPeople).toHaveBeenLastCalledWith('spez', expect.any(Object))
     expect(people).toContain('u/<!-- -->spez')
-    expect(people).not.toContain('to a multireddit')
+    expect(people).not.toContain('to a custom feed')
 
     state.saved = { items: [{ kind: 'post', post: postView() }], after: null, before: null }
     const posts = await renderServer(
@@ -570,7 +405,7 @@ describe('/search', () => {
     const out = await renderServer(
       <searchPage.default params={Promise.resolve({})} searchParams={search({ q: 'zzz' })} />,
     )
-    expect(out).toContain('No communities match &quot;zzz&quot;')
+    expect(out).toContain('No results match &quot;zzz&quot;')
   })
 })
 
@@ -590,7 +425,7 @@ describe('failed reads', () => {
     },
     {
       name: '/search',
-      read: searchSubreddits,
+      read: searchAll,
       render: () =>
         renderServer(<searchPage.default params={empty} searchParams={search({ q: 'x' })} />),
     },
@@ -607,5 +442,52 @@ describe('failed reads', () => {
     // `redirect` is mocked not to throw, so the error reaches the section boundary.
     await render().catch(() => {})
     expect(redirect).toHaveBeenCalledWith('/api/auth/signout?reason=expired')
+  })
+})
+
+describe('/r/[subreddit]/search', () => {
+  const params = Promise.resolve({ subreddit: 'pics' })
+  const render = (query: Record<string, string>, at = params) =>
+    renderServer(<communitySearchPage.default params={at} searchParams={search(query)} />)
+
+  it('searches that community, posts only, and keeps its links there', async () => {
+    state.saved = { items: [{ kind: 'post', post: postView() }], after: 't3_next', before: null }
+    const out = await render({ q: 'cats' })
+    expect(searchCommunityPosts).toHaveBeenLastCalledWith('pics', 'cats', expect.any(Object))
+    expect(out).toContain('href="/r/pics"')
+    expect(out).toContain('href="/r/pics/search?q=cats&amp;after=t3_next&amp;count=25"')
+    expect(out).not.toContain('Search types')
+    expect(
+      await communitySearchPage.generateMetadata({ params, searchParams: search({}) }),
+    ).toEqual({ title: 'Search in r/pics' })
+  })
+
+  it('asks for words before reading anything', async () => {
+    searchCommunityPosts.mockClear()
+    expect(await render({})).toContain('Search in r/pics')
+    expect(searchCommunityPosts).not.toHaveBeenCalled()
+  })
+
+  it('says when no posts match', async () => {
+    expect(await render({ q: 'zzz' })).toContain('No posts match &quot;zzz&quot;')
+  })
+
+  it('is not found for a name that is not a community, or one Reddit does not have', async () => {
+    searchCommunityPosts.mockClear()
+    const bad = Promise.resolve({ subreddit: 'a+b' })
+    // The Suspense boundary takes the throw on the server and names it in the HTML.
+    expect(await render({ q: 'x' }, bad)).toContain('NEXT_NOT_FOUND')
+    expect(searchCommunityPosts).not.toHaveBeenCalled()
+    state.listingError = new errors.RedditNotFoundError()
+    expect(await render({ q: 'x' })).toContain('NEXT_NOT_FOUND')
+  })
+
+  it.each([
+    ['private', 'private'],
+    ['banned', 'banned'],
+    ['quarantined', 'href="https://www.reddit.com/r/pics"'],
+  ] as const)('explains a %s community', async (reason, shown) => {
+    state.listingError = new errors.RedditForbiddenError(reason)
+    expect(await render({ q: 'x' })).toContain(shown)
   })
 })

@@ -56,3 +56,8 @@ next-env.d.ts
 
 # Agent worktrees
 .claude/worktrees/
+
+# storybook
+/storybook-static/
+# actual and diff images of a failed screenshot comparison; the baselines in __screenshots__ are committed
+/.vitest/

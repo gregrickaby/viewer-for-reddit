@@ -208,10 +208,10 @@ async function run(colorScheme: 'light' | 'dark') {
   await next.click()
   await page.waitForURL(/\/comments\//)
   await page.locator('[data-post-stack] #comments article').first().waitFor()
+  await page.getByRole('button', { name: 'Sort by Best', exact: true }).click()
   await page
-    .locator('[data-post-stack]')
-    .getByRole('navigation', { name: 'Sort comments' })
-    .getByRole('link', { name: 'New' })
+    .getByRole('dialog', { name: 'Sort by' })
+    .getByRole('link', { name: 'New', exact: true })
     .click()
   await page.waitForURL(/sort=new/)
   await page.waitForTimeout(600)
@@ -243,7 +243,7 @@ async function run(colorScheme: 'light' | 'dark') {
   if (galleryLink) {
     await page.waitForURL(/\/comments\/e2eh\//)
     const track = page.locator(
-      '[data-post-stack] section[data-gallery] ul[aria-roledescription="carousel"]',
+      '[data-post-stack] [aria-roledescription="carousel"] [role="group"][aria-label="Slides"]',
     )
     await track.waitFor()
     await track.evaluate((el) => el.scrollIntoView({ block: 'center' }))
@@ -359,7 +359,7 @@ async function runScriptScroll() {
   await page.locator('[data-post-stack] #comments article').first().waitFor()
   await page.waitForTimeout(500)
   await page
-    .locator('[data-post-stack] nav[aria-label="Sort comments"] a')
+    .locator('[data-post-stack] button[aria-label^="Sort by"]')
     .first()
     .evaluate((el) => el.scrollIntoView({ block: 'end', inline: 'end' }))
   await page.waitForTimeout(1500)

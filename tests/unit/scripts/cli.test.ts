@@ -2,7 +2,7 @@ import path from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { BANNER, REQUIRED_SCHEMAS, stampGenerated } from '@/scripts/reddit/generated'
-import { captures, THREAD_SOURCES } from '@/scripts/reddit/manifest'
+import { ACCOUNT_CAPTURES, captures, THREAD_SOURCES } from '@/scripts/reddit/manifest'
 
 const fullSource = REQUIRED_SCHEMAS.map((name) => `export const ${name} = z.object({})`).join('\n')
 
@@ -30,6 +30,17 @@ describe('capture manifest', () => {
       q: 'site:redgifs.com',
       include_over_18: 'on',
     })
+  })
+})
+
+describe('account captures', () => {
+  it('names every capture of the account itself, and asks for no home feed or lists', () => {
+    const names = captures('someone').map((c) => c.name)
+    for (const name of ['home-best', 'home-new', 'subs-mine', 'multis-mine']) {
+      expect(names).not.toContain(name)
+      expect(ACCOUNT_CAPTURES.has(`${name}.json`)).toBe(true)
+    }
+    for (const name of ['me', 'saved']) expect(ACCOUNT_CAPTURES.has(`${name}.json`)).toBe(true)
   })
 })
 

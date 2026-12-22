@@ -1,6 +1,5 @@
 import 'server-only'
 
-import { requireAuth } from '@/lib/auth/session'
 import type { LiveEventView, LiveUpdateView, Page } from '@/lib/view-models'
 
 import { redditFetch } from './client'
@@ -8,6 +7,7 @@ import { RedditNotFoundError } from './errors'
 import { parseListing, parseResponse } from './listing'
 import { mapLiveEvent, mapLiveUpdate } from './mappers/live'
 import { isLiveCursor, isLiveId } from './names'
+import { requireReader } from './reader'
 import { LiveEventThing, LiveUpdateThing } from './schemas/live'
 
 /*
@@ -19,13 +19,13 @@ export const LIVE_PAGE_SIZE = 25
 
 export async function getLiveEvent(id: string): Promise<LiveEventView> {
   if (!isLiveId(id)) throw new RedditNotFoundError()
-  const { accessToken } = await requireAuth()
+  const { accessToken } = await requireReader()
   const path = `/live/${id}/about`
   const json = await redditFetch(path, { token: accessToken })
   return mapLiveEvent(parseResponse(json, LiveEventThing, path).data)
 }
 
-export interface LiveUpdatesQuery {
+interface LiveUpdatesQuery {
   /** Older than this update. */
   after?: string | null
   /** Newer than this update: what a poll asks for. */
@@ -41,7 +41,7 @@ export async function getLiveUpdates(
   if ((after && !isLiveCursor(after)) || (before && !isLiveCursor(before))) {
     throw new RedditNotFoundError()
   }
-  const { accessToken } = await requireAuth()
+  const { accessToken } = await requireReader()
   const path = `/live/${id}`
   const json = await redditFetch(path, {
     token: accessToken,

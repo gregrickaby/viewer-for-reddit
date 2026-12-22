@@ -30,6 +30,7 @@ beforeEach(() => {
 afterEach(() => {
   clearHoverCards()
   resetRateLimit()
+  vi.useRealTimers()
 })
 
 describe('getHoverCard', () => {
@@ -58,13 +59,18 @@ describe('getHoverCard', () => {
 
   it('describes a subreddit in plain text, and leaves out a blank description', async () => {
     redditFetch.mockResolvedValueOnce(
-      about({ public_description: '  Photos.  ', public_description_html: '&lt;p&gt;x&lt;/p&gt;' }),
+      about({
+        public_description: '[Photos](https://example.com)',
+        public_description_html: '<p><a href="https://example.com">Photos</a>.</p>',
+      }),
     )
     expect(await getHoverCard('subreddit', 'pics', T0)).toMatchObject({
       subreddit: { description: 'Photos.' },
     })
     clearHoverCards()
-    redditFetch.mockResolvedValueOnce(about({ public_description: '   ' }))
+    redditFetch.mockResolvedValueOnce(
+      about({ public_description: '   ', public_description_html: null }),
+    )
     expect(await getHoverCard('subreddit', 'pics', T0)).toMatchObject({
       subreddit: { description: null },
     })
@@ -121,6 +127,9 @@ describe('getHoverCard', () => {
   })
 
   it('caps how many cards one reader can load from Reddit in a minute', async () => {
+    // The error stamps `endsAt` from Date.now(), so freeze the clock for an exact comparison.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(T0)
     redditFetch.mockResolvedValue(about())
     for (let index = 0; index < READER_LIMIT; index++) {
       await getHoverCard('subreddit', `sub_${index}`, T0 + index)
@@ -141,8 +150,15 @@ describe('getHoverCard', () => {
     expect(redditFetch).toHaveBeenCalledTimes(READER_LIMIT + 2)
   })
 
-  it('leaves the last of the app-wide budget to page loads', async () => {
-    recordRateLimit(new Headers({ 'x-ratelimit-remaining': '20', 'x-ratelimit-reset': '45' }), T0)
+  it("leaves the last of the reader's budget to page loads", async () => {
+    // The error stamps `endsAt` from Date.now(), so freeze the clock for an exact comparison.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(T0)
+    recordRateLimit(
+      'tok',
+      new Headers({ 'x-ratelimit-remaining': '20', 'x-ratelimit-reset': '45' }),
+      T0,
+    )
     await expect(getHoverCard('subreddit', 'pics', T0)).rejects.toEqual(
       new RedditRateLimitError(45),
     )

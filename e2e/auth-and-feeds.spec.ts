@@ -26,7 +26,7 @@ test.describe('sign in and out', () => {
   })
 
   test('signing out ends the session', async ({ signedIn: page }) => {
-    await page.getByRole('button', { name: /Account menu/ }).click()
+    await page.getByRole('button', { name: 'Open account menu' }).click()
     await page.getByRole('button', { name: 'Sign out' }).click()
     await page.waitForURL((url) => url.pathname === '/')
     await page.goto('/home')
@@ -44,6 +44,7 @@ test.describe('feeds', () => {
     // The next page is appended without a navigation, and the pager links are hidden.
     await expect(page.getByRole('link', { name: 'Next →' })).toBeHidden()
     const end = page.getByText("You've reached the end.")
+    await page.mouse.move(640, 400)
     await expect(async () => {
       await page.mouse.wheel(0, 4000)
       await expect(end).toBeVisible({ timeout: 500 })
@@ -53,11 +54,13 @@ test.describe('feeds', () => {
     expect(new Set(all).size).toBe(all.length)
     expect(page.url()).not.toContain('after=')
 
+    await page.getByRole('button', { name: 'Sort by: Best' }).click()
     await page.getByRole('link', { name: 'Top', exact: true }).click()
     await page.waitForURL(/sort=top&t=week$/)
+    await page.getByRole('button', { name: 'Sort by: Top' }).click()
     await expect(page.getByRole('link', { name: 'Top', exact: true })).toHaveAttribute(
       'aria-current',
-      'page',
+      'true',
     )
   })
 
@@ -66,10 +69,14 @@ test.describe('feeds', () => {
     const titles = () => page.locator('main article h2').allTextContents()
     await expect(page.locator('main article').first()).toBeVisible()
     const first = await titles()
-    expect(first).toHaveLength(25)
+    // A profile lists posts and comments, and only posts have a heading. The mock puts a comment
+    // after every third post, so a page of 25 is 19 posts and 6 comments.
+    expect(await page.locator('main article').count()).toBe(25)
+    expect(first).toHaveLength(19)
 
     await expect(page.getByRole('link', { name: 'Next →' })).toBeHidden()
     const end = page.getByText("You've reached the end.")
+    await page.mouse.move(640, 400)
     await expect(async () => {
       await page.mouse.wheel(0, 4000)
       await expect(end).toBeVisible({ timeout: 500 })
@@ -87,7 +94,7 @@ test.describe('feeds', () => {
     await page.locator('main article h2 a').first().click()
     await expect(page.getByRole('heading', { level: 1, name: title!.trim() })).toBeVisible()
     await expect(page.locator('#comments article').first()).toBeVisible()
-    await page.getByRole('link', { name: '← Home' }).click()
+    await page.getByRole('link', { name: 'Back to Home' }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible()
   })
 

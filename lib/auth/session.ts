@@ -5,11 +5,21 @@ import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { cache } from 'react'
 
+import { RedditAuthError } from '@/lib/reddit/errors'
+
 import { ACCESS_COOKIE, REFRESH_COOKIE, unsealAccess, unsealRefresh } from './cookies'
+import { expiredSignOutUrl, rememberPath } from './ended'
+import { inPlace } from './in-place'
 
 export interface Auth {
   accessToken: string
   username: string
+  /** The permissions the sign-in was granted. Left out, they are unknown and Reddit's own refusal is the check. */
+  scopes?: readonly string[]
+}
+
+function scopesOf(scope: string): string[] {
+  return scope.split(/\s+/).filter(Boolean)
 }
 
 /**
@@ -38,16 +48,6 @@ const readSession = cache(async () => {
   return { access: usable ? access : null, refresh }
 })
 
-/**
- * The Data Access Layer's view of the session. The proxy refreshes tokens before
- * the request reaches here. Returns null if there is no usable session.
- */
-export async function getAuth(): Promise<Auth | null> {
-  const { access, refresh } = await readSession()
-  if (!access || !refresh) return null
-  return { accessToken: access.accessToken, username: refresh.username }
-}
-
 /** The signed-in username without requiring a live access token. */
 export async function getUsername(): Promise<string | null> {
   return (await readSession()).refresh?.username ?? null
@@ -55,12 +55,21 @@ export async function getUsername(): Promise<string | null> {
 
 /**
  * Returns the session. If there is no session at all, the request ends by
- * signing the user out. If the user is signed in but the token is unusable,
+ * signing the user out, or with `RedditAuthError` for a request the page made by itself
+ * (`runInPlace`). If the user is signed in but the token is unusable,
  * it throws a retryable error.
  */
 export async function requireAuth(): Promise<Auth> {
   const { access, refresh } = await readSession()
-  if (!refresh) redirect('/api/auth/signout?reason=expired')
+  const path = await rememberPath()
+  if (!refresh) {
+    if (inPlace.getStore()) throw new RedditAuthError()
+    redirect(expiredSignOutUrl(path))
+  }
   if (!access) throw new SessionUnavailableError()
-  return { accessToken: access.accessToken, username: refresh.username }
+  return {
+    accessToken: access.accessToken,
+    username: refresh.username,
+    scopes: scopesOf(refresh.scope),
+  }
 }

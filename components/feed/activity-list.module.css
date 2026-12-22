@@ -1,0 +1,23 @@
+@layer components {
+  .list {
+    display: block;
+  }
+
+  /* A post card draws its own hairline; a comment row gets the same one here. */
+  .comment {
+    border-block-end: var(--border-width) solid var(--border);
+  }
+
+  .post:has([data-post-deleted]) {
+    overflow: hidden;
+    block-size: 0;
+    margin: 0;
+    visibility: hidden;
+  }
+
+  /* The second selector is an appended page, a list of its own, meeting the page before it. */
+  .post + *,
+  .list:has(> .post:last-child) + .list > :first-child {
+    margin-block-start: 9px;
+  }
+}

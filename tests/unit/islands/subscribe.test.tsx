@@ -10,7 +10,7 @@ const setSubscription = vi.fn<(formData: FormData) => Promise<Result>>(
   () => new Promise<Result>((r) => (resolve = r)),
 )
 const toast = vi.fn()
-vi.mock('@/lib/toasts', () => ({ toast }))
+vi.mock('@/lib/browser/toasts', () => ({ toast }))
 vi.mock('@/app/actions/subscriptions', () => ({ setSubscription }))
 
 const { SubscribeButton } = await import('@/components/islands/subscribe-button')
@@ -35,6 +35,25 @@ describe('SubscribeButton', () => {
     await act(async () => resolve({ ok: true, data: { subscribed: true } }))
     expect(screen.getByRole('button').getAttribute('aria-pressed')).toBe('true')
     expect(toast).toHaveBeenCalledWith({ tone: 'success', message: 'Joined r/typescript' })
+  })
+
+  it.each([
+    ['community', false, 'Join'],
+    ['community', true, 'Joined'],
+    ['user', false, 'Follow'],
+    ['user', true, 'Following'],
+  ] as const)(
+    'names a %s click for Datadog without the name (subscribed: %s)',
+    (kind, subscribed, expected) => {
+      render(<SubscribeButton kind={kind} name="pandafan" subscribed={subscribed} />)
+      expect(screen.getByRole('button').getAttribute('data-dd-action-name')).toBe(expected)
+    },
+  )
+
+  it('names the button by its text alone when the row already names who it is for', () => {
+    render(<SubscribeButton kind="community" name="typescript" plain subscribed={false} />)
+    const button = screen.getByRole('button', { name: 'Join' })
+    expect(button.getAttribute('aria-label')).toBeNull()
   })
 
   it.each([
@@ -65,24 +84,18 @@ describe('SubscribeButton', () => {
       message: 'Reddit is rate-limiting us. Try again in 5s.',
     })
   })
+})
 
-  it('asks before leaving on the manage page', async () => {
-    const hidePopover = vi.fn()
-    render(<SubscribeButton confirmLeave kind="community" name="pics" subscribed />)
-    const confirm = document.querySelector<HTMLElement>('[popover]')!
-    Object.assign(confirm, { hidePopover })
-    expect(screen.getByText('Leave r/pics?')).toBeTruthy()
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Leave' })))
-    expect(hidePopover).toHaveBeenCalled()
-    expect(Object.fromEntries(setSubscription.mock.calls[0]![0])).toMatchObject({
-      subscribe: 'false',
-    })
-    // Left: the plain Join button replaces the confirm.
-    expect(screen.getByRole('button', { name: 'Join r/pics' })).toBeTruthy()
-  })
-
-  it('asks before unfollowing a person', () => {
-    render(<SubscribeButton confirmLeave kind="user" name="spez" subscribed />)
-    expect(screen.getByText('Unfollow u/spez?')).toBeTruthy()
+describe('a changed subscription from the server', () => {
+  it('shows it without replacing the pressed button', () => {
+    const { rerender } = render(
+      <SubscribeButton kind="community" name="typescript" subscribed={false} />,
+    )
+    const button = screen.getByRole('button')
+    button.focus()
+    rerender(<SubscribeButton kind="community" name="typescript" subscribed />)
+    expect(screen.getByRole('button')).toBe(button)
+    expect(document.activeElement).toBe(button)
+    expect(button.textContent).toBe('Joined')
   })
 })

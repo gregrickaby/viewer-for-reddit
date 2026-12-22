@@ -1,0 +1,8 @@
+@layer components {
+  /* In the flow below the header, and held under it while the page scrolls. Under a post (post-stack.module.css) and every menu. */
+  .region {
+    position: sticky;
+    inset-block-start: var(--header-height, 0);
+    z-index: calc(var(--z-sticky) - 1);
+  }
+}

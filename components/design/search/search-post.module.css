@@ -1,0 +1,172 @@
+@layer components {
+  /*
+   * The row: the community line across the top, the title and counts under it, and the picture
+   * at the end. The title's link stretches over the row; the community link sits above it.
+   */
+  .row {
+    --thumb-width: 80px;
+    --thumb-height: 60px;
+
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--space-3);
+    padding: var(--space-4);
+    border-radius: var(--radius-3);
+    cursor: pointer;
+
+    @media (width >= 768px) {
+      --thumb-width: 120px;
+      --thumb-height: 90px;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        background: var(--surface-hover);
+      }
+    }
+
+    &:focus-within {
+      background: var(--surface-hover);
+    }
+  }
+
+  .credit {
+    display: flex;
+    grid-column: 1 / -1;
+    align-items: center;
+    min-height: 24px;
+    margin-block-end: var(--space-2);
+    color: var(--text-2);
+    font: var(--type-community);
+
+    & a {
+      position: relative;
+      z-index: 1;
+      min-width: 0;
+      height: 24px;
+      color: var(--text-2);
+    }
+
+    & a > :first-child {
+      flex: none;
+    }
+
+    & a > span:last-child {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+
+  .dot {
+    flex: none;
+    margin-inline: var(--space-1);
+  }
+
+  .time {
+    flex: none;
+    font: var(--type-small);
+    white-space: nowrap;
+  }
+
+  .text {
+    grid-column: 1;
+    min-width: 0;
+  }
+
+  .title {
+    display: -webkit-box;
+    margin: 0 0 var(--space-2);
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    color: var(--text-1);
+    font: var(--type-post-title);
+    overflow-wrap: anywhere;
+
+    /* The unprefixed line-clamp is left out, as in the gallery's caption. */
+    -webkit-line-clamp: 3;
+  }
+
+  .link {
+    color: inherit;
+    text-decoration: none;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+    }
+
+    &:focus-visible {
+      outline: none;
+    }
+
+    &:focus-visible::after {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: -2px;
+    }
+  }
+
+  .tags {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: calc(-1 * var(--space-1)) 0 var(--space-2);
+    font: var(--type-small);
+  }
+
+  .nsfw,
+  .spoiler {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .nsfw {
+    color: var(--mark-nsfw);
+  }
+
+  .spoiler {
+    color: var(--text-body);
+  }
+
+  .counts {
+    margin: 0;
+    color: var(--text-2);
+    font: var(--type-small);
+  }
+
+  .thumbnail {
+    position: relative;
+    z-index: 1;
+    grid-column: 2;
+    grid-row: 2;
+    align-self: start;
+    width: var(--thumb-width);
+    height: var(--thumb-height);
+    overflow: hidden;
+    border-radius: var(--radius-2);
+    background: var(--action-fill);
+    pointer-events: none;
+
+    & img {
+      object-fit: cover;
+    }
+  }
+
+  .scrim {
+    position: absolute;
+    inset: 0;
+    background: var(--scrim);
+  }
+
+  .warning {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: var(--text-on-dark);
+  }
+}

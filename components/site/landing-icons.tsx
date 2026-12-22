@@ -70,7 +70,7 @@ const PATHS: Record<FeatureIconName, ReactNode> = {
   ),
 }
 
-/** A 24px outline icon for a landing-page feature. Decorative: the title names it. */
+/** A 24px outline icon for a card on a signed-out page. Decorative: the title names it. */
 export function FeatureIcon({ name }: { name: FeatureIconName }) {
   return (
     <svg

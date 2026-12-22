@@ -6,13 +6,14 @@ import { sample, samples } from '@/tests/helpers/fixtures'
 const redditFetch = vi.fn()
 vi.mock('@/lib/reddit/client', () => ({ redditFetch }))
 vi.mock('@/lib/auth/session', () => ({
+  getUsername: vi.fn(async (): Promise<string | null> => 'fixture_user'),
   requireAuth: vi.fn(async () => ({ accessToken: 'tok', username: 'fixture_user' })),
 }))
 
 const { bodyHashOf, clearThreadCache, cursorFromTree, pollThread } =
   await import('@/lib/reddit/thread-live')
 const session = await import('@/lib/auth/session')
-const { RedditNotFoundError } = await import('@/lib/reddit/errors')
+const { RedditAuthError, RedditNotFoundError } = await import('@/lib/reddit/errors')
 
 const post = sample('Link', (v) => v.is_self === true && !v.removed_by_category)
 const [template] = samples('Comment')
@@ -217,6 +218,56 @@ describe('the shared read', () => {
     expect(redditFetch).toHaveBeenCalledTimes(2)
   })
 
+  it('clears per-reader fields from a shared read', async () => {
+    const folded = comment('a', 100)
+    Object.assign(folded.data, { collapsed: true })
+    readers(folded)
+    await pollThread(ID, fresh)
+    const second = await pollThread(ID, fresh)
+    expect(redditFetch).toHaveBeenCalledTimes(1)
+    expect(second.comments[0]!.comment.flags.collapsed).toBe(false)
+  })
+
+  it.each([
+    ['post', { author: 'Fixture_User' }, []],
+    ['comment', {}, [comment('a', 100, 't3_post', [], 'fixture_user')]],
+    ['unnamed comment', {}, [comment('a', 100, 't3_post', [], '[unavailable]')]],
+  ])(
+    'keeps a read with per-reader fields on the %s to its reader',
+    async (_name, link, comments) => {
+      redditFetch.mockResolvedValue([
+        listing([
+          { kind: 't3', data: { ...post, subreddit_type: 'public', quarantine: false, ...link } },
+        ]),
+        listing(comments),
+      ])
+      await pollThread(ID, fresh)
+      await pollThread(ID, fresh)
+      expect(redditFetch).toHaveBeenCalledTimes(2)
+    },
+  )
+
+  it('keeps a read with a per-reader field left out to its reader', async () => {
+    const link = { ...post, subreddit_type: 'public', quarantine: false, can_mod_post: undefined }
+    redditFetch.mockResolvedValue([listing([{ kind: 't3', data: link }]), listing([])])
+    await pollThread(ID, fresh)
+    await pollThread(ID, fresh)
+    expect(redditFetch).toHaveBeenCalledTimes(2)
+  })
+
+  it('reads once for watchers who arrive while a read is under way', async () => {
+    readers(comment('a', 100))
+    await Promise.all([pollThread(ID, fresh), pollThread(ID, fresh), pollThread(ID, fresh)])
+    expect(redditFetch).toHaveBeenCalledTimes(1)
+  })
+
+  it("does not give one reader's failed read to another", async () => {
+    readers(comment('a', 100))
+    redditFetch.mockRejectedValueOnce(new RedditAuthError())
+    const polls = await Promise.allSettled([pollThread(ID, fresh), pollThread(ID, fresh)])
+    expect(polls.map((each) => each.status)).toEqual(['rejected', 'fulfilled'])
+  })
+
   it('keeps each thread separate, and forgets the oldest when it holds too many', async () => {
     readers()
     await pollThread('first', fresh)
@@ -258,5 +309,19 @@ describe('bodyHashOf', () => {
     expect(bodyHashOf('<p>1-0</p>')).toBe(bodyHashOf('<p>1-0</p>'))
     expect(bodyHashOf('<p>1-0</p>')).not.toBe(bodyHashOf('<p>2-0</p>'))
     expect(bodyHashOf(null)).toBe(bodyHashOf(''))
+  })
+})
+
+describe('pollThread with no session left', () => {
+  beforeEach(() => redditFetch.mockClear())
+
+  it('throws rather than signing the reader out: the poll is not theirs to press', async () => {
+    vi.mocked(session.getUsername).mockResolvedValueOnce(null)
+    vi.mocked(session.requireAuth).mockClear()
+    await expect(pollThread('abc123', { since: 0, seen: [] })).rejects.toBeInstanceOf(
+      RedditAuthError,
+    )
+    expect(session.requireAuth).not.toHaveBeenCalled()
+    expect(redditFetch).not.toHaveBeenCalled()
   })
 })

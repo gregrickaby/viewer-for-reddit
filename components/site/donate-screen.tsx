@@ -1,0 +1,100 @@
+import { ButtonLink } from '@/components/design/ui/button'
+import { FactTiles } from '@/components/design/ui/fact-tiles'
+import { FeatureIcon } from '@/components/site/landing-icons'
+import { SiteShell } from '@/components/site/site-shell'
+import site from '@/components/site/site.module.css'
+import { SITE } from '@/lib/site'
+
+const PAYS_FOR = [
+  {
+    icon: <FeatureIcon name="server" />,
+    title: 'Hosting and tools',
+    body: <p>The server, the domain, and development tools.</p>,
+  },
+  {
+    icon: <FeatureIcon name="code" />,
+    title: 'Time to build',
+    body: <p>New features, bug fixes, and keeping up with Reddit&apos;s API.</p>,
+  },
+]
+
+const OTHER_WAYS = [
+  {
+    icon: <FeatureIcon name="star" />,
+    title: 'Star the project',
+    body: (
+      <p>
+        <a href={SITE.links.github}>Star it on GitHub</a> so more people find it.
+      </p>
+    ),
+  },
+  {
+    icon: <FeatureIcon name="bug" />,
+    title: 'Report a bug',
+    body: (
+      <p>
+        <a href={SITE.links.issues}>Report a bug or request a feature</a> in GitHub Issues.
+      </p>
+    ),
+  },
+  {
+    icon: <FeatureIcon name="share" />,
+    title: 'Spread the word',
+    body: <p>Tell a friend who reads Reddit.</p>,
+  },
+]
+
+export function DonateScreen() {
+  return (
+    <SiteShell current="/donate">
+      <div className={site.content}>
+        <section aria-labelledby="donate-title" className={site.intro}>
+          <p className={site.eyebrow}>Support the project</p>
+          <h1 id="donate-title">Support {SITE.name}</h1>
+          <p className={site.lead}>
+            {SITE.name} is free, open source, and ad-free. I build and maintain it in my spare time.
+          </p>
+        </section>
+
+        <section aria-labelledby="give-title" className={site.section}>
+          <h2 id="give-title">Ways to give</h2>
+          <FactTiles
+            items={SITE.donate.map((option) => ({
+              icon: <FeatureIcon name="heart" />,
+              title: option.label,
+              body: (
+                <>
+                  <p>{option.handle}</p>
+                  <ButtonLink
+                    href={option.href}
+                    rel="noopener noreferrer"
+                    target="_blank"
+                    variant="secondary"
+                  >
+                    Give with {option.label}
+                  </ButtonLink>
+                </>
+              ),
+            }))}
+          />
+        </section>
+
+        <section aria-labelledby="pays-title" className={site.section}>
+          <h2 id="pays-title">What donations pay for</h2>
+          <FactTiles columns={2} items={PAYS_FOR} />
+        </section>
+
+        <section aria-labelledby="help-title" className={site.section}>
+          <h2 id="help-title">Not ready to donate?</h2>
+          <p className={site.lead}>That&apos;s fine. Here are other ways to help.</p>
+          <FactTiles items={OTHER_WAYS} />
+        </section>
+
+        <section aria-labelledby="thanks-title" className={site.closing}>
+          <h2 id="thanks-title">Thank you</h2>
+          <p className={site.lead}>Every donation helps keep {SITE.name} free, even a small one.</p>
+        </section>
+      </div>
+    </SiteShell>
+  )
+}

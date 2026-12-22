@@ -1,0 +1,105 @@
+@layer components {
+  .toast {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    box-sizing: border-box;
+    min-block-size: 48px;
+    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+    border-radius: var(--radius-3);
+    background: var(--tooltip-fill);
+    box-shadow:
+      0 4px 8px 0 var(--tooltip-shadow-near),
+      0 6px 12px 0 var(--tooltip-shadow-far);
+    color: var(--tooltip-text);
+    font: var(--type-label);
+    pointer-events: auto;
+    animation: toast-in var(--duration-enter) var(--ease-out);
+
+    & > svg {
+      flex: none;
+    }
+
+    &[data-tone='error'] > svg {
+      color: var(--toast-danger);
+    }
+
+    @media (forced-colors: active) {
+      border: 1px solid CanvasText;
+    }
+  }
+
+  .message {
+    flex: 1;
+    min-inline-size: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  /* A 32px circle, with a 44px tap area on touch screens. */
+  .close {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: 32px;
+    block-size: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+
+    &:active {
+      background: color-mix(in srgb, currentcolor 15%, transparent);
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background: color-mix(in srgb, currentcolor 15%, transparent);
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--toast-ring);
+      outline-offset: -2px;
+    }
+
+    @media (pointer: coarse) {
+      &::after {
+        content: '';
+        position: absolute;
+        inset: -6px;
+      }
+    }
+  }
+
+  @keyframes toast-in {
+    from {
+      opacity: 0;
+      translate: 0 0.75rem;
+    }
+
+    to {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .toast {
+      animation-name: toast-fade;
+    }
+
+    @keyframes toast-fade {
+      from {
+        opacity: 0;
+      }
+
+      to {
+        opacity: 1;
+      }
+    }
+  }
+}

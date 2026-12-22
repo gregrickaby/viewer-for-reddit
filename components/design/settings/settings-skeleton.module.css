@@ -1,0 +1,62 @@
+@layer components {
+  .shape {
+    display: block;
+    flex: none;
+    border-radius: var(--radius-pill);
+    background-color: var(--skeleton-fill);
+    background-image: var(--skeleton-shine);
+    background-size: 200% 100%;
+  }
+
+  /* The heading's box: 24px high with the section's margins. */
+  .title {
+    inline-size: 40%;
+    block-size: 24px;
+    margin-block: var(--space-4) var(--space-2);
+  }
+
+  /* The "Display mode" legend ends 40px under its heading. The top margin holds the heading's 8px,
+     which it collapses with. */
+  .legend {
+    inline-size: 30%;
+    block-size: 14px;
+    margin-block: 19px 7px;
+  }
+
+  /* The blur row: a 20px label over a description of two 16px lines on a phone. */
+  .row.switch {
+    block-size: 52px;
+  }
+
+  .radio {
+    inline-size: 20px;
+    block-size: 20px;
+  }
+
+  /* A radio row is 44px high. */
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    block-size: 44px;
+  }
+
+  .label {
+    inline-size: 50%;
+    block-size: 14px;
+  }
+
+  .track {
+    inline-size: 48px;
+    block-size: 32px;
+  }
+
+  @media (forced-colors: active) {
+    .shape {
+      forced-color-adjust: none;
+      background: GrayText;
+      animation: none;
+    }
+  }
+}

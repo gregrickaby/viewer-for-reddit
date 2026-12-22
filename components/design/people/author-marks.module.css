@@ -1,0 +1,70 @@
+@layer components {
+  .moderator {
+    color: var(--mark-moderator);
+  }
+
+  .admin {
+    color: var(--mark-admin);
+  }
+
+  .distinguished {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 2px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    line-height: 16px;
+    text-transform: uppercase;
+  }
+
+  .flair {
+    box-sizing: border-box;
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    height: 16px;
+    margin: 0;
+    padding: 0 6px;
+    overflow: hidden;
+    border-radius: 20px;
+    background: var(--flair-fill);
+    color: var(--action-contrast);
+    font: 400 12px/16px var(--font-ui);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .flairDark {
+    color: var(--flair-text-dark);
+  }
+
+  .flairLight {
+    color: var(--text-on-dark);
+  }
+
+  /* A link above the card's own, so it is pressed on its own. */
+  a.flair {
+    position: relative;
+    z-index: 1;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+  }
+
+  .flairEmoji {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    object-fit: contain;
+    vertical-align: top;
+  }
+}

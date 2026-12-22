@@ -1,0 +1,83 @@
+@layer components {
+  /* The gear's 42px box. The menu hangs off its top edge. */
+  .settings {
+    position: relative;
+    flex: none;
+    height: 42px;
+  }
+
+  /* Centered on the gear until the player's size is measured, then kept inside the player. */
+  .panel {
+    position: absolute;
+    bottom: var(--menu-bottom, 42px);
+    left: var(--menu-left, -83px);
+    display: flex;
+    flex-direction: column;
+    width: var(--menu-width, 208px);
+    max-height: var(--menu-max-height, none);
+    overflow-y: auto;
+    border-radius: var(--radius-1);
+    background: var(--scrim);
+    color: var(--text-on-dark);
+    font: var(--type-label);
+    line-height: 1.1;
+  }
+
+  .row {
+    display: flex;
+    flex: none;
+    gap: 4px;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    padding: 8px 12px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--text-on-dark);
+      outline-offset: -2px;
+    }
+  }
+
+  .end {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .value {
+    opacity: 0.7;
+  }
+
+  .back {
+    justify-content: flex-start;
+  }
+
+  .divider {
+    flex: none;
+    width: calc(100% - 1rem);
+    height: 1px;
+    margin: 0 auto;
+    border: 0;
+    background: currentcolor;
+    opacity: 0.5;
+  }
+
+  /* A 12px column for the check mark, so the labels line up whether or not one is chosen. */
+  .check {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 12px;
+    height: 12px;
+  }
+
+  .option {
+    flex: 1;
+  }
+}

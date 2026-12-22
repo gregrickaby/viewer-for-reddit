@@ -1,0 +1,343 @@
+@layer components {
+  /* reddit.com's right rail: the panel fill, 8px corners, 16px above and below. */
+  .root {
+    box-sizing: border-box;
+    min-inline-size: 0;
+    padding-block: var(--space-4);
+    border-radius: var(--radius-2);
+    background: var(--surface-panel);
+    color: var(--text-2);
+    font: var(--type-small);
+    overflow-wrap: anywhere;
+
+    & :where(p) {
+      margin: 0;
+    }
+  }
+
+  /* 16px a side, and a line with 16px on each side of it between sections. */
+  .section {
+    padding-inline: var(--space-4);
+
+    & + .section {
+      margin-block-start: var(--space-4);
+      padding-block-start: var(--space-4);
+      border-block-start: 1px solid var(--border);
+    }
+  }
+
+  .heading {
+    margin: 0 0 var(--space-2);
+    color: var(--text-2);
+    font: var(--type-action);
+    text-transform: uppercase;
+  }
+
+  .identity {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin-block-end: var(--space-3);
+  }
+
+  .name {
+    flex: 1 1 0;
+    min-inline-size: 0;
+    margin: 0;
+    color: var(--text-1);
+    font: var(--type-page-title);
+  }
+
+  .join {
+    flex: none;
+  }
+
+  .title {
+    color: var(--text-1);
+    font: var(--type-button);
+  }
+
+  .description {
+    margin-block-start: var(--space-1);
+    color: var(--text-2);
+    font: var(--type-label);
+  }
+
+  .facts,
+  .stack,
+  .rules,
+  .rows,
+  .flairs {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .facts {
+    display: grid;
+    gap: var(--space-1);
+    margin-block-start: var(--space-2);
+  }
+
+  .members {
+    margin-block-start: var(--space-4);
+  }
+
+  .count {
+    display: block;
+    color: var(--text-1);
+    font: var(--type-button);
+  }
+
+  .stack {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .strong {
+    color: var(--text-1);
+    font: var(--type-small-strong);
+  }
+
+  /* The box's own text, one step smaller than a post's, as on reddit.com. */
+  .html {
+    & > div[data-place] {
+      font: var(--type-small);
+    }
+
+    /* The formatted text sets its own size on Reddit's HTML. */
+    & [data-reddit-html] {
+      color: var(--text-2);
+      font: var(--type-small);
+    }
+
+    & :is(h1, h2, h3, h4, h5, h6) {
+      color: var(--text-1);
+      font: var(--type-button);
+    }
+
+    & > div > div > :first-child {
+      margin-block-start: 0;
+    }
+
+    & > div > div > :last-child {
+      margin-block-end: 0;
+    }
+
+    & table {
+      font: inherit;
+    }
+
+    /* Schedules and standings have many narrow columns. */
+    & :is(th, td) {
+      padding: var(--space-1);
+      font-size: inherit;
+    }
+  }
+
+  .stack + .html,
+  .html + .stack {
+    margin-block-start: var(--space-2);
+  }
+
+  .link {
+    color: inherit;
+
+    &:not(:hover) {
+      text-decoration: none;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+  }
+
+  /* A bookmark fills the sidebar's width, and a long label wraps inside it. */
+  .button {
+    display: grid;
+
+    & > a {
+      height: auto;
+      min-height: 32px;
+      padding-block: var(--space-1);
+      font: var(--type-action);
+      text-align: center;
+      white-space: normal;
+    }
+  }
+
+  .picture {
+    display: block;
+    overflow: hidden;
+
+    & img {
+      display: block;
+      inline-size: 100%;
+      block-size: auto;
+    }
+  }
+
+  .blurred {
+    filter: blur(8px);
+  }
+
+  .rule {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+
+    /* 44px on one line, and the same room around a title that wraps. */
+    box-sizing: border-box;
+    min-block-size: 44px;
+    padding-block: var(--space-3);
+    color: var(--text-2);
+    font: var(--type-label);
+    list-style: none;
+  }
+
+  summary.rule {
+    cursor: pointer;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+  }
+
+  .number {
+    flex: none;
+    min-inline-size: 2ch;
+  }
+
+  .ruleName {
+    flex: 1 1 0;
+    min-inline-size: 0;
+  }
+
+  .chevron {
+    display: flex;
+    flex: none;
+  }
+
+  details[open] .chevron {
+    transform: rotate(180deg);
+  }
+
+  .ruleText {
+    padding-block-end: var(--space-2);
+    padding-inline-start: var(--space-6);
+  }
+
+  /* The rows bring their own 16px, so they reach the sidebar's edges. */
+  .rows {
+    margin-inline: calc(-1 * var(--space-4));
+  }
+
+  .flairs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+
+    /* A chip can be no wider than the sidebar, so a long one is cut short. */
+    & > li {
+      display: flex;
+      min-inline-size: 0;
+      max-inline-size: 100%;
+    }
+  }
+
+  .chip {
+    box-sizing: border-box;
+    display: block;
+    block-size: 32px;
+    max-inline-size: 100%;
+    padding: 8px 12px;
+    overflow: hidden;
+    border-radius: 20px;
+    background: var(--flair-fill);
+    color: var(--text-2);
+    font: 400 12px/16px var(--font-ui);
+    text-decoration: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    & img {
+      display: inline-block;
+      inline-size: 16px;
+      block-size: 16px;
+      object-fit: contain;
+      vertical-align: top;
+    }
+
+    &[aria-current] {
+      outline: 2px solid var(--text-1);
+      outline-offset: 2px;
+    }
+  }
+
+  a.chip {
+    @media (pointer: coarse) {
+      block-size: 44px;
+      padding-block: 14px;
+    }
+
+    &:hover {
+      text-decoration: underline;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+  }
+
+  .chipDark {
+    color: var(--flair-text-dark);
+  }
+
+  .chipLight {
+    color: var(--text-on-dark);
+  }
+
+  /* A submenu's summary is a pill like the links around it. */
+  .submenu {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-block-size: 32px;
+    border-radius: var(--radius-pill);
+    background: var(--action-fill);
+    color: var(--action-contrast);
+    font: var(--type-action);
+    list-style: none;
+    cursor: pointer;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &:hover {
+      background: var(--action-fill-hover);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+  }
+
+  .entries {
+    margin-block-start: var(--space-2);
+  }
+
+  .all {
+    margin-block-start: var(--space-3);
+  }
+}

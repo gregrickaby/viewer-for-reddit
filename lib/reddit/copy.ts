@@ -2,7 +2,6 @@ import 'server-only'
 
 import * as z from 'zod'
 
-import { requireAuth } from '@/lib/auth/session'
 import { commentMarkdown, postMarkdown } from '@/lib/markdown-copy'
 
 import { redditFetch } from './client'
@@ -10,6 +9,7 @@ import { RedditNotFoundError } from './errors'
 import { parseListing } from './listing'
 import { commentRemoval } from './mappers/comment'
 import { removalFrom } from './mappers/shared'
+import { requireReader } from './reader'
 import { CommentThing } from './schemas/comment'
 import { LinkThing } from './schemas/link'
 
@@ -22,7 +22,7 @@ const Thing = z.discriminatedUnion('kind', [LinkThing, CommentThing])
  * `RedditNotFoundError`: its `[removed]` text is never returned.
  */
 export async function getThingMarkdown(id: string, post: string | null): Promise<string> {
-  const { accessToken } = await requireAuth()
+  const { accessToken } = await requireReader()
   const path = '/api/info'
   const json = await redditFetch(path, {
     token: accessToken,

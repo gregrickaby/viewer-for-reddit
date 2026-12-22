@@ -1,6 +1,7 @@
 import 'server-only'
 
 import { logger } from '@/lib/logger'
+import { redactEndpoint } from '@/lib/reddit/errors'
 import { parseListing } from '@/lib/reddit/listing'
 import { isPostFullname } from '@/lib/reddit/names'
 import { sanitizeRedditHtml } from '@/lib/reddit/sanitize'
@@ -8,6 +9,9 @@ import { CommentOrMore, type RedditComment, type RedditMore } from '@/lib/reddit
 import type { CommentNode, CommentView, Removal } from '@/lib/view-models'
 
 import { appPath, authorName, distinguishedFrom, editedAt, flairFrom, toVote } from './shared'
+
+/** The box, in pixels, a comment's GIF is fitted within. */
+const COMMENT_LOOP_SIZE = 240
 
 /** `viewer` is the signed-in username; it decides whether the comment is editable. */
 export function mapComment(comment: RedditComment, viewer: string | null = null): CommentView {
@@ -17,11 +21,13 @@ export function mapComment(comment: RedditComment, viewer: string | null = null)
     id: comment.id,
     fullname: `t1_${comment.id}`,
     postFullname: postFullname(comment),
+    parentFullname: comment.parent_id,
     author: authorName(comment.author),
+    authorId: authorName(comment.author) ? (comment.author_fullname ?? null) : null,
     body: removal
       ? null
       : sanitizeRedditHtml(comment.body_html, {
-          inlineMedia: { metadata: comment.media_metadata },
+          inlineMedia: { metadata: comment.media_metadata, fitLoops: COMMENT_LOOP_SIZE },
         }),
     createdUtc: comment.created_utc,
     editedUtc: editedAt(comment.edited),
@@ -97,7 +103,7 @@ function mapReplies(replies: unknown, endpoint: string, viewer: string | null): 
     return mapCommentTree(replies, endpoint, viewer)
   } catch (error) {
     logger.warn('[reddit:schema] dropped malformed replies', {
-      endpoint,
+      endpoint: redactEndpoint(endpoint),
       error: error instanceof Error ? error.message : String(error),
     })
     return []

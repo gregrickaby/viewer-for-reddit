@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs'
 import { inflateSync } from 'node:zlib'
 
 /*
- * A minimal PNG reader for checking committed images: 8-bit RGB or RGBA,
- * not interlaced. Anything else throws, so a test never passes on a format it
+ * A minimal PNG reader for checking committed images: 8-bit RGB, RGBA or
+ * palette, not interlaced. Anything else throws, so a test never passes on a format it
  * can't read.
  */
 
@@ -26,6 +26,7 @@ export function readPng(file: string): Png {
   let height = 0
   let colorType = -1
   let hasTrns = false
+  let palette: Buffer = Buffer.alloc(0)
   const idat: Buffer[] = []
 
   for (let offset = 8; offset < data.length;) {
@@ -38,11 +39,13 @@ export function readPng(file: string): Png {
       const bitDepth = body[8]
       colorType = body[9]!
       const interlace = body[12]
-      if (bitDepth !== 8 || interlace !== 0 || (colorType !== 2 && colorType !== 6)) {
+      if (bitDepth !== 8 || interlace !== 0 || ![2, 3, 6].includes(colorType)) {
         throw new Error(
           `${file}: unsupported PNG (bit depth ${bitDepth}, color type ${colorType}, interlace ${interlace})`,
         )
       }
+    } else if (type === 'PLTE') {
+      palette = body
     } else if (type === 'tRNS') {
       hasTrns = true
     } else if (type === 'IDAT') {
@@ -51,7 +54,7 @@ export function readPng(file: string): Png {
     offset += 12 + length
   }
 
-  const channels = colorType === 6 ? 4 : 3
+  const channels = colorType === 6 ? 4 : colorType === 3 ? 1 : 3
   const stride = width * channels
   const raw = inflateSync(Buffer.concat(idat))
   const rows = new Uint8Array(stride * height)
@@ -69,9 +72,10 @@ export function readPng(file: string): Png {
 
   const pixels = new Uint8Array(width * height * 4)
   for (let i = 0; i < width * height; i++) {
-    pixels[i * 4] = rows[i * channels]!
-    pixels[i * 4 + 1] = rows[i * channels + 1]!
-    pixels[i * 4 + 2] = rows[i * channels + 2]!
+    const [from, at] = colorType === 3 ? [palette, rows[i]! * 3] : [rows, i * channels]
+    pixels[i * 4] = from[at]!
+    pixels[i * 4 + 1] = from[at + 1]!
+    pixels[i * 4 + 2] = from[at + 2]!
     pixels[i * 4 + 3] = channels === 4 ? rows[i * channels + 3]! : 255
   }
 

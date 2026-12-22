@@ -1,3 +1,6 @@
+/* The whole order, as in layers.css: a chunk may load this sheet first. */
+@layer reset, tokens, design-tokens, base, components, utilities;
+
 @layer reset {
   *,
   *::before,

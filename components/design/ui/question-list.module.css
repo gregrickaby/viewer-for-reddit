@@ -1,0 +1,72 @@
+@layer components {
+  .list {
+    box-sizing: border-box;
+    inline-size: 100%;
+    max-inline-size: 48rem;
+    margin-inline: auto;
+    border-block-start: var(--border-width) solid var(--public-border);
+    text-align: start;
+  }
+
+  .box {
+    border-block-end: var(--border-width) solid var(--public-border);
+  }
+
+  .summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding-block: var(--space-4);
+    color: var(--public-text-1);
+    cursor: pointer;
+    font-size: var(--step-1);
+    font-weight: 600;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    /* The empty text after the slash keeps the sign out of the question's name. */
+    &::after {
+      content: '+';
+      content: '+' / '';
+      flex: none;
+      color: var(--public-accent);
+      font-size: var(--step-2);
+      line-height: 1;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--public-focus-ring);
+      outline-offset: 2px;
+    }
+  }
+
+  .box[open] > .summary::after {
+    content: '\2212';
+    content: '\2212' / '';
+  }
+
+  .answer {
+    margin: 0;
+    padding-block-end: var(--space-4);
+    color: var(--public-text-2);
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+
+    & p {
+      margin: 0;
+    }
+
+    & p + p {
+      margin-block-start: var(--space-3);
+    }
+
+    & a {
+      color: var(--public-accent);
+      text-decoration: underline;
+    }
+  }
+}

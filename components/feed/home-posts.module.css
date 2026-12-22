@@ -1,0 +1,28 @@
+@layer components {
+  /* The cards sit in list items now, so the card's own `.card + .card` gap lives here. */
+  .list {
+    display: block;
+  }
+
+  .item + .item {
+    margin-block-start: 9px;
+  }
+
+  /* A deleted post's row takes no room. It keeps a box, which the feed's saved spot reads. */
+  .item:has([data-post-deleted]) {
+    overflow: hidden;
+    block-size: 0;
+    margin: 0;
+    visibility: hidden;
+  }
+
+  /* An appended page starts the same 9px under the page before it. */
+  .appended {
+    margin-block-start: 9px;
+  }
+
+  /* The next-page link at the end of the appended pages keeps clear of the screen's edge. */
+  .pages {
+    padding-inline: var(--space-4);
+  }
+}

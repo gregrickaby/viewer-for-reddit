@@ -1,0 +1,6 @@
+@layer components {
+  .live {
+    margin: 0;
+    padding-block: var(--space-1) var(--space-2);
+  }
+}

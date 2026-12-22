@@ -1,0 +1,253 @@
+@layer components {
+  .root {
+    padding-block-start: var(--space-2);
+  }
+
+  .shape {
+    display: block;
+    flex: none;
+    border-radius: var(--radius-pill);
+    background-color: var(--skeleton-fill);
+    background-image: var(--skeleton-shine);
+    background-size: 200% 100%;
+  }
+
+  /* The box of a real post card: its padding, gaps, hairline and corners. */
+  .card {
+    --card-gap: var(--space-1);
+    --card-radius: 0;
+    --title-line: 20px;
+
+    position: relative;
+    margin-block: var(--space-1);
+    padding: var(--space-1) var(--space-4);
+    border-radius: var(--card-radius);
+    background: var(--surface-card);
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset-inline: 0;
+      top: calc(100% + var(--space-1));
+      height: 1px;
+      background: var(--border);
+      pointer-events: none;
+    }
+
+    &:last-child::after {
+      content: none;
+    }
+
+    & + & {
+      margin-block-start: 9px;
+    }
+
+    @media (width >= 768px) {
+      --card-gap: var(--space-2);
+      --card-radius: var(--radius-3);
+      --title-line: 24px;
+    }
+  }
+
+  .top {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    block-size: 32px;
+    margin-block: calc(-1 * var(--space-1)) var(--space-1);
+  }
+
+  .avatar {
+    inline-size: 24px;
+    block-size: 24px;
+  }
+
+  .byline {
+    inline-size: 150px;
+    block-size: 16px;
+  }
+
+  .title {
+    display: flex;
+    flex-direction: column;
+    margin-block-end: var(--card-gap);
+  }
+
+  .titleLine {
+    inline-size: 100%;
+    block-size: 16px;
+    margin-block: calc((var(--title-line) - 16px) / 2);
+
+    &:last-child {
+      inline-size: 60%;
+    }
+
+    @media (width >= 768px) {
+      inline-size: 70%;
+    }
+  }
+
+  /* One title line from 768px, two below. */
+  .titleSecond {
+    @media (width >= 768px) {
+      display: none;
+    }
+  }
+
+  /* Three quarters as high as wide, up to 540px, like the picture box of a post. */
+  .media {
+    inline-size: 100%;
+    aspect-ratio: 3 / 4;
+    max-block-size: 540px;
+    border-radius: var(--radius-3);
+  }
+
+  .actions {
+    display: flex;
+    gap: var(--space-3);
+    padding-block-start: var(--space-2);
+  }
+
+  .pill {
+    block-size: 32px;
+  }
+
+  .vote {
+    inline-size: 70px;
+  }
+
+  .comments {
+    inline-size: 65px;
+  }
+
+  .share {
+    inline-size: 72px;
+  }
+
+  .medium {
+    inline-size: 64px;
+  }
+
+  .small {
+    inline-size: 48px;
+  }
+
+  .compact {
+    --thumb-width: 84px;
+    --thumb-height: 63px;
+
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    margin-block: var(--space-1);
+    padding: var(--space-1) var(--space-4);
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset-inline: 0;
+      top: calc(100% + var(--space-1));
+      height: 1px;
+      background: var(--border);
+      pointer-events: none;
+    }
+
+    & + & {
+      margin-block-start: 9px;
+    }
+
+    @media (width >= 768px) {
+      --thumb-width: 104px;
+      --thumb-height: 78px;
+
+      grid-template-columns: auto minmax(0, 1fr);
+      padding: 0 var(--space-1);
+      border-radius: var(--radius-2);
+    }
+  }
+
+  .picture {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: start;
+    inline-size: var(--thumb-width);
+    block-size: var(--thumb-height);
+    margin: var(--space-1) 0 0 var(--space-2);
+    border-radius: var(--radius-2);
+
+    @media (width >= 768px) {
+      grid-column: 1;
+      grid-row: 1 / span 3;
+      margin: var(--space-1) var(--space-4) var(--space-1) 0;
+    }
+  }
+
+  .compactHeader {
+    display: flex;
+    grid-column: 1 / -1;
+    grid-row: 1;
+    align-items: center;
+    gap: var(--space-1);
+    min-block-size: 24px;
+
+    @media (width >= 768px) {
+      grid-column: 2;
+    }
+  }
+
+  .compactAvatar {
+    inline-size: 16px;
+    block-size: 16px;
+  }
+
+  .compactByline {
+    inline-size: 96px;
+    block-size: 12px;
+  }
+
+  .compactText {
+    grid-column: 1;
+    grid-row: 2;
+    min-inline-size: 0;
+    margin-block-start: var(--space-1);
+
+    @media (width >= 768px) {
+      grid-column: 2;
+      margin-block-start: 0;
+    }
+  }
+
+  .compactTitle {
+    inline-size: 100%;
+    block-size: 16px;
+    margin-block: 2px 10px;
+  }
+
+  .compactActions {
+    display: flex;
+    grid-column: 1 / -1;
+    grid-row: 3;
+    align-items: center;
+    gap: var(--space-1);
+    block-size: 32px;
+    margin-block: var(--space-2) var(--space-1);
+    padding-inline-start: 46px;
+
+    @media (width >= 768px) {
+      grid-column: 2;
+      margin-block-start: 2px;
+    }
+  }
+
+  .compactAction {
+    block-size: 24px;
+  }
+
+  @media (forced-colors: active) {
+    .shape {
+      forced-color-adjust: none;
+      background: GrayText;
+      animation: none;
+    }
+  }
+}

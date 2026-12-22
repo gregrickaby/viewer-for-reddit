@@ -1,0 +1,6 @@
+@layer components {
+  /* Only a handle for resetting the form: the search box keeps its own place in the header. */
+  .root {
+    display: contents;
+  }
+}
