@@ -50,8 +50,9 @@ describe('HomePosts', () => {
     expect(out.match(/<button[^>]*type="submit" value="1" name="target"/g)).toHaveLength(2)
     expect(out.match(/<button[^>]*type="submit" value="-1" name="target"/g)).toHaveLength(2)
     expect(out.match(/<input type="hidden" name="id" value="t3_(abc|def)"/g)).toHaveLength(4)
-    expect(out.match(/<button[^>]*aria-pressed="true"[^>]*>/g)?.length).toBeGreaterThanOrEqual(2)
-    expect(out).toContain('Saved')
+    // The vote is pressed; the save button says its state in its name.
+    expect(out.match(/<button[^>]*aria-pressed="true"[^>]*>/g)).toHaveLength(1)
+    expect(out.match(/<button[^>]*aria-label="Saved"[^>]*>/g)).toHaveLength(1)
     expect(out).toContain('name="saved"')
     expect(out.match(/<button[^>]*disabled=""[^>]*name="target"/g)).toHaveLength(2)
   })

@@ -28,6 +28,8 @@ export function SearchPanel({ children, label = 'Related results' }: SearchPanel
 interface SearchPanelGroupProps {
   /** The group's heading, such as `Communities` or `People`. */
   title: string
+  /** The group's name for screen readers, when the page has another section under the same heading. */
+  label?: string
   /** Where the group's link goes, or nothing to leave the link out. */
   moreHref?: string
   /** The link's words, such as `See more communities`. */
@@ -44,13 +46,18 @@ interface SearchPanelGroupProps {
  */
 export function SearchPanelGroup({
   children,
+  label,
   moreHref,
   moreLabel = 'See more',
   title,
 }: SearchPanelGroupProps) {
   const headingId = useId()
   return (
-    <section aria-labelledby={headingId} className={styles.group}>
+    <section
+      aria-label={label}
+      aria-labelledby={label ? undefined : headingId}
+      className={styles.group}
+    >
       <h2 className={styles.title} id={headingId}>
         {title}
       </h2>

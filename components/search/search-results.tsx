@@ -122,6 +122,7 @@ function PanelContents({
     <SearchPanel>
       {communities.length > 0 ? (
         <SearchPanelGroup
+          label="Related communities"
           moreHref={tabHref(q, 'communities')}
           moreLabel="See more communities"
           title="Communities"
@@ -263,6 +264,8 @@ export async function drawResults(
           }))}
         />
       </div>
+      {/* The rows' titles are h3, and only the All tab's sections have a heading above them. */}
+      {empty || found.tab === 'all' ? null : <h2 className="visually-hidden">{LABELS[tab]}</h2>}
       <div className={styles.found}>
         <ContentReveal contentKey={`${q}:${tab}:${cursor}`}>
           {empty ? (

@@ -45,7 +45,7 @@ test.describe('voting and saving', () => {
     const title = (await card.locator('h2').textContent())!.trim()
     const save = card.getByRole('button', { name: /^Save/ })
     await save.click()
-    await expect(save).toHaveAttribute('aria-pressed', 'true', { timeout: 300 })
+    await expect(save).toHaveAccessibleName('Saved', { timeout: 300 })
     await expect.poll(async () => (await mock.state()).saved.length).toBeGreaterThan(0)
 
     await page.goto('/saved')

@@ -449,7 +449,7 @@ describe('the card while it is hidden', () => {
     await press('Undo')
     await settle('setHidden', ok)
     expect(pressed(/^Upvote/)).toBe('true')
-    expect(pressed('Save')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Saved' })).toBeTruthy()
     expect(screen.getByText('11')).toBeTruthy()
   })
 

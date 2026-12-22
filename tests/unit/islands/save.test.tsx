@@ -36,7 +36,7 @@ describe('Save', () => {
     const { container } = render(<Save fullname="t3_abc" saved={false} />)
     expect(container.querySelector('form')).toBeTruthy()
     expect(button().getAttribute('type')).toBe('submit')
-    expect(button().getAttribute('aria-pressed')).toBe('false')
+    expect(button().hasAttribute('aria-pressed')).toBe(false)
     expect(button().textContent).toBe('Save')
     expect(screen.getByRole('button', { name: 'Save' })).toBeTruthy()
     expect(container.querySelector<HTMLInputElement>('input[name=saved]')!.value).toBe('true')
@@ -51,21 +51,22 @@ describe('Save', () => {
     render(<Save fullname="t3_abc" saved={false} />)
     await act(async () => fireEvent.click(button()))
     expect(button().textContent).toBe('Saved')
-    expect(button().getAttribute('aria-label')).toBe('Save')
-    expect(screen.getByRole('button', { name: 'Save', pressed: true })).toBeTruthy()
+    // The name is the text on screen, and the name alone carries the state.
+    expect(screen.getByRole('button', { name: 'Saved' })).toBeTruthy()
+    expect(button().hasAttribute('aria-pressed')).toBe(false)
     expect(Object.fromEntries(setSaved.mock.calls[0]![0])).toEqual({ id: 't3_abc', saved: 'true' })
     await act(async () => settle({ ok: true, data: { saved: true } }))
-    expect(button().getAttribute('aria-pressed')).toBe('true')
+    expect(button().getAttribute('aria-label')).toBe('Saved')
     expect(toast).toHaveBeenCalledWith({ tone: 'success', message: 'Saved' })
   })
 
   it('starts saved and unsaves', async () => {
     render(<Save fullname="t3_abc" saved />)
-    expect(button().getAttribute('aria-pressed')).toBe('true')
+    expect(button().getAttribute('aria-label')).toBe('Saved')
     expect(button().textContent).toBe('Saved')
     await act(async () => fireEvent.click(button()))
     expect(Object.fromEntries(setSaved.mock.calls[0]![0])).toEqual({ id: 't3_abc', saved: 'false' })
-    expect(button().getAttribute('aria-pressed')).toBe('false')
+    expect(button().getAttribute('aria-label')).toBe('Save')
     await act(async () => settle({ ok: true, data: { saved: false } }))
     expect(toast).toHaveBeenCalledWith({ tone: 'success', message: 'Removed from saved' })
   })
@@ -74,7 +75,7 @@ describe('Save', () => {
     render(<Save fullname="t3_abc" saved />)
     await act(async () => fireEvent.click(button()))
     await act(async () => settle(failure))
-    expect(button().getAttribute('aria-pressed')).toBe('true')
+    expect(button().getAttribute('aria-label')).toBe('Saved')
     expect(toast).toHaveBeenCalledWith({ tone: 'error', message: 'This thread is locked.' })
   })
 
@@ -82,7 +83,7 @@ describe('Save', () => {
     setSaved.mockImplementation(() => Promise.reject(new TypeError('Failed to fetch')))
     render(<Save fullname="t3_abc" saved={false} />)
     await act(async () => fireEvent.click(button()))
-    expect(button().getAttribute('aria-pressed')).toBe('false')
+    expect(button().getAttribute('aria-label')).toBe('Save')
     expect(toast).toHaveBeenCalledWith({
       tone: 'error',
       message: "Couldn't reach the server. Try again.",
@@ -94,7 +95,7 @@ describe('Save', () => {
     await act(async () => fireEvent.click(button()))
     await act(async () => fireEvent.click(button()))
     expect(Object.fromEntries(setSaved.mock.calls[1]![0])).toEqual({ id: 't3_abc', saved: 'false' })
-    expect(button().getAttribute('aria-pressed')).toBe('false')
+    expect(button().getAttribute('aria-label')).toBe('Save')
   })
 
   it('keeps focus on the button', async () => {

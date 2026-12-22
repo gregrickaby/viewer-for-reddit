@@ -411,6 +411,28 @@ describe('search page edges', () => {
   })
 })
 
+describe('search headings and landmarks', () => {
+  it.each([
+    ['posts', 'Posts'],
+    ['communities', 'Communities'],
+    ['people', 'Profiles'],
+  ])('heads the %s tab with a hidden h2 between the h1 and the rows', async (tab, name) => {
+    world.posts = postListing([{ id: 'aaa', title: 'Fern care' }])
+    world.communities = listing('t5', [sample('Subreddit')])
+    world.people = listing('t2', [account('fernfan')])
+    const out = await renderSearch({ q: 'fern', tab })
+
+    expect(out).toMatch(new RegExp(`<h2 class="visually-hidden">${name}</h2>`))
+  })
+
+  it('names the two Communities sections of the All tab differently', async () => {
+    world.combined = [listing('t5', [sample('Subreddit')]), postListing([])]
+    const out = await renderSearch({ q: 'fern' })
+
+    expect(out.match(/aria-label="Related communities"/g)).toHaveLength(1)
+  })
+})
+
 describe('searches Reddit refuses', () => {
   it.each(['posts', 'people'])('says so for the %s tab', async (tab) => {
     world.posts = new RedditForbiddenError('unknown')

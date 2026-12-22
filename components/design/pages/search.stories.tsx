@@ -89,7 +89,9 @@ function Screen({ state = 'results' }: { state?: 'results' | 'loading' | 'empty'
             </div>
             <div className={styles.side}>
               <SearchPanel>
-                <SearchPanelGroup title="Communities">{communities(true)}</SearchPanelGroup>
+                <SearchPanelGroup label="Related communities" title="Communities">
+                  {communities(true)}
+                </SearchPanelGroup>
                 <SearchPanelGroup title="People">{people(true)}</SearchPanelGroup>
               </SearchPanel>
             </div>
