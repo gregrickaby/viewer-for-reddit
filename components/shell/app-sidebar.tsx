@@ -69,7 +69,8 @@ async function SidebarLists({ path }: { path?: string }) {
     return null
   }
 
-  const blurNsfw = subscriptions.some((entry) => entry.nsfw) && (await getSettings()).blurNsfw
+  const blurNsfw =
+    [...multis, ...subscriptions].some((entry) => entry.nsfw) && (await getSettings()).blurNsfw
   const sections: NavSection[] = [
     {
       open: true,
@@ -77,6 +78,7 @@ async function SidebarLists({ path }: { path?: string }) {
         href: multi.href,
         label: multi.displayName,
         src: multi.icon,
+        blurred: blurNsfw && multi.nsfw,
       })),
       title: 'Custom Feeds',
     },

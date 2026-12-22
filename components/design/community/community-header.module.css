@@ -186,6 +186,21 @@
     }
   }
 
+  /* The room of a one-line description, so what follows stays put when it arrives. */
+  .skeletonDescription {
+    display: flex;
+    align-items: center;
+    block-size: 20px;
+    margin-block-start: var(--space-2);
+    padding-inline: var(--space-4);
+  }
+
+  .skeletonLine {
+    inline-size: 60%;
+    max-inline-size: 320px;
+    block-size: 12px;
+  }
+
   @media (forced-colors: active) {
     .shape {
       forced-color-adjust: none;
@@ -196,6 +211,12 @@
 }
 
 @layer components {
+  /* The clip applies after the filter, so the blur stays inside the banner's shape. */
+  .banner[data-blurred] {
+    filter: blur(8px);
+    clip-path: inset(0 round var(--banner-radius));
+  }
+
   .icon[data-blurred] {
     overflow: hidden;
 

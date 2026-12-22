@@ -1,17 +1,22 @@
-import type { ReactElement } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 // @vitest-environment happy-dom
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as Settings from '@/lib/settings'
 import { renderServer } from '@/tests/helpers/render-server'
-import { subredditView, userView } from '@/tests/helpers/views'
+import { multiView, subredditView, userView } from '@/tests/helpers/views'
 
-const state = { subreddit: subredditView(), subscriptions: [subredditView()], blurNsfw: true }
+const state = {
+  subreddit: subredditView(),
+  subscriptions: [subredditView()],
+  multis: [multiView()],
+  blurNsfw: true,
+}
 vi.mock('@/lib/reddit/reads', () => ({
   getSubreddit: vi.fn(async () => state.subreddit),
   getMySubscriptions: vi.fn(async () => state.subscriptions),
-  getMyMultis: vi.fn(async () => []),
+  getMyMultis: vi.fn(async () => state.multis),
 }))
 vi.mock('@/lib/settings', async (importOriginal) => ({
   ...(await importOriginal<typeof Settings>()),
@@ -20,13 +25,19 @@ vi.mock('@/lib/settings', async (importOriginal) => ({
 vi.mock('@/lib/auth/session', () => ({ getUsername: vi.fn(async () => 'bob') }))
 vi.mock('@/lib/request-time', () => ({ requestTime: vi.fn(async () => 1_700_000_000_000) }))
 vi.mock('@/app/actions/subscriptions', () => ({ setSubscription: vi.fn() }))
-vi.mock('@/app/actions/multis', () => ({ setMembership: vi.fn() }))
+vi.mock('@/app/actions/multis', () => ({ setMembership: vi.fn(), createMultiForm: vi.fn() }))
+vi.mock('@/components/feed/listing-feed', () => ({
+  ListingFeed: ({ header }: { header: ReactNode }) => header,
+  ListingTitle: () => null,
+}))
 vi.mock('next/navigation', () => ({
   usePathname: () => '/home',
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   unstable_rethrow: vi.fn(),
 }))
 
+const { default: MultisPage } = await import('@/app/(app)/multis/page')
+const { MultiFeedPage } = await import('@/components/feed/multi-feed')
 const { AppSidebar } = await import('@/components/shell/app-sidebar')
 const { SubredditHeader } = await import('@/components/subreddit/subreddit-header')
 const { SearchCommunityRows, SearchPersonRows } = await import('@/components/search/search-rows')
@@ -38,6 +49,7 @@ beforeEach(() => {
   state.blurNsfw = true
   state.subreddit = subredditView({ nsfw: true, icon })
   state.subscriptions = [subredditView({ nsfw: true, icon })]
+  state.multis = []
 })
 afterEach(cleanup)
 
@@ -56,6 +68,50 @@ describe('an NSFW community under the blur setting', () => {
     expect(await renderServer(await header())).toContain('data-blurred="true"')
     state.blurNsfw = false
     expect(await renderServer(await header())).not.toContain('data-blurred')
+  })
+})
+
+describe('an NSFW community banner and custom feed picture', () => {
+  const draw = async (node: ReactElement) => renderServer(node, { progressiveChunkSize: Infinity })
+  const blurred = async (node: () => Promise<ReactElement> | ReactElement, mark: string) => {
+    expect(await draw(await node())).toContain(mark)
+    state.blurNsfw = false
+    expect(await draw(await node())).not.toContain(mark)
+  }
+  const nsfwFeed = () => {
+    state.subscriptions = []
+    state.multis = [multiView({ icon, nsfw: true, owner: 'bob' })]
+  }
+
+  it('is blurred for a banner', async () => {
+    await blurred(
+      () => SubredditHeader({ params: Promise.resolve({ subreddit: 'pics' }) }),
+      'class="banner" data-blurred="true"',
+    )
+  })
+
+  it('is blurred for a feed in the sidebar', async () => {
+    nsfwFeed()
+    await blurred(() => <AppSidebar />, 'class="blurred"')
+  })
+
+  it('is blurred for a feed in the list of custom feeds', async () => {
+    nsfwFeed()
+    await blurred(() => <MultisPage />, 'class="blurred"')
+  })
+
+  it('is blurred for a feed in its page header', async () => {
+    nsfwFeed()
+    await blurred(
+      () => (
+        <MultiFeedPage
+          multi={Promise.resolve('news')}
+          owner={null}
+          searchParams={Promise.resolve({})}
+        />
+      ),
+      'data-blurred="true"',
+    )
   })
 })
 

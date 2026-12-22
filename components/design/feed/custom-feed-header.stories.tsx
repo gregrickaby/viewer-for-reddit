@@ -166,6 +166,18 @@ export const OtherOwner = meta.story({
 })
 
 /**
+ * An NSFW feed under the blur setting: its picture is blurred inside the box.
+ *
+ * @summary a custom feed's header with a blurred picture
+ */
+export const Blurred = meta.story({
+  args: { blurred: true },
+  play: async ({ canvasElement }) => {
+    await expect(getComputedStyle(canvasElement.querySelector('img')!).filter).toBe('blur(8px)')
+  },
+})
+
+/**
  * No picture: the nearest approved icon on the action fill.
  *
  * @summary a custom feed's header with no icon picture

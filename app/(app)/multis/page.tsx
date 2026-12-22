@@ -17,6 +17,7 @@ import { PendingButton } from '@/components/islands/pending-button'
 import { PageTransition, Reveal, SkeletonExit } from '@/components/motion/transitions'
 import { memberKinds } from '@/lib/reddit/names'
 import { getMyMultis } from '@/lib/reddit/reads'
+import { getSettings } from '@/lib/settings'
 import type { MultiView } from '@/lib/view-models'
 
 import multis from './multis.module.css'
@@ -52,6 +53,7 @@ async function MultiList() {
       </EmptyState>
     )
   }
+  const blurNsfw = all.some((multi) => multi.nsfw) && (await getSettings()).blurNsfw
   return (
     <ListRows>
       {all.map((multi) => (
@@ -63,6 +65,7 @@ async function MultiList() {
               </ButtonLink>
             ) : undefined
           }
+          blurred={blurNsfw && multi.nsfw}
           details={details(multi)}
           href={multi.href}
           key={`${multi.owner}/${multi.name}`}

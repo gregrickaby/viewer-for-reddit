@@ -10,6 +10,7 @@ import { PageTransition, Reveal, SkeletonExit } from '@/components/motion/transi
 import { getUsername } from '@/lib/auth/session'
 import { optionalRead } from '@/lib/reddit/optional-read'
 import { getMyMultis } from '@/lib/reddit/reads'
+import { getSettings } from '@/lib/settings'
 import { LISTING_SORTS } from '@/lib/url-state'
 
 import { ListingFeed, ListingTitle } from './listing-feed'
@@ -47,6 +48,8 @@ async function MultiHeader({
   if (!found)
     return <ListingTitle compact owner={own ? undefined : ownerName} title={`m/${name}`} />
 
+  const blurred = found.nsfw && (await getSettings()).blurNsfw
+
   return (
     <CustomFeedHeader
       actions={
@@ -56,6 +59,7 @@ async function MultiHeader({
           </ButtonLink>
         ) : undefined
       }
+      blurred={blurred}
       communityCount={found.subreddits.length}
       icon={found.icon}
       name={found.displayName}

@@ -13,6 +13,8 @@ interface CustomFeedHeaderProps {
   name: string
   /** The feed's picture, already passed through `safeMediaUrl()`, or null for the communities icon. */
   icon: string | null
+  /** Blurs the picture. */
+  blurred?: boolean
   /** Who made the feed and where their profile is, or null when it isn't known. */
   owner: { name: string; href: string } | null
   /** How many communities the feed holds, or null when it isn't known. */
@@ -38,6 +40,7 @@ function countLabel(count: number) {
  */
 export function CustomFeedHeader({
   actions,
+  blurred = false,
   communityCount,
   icon,
   name,
@@ -45,7 +48,7 @@ export function CustomFeedHeader({
 }: CustomFeedHeaderProps) {
   return (
     <header className={styles.root}>
-      <span className={styles.icon}>
+      <span className={styles.icon} data-blurred={blurred || undefined}>
         {icon ? (
           <Image alt="" className={styles.picture} height={88} src={icon} unoptimized width={88} />
         ) : (

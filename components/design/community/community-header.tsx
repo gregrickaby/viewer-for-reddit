@@ -21,7 +21,7 @@ interface CommunityHeaderProps {
   status?: { icon: IconName; label: string }
   /** Shows the NSFW label next to the member count. */
   nsfw?: boolean
-  /** Blurs the picture. */
+  /** Blurs the banner and the picture. */
   blurred?: boolean
   /** The community's description, such as `FormattedText`. Shown in full, under the name. */
   description?: ReactNode
@@ -55,6 +55,8 @@ export function CommunityHeader({
     <header className={styles.root}>
       <div
         className={styles.banner}
+        // The plain gray band has nothing to hide.
+        data-blurred={(banner && blurred) || undefined}
         style={banner ? { backgroundImage: `url(${JSON.stringify(banner)})` } : undefined}
       />
       <div className={styles.identity}>
@@ -106,9 +108,9 @@ export function CommunityHeader({
 }
 
 /**
- * The header's placeholder, the same size as a header with a banner, icon, name, count and two
- * buttons but no description: the banner, the icon, the name and count lines and two pills, with one busy label for
- * assistive technology. When the reader allows motion, one soft band sweeps across all the shapes
+ * The header's placeholder, the same size as a header with a banner, icon, name, count, two
+ * buttons and a one-line description: the banner, the icon, the name and count lines, two pills
+ * and the description line, with one busy label for assistive technology. When the reader allows motion, one soft band sweeps across all the shapes
  * in step.
  *
  * @summary a loading placeholder for the community header
@@ -133,6 +135,9 @@ export function CommunityHeaderSkeleton() {
             <span className={`skeleton-sweep ${styles.shape} ${styles.skeletonPill}`} />
             <span className={`skeleton-sweep ${styles.shape} ${styles.skeletonPill}`} />
           </div>
+        </div>
+        <div className={styles.skeletonDescription}>
+          <span className={`skeleton-sweep ${styles.shape} ${styles.skeletonLine}`} />
         </div>
       </div>
     </div>

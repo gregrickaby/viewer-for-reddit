@@ -364,6 +364,37 @@ export const LongDescription = meta.story({
 })
 
 /**
+ * An adult community under the blur setting: the banner and the picture are blurred alike.
+ *
+ * @summary a header with blurred pictures
+ */
+export const Blurred = meta.story({
+  args: { actions: joined, blurred: true, nsfw: true },
+  play: async ({ canvasElement }) => {
+    const { banner, icon } = partsOf(canvasElement)
+    await expect(getComputedStyle(banner).filter).toBe('blur(8px)')
+    // Clipped, so the blur stays inside the banner's own shape.
+    await expect(getComputedStyle(banner).clipPath).toContain('inset(0')
+    await expect(getComputedStyle(icon!.querySelector('img')!).filter).toBe('blur(8px)')
+    await expectPicturesLoaded(canvasElement)
+  },
+})
+
+/**
+ * The blur setting with no banner picture: the gray band has nothing to hide, so it stays sharp.
+ *
+ * @summary a blurred header with no banner picture
+ */
+export const BlurredNoBanner = meta.story({
+  name: 'Blurred, no banner',
+  args: { actions: joined, banner: null, blurred: true, nsfw: true },
+  play: async ({ canvasElement }) => {
+    await expect(getComputedStyle(partsOf(canvasElement).banner).filter).toBe('none')
+    await expectPicturesLoaded(canvasElement)
+  },
+})
+
+/**
  * No member count, no icon picture, no description and no actions: the name still lines up with
  * the icon and nothing else is left behind.
  *
@@ -386,8 +417,8 @@ export const NoDetails = meta.story({
 })
 
 /**
- * The placeholder while the header loads. It has the size of a header with a banner, count and
- * two buttons.
+ * The placeholder while the header loads. It has the size of a header with a banner, count, two
+ * buttons and a one-line description.
  *
  * @summary the header while it loads
  */
@@ -398,7 +429,7 @@ export const Skeleton = meta.story({
     const root = canvasElement.querySelector<HTMLElement>('[aria-busy="true"]')!
     await expect(root.querySelector('[aria-hidden="true"]')).not.toBeNull()
     await expect(canvasElement.querySelectorAll('h1')).toHaveLength(0)
-    await expect(Math.round(root.getBoundingClientRect().height)).toBe(isWide() ? 124 : 168)
+    await expect(Math.round(root.getBoundingClientRect().height)).toBe(isWide() ? 152 : 196)
     await expectSteadyLook(canvasElement, 'community-header-skeleton')
   },
 })
@@ -412,7 +443,14 @@ export const Skeleton = meta.story({
 export const NextToAHeader = meta.story({
   name: 'Next to a header',
   tags: ['!manifest'],
-  args: { actions: joined, description: null },
+  args: {
+    actions: joined,
+    description: (
+      <FormattedText place="post">
+        <p>A place for pictures.</p>
+      </FormattedText>
+    ),
+  },
   render: (args) => (
     <>
       <CommunityHeaderSkeleton />

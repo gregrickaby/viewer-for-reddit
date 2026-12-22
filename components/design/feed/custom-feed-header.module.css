@@ -217,3 +217,9 @@
     }
   }
 }
+
+@layer components {
+  .icon[data-blurred] .picture {
+    filter: blur(8px);
+  }
+}
