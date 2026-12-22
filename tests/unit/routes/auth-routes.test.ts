@@ -334,3 +334,80 @@ describe('signing in again after a failed attempt', () => {
     vi.restoreAllMocks()
   })
 })
+
+describe('redirects behind a tunnel, where the request has the address of the server', () => {
+  const SERVER = 'http://origin.internal:3000'
+
+  const behind = (path: string, cookie?: string) =>
+    new NextRequest(new URL(path, SERVER), { headers: cookie ? { cookie } : {} })
+
+  function mockReddit() {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: URL) =>
+        String(url).endsWith('/api/v1/access_token')
+          ? Response.json({
+              access_token: 'at',
+              token_type: 'bearer',
+              expires_in: 86400,
+              scope: 'read',
+              refresh_token: 'rt',
+            })
+          : Response.json({ name: 'u' }),
+      ),
+    )
+  }
+
+  /** Signs in from `/api/auth/login?next=`, then returns where the callback leads. */
+  async function signIn(next: string) {
+    mockReddit()
+    vi.spyOn(console, 'info').mockImplementation(() => {})
+    const start = await login(behind(`/api/auth/login?next=${encodeURIComponent(next)}`))
+    const state = location(start).searchParams.get('state')
+    const cookie = `${OAUTH_COOKIE}=${start.cookies.get(OAUTH_COOKIE)?.value}`
+    return location(
+      await callback(behind(`/api/auth/callback/reddit?code=c&state=${state}`, cookie)),
+    )
+  }
+
+  afterEach(() => vi.restoreAllMocks())
+
+  it('returns to `next` on the public address after signing in', async () => {
+    expect((await signIn('/r/pics?sort=top')).href).toBe(`${ORIGIN}/r/pics?sort=top`)
+  })
+
+  it('reports a failed sign-in on the public address', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const response = await callback(behind('/api/auth/callback/reddit?error=access_denied'))
+    expect(location(response).href).toBe(`${ORIGIN}/?error=denied`)
+  })
+
+  it('signs out to the public address', async () => {
+    const response = await signout(behind('/api/auth/signout'))
+    expect(location(response).href).toBe(`${ORIGIN}/`)
+  })
+
+  it('keeps the reason and `next` on the public address', async () => {
+    const response = await signout(behind('/api/auth/signout?reason=expired&next=/r/pics'))
+    expect(location(response).href).toBe(`${ORIGIN}/?error=session_expired&next=%2Fr%2Fpics`)
+  })
+
+  it('asks before signing out on the public address', async () => {
+    mockReddit()
+    const access = await sealAccess({ accessToken: 'at', expiresAt: Date.now() + 3_600_000 })
+    const refresh = await sealRefresh({ v: 1, refreshToken: 'rt', username: 'u', scope: '' })
+    const cookie = `${ACCESS_COOKIE}=${access}; ${REFRESH_COOKIE}=${refresh}`
+    const response = await signout(behind('/api/auth/signout', cookie))
+    expect(location(response).href).toBe(`${ORIGIN}/signout`)
+  })
+
+  it.each(['//evil.example', 'https://evil.example'])(
+    'never follows a `next` of %s off the site',
+    async (next) => {
+      expect((await signIn(next)).href).toBe(`${ORIGIN}/home`)
+
+      const response = await signout(behind(`/api/auth/signout?next=${encodeURIComponent(next)}`))
+      expect(location(response).href).toBe(`${ORIGIN}/?next=%2Fhome`)
+    },
+  )
+})
