@@ -308,5 +308,128 @@
       ):last-child {
       margin-block-end: 0;
     }
+
+    /* stylelint-disable no-descending-specificity -- these differ from the plain tags' rules on
+       purpose, and `:where` keeps the more exact ones above in charge */
+
+    /*
+     * Live Reddit HTML (`RedditHtml`), which differs from plain tags. `:where` adds no
+     * specificity, so these win by coming last and lose to the more exact rules above.
+     */
+    & :where([data-reddit-html]) {
+      max-inline-size: var(--measure);
+      color: var(--text-1);
+      font-size: var(--step-0);
+      line-height: 1.6;
+      overflow-wrap: anywhere;
+
+      & > * + * {
+        margin-block-start: var(--space-3);
+      }
+
+      /* The reset sets break-word on these directly, which beats the inherited anywhere and lets a long URL widen a grid track. */
+      & :is(p, h1, h2, h3, h4, h5, h6) {
+        overflow-wrap: anywhere;
+      }
+
+      & :is(h1, h2, h3, h4, h5, h6) {
+        line-height: 1.3;
+        text-wrap: balance;
+      }
+
+      & h1 {
+        font-size: var(--step-2);
+      }
+
+      & h2 {
+        font-size: var(--step-1);
+      }
+
+      & :is(h3, h4, h5, h6) {
+        font-size: var(--step-0);
+      }
+
+      & :is(ul, ol) {
+        padding-inline-start: var(--space-5);
+      }
+
+      & blockquote {
+        padding-inline-start: var(--space-3);
+        border-inline-start: 3px solid var(--border-strong);
+        color: var(--text-2);
+      }
+
+      & code {
+        padding: 0.1em 0.3em;
+        border-radius: var(--radius-1);
+        background: var(--surface-hover);
+        font-size: 0.9em;
+      }
+
+      & pre {
+        overscroll-behavior-x: contain;
+        padding: var(--space-3);
+        border-radius: var(--radius-2);
+        background: var(--surface-hover);
+        font-size: var(--step-minus-1);
+        line-height: 1.5;
+
+        & code {
+          padding: 0;
+          background: none;
+          font-size: inherit;
+        }
+      }
+
+      & [data-table-scroll] {
+        overscroll-behavior-x: contain;
+      }
+
+      & table {
+        font-size: var(--step-minus-1);
+      }
+
+      & :is(th, td) {
+        padding: var(--space-1) var(--space-2);
+        border: var(--border-width) solid var(--border);
+      }
+
+      & th {
+        background: var(--surface-hover);
+      }
+
+      & [align='center'] {
+        text-align: center;
+      }
+
+      & [align='right'] {
+        text-align: end;
+      }
+
+      & sup {
+        font-size: 0.75em;
+      }
+
+      & del {
+        color: var(--text-3);
+      }
+
+      /* Inline media (lib/media/inline.ts): uploads and GIFs in text, kept modest in size. */
+      & [data-inline-media] :is(img, video) {
+        display: block;
+        inline-size: auto;
+        max-inline-size: min(100%, 24rem);
+        block-size: auto;
+        max-block-size: 20rem;
+        border-radius: var(--radius-2);
+        background: var(--surface-sunken);
+      }
+
+      & hr {
+        border: 0;
+        border-block-start: var(--border-width) solid var(--border);
+      }
+    }
+    /* stylelint-enable no-descending-specificity */
   }
 }

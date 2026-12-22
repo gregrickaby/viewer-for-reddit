@@ -27,11 +27,6 @@ const config: Config = {
       rules: { 'selector-class-pattern': null },
     },
     {
-      // `:global` keeps Reddit's own markup classes unhashed inside a CSS Module.
-      files: ['components/reddit-html.module.css'],
-      rules: { 'selector-pseudo-class-no-unknown': [true, { ignorePseudoClasses: ['global'] }] },
-    },
-    {
       // Reduced-motion overrides must beat component animations.
       files: ['app/styles/base.css'],
       rules: { 'declaration-no-important': null },

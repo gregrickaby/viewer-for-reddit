@@ -1,8 +1,6 @@
 import { InlineLoopMotion } from '@/components/islands/inline-loop-motion'
 import type { SafeHtml } from '@/lib/view-models'
 
-import styles from './reddit-html.module.css'
-
 /** A short stand-in for a text, to tell two apart. */
 function hashOf(text: string): number {
   let hash = 0
@@ -14,7 +12,8 @@ function hashOf(text: string): number {
 
 /**
  * The only place Reddit HTML reaches the page. It accepts
- * `SafeHtml` alone, which only the sanitizer can produce.
+ * `SafeHtml` alone, which only the sanitizer can produce. Put it in `FormattedText`, which
+ * styles it.
  */
 export function RedditHtml({
   html,
@@ -26,11 +25,10 @@ export function RedditHtml({
   /** Marks the text for `TranslateButton`. */
   translatable?: boolean
 }) {
-  const classes = className ? `${styles.root} ${className}` : styles.root
   return (
     <>
       <div
-        className={classes}
+        className={className}
         dangerouslySetInnerHTML={{ __html: html }}
         data-reddit-html=""
         data-translate={translatable ? '' : undefined}
