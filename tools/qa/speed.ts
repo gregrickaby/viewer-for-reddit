@@ -1,5 +1,5 @@
 /*
- * Is the new design as fast as 10.0.0? Measures a production server that is already running
+ * Is this version as fast as 10.0.0? Measures a production server that is already running
  * against the mock Reddit: LCP, CLS, JavaScript and HTML bytes for six pages, each loaded
  * cold 5 times (the median is kept, and every LCP, to tell a gap from noise), with Lighthouse's mobile throttling (562.5ms latency,
  * 1.47Mbps down, 675Kbps up, a 4x slower CPU, a 412x823 screen). It also says whether /multis
@@ -28,12 +28,12 @@
  *        USER_AGENT='web-app:viewer-for-reddit:e2e (by u/fixture_user)'
  *    In this branch:       npm run build && npm start -- -p 3100
  * 4. Terminal 3, in this branch:
- *      npx tsx tools/qa/speed.ts redesign http://localhost:3100 test-results/speed/redesign.json
+ *      npx tsx tools/qa/speed.ts next http://localhost:3100 test-results/speed/next.json
  * 5. Stop the app in terminal 2. There, with the same environment:
  *      cd ../reddit-viewer-10 && npm run build && npm start -- -p 3100
  * 6. Terminal 3, still in this branch:
  *      npx tsx tools/qa/speed.ts 10.0.0 http://localhost:3100 test-results/speed/10.0.0.json
- *      npx tsx tools/qa/speed.ts --compare test-results/speed/10.0.0.json test-results/speed/redesign.json
+ *      npx tsx tools/qa/speed.ts --compare test-results/speed/10.0.0.json test-results/speed/next.json
  * 7. git worktree remove ../reddit-viewer-10
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'

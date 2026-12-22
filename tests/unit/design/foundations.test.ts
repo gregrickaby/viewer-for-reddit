@@ -14,11 +14,11 @@ function declarations(file: string, source = readFileSync(file, 'utf8')): Map<st
   return map
 }
 
-const redesignCss = readFileSync('app/styles/design-tokens.css', 'utf8')
+const designCss = readFileSync('app/styles/design-tokens.css', 'utf8')
 // Declarations after the first media query apply only at that width.
-const [redesignBase = '', ...redesignMedia] = redesignCss.split('@media')
-const redesign = declarations('', redesignBase)
-const wide = declarations('', redesignMedia.join('@media'))
+const [designBase = '', ...designMedia] = designCss.split('@media')
+const design = declarations('', designBase)
+const wide = declarations('', designMedia.join('@media'))
 const base = declarations('app/styles/tokens.css')
 const page = (name: string) => readFileSync(`components/design/foundations/${name}.mdx`, 'utf8')
 
@@ -46,7 +46,7 @@ describe('foundations colors page', () => {
       /<Swatch\s+name="(--[a-z0-9-]+)"\s+light="([^"]+)"\s+dark="([^"]+)"\s*\/>/g,
     ),
   ]
-  const colorTokens = [...redesign.keys()].filter(
+  const colorTokens = [...design.keys()].filter(
     (name) => !name.startsWith('--type-') && !name.startsWith('--font-'),
   )
 
@@ -57,26 +57,26 @@ describe('foundations colors page', () => {
   it.each(swatches.map((s) => [s[1]!, s[2]!, s[3]!] as const))(
     'writes the light and dark values of %s as the CSS has them',
     (name, light, dark) => {
-      expect(colorPair(redesign.get(name)!)).toEqual([tidy(light), tidy(dark)])
+      expect(colorPair(design.get(name)!)).toEqual([tidy(light), tidy(dark)])
     },
   )
 })
 
 describe('design font', () => {
   it('uses the device font stack reddit.com uses', () => {
-    expect(redesign.get('--font-ui')?.toLowerCase()).toBe(
+    expect(design.get('--font-ui')?.toLowerCase()).toBe(
       "-apple-system, system-ui, 'segoe ui', roboto, 'helvetica neue', arial, 'apple color emoji', 'segoe ui emoji', 'segoe ui symbol', sans-serif",
     )
   })
 
   it('puts system-ui ahead of Segoe UI, so a Mac does not fall through to Segoe UI', () => {
-    const stack = redesign.get('--font-ui')?.toLowerCase() ?? ''
+    const stack = design.get('--font-ui')?.toLowerCase() ?? ''
     expect(stack).toContain('system-ui')
     expect(stack.indexOf('system-ui')).toBeLessThan(stack.indexOf("'segoe ui'"))
   })
 
   it('is the only family the type tokens use', () => {
-    for (const [name, value] of redesign) {
+    for (const [name, value] of design) {
       if (name.startsWith('--type-')) expect(value).toMatch(/ var\(--font-ui\)$/)
     }
   })
@@ -92,14 +92,14 @@ describe('foundations type page', () => {
   it('lists all fifteen text styles', () => {
     expect(rows).toHaveLength(15)
     expect(rows.map((r) => r[1]).sort()).toEqual(
-      [...redesign.keys()].filter((name) => name.startsWith('--type-')).sort(),
+      [...design.keys()].filter((name) => name.startsWith('--type-')).sort(),
     )
   })
 
   it.each(rows.map((r) => [r[1]!, r[2]!, r[3]!, r[4]!] as const))(
     'writes the weight, size and line of %s as the CSS has them',
     (name, weight, size, line) => {
-      expect(redesign.get(name)).toBe(`${weight} ${size}px/${line}px var(--font-ui)`)
+      expect(design.get(name)).toBe(`${weight} ${size}px/${line}px var(--font-ui)`)
     },
   )
 
@@ -112,7 +112,7 @@ describe('foundations type page', () => {
   })
 
   it('applies the wide post title from 768px up', () => {
-    expect(redesignMedia.join('')).toMatch(/\(width >= 768px\)/)
+    expect(designMedia.join('')).toMatch(/\(width >= 768px\)/)
   })
 })
 
