@@ -12,7 +12,8 @@ test.describe('search in a community', () => {
     await field.fill('cat')
     await field.press('Enter')
     await expect(page).toHaveURL(/\/r\/pics\/search\?q=cat$/)
-    await expect(page.locator('main li').first()).toBeVisible()
+    // A result row has a heading; the closed sort menus above the results are lists too.
+    await expect(page.locator('main li:has(h3)').first()).toBeVisible()
     await expect(page.getByRole('navigation', { name: 'Search types' })).toHaveCount(0)
     await expect(field).toHaveValue('cat')
 

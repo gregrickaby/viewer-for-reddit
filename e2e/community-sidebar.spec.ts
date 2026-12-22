@@ -40,7 +40,10 @@ test.describe('the community sidebar', () => {
   test('its Join button and the header’s agree', async ({ signedIn: page }) => {
     await page.goto('/r/pics')
     const side = page.getByRole('complementary', panel).getByRole('button', { name: /r\/pics/ })
-    const head = page.locator('[data-page-columns] > :first-child button[aria-pressed]').first()
+    // Named, because the View menu's rows are pressed buttons too, and can arrive first.
+    const head = page
+      .locator('[data-page-columns] > :first-child')
+      .getByRole('button', { name: /^Join(ed)? r\/pics$/ })
     for (const button of [head, side]) {
       const next = (await button.getAttribute('aria-pressed')) === 'true' ? 'false' : 'true'
       await button.click()
