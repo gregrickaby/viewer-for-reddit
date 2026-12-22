@@ -376,8 +376,9 @@ test.describe('public page cards', () => {
             title.textContent += ' with a title far longer than the cards beside it'
           })
 
-        // Each card's children, as offsets from the card's top, grouped by row.
-        const rows = await section.evaluate((el) => {
+        // Each card's children, as offsets from the card's top, grouped by row, and the rows
+        // each card has left over once its children take one each.
+        const { rows, spare } = await section.evaluate((el) => {
           const grid = el.querySelector(':scope > :is(ul, ol, div):has(h3)')!
           const byTop = new Map<number, number[][]>()
           for (const card of grid.children) {
@@ -387,13 +388,18 @@ test.describe('public page cards', () => {
             )
             byTop.set(top, [...(byTop.get(top) ?? []), offsets])
           }
-          return [...byTop.values()]
+          const spare = [...grid.children].map(
+            (card) =>
+              Number(getComputedStyle(card).gridRowStart.replace('span ', '')) -
+              card.children.length,
+          )
+          return { rows: [...byTop.values()], spare }
         })
 
         expect(rows.some((row) => row.length > 1)).toBe(true)
+        // A child past the rows its card spans would overlap the last one.
+        expect(Math.min(...spare)).toBeGreaterThanOrEqual(0)
         for (const [first = [], ...rest] of rows) {
-          // A card spans three rows, so a fourth child would overlap the third.
-          for (const card of [first, ...rest]) expect(card.length).toBeLessThanOrEqual(3)
           // Cards in a row can hold different counts; the children they share line up.
           for (const card of rest) {
             const shared = Math.min(first.length, card.length)
