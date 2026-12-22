@@ -1284,9 +1284,11 @@ export const PointerHoldsTheBar = meta.story({
   play: async ({ canvas, canvasElement, userEvent }) => {
     const { root, video } = parts(canvasElement)
     await start(canvas, video, userEvent)
-    // Slow enough that the clip never reaches its end. Linux WebKit doesn't loop it, and once
-    // there its engine starts a paused clip again.
-    video.playbackRate = 0.1
+    // Linux WebKit doesn't loop the clip, and at its end the engine starts a paused clip again and
+    // ignores a seek. So the story takes it back before it gets there.
+    video.addEventListener('timeupdate', () => {
+      if (video.currentTime > 2.5) video.currentTime = 0.5
+    })
     ;(document.activeElement as HTMLElement | null)?.blur()
     const player = canvas.getByRole('group', { name: 'Sample clip' })
     const seek = canvas.getByRole('slider', { name: 'Seek' })
