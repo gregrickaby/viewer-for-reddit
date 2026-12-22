@@ -3,9 +3,9 @@ import { Icon } from '@/components/design/ui/icon'
 import styles from './nsfw-mark.module.css'
 
 /**
- * The NSFW icon and word after a row's name, as the search suggestions draw them.
+ * The NSFW icon and word after a row's name or in a hover card.
  *
- * @summary the NSFW mark of a result row
+ * @summary the NSFW mark of a result row or hover card
  */
 export function NsfwMark() {
   return (

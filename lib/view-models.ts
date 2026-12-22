@@ -306,6 +306,15 @@ export type ProfileView = { kind: 'active'; user: UserView } | { kind: 'suspende
 /** An entry in a mixed listing (saved items, a profile's overview). */
 export type ListItem = { kind: 'post'; post: PostView } | { kind: 'comment'; comment: CommentView }
 
+/** The id of the post a comment is under, from its permalink, or `''`. */
+export function commentPostId(comment: CommentView): string {
+  return /\/comments\/([a-z0-9]+)\//.exec(comment.permalink)?.[1] ?? ''
+}
+
+export function fullnameOf(item: ListItem): string {
+  return item.kind === 'post' ? item.post.fullname : item.comment.fullname
+}
+
 export interface MultiView {
   name: string
   displayName: string

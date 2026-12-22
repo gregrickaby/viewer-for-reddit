@@ -5,6 +5,7 @@ import { Children, isValidElement, type ReactNode } from 'react'
 import { DistinguishedMark, Flair, type FlairProps } from '@/components/design/people/author-marks'
 import { Avatar } from '@/components/design/people/avatar'
 import action from '@/components/design/ui/action.module.css'
+import { hasContent } from '@/components/design/ui/has-content'
 import { Icon } from '@/components/design/ui/icon'
 import type { Removal } from '@/lib/view-models'
 
@@ -239,10 +240,6 @@ function CommentGone({ removal }: { removal: Removal }) {
       {removal === 'deleted' ? 'Comment deleted by user' : 'Comment removed'}
     </p>
   )
-}
-
-function hasContent(node: ReactNode) {
-  return Children.toArray(node).length > 0
 }
 
 function CommentActions({

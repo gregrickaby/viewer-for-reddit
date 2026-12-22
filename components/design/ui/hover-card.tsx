@@ -2,6 +2,7 @@ import type { ReactNode, Ref } from 'react'
 
 import { Avatar } from '@/components/design/people/avatar'
 import { Icon } from '@/components/design/ui/icon'
+import { NsfwMark } from '@/components/design/ui/nsfw-mark'
 import { plural } from '@/lib/format'
 
 import styles from './hover-card.module.css'
@@ -29,16 +30,6 @@ export function HoverCardBox({
     <div className={styles.popover} id={id} popover="hint" ref={ref} role="tooltip">
       {children}
     </div>
-  )
-}
-
-/** The NSFW icon and word, as a community's header draws them. */
-function NsfwMark() {
-  return (
-    <span className={styles.nsfw}>
-      <Icon name="nsfw" size={12} />
-      NSFW
-    </span>
   )
 }
 

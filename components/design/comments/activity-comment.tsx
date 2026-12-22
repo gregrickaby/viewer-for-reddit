@@ -1,10 +1,10 @@
 import type { Route } from 'next'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
-import { Children } from 'react'
 
 import { DistinguishedMark, Flair, type FlairProps } from '@/components/design/people/author-marks'
 import { Avatar } from '@/components/design/people/avatar'
+import { hasContent } from '@/components/design/ui/has-content'
 import { Icon } from '@/components/design/ui/icon'
 import type { Removal } from '@/lib/view-models'
 
@@ -61,10 +61,6 @@ interface ActivityCommentProps {
   more?: ReactNode
   /** Turns Next's prefetch off with `false` on the links to the page they sit on. */
   prefetch?: false
-}
-
-function hasContent(node: ReactNode) {
-  return Children.toArray(node).length > 0
 }
 
 /**

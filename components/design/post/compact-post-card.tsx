@@ -14,6 +14,7 @@ import {
   type PostCardProps,
 } from '@/components/design/post/post-card'
 import { Icon } from '@/components/design/ui/icon'
+import { hostOf } from '@/lib/format'
 
 import styles from './compact-post-card.module.css'
 
@@ -45,10 +46,6 @@ interface CompactExtras {
 }
 
 type CompactPostCardProps = PostCardProps & CompactExtras
-
-function hostOf(url: string): string {
-  return URL.parse(url)?.hostname.replace(/^www\./, '') || url
-}
 
 /** The small pill on the thumbnail's corner: the site of a link, the length of a video, the size of a gallery. */
 function Badge({ children }: { children: ReactNode }) {

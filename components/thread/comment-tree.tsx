@@ -19,6 +19,7 @@ import { RedditHtml } from '@/components/reddit-html'
 import { formAction } from '@/lib/actions/form-action'
 import { absoluteTime, isoTime, timeAgo } from '@/lib/format'
 import { expandMoreHref, nextMoreToken, type ThreadQuery } from '@/lib/url-state'
+import { commentPostId } from '@/lib/view-models'
 import type { CommentNode, CommentView, MoreNode } from '@/lib/view-models'
 
 import styles from './comment-tree.module.css'
@@ -71,11 +72,6 @@ function nodesOf(nodes: CommentNode[], depth: number, ctx: TreeContext): ReactEl
       />,
     ]
   })
-}
-
-/** The post's id, from a comment's permalink. */
-function postIdOf(comment: CommentView): string {
-  return /\/comments\/([a-z0-9]+)\//.exec(comment.permalink)?.[1] ?? ''
 }
 
 /**
@@ -174,7 +170,7 @@ export function ThreadComment({
             mine={comment.mine}
             permalink={comment.permalink}
             post={comment.postFullname}
-            postId={postIdOf(comment)}
+            postId={commentPostId(comment)}
             saved={comment.saved}
           />
           {comment.body ? <TranslateButton fullname={comment.fullname} /> : null}

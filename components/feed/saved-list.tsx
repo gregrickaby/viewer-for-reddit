@@ -21,15 +21,12 @@ import {
   type FeedQuery,
   type SavedType,
 } from '@/lib/url-state'
+import { fullnameOf } from '@/lib/view-models'
 import type { ListItem, Page } from '@/lib/view-models'
 
 /** Saved items have no sort; this only fills `FeedQuery`. */
 const SORTS = ['new'] as const
 const BASE = '/saved'
-
-function fullnameOf(item: ListItem): string {
-  return item.kind === 'post' ? item.post.fullname : item.comment.fullname
-}
 
 export async function SavedSection({ searchParams }: Pick<PageProps<'/saved'>, 'searchParams'>) {
   const params = await searchParams

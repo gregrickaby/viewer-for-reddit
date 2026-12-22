@@ -13,6 +13,7 @@ import { absoluteTime, isoTime, timeAgo } from '@/lib/format'
 import { isCommentFullname } from '@/lib/reddit/names'
 import { getReplyTargets } from '@/lib/reddit/reply-targets'
 import type { FeedView } from '@/lib/settings'
+import { commentPostId, fullnameOf } from '@/lib/view-models'
 import type { CommentView, ListItem } from '@/lib/view-models'
 
 import styles from './activity-list.module.css'
@@ -25,15 +26,6 @@ interface ActivityProps {
   view: FeedView
   blurNsfw: boolean
   now: number
-}
-
-/** The post's id, from a comment's permalink. */
-function postIdOf(comment: CommentView): string {
-  return /\/comments\/([a-z0-9]+)\//.exec(comment.permalink)?.[1] ?? ''
-}
-
-function fullnameOf(item: ListItem): string {
-  return item.kind === 'post' ? item.post.fullname : item.comment.fullname
 }
 
 /** Each item once, the first time it appears: Reddit's listings can repeat one. */
@@ -58,7 +50,7 @@ function CommentRow({
   const locked = comment.flags.locked || comment.flags.archived
   const subreddit = comment.context?.subreddit ?? /^\/r\/([^/]+)/.exec(comment.permalink)?.[1] ?? ''
   const title = comment.context?.postTitle ?? 'a post'
-  const postId = postIdOf(comment)
+  const postId = commentPostId(comment)
 
   return (
     <ActivityComment

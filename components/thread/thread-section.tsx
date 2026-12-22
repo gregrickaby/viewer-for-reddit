@@ -6,21 +6,18 @@ import { PostCard } from '@/components/design/post/post-card'
 import { SortMenu, type SortOption } from '@/components/design/ui/dropdown-menu'
 import { Icon } from '@/components/design/ui/icon'
 import { Notice } from '@/components/design/ui/notice'
-import { mapPostCard, type PostCardSlots } from '@/components/feed/map-post-card'
+import { slotsOf } from '@/components/feed/home-posts'
+import { mapPostCard } from '@/components/feed/map-post-card'
 import { PostCardSkeleton } from '@/components/feed/post-card'
 import { readFailure } from '@/components/feed/read-failure'
 import { CommentBox } from '@/components/islands/comment-box'
 import { LinkPendingHint } from '@/components/islands/link-pending-hint'
 import { LiveBody, LiveComments, LiveCount, LiveThread } from '@/components/islands/live-thread'
 import { PostCardHost } from '@/components/islands/post-card-host'
-import { PostMenu } from '@/components/islands/post-menu'
 import { Pulled } from '@/components/islands/pulled'
-import { Save } from '@/components/islands/save'
-import { Share } from '@/components/islands/share'
 import { ThreadBackLink } from '@/components/islands/thread-back-link'
 import { ThreadSummary } from '@/components/islands/thread-summary'
 import { TranslateButton } from '@/components/islands/translate-button'
-import { Vote } from '@/components/islands/vote'
 import type { RevealReason } from '@/components/media/media-reveal'
 import { ContentReveal } from '@/components/motion/transitions'
 import { getUsername } from '@/lib/auth/session'
@@ -56,32 +53,6 @@ function commentIds(nodes: CommentNode[]): string[] {
   return nodes.flatMap((node) =>
     node.kind === 'comment' ? [node.comment.id, ...commentIds(node.replies)] : [],
   )
-}
-
-/** The post card's controls, as the feeds wire them. */
-function slotsOf(post: PostView): PostCardSlots {
-  return {
-    more: (
-      <PostMenu
-        fullname={post.fullname}
-        id={post.id}
-        permalink={post.permalink}
-        removal={post.removal}
-      />
-    ),
-    save: <Save fullname={post.fullname} key={String(post.saved)} saved={post.saved} />,
-    share: <Share permalink={post.permalink} title={post.title} />,
-    vote: (
-      <Vote
-        disabled={post.flags.archived}
-        fullname={post.fullname}
-        hideScore={post.hideScore}
-        key={`${post.likes}:${post.score}`}
-        likes={post.likes}
-        score={post.score}
-      />
-    ),
-  }
 }
 
 /** The post on its own page: the card, with the text it owns kept and the rest drawn under it. */

@@ -9,7 +9,7 @@ import { VotePost } from '@/components/design/post/vote'
 import { previewText } from '@/components/feed/preview-text'
 import { FeedEmbed } from '@/components/islands/feed-embed'
 import { HlsVideoPlayer } from '@/components/islands/hls-video-player'
-import { compactNumber, duration, isoTime, plural, timeAgo } from '@/lib/format'
+import { compactNumber, duration, isoTime, plural, timeAgo, hostOf } from '@/lib/format'
 import { HOVER_CARD_ID } from '@/lib/hover-card'
 import type {
   AnimatedMedia,
@@ -142,10 +142,6 @@ function renditionSrc(image: { src: string; srcSet: string }, minWidth: number):
     .sort((a, b) => a.px - b.px)
   // The source is the largest file there is, so it stands in when none is wide enough.
   return sizes.find((size) => size.px >= minWidth)?.url ?? image.src
-}
-
-function hostOf(url: string): string {
-  return URL.parse(url)?.hostname.replace(/^www\./, '') || url
 }
 
 /**

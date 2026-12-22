@@ -34,7 +34,7 @@ import {
   TIME_RANGES,
   type FeedQuery,
 } from '@/lib/url-state'
-import type { ListItem } from '@/lib/view-models'
+import { fullnameOf } from '@/lib/view-models'
 
 const Request = z.object({
   // Names are validated where the path is built (`getFeed`, `getUserListing`), like a URL segment.
@@ -73,10 +73,6 @@ function unseen<T>(items: T[], nameOf: (item: T) => string, shown: ReadonlySet<s
   return { fresh, names: fresh.map(nameOf) }
 }
 
-function listName(item: ListItem): string {
-  return item.kind === 'post' ? item.post.fullname : item.comment.fullname
-}
-
 /** One page of `source`, drawn the way its first page was. */
 async function renderPage(
   source: MoreSource,
@@ -105,7 +101,7 @@ async function renderPage(
       }
     }
     const [{ blurNsfw }, page] = await Promise.all([getSettings(), searchPosts(source.q, query)])
-    const { fresh, names } = unseen(page.items, listName, shown)
+    const { fresh, names } = unseen(page.items, fullnameOf, shown)
     return {
       items: <SearchPostRows blurNsfw={blurNsfw} items={fresh} now={Date.now()} />,
       after: page.after,
@@ -138,7 +134,7 @@ async function renderPage(
     source.type === 'saved'
       ? await getSaved(source.filter, query)
       : await getUserListing(source.name, source.tab, query)
-  const { fresh, names } = unseen(page.items, listName, shown)
+  const { fresh, names } = unseen(page.items, fullnameOf, shown)
   return {
     names,
     items: <ActivityItems blurNsfw={blurNsfw} items={fresh} now={now} view={feedView} />,

@@ -71,3 +71,8 @@ export function duration(totalSeconds: number): string {
   const rest = String(seconds % 60).padStart(2, '0')
   return hours > 0 ? `${hours}:${String(minutes).padStart(2, '0')}:${rest}` : `${minutes}:${rest}`
 }
+
+/** A link's site name, such as `example.com`, or the whole text when it isn't an address. */
+export function hostOf(url: string): string {
+  return URL.parse(url)?.hostname.replace(/^www\./, '') || url
+}
