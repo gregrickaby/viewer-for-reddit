@@ -14,6 +14,8 @@ interface SiteHeaderProps {
   searchLink?: ReactNode
   /** The button that opens the sidebar. It shows from 768px to 1199px. */
   menu?: ReactNode
+  /** The link to a new post, before the gear. Signed-in pages pass it. */
+  create?: ReactNode
   /** The gear button, with its panel. */
   settings: ReactNode
   /** The avatar button, with its panel. */
@@ -31,7 +33,7 @@ interface SiteHeaderProps {
  * from 960px. The sidebar button needs the `menu` slot and shows from 768px to 1199px. From
  * 1200px the search box is a fixed 560px wide, centered from 1416px.
  *
- * The tab order follows the page: menu, name, search, settings, account. On a phone the search
+ * The tab order follows the page: menu, name, search, create, settings, account. On a phone the search
  * row sits last in the grid, so it is under the bar while earlier in the markup.
  *
  * @summary the site header with the name, search, settings and account
@@ -39,6 +41,7 @@ interface SiteHeaderProps {
 export function SiteHeader({
   account,
   brand,
+  create,
   menu,
   search,
   searchLink,
@@ -53,6 +56,7 @@ export function SiteHeader({
       {searchLink ? <div className={styles.link}>{searchLink}</div> : null}
       <div className={`${styles.search} ${searchLink ? styles.searchHidden : ''}`}>{search}</div>
       <div className={styles.end}>
+        {create}
         {settings}
         {account}
       </div>

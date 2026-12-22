@@ -4,10 +4,12 @@ import { Suspense } from 'react'
 import { signOut } from '@/app/actions/auth'
 import { SearchBox } from '@/components/design/search/search-box'
 import { AccountMenu } from '@/components/design/shell/account-menu'
+import { CreateLink } from '@/components/design/shell/create-link'
 import { QuickSettingsMenu } from '@/components/design/shell/quick-settings-menu'
 import { SidebarButton } from '@/components/design/shell/sidebar'
 import { SiteHeader } from '@/components/design/shell/site-header'
 import { MenuItem } from '@/components/design/ui/menu'
+import { CreatePostLink } from '@/components/islands/create-post-link'
 import { RefreshRow } from '@/components/islands/refresh-row'
 import { SettingSwitch } from '@/components/islands/setting-switch'
 import { SiteSearch } from '@/components/islands/site-search'
@@ -43,6 +45,11 @@ export function AppHeader({
         </Suspense>
       }
       brand={<Link href={brandHref}>{SITE.name}</Link>}
+      create={
+        <Suspense fallback={<CreateLink href="/submit" />}>
+          <CreatePostLink />
+        </Suspense>
+      }
       menu={<SidebarButton id={sidebarId} />}
       search={
         <Suspense fallback={<SearchBox action="/search" />}>

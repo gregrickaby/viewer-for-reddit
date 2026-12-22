@@ -1,13 +1,14 @@
 import 'server-only'
 
 import { requireAuth, type Auth } from '@/lib/auth/session'
+import type { PostValues } from '@/lib/post-form'
 import type { Vote } from '@/lib/view-models'
 
 import { redditFetch } from './client'
 import { RedditApiError, RedditScopeError } from './errors'
 import { parseItems, parseResponse } from './listing'
 import { CommentThing } from './schemas/comment'
-import { EmptyResponse, FormResponse } from './schemas/responses'
+import { EmptyResponse, FormResponse, SubmitResponse } from './schemas/responses'
 
 /*
  * Writes. Like the reads, each derives the token from the
@@ -139,4 +140,44 @@ export async function reportPost(fullname: string, reason: string): Promise<void
   })
   const [first] = parseResponse(json, FormResponse, '/api/report').json.errors
   if (first) throw new RedditApiError(first[1], 200, first[0], first[2] ?? null)
+}
+
+/**
+ * Creates a text post, or a link post when there is a link. Returns the new post's id. Reddit
+ * answers a refusal inside a 200, as `json.errors`, whose words are kept for the form.
+ */
+export async function submitPost({
+  nsfw,
+  spoiler,
+  sr,
+  text,
+  title,
+  url,
+}: PostValues): Promise<string> {
+  const { accessToken } = await requireAuth()
+  const path = '/api/submit'
+  const json = await redditFetch(path, {
+    token: accessToken,
+    method: 'POST',
+    form: {
+      api_type: 'json',
+      sr,
+      kind: url ? 'link' : 'self',
+      title,
+      ...(url ? { url } : { text }),
+      nsfw,
+      spoiler,
+      sendreplies: true,
+      // Reddit then refuses a link the community already has, rather than posting it again.
+      resubmit: false,
+    },
+  })
+  const { errors, data } = parseResponse(json, SubmitResponse, path).json
+  const [first] = errors
+  if (first) throw new RedditApiError(first[1], 200, first[0], first[2] ?? null, first[1])
+  if (!data) {
+    const unsure = "Reddit didn't confirm the post. Check your profile before trying again."
+    throw new RedditApiError(unsure, 200, undefined, null, unsure)
+  }
+  return data.id
 }

@@ -1,0 +1,15 @@
+@layer components {
+  .page {
+    padding-block: var(--space-4);
+  }
+
+  /* The rules sit under the form: the app's column has no room beside it. */
+  .columns {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .picker {
+    padding-inline: var(--space-4);
+  }
+}

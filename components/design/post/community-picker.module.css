@@ -1,0 +1,25 @@
+@layer components {
+  .trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: 40px;
+    padding-inline: var(--space-3);
+    border: 1px solid var(--action-outline);
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--text-plain);
+    font: var(--type-button);
+    cursor: pointer;
+
+    &:active {
+      background: var(--action-fill-hover);
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--action-fill-hover);
+      }
+    }
+  }
+}

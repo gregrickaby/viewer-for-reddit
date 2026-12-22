@@ -26,6 +26,31 @@ export const FormResponse = z.object({
   }),
 })
 
+/** `/api/submit`. `data` names the new post. */
+export const SubmitResponse = z.object({
+  json: z.object({
+    errors: z.array(FormError),
+    data: z.object({ id: z.string().regex(/^[a-z0-9]+$/) }).optional(),
+  }),
+})
+
+/** `/api/v1/<name>/post_requirements`, the parts the create-post form uses. */
+export const PostRequirements = z.object({
+  is_flair_required: z.boolean().nullish(),
+  body_restriction_policy: z.string().nullish(),
+})
+
+/** `/r/<name>/about/rules`. `kind` is `link`, `comment` or `all`. */
+export const RulesResponse = z.object({
+  rules: z.array(
+    z.object({
+      short_name: z.string(),
+      description_html: z.string().nullish(),
+      kind: z.string().nullish(),
+    }),
+  ),
+})
+
 /** `/api/multi/mine`: a bare array of `LabeledMulti` things. */
 export const MultiListResponse = z.array(z.unknown())
 

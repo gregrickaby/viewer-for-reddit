@@ -136,6 +136,8 @@ interface State {
   subscribed: Set<string>
   comments: Map<string, Json[]>
   deleted: Set<string>
+  /** Posts made through `/api/submit`. */
+  posts: Json[]
   multis: Map<
     string,
     { display_name: string; description_md: string; visibility: string; subreddits: string[] }
@@ -165,6 +167,7 @@ function freshState(): State {
     ),
     comments: new Map(),
     deleted: new Set(),
+    posts: [],
     multis: new Map(
       MULTIS.map((multi) => [
         String(multi.name),
@@ -279,6 +282,7 @@ function subreddit(name: string): Json {
   return {
     ...base,
     display_name_prefixed: `r/${String(base.display_name)}`,
+    submission_type: 'any',
     user_is_subscriber: state.subscribed.has(String(base.display_name).toLowerCase()),
   }
 }
@@ -746,8 +750,14 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
       },
     })
   }
+  if ((match = /^\/api\/v1\/([^/]+)\/post_requirements$/.exec(p)))
+    return send(response, 200, { is_flair_required: false, body_restriction_policy: 'none' })
+  if ((match = /^\/r\/([^/]+)\/about\/rules$/.exec(p)))
+    return send(response, 200, {
+      rules: [{ short_name: 'Be kind', description_html: '<p>Always.</p>', kind: 'all' }],
+    })
   if ((match = /^\/comments\/([a-z0-9]+)$/.exec(p))) {
-    const link = LINKS.find((candidate) => candidate.id === match![1])
+    const link = [...LINKS, ...state.posts].find((candidate) => candidate.id === match![1])
     if (!link) return send(response, 404, { message: 'Not Found' })
     return send(response, 200, [
       listing('t3', [withViewerState(link)]),
@@ -862,6 +872,38 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
   }
   if (p === '/api/hide' || p === '/api/unhide' || p === '/api/follow_post') {
     return send(response, 200, {})
+  }
+  if (p === '/api/submit') {
+    if (String(form.title).includes('refuse')) {
+      return send(response, 200, {
+        json: { errors: [['SUBMIT_VALIDATION_TITLE', 'that title is not allowed', 'title']] },
+      })
+    }
+    const id = `post${state.posts.length + 1}`
+    const sr = String(form.sr)
+    const text = String(form.text ?? '')
+    state.posts.push({
+      ...LINKS[0]!,
+      id,
+      name: `t3_${id}`,
+      title: String(form.title),
+      author: VIEWER,
+      subreddit: sr,
+      subreddit_name_prefixed: `r/${sr}`,
+      permalink: `/r/${sr}/comments/${id}/new_post/`,
+      url: form.url ?? `https://www.reddit.com/r/${sr}/comments/${id}/new_post/`,
+      is_self: form.kind === 'self',
+      selftext: text,
+      selftext_html: null,
+      post_hint: undefined,
+      preview: undefined,
+      media: null,
+      is_gallery: false,
+      is_video: false,
+      num_comments: 0,
+      score: 1,
+    })
+    return send(response, 200, { json: { errors: [], data: { id, name: `t3_${id}` } } })
   }
   if (p === '/api/report') return send(response, 200, { json: { errors: [] } })
   if (p === '/api/subscribe') {

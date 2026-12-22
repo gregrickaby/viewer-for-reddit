@@ -1,0 +1,61 @@
+@layer components {
+  .composer,
+  .form {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .composer {
+    padding-inline: var(--space-4);
+  }
+
+  .tags {
+    color: var(--text-1);
+  }
+
+  .summary {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 32px;
+    padding-inline: var(--space-3);
+    border: 1px solid var(--action-outline);
+    border-radius: var(--radius-pill);
+    font: var(--type-action);
+    cursor: pointer;
+  }
+
+  .tag {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-block-size: 44px;
+    margin-block-start: var(--space-2);
+    font: var(--type-body);
+    cursor: pointer;
+
+    & input {
+      inline-size: 20px;
+      block-size: 20px;
+      accent-color: var(--accent);
+    }
+  }
+
+  .about {
+    display: block;
+    color: var(--text-2);
+    font: var(--type-small);
+  }
+
+  .error {
+    margin: 0;
+    color: var(--danger);
+    font: var(--type-label);
+    font-weight: 600;
+  }
+
+  .actions {
+    display: flex;
+    justify-content: flex-end;
+  }
+}

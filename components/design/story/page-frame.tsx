@@ -11,6 +11,7 @@ import { PostCard } from '@/components/design/post/post-card'
 import { SearchBox } from '@/components/design/search/search-box'
 import { AccountMenu } from '@/components/design/shell/account-menu'
 import { BottomTabs, type BottomTab } from '@/components/design/shell/bottom-tabs'
+import { CreateLink } from '@/components/design/shell/create-link'
 import { NavList, type NavSection } from '@/components/design/shell/nav-list'
 import { QuickSettingsMenu } from '@/components/design/shell/quick-settings-menu'
 import { Sidebar, SidebarButton } from '@/components/design/shell/sidebar'
@@ -94,6 +95,7 @@ export function AppFrame({
           />
         }
         brand={<Link href="/home">Reddit Viewer</Link>}
+        create={<CreateLink href="/submit" />}
         menu={<SidebarButton id={SIDEBAR_ID} />}
         search={<SearchBox action="/search" />}
         settings={

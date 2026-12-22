@@ -1,0 +1,67 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { renderServer } from '@/tests/helpers/render-server'
+
+const getPostingCommunity = vi.fn()
+const getPostingRules = vi.fn(async () => [
+  { name: 'Be kind', description: '<p>Always</p>' },
+  { name: 'No spam', description: null },
+])
+vi.mock('@/lib/reddit/posting', () => ({ getPostingCommunity, getPostingRules }))
+const getMySubscriptions = vi.fn(async () => [
+  { name: 'aww', kind: 'community', icon: null },
+  { name: 'spez', kind: 'user', icon: null },
+])
+vi.mock('@/lib/reddit/reads', () => ({ getMySubscriptions }))
+vi.mock('@/app/actions/submit', () => ({ createPost: vi.fn() }))
+
+const { SubmitAnywhere, SubmitTo } = await import('@/components/submit/submit-screen')
+const { RedditForbiddenError } = await import('@/lib/reddit/errors')
+
+const community = {
+  name: 'pics',
+  title: 'Pictures',
+  icon: null,
+  nsfw: false,
+  blocked: null,
+  links: true,
+  body: 'optional',
+  spoilers: true,
+}
+
+beforeEach(() => {
+  getPostingCommunity.mockResolvedValue(community)
+})
+
+describe('the create-post pages', () => {
+  it('offers the joined communities, without followed people', async () => {
+    const html = await renderServer(await SubmitAnywhere())
+    expect(html).toContain('Select Community')
+    expect(html).toContain('href="/r/aww/submit"')
+    expect(html).not.toContain('r/spez')
+  })
+
+  it('shows the form and the rules for a community', async () => {
+    const html = await renderServer(await SubmitTo({ name: 'pics' }))
+    expect(html).toContain('name="title"')
+    expect(html).toContain('value="pics"')
+    expect(html).toContain('Be kind')
+  })
+
+  it.each([
+    ['banned', /banned here/],
+    ['restricted', /restricted/],
+    ['flair', /reddit\.com\/r\/pics\/submit/],
+  ])('says why a %s community takes no post here', async (blocked, message) => {
+    getPostingCommunity.mockResolvedValue({ ...community, blocked })
+    const html = await renderServer(await SubmitTo({ name: 'pics' }))
+    expect(html).toMatch(message)
+    expect(html).not.toContain('name="title"')
+  })
+
+  it('names a private community', async () => {
+    getPostingCommunity.mockRejectedValue(new RedditForbiddenError('private'))
+    const html = await renderServer(await SubmitTo({ name: 'pics' }))
+    expect(html).toContain('This community is private.')
+  })
+})

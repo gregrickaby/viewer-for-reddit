@@ -284,6 +284,7 @@ export const PRIVATE_PREFIXES = [
   '/saved',
   '/search',
   '/settings',
+  '/submit',
   '/subreddits',
   '/user/',
 ] as const
