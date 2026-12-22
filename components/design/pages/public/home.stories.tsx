@@ -14,7 +14,18 @@ const meta = preview.meta({
 
 /** @summary the home page before signing in */
 export const Default = meta.story({
-  play: async ({ canvasElement }) => {
+  play: async ({ canvas, canvasElement }) => {
+    const [signIn] = canvas.getAllByRole('button', { name: 'Sign in with Reddit' })
+    await expect(getComputedStyle(signIn!).backgroundColor).toBe('rgb(203, 52, 0)')
+    await expect(getComputedStyle(signIn!).fontFamily).toMatch(/reddit.?sans/i)
+    // Beside the words from 56rem, under them on anything narrower.
+    const title = canvas.getByRole('heading', { level: 1 }).getBoundingClientRect()
+    const picture = canvas
+      .getByRole('link', { name: 'Sign in with Reddit' })
+      .getBoundingClientRect()
+    if (matchMedia('(width >= 56rem)').matches)
+      await expect(picture.left).toBeGreaterThan(title.right)
+    else await expect(picture.top).toBeGreaterThan(title.bottom)
     await expectScreen(canvasElement, { framed: true })
   },
 })

@@ -4,9 +4,11 @@ import { expect } from 'storybook/test'
 import preview from '@/.storybook/preview'
 import { PublicFooter } from '@/components/design/shell/public-footer'
 import { boxOf, expectTapArea } from '@/components/design/story/play'
+import { inPublicFont } from '@/components/design/story/public-frame'
 
 const meta = preview.meta({
   title: 'Organisms/Public footer',
+  decorators: [inPublicFont],
   component: PublicFooter,
   args: {
     links: (

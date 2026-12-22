@@ -6,6 +6,7 @@ import { renderServer } from '@/tests/helpers/render-server'
 
 vi.mock('next/font/google', () => ({
   Reddit_Mono: () => ({ variable: 'font-mono-var' }),
+  Reddit_Sans: () => ({ variable: 'font-sans-var' }),
 }))
 
 const { default: LandingPage, metadata: landingMetadata } = await import('@/app/(public)/page')

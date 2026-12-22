@@ -1,19 +1,35 @@
 @layer components {
+  /* The frame around the sketch, raised off the page. */
   .feed {
     position: relative;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-3);
     padding: var(--space-3);
+    border: var(--border-width) solid var(--public-border);
     border-radius: var(--radius-3);
-    background: var(--surface-panel);
+    background: var(--public-page);
+    box-shadow: var(--public-shadow);
     color: var(--text-2);
     text-align: start;
     user-select: none;
+    transition:
+      box-shadow var(--duration-exit) var(--ease-out),
+      translate var(--duration-exit) var(--ease-out);
 
-    @media (width >= 768px) {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: var(--space-4);
-      padding: var(--space-4);
+    @media (hover: hover) {
+      &:hover {
+        box-shadow:
+          var(--public-shadow),
+          0 0 0 1px var(--public-accent);
+        translate: 0 -2px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      &:hover {
+        translate: none;
+      }
     }
   }
 
@@ -24,15 +40,51 @@
     border-radius: var(--radius-3);
 
     &:focus-visible {
-      outline: 2px solid var(--focus-ring);
+      outline: 2px solid var(--public-focus-ring);
       outline-offset: 2px;
     }
+  }
+
+  .chrome {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-pill);
+    background: var(--public-sunken);
+    color: var(--public-text-3);
+    font-size: var(--step-minus-1);
+  }
+
+  .sorts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .sort {
+    padding: var(--space-1) var(--space-3);
+    border-radius: var(--radius-pill);
+    color: var(--public-text-2);
+    font-size: var(--step-minus-1);
+    font-weight: 600;
+  }
+
+  .current {
+    background: var(--public-accent-soft);
+    color: var(--public-accent);
   }
 
   .post {
     display: grid;
     grid-template-rows: auto 1fr auto;
     padding: var(--space-1) var(--space-4) var(--space-3);
+    border: var(--border-width) solid var(--public-border);
     border-radius: var(--radius-3);
     background: var(--surface-card);
   }
@@ -97,7 +149,6 @@
 
   /* Forced colors drops fills, so the edges come back as borders. */
   @media (forced-colors: active) {
-    .post,
     .vote,
     .comments {
       border: 1px solid CanvasText;

@@ -2,32 +2,39 @@ import Link from 'next/link'
 
 import { ButtonLink } from '@/components/design/ui/button'
 import { FactTiles } from '@/components/design/ui/fact-tiles'
+import { FeatureIcon } from '@/components/site/landing-icons'
 import { SiteShell } from '@/components/site/site-shell'
 import site from '@/components/site/site.module.css'
 import { SITE } from '@/lib/site'
 
 const CAPABILITIES = [
   {
+    icon: 'read',
     title: 'Read',
     text: 'Open your home feed, Popular, communities, custom feeds, saved posts, and profiles. You can search for communities too.',
   },
   {
+    icon: 'chat',
     title: 'Join in',
     text: 'Vote, save, comment and reply, join communities, follow people, and build custom feeds.',
   },
   {
+    icon: 'sparkle',
     title: 'Copy as Markdown',
     text: 'Copy any post or comment, then paste it into your notes or an AI chat.',
   },
   {
+    icon: 'play',
     title: 'Watch',
     text: 'See images, galleries, and GIFs, and play Reddit video with sound.',
   },
   {
+    icon: 'live',
     title: 'Follow along',
     text: "See new comments arrive on game, match, and daily threads, and Reddit live thread updates as they're posted.",
   },
   {
+    icon: 'star',
     title: 'Find busy threads',
     text: 'The Active page lists the busiest game, match, and daily threads from the last 12 hours.',
   },
@@ -96,6 +103,7 @@ export function AboutScreen() {
     <SiteShell current="/about">
       <div className={site.content}>
         <section aria-labelledby="about-title" className={site.intro}>
+          <p className={site.eyebrow}>About</p>
           <h1 id="about-title">About {SITE.name}</h1>
           <p className={site.lead}>
             I built {SITE.name} in 2020 to read Reddit without the clutter. I use it every day, and
@@ -108,7 +116,12 @@ export function AboutScreen() {
         <section aria-labelledby="can-title" className={site.section}>
           <h2 id="can-title">What you can do</h2>
           <FactTiles
-            items={CAPABILITIES.map(({ title, text }) => ({ title, body: <p>{text}</p> }))}
+            columns={2}
+            items={CAPABILITIES.map(({ icon, title, text }) => ({
+              icon: <FeatureIcon name={icon} />,
+              title,
+              body: <p>{text}</p>,
+            }))}
           />
         </section>
 

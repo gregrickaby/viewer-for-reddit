@@ -2,10 +2,12 @@ import { expect } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { boxOf } from '@/components/design/story/play'
+import { inPublicFont } from '@/components/design/story/public-frame'
 import { QuestionList } from '@/components/design/ui/question-list'
 
 const meta = preview.meta({
   title: 'Molecules/Question list',
+  decorators: [inPublicFont],
   component: QuestionList,
   args: {
     items: [
@@ -24,7 +26,9 @@ export const Default = meta.story({
   play: async ({ canvas }) => {
     await expect(canvas.getByText('Yes, and it has no ads.')).toBeVisible()
     await expect(canvas.getByText(/tablets and desktops/)).not.toBeVisible()
-    await expect(boxOf(canvas.getByText('Is it free?')).height).toBe(56)
+    await expect(boxOf(canvas.getByText('Is it free?')).height).toBeGreaterThanOrEqual(44)
+    const row = canvas.getByText('Is it free?').closest('details')!
+    await expect(getComputedStyle(row).borderBottomWidth).toBe('1px')
   },
 })
 

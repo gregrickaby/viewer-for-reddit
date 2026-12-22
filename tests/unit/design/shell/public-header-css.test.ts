@@ -16,3 +16,11 @@ describe('the public header in forced colors', () => {
     )
   })
 })
+
+describe('the public header over the page', () => {
+  it('scrolls away with no line under it, so the glow shows through', () => {
+    expect(css).not.toContain('sticky')
+    expect(css).not.toContain('border-block-end')
+    expect(css).not.toContain('background: var(--surface-page)')
+  })
+})

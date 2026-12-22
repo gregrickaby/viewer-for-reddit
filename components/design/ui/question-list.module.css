@@ -1,17 +1,15 @@
 @layer components {
   .list {
-    display: grid;
-    gap: var(--space-2);
     box-sizing: border-box;
     inline-size: 100%;
-    max-inline-size: 732px;
+    max-inline-size: 48rem;
     margin-inline: auto;
+    border-block-start: var(--border-width) solid var(--public-border);
     text-align: start;
   }
 
   .box {
-    border-radius: var(--radius-3);
-    background: var(--surface-panel);
+    border-block-end: var(--border-width) solid var(--public-border);
   }
 
   .summary {
@@ -19,51 +17,48 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-4);
-    box-sizing: border-box;
-    min-block-size: 56px;
-    padding: var(--space-2) var(--space-4);
-    border-radius: var(--radius-3);
-    color: var(--text-1);
+    padding-block: var(--space-4);
+    color: var(--public-text-1);
     cursor: pointer;
-    font: var(--type-button);
+    font-size: var(--step-1);
+    font-weight: 600;
     list-style: none;
 
     &::-webkit-details-marker {
       display: none;
     }
 
+    /* The empty text after the slash keeps the sign out of the question's name. */
+    &::after {
+      content: '+';
+      content: '+' / '';
+      flex: none;
+      color: var(--public-accent);
+      font-size: var(--step-2);
+      line-height: 1;
+    }
+
     &:focus-visible {
-      outline: 2px solid var(--focus-ring);
+      outline: 2px solid var(--public-focus-ring);
       outline-offset: 2px;
     }
   }
 
-  .chevron {
-    display: flex;
-    flex: none;
-  }
-
-  .box[open] .chevron {
-    transform: rotate(180deg);
+  .box[open] > .summary::after {
+    content: '\2212';
+    content: '\2212' / '';
   }
 
   .answer {
     margin: 0;
-    padding: 0 var(--space-4) var(--space-4);
-    color: var(--text-body);
-    font: var(--type-label);
+    padding-block-end: var(--space-4);
+    color: var(--public-text-2);
+    line-height: 1.6;
     overflow-wrap: anywhere;
 
     & a {
-      color: var(--link);
+      color: var(--public-accent);
       text-decoration: underline;
-    }
-  }
-
-  /* Forced colors drops fills, so the box edge comes back as a border. */
-  @media (forced-colors: active) {
-    .box {
-      border: 1px solid CanvasText;
     }
   }
 }

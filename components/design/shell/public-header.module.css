@@ -1,15 +1,14 @@
 @layer components {
+  /* In the page's own column, with no fill or line, so the page's glow shows through. */
   .header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-2);
-    box-sizing: border-box;
-    min-block-size: 56px;
+    gap: var(--space-4);
+    inline-size: var(--public-column);
+    min-block-size: 64px;
+    margin-inline: auto;
     padding-block-start: env(safe-area-inset-top, 0);
-    padding-inline: max(var(--space-4), env(safe-area-inset-left, 0px))
-      max(var(--space-4), env(safe-area-inset-right, 0px));
-    background: var(--surface-page);
   }
 
   .brand a,
@@ -20,44 +19,55 @@
     text-decoration: none;
 
     &:focus-visible {
-      outline: 2px solid var(--focus-ring);
+      outline: 2px solid var(--public-focus-ring);
       outline-offset: 2px;
     }
   }
 
   .brand a {
+    gap: var(--space-2);
     min-block-size: 44px;
-    color: light-dark(var(--accent), var(--text-on-dark));
-    font: 700 20px/24px var(--font-ui);
+    color: var(--public-text-1);
+    font-size: var(--step-1);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.01em;
   }
 
+  /* The links' own padding makes the space between them, and hangs past the column's edge. */
   .nav {
     display: flex;
-    gap: var(--space-2);
+    margin-inline-end: calc(-1 * var(--space-2));
 
     & a {
       gap: var(--space-1);
       block-size: 40px;
-      padding-inline: 11px;
+      padding-inline: var(--space-2);
       border-radius: var(--radius-pill);
-      color: var(--text-plain);
-      font: var(--type-button);
+      color: var(--public-text-2);
+      font-size: var(--step-minus-1);
+      font-weight: 600;
     }
 
     & a[aria-current='page'] {
-      background: var(--fill-selected);
-      color: var(--text-1);
+      background: var(--public-accent-soft);
+      color: var(--public-accent);
     }
 
     @media (hover: hover) {
       & a:not([aria-current]):hover {
-        background: var(--surface-hover);
+        color: var(--public-accent);
       }
     }
   }
 
+  /* A phone's bar keeps the two page links; the footer has the rest. */
   .wide {
     display: none;
+
+    @media (width >= 32rem) {
+      display: contents;
+    }
   }
 
   /* Forced colors drops the pill's fill, so the current page is underlined. */
@@ -67,7 +77,7 @@
     }
   }
 
-  /* A 44px tap area on touch screens, with no change to the 40px pill. */
+  /* A 44px tap area on touch screens, with no change to the 40px link. */
   @media (pointer: coarse) {
     .nav a {
       position: relative;
@@ -77,30 +87,6 @@
         position: absolute;
         inset: -2px 0;
       }
-    }
-  }
-
-  @media (width >= 768px) {
-    .header {
-      position: sticky;
-      inset-block-start: 0;
-      z-index: var(--z-sticky);
-      min-block-size: 57px;
-      padding-inline: max(var(--space-5), env(safe-area-inset-left, 0px))
-        max(var(--space-5), env(safe-area-inset-right, 0px));
-      border-block-end: 1px solid var(--divider);
-    }
-
-    .wide {
-      display: contents;
-    }
-
-    /*
-     * A focused control the page scrolls to stays clear of the sticky bar: 57px plus 8px. Not
-     * while focus is inside the bar.
-     */
-    html:has(.header):not(:has(.header :focus)) {
-      scroll-padding-block-start: calc(65px + env(safe-area-inset-top, 0px));
     }
   }
 }

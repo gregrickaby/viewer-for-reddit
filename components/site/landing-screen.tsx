@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { FactTiles } from '@/components/design/ui/fact-tiles'
 import { QuestionList } from '@/components/design/ui/question-list'
 import { FaqAnswer } from '@/components/site/faq-answer'
+import { FeatureIcon } from '@/components/site/landing-icons'
 import { REDDIT_APPS, SignInForm } from '@/components/site/landing-sign-in'
 import { SiteShell } from '@/components/site/site-shell'
 import site from '@/components/site/site.module.css'
@@ -24,33 +25,40 @@ export function LandingScreen({
     <SiteShell>
       {children}
       <div className={site.content}>
-        <section aria-labelledby="landing-title" className={site.intro}>
-          <p className={site.note}>Free and open source</p>
-          <h1 id="landing-title">{`${SITE.name}: ${SITE.tagline}`}</h1>
-          <p className={site.lead}>
-            {SITE.name} is a free website for reading Reddit. Sign in with your Reddit account to
-            see your home feed, communities, and saved posts in the order you choose. You can vote,
-            comment, and follow people too.
-          </p>
+        <section aria-labelledby="landing-title" className={site.hero}>
+          <div className={site.heroText}>
+            <p className={site.eyebrow}>Free and open source</p>
+            <h1 id="landing-title">{`${SITE.name}: ${SITE.tagline}`}</h1>
+            <p className={site.lead}>
+              {SITE.name} is a free website for reading Reddit. Sign in with your Reddit account to
+              see your home feed, communities, and saved posts in the order you choose. You can
+              vote, comment, and follow people too.
+            </p>
 
-          {signIn}
+            {signIn}
 
-          <p className={site.note}>
-            Reddit ended public API access in June 2026, so you need to sign in before this site can
-            show you anything. You approve access on reddit.com, and your password stays there. You
-            can remove access anytime in your{' '}
-            <a href={REDDIT_APPS} rel="noopener noreferrer" target="_blank">
-              Reddit app settings
-            </a>
-            .
-          </p>
+            <p className={site.note}>
+              Reddit ended public API access in June 2026, so you need to sign in before this site
+              can show you anything. You approve access on reddit.com, and your password stays
+              there. You can remove access anytime in your{' '}
+              <a href={REDDIT_APPS} rel="noopener noreferrer" target="_blank">
+                Reddit app settings
+              </a>
+              .
+            </p>
+          </div>
+          <div className={site.preview}>{preview}</div>
         </section>
-
-        {preview}
 
         <section aria-labelledby="why-title" className={site.section}>
           <h2 id="why-title">Why use {SITE.name}</h2>
-          <FactTiles items={FEATURES.map(({ title, text }) => ({ title, body: <p>{text}</p> }))} />
+          <FactTiles
+            items={FEATURES.map(({ icon, title, text }) => ({
+              icon: <FeatureIcon name={icon} />,
+              title,
+              body: <p>{text}</p>,
+            }))}
+          />
         </section>
 
         <section aria-labelledby="how-title" className={site.section} id="how-it-works">

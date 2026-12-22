@@ -1,13 +1,16 @@
 import '@/app/styles/design-tokens.css'
+import '@/app/styles/public-tokens.css'
 
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 
+import { Logo } from '@/components/brand/logo'
 import { PublicFooter } from '@/components/design/shell/public-footer'
 import { PublicHeader } from '@/components/design/shell/public-header'
 import { Icon } from '@/components/design/ui/icon'
 import { DISCLAIMER, SITE } from '@/lib/site'
 
+import { publicFont } from './public-font'
 import { SiteLinks } from './site-links'
 import styles from './site.module.css'
 
@@ -25,10 +28,11 @@ export function SiteShell({
   current?: '/about' | '/donate'
 }) {
   return (
-    <div className={styles.page}>
+    <div className={`${publicFont.variable} ${styles.page}`}>
       <PublicHeader
         brand={
           <Link aria-label={`${SITE.name} home`} href="/">
+            <Logo size={32} />
             {SITE.name}
           </Link>
         }

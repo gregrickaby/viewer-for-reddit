@@ -1,12 +1,18 @@
 import { ButtonLink } from '@/components/design/ui/button'
 import { FactTiles } from '@/components/design/ui/fact-tiles'
+import { FeatureIcon } from '@/components/site/landing-icons'
 import { SiteShell } from '@/components/site/site-shell'
 import site from '@/components/site/site.module.css'
 import { SITE } from '@/lib/site'
 
 const PAYS_FOR = [
-  { title: 'Hosting and tools', body: <p>The server, the domain, and development tools.</p> },
   {
+    icon: <FeatureIcon name="server" />,
+    title: 'Hosting and tools',
+    body: <p>The server, the domain, and development tools.</p>,
+  },
+  {
+    icon: <FeatureIcon name="code" />,
     title: 'Time to build',
     body: <p>New features, bug fixes, and keeping up with Reddit&apos;s API.</p>,
   },
@@ -14,6 +20,7 @@ const PAYS_FOR = [
 
 const OTHER_WAYS = [
   {
+    icon: <FeatureIcon name="star" />,
     title: 'Star the project',
     body: (
       <p>
@@ -22,6 +29,7 @@ const OTHER_WAYS = [
     ),
   },
   {
+    icon: <FeatureIcon name="bug" />,
     title: 'Report a bug',
     body: (
       <p>
@@ -29,7 +37,11 @@ const OTHER_WAYS = [
       </p>
     ),
   },
-  { title: 'Spread the word', body: <p>Tell a friend who reads Reddit.</p> },
+  {
+    icon: <FeatureIcon name="share" />,
+    title: 'Spread the word',
+    body: <p>Tell a friend who reads Reddit.</p>,
+  },
 ]
 
 export function DonateScreen() {
@@ -37,6 +49,7 @@ export function DonateScreen() {
     <SiteShell current="/donate">
       <div className={site.content}>
         <section aria-labelledby="donate-title" className={site.intro}>
+          <p className={site.eyebrow}>Support the project</p>
           <h1 id="donate-title">Support {SITE.name}</h1>
           <p className={site.lead}>
             {SITE.name} is free, open source, and ad-free. I build and maintain it in my spare time.
@@ -47,6 +60,7 @@ export function DonateScreen() {
           <h2 id="give-title">Ways to give</h2>
           <FactTiles
             items={SITE.donate.map((option) => ({
+              icon: <FeatureIcon name="heart" />,
               title: option.label,
               body: (
                 <>

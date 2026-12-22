@@ -13,7 +13,7 @@ export function MissingPage() {
     <SiteShell>
       <div className={site.content}>
         <section aria-labelledby="not-found-title" className={site.intro}>
-          <p aria-hidden="true" className={site.note}>
+          <p aria-hidden="true" className={site.bigNumber}>
             404
           </p>
           <h1 id="not-found-title">This page doesn&apos;t exist</h1>

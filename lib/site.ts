@@ -27,41 +27,69 @@ export const SITE = {
   ],
 } as const
 
-/** The landing page's reasons to sign in: a short title and one sentence each. */
-export const FEATURES: ReadonlyArray<{ title: string; text: string }> = [
+/** The icons of the signed-out pages' cards (`components/site/landing-icons.tsx`). */
+export type FeatureIconName =
+  | 'no-ads'
+  | 'no-id'
+  | 'sort'
+  | 'live'
+  | 'star'
+  | 'chat'
+  | 'sparkle'
+  | 'user'
+  | 'lock'
+  | 'read'
+  | 'play'
+  | 'server'
+  | 'code'
+  | 'heart'
+  | 'bug'
+  | 'share'
+
+/** The landing page's reasons to sign in: an icon, a short title and one sentence each. */
+export const FEATURES: ReadonlyArray<{ icon: FeatureIconName; title: string; text: string }> = [
   {
+    icon: 'no-ads',
     title: 'No ads',
     text: "You won't see promoted posts, and this site doesn't sell ad space.",
   },
   {
+    icon: 'no-id',
     title: 'No age verification',
     text: "We won't ask you to verify your age before viewing NSFW posts.",
   },
   {
+    icon: 'sort',
     title: 'No algorithm',
     text: 'Your home feed shows only the communities you follow. Sort it by Best, Hot, New, Top, or Rising.',
   },
   {
+    icon: 'live',
     title: 'Live comments',
     text: "Sort a game or daily thread by New, and new comments appear about every 15 seconds. You don't need to reload.",
   },
   {
+    icon: 'star',
     title: 'Active threads',
     text: 'The Active page lists the busiest game, match, and daily threads from the last 12 hours.',
   },
   {
+    icon: 'live',
     title: 'Reddit live threads',
     text: "Open a Reddit live thread here, and new updates appear as they're posted.",
   },
   {
+    icon: 'sparkle',
     title: 'Copy as Markdown',
     text: 'Copy any post or comment, then paste it into your notes or an AI chat.',
   },
   {
+    icon: 'user',
     title: 'Your account',
     text: 'Your subscriptions, saved posts, and votes are here when you sign in.',
   },
   {
+    icon: 'lock',
     title: 'Secure sign-in',
     text: 'You sign in on reddit.com, so this site never sees your password.',
   },

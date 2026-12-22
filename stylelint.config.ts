@@ -18,7 +18,11 @@ const config: Config = {
   },
   overrides: [
     {
-      files: ['app/styles/tokens.css', 'app/styles/design-tokens.css'],
+      files: [
+        'app/styles/tokens.css',
+        'app/styles/design-tokens.css',
+        'app/styles/public-tokens.css',
+      ],
       rules: { 'color-no-hex': null },
     },
     {
