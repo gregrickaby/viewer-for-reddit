@@ -638,6 +638,7 @@ export const NsfwRedgifs = meta.story({
  */
 export const SpoilerImage = meta.story({
   name: 'Spoiler image',
+  tags: ['webkit'],
   beforeEach: clearRequests,
   ...mergedStory(spoilerImageCases),
 })

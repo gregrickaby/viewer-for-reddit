@@ -99,7 +99,6 @@ describe('repository configuration', () => {
       readdirSync(root, { recursive: true, encoding: 'utf8' })
         .map((file) => path.join(root, file))
         .filter((file) => /^\.storybook|^components\/design\/|\.stories\./.test(file))
-        // Screenshot folders are named after their story files.
         .filter((file) => /\.(tsx?|mdx)$/.test(file) && statSync(file).isFile()),
     )
     const seen = new Set(files)

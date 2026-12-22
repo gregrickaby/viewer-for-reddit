@@ -185,7 +185,7 @@ export const Focused = meta.story({
  * @summary eight tabs that scroll on a phone
  */
 export const Many = meta.story({
-  tags: HIDDEN,
+  tags: ['!dev', '!autodocs', '!manifest', 'webkit'],
   args: { tabs: MANY },
   play: async ({ canvas }) => {
     const nav = canvas.getByRole('navigation', { name: 'Community pages' })

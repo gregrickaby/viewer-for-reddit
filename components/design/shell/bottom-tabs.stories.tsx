@@ -293,7 +293,6 @@ export const You = meta.story({
   ),
   play: async ({ canvasElement }) => {
     await expectBar(canvasElement, { current: 'You' })
-    if (!onPhone()) return
   },
 })
 
@@ -313,7 +312,6 @@ export const NoProfilePicture = meta.story({
   ),
   play: async ({ canvasElement }) => {
     await expectBar(canvasElement, { current: 'You' })
-    if (!onPhone()) return
   },
 })
 

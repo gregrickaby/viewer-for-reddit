@@ -197,6 +197,7 @@ export const LinkPost = meta.story({
  */
 export const ImagePost = meta.story({
   name: 'Image',
+  tags: ['webkit'],
   args: imagePost('closed'),
   beforeEach: clearRequests,
   play: async ({ canvas, canvasElement }) => {

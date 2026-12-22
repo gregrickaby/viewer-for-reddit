@@ -251,10 +251,17 @@ describe('compact post card', () => {
 
     it('has nothing to open on a removed post', () => {
       const { container } = render(
-        <CompactPostCard {...base} image={image} kind="image" removal="removed" />,
+        <CompactPostCard
+          {...base}
+          image={image}
+          kind="image"
+          removal="removed"
+          thumb={{ src: '/small.jpg' }}
+        />,
       )
       expect(container.querySelector('details')).toBeNull()
       expect(container.querySelector('img[alt="A black puppy"]')).toBeNull()
+      expect(container.querySelector('[data-thumbnail] img')).toBeNull()
     })
 
     it('keeps the picture behind its cover until the reader asks for it', () => {

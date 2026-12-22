@@ -60,8 +60,6 @@ export const Open = meta.story({
     await expect(getComputedStyle(list).scrollbarWidth).toBe('thin')
     await expect(getComputedStyle(list).scrollbarGutter).toBe('stable')
 
-    // Under 768px the list is a sheet across the bottom of the screen.
-    if (window.innerWidth < 768) return
     const button = canvas.getByRole('button', { name: 'Select Community' })
     const panel = list.closest('dialog')!.firstElementChild!
     await waitFor(() =>
