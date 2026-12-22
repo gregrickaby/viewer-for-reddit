@@ -1,5 +1,5 @@
 import type { ComponentProps, ReactNode } from 'react'
-import { expect, waitFor } from 'storybook/test'
+import { expect, waitFor, within } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import {
@@ -19,6 +19,11 @@ import { FormattedText } from '@/components/design/ui/formatted-text'
 import { taglineOf } from '@/lib/format'
 
 const HIDDEN = ['!dev', '!autodocs', '!manifest']
+/** The part of a story that shows one case. */
+function caseOf(canvasElement: HTMLElement, name: string) {
+  return canvasElement.querySelector<HTMLElement>(`[data-case="${name}"]`)!
+}
+
 const meta = preview.meta({
   title: 'Organisms/Community header',
   parameters: { layout: 'fullscreen' },
@@ -134,7 +139,8 @@ async function expectNoOverflow(header: HTMLElement) {
  * A joined member's header, as reddit.com draws it: a 64px banner, an 88px icon from 768px that
  * hangs 36px over the banner's edge (a 48px ring-and-icon in its own row below that), the name
  * at 32px (18px below 768px), the member count under it, and the actions at the right of the
- * name (under it on a phone, 8px down, starting at 16px).
+ * name (under it on a phone, 8px down, starting at 16px). A community with no title of its own
+ * gets no tagline line, and no room kept for one.
  *
  * @summary a joined member's header with both buttons
  */
@@ -202,6 +208,7 @@ export const Joined = meta.story({
       // The buttons keep their own width, they don't stretch across the row.
       await expect(rel(buttons[1]!).right).toBeLessThan(Math.round(width) / 2)
     }
+    await expect(canvasElement.querySelectorAll('header > p')).toHaveLength(0)
     await expectNoOverflow(header)
     await expectPicturesLoaded(canvasElement)
     await expectApprovedLook(canvasElement, 'community-header-joined', { forcedStates: false })
@@ -308,40 +315,6 @@ export const NsfwNoCount = meta.story({
   args: { actions: joined, members: null, nsfw: true },
   play: async ({ canvas }) => {
     await expect(canvas.getByText('NSFW').parentElement).toHaveTextContent(/^NSFW$/)
-  },
-})
-
-/**
- * A 21-character name. It wraps under itself in two lines at most and never pushes the actions
- * off the edge. On a phone the header sits in a 320px box, and nothing overflows. The story
- * viewports are 390px and up, so 320px is the one width they can't show on its own.
- *
- * @summary a header with a long community name
- */
-export const LongName = meta.story({
-  name: 'Long name',
-  args: { actions: joined, name: 'AskReallyLongSubredd' },
-  render: (args) =>
-    isWide() ? (
-      <CommunityHeader {...args} />
-    ) : (
-      // 320px is the narrowest screen the phone layout has to hold.
-      <div style={{ maxWidth: 320 }}>
-        <CommunityHeader {...args} />
-      </div>
-    ),
-  play: async ({ canvas, canvasElement }) => {
-    await expect(
-      canvas.getByRole('heading', { level: 1, name: 'r/AskReallyLongSubredd' }),
-    ).toBeVisible()
-    const { header, h1, actions, rel } = partsOf(canvasElement)
-    if (!isWide()) await expect(header.getBoundingClientRect().width).toBeLessThanOrEqual(320)
-    // The name wraps under itself in two lines at most, never a character to a line.
-    const lineHeight = parseFloat(getComputedStyle(h1!).lineHeight)
-    await expect(Math.round(rel(h1).height / lineHeight)).toBeLessThanOrEqual(2)
-    // The name stays left of the actions when they share a row.
-    if (isWide()) await expect(rel(h1).right).toBeLessThanOrEqual(rel(actions).left)
-    await expectNoOverflow(header)
   },
 })
 
@@ -575,15 +548,6 @@ export const WithTagline = meta.story({
   },
 })
 
-/** A community with no title of its own: no line, and no room kept for one. */
-export const WithoutTagline = meta.story({
-  name: 'Without tagline',
-  args: { actions: joined },
-  play: async ({ canvasElement }) => {
-    await expect(canvasElement.querySelectorAll('header > p')).toHaveLength(0)
-  },
-})
-
 /** A title that only repeats the name is left out. */
 export const TaglineRepeatsName = meta.story({
   name: 'Tagline repeats the name',
@@ -595,19 +559,44 @@ export const TaglineRepeatsName = meta.story({
   },
 })
 
-/** A very long title wraps inside a 320px screen. */
+/**
+ * A very long title wraps inside a 320px screen. Under it, a 21-character name wraps under
+ * itself in two lines at most and never pushes the actions off the edge. On a phone that header
+ * sits in a 320px box too. The story viewports are 390px and up, so 320px is the one width they
+ * can't show on its own.
+ *
+ * @summary headers with a very long tagline and a long community name
+ */
 export const LongTagline = meta.story({
-  name: 'Very long tagline',
+  name: 'Long name and tagline',
   args: { actions: joined, tagline: LONG_TAGLINE },
-  decorators: [
-    (Story) => (
-      <div style={{ maxWidth: 320 }}>
-        <Story />
-      </div>
-    ),
-  ],
-  play: async ({ canvas }) => {
-    const tagline = canvas.getByText(LONG_TAGLINE)
+  // Each header sits in a section, so the two aren't both page banners.
+  render: (args) => (
+    <>
+      <section data-case="tagline" style={{ maxWidth: 320 }}>
+        <CommunityHeader {...args} />
+      </section>
+      {/* 320px is the narrowest screen the phone layout has to hold. */}
+      <section data-case="name" style={{ marginTop: 16, maxWidth: isWide() ? undefined : 320 }}>
+        <CommunityHeader {...args} name="AskReallyLongSubredd" tagline={undefined} />
+      </section>
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const tagline = within(caseOf(canvasElement, 'tagline')).getByText(LONG_TAGLINE)
     await expect(tagline.scrollWidth).toBeLessThanOrEqual(tagline.clientWidth)
+
+    const named = caseOf(canvasElement, 'name')
+    await expect(
+      within(named).getByRole('heading', { level: 1, name: 'r/AskReallyLongSubredd' }),
+    ).toBeVisible()
+    const { header, h1, actions, rel } = partsOf(named)
+    if (!isWide()) await expect(header.getBoundingClientRect().width).toBeLessThanOrEqual(320)
+    // The name wraps under itself in two lines at most, never a character to a line.
+    const lineHeight = parseFloat(getComputedStyle(h1!).lineHeight)
+    await expect(Math.round(rel(h1).height / lineHeight)).toBeLessThanOrEqual(2)
+    // The name stays left of the actions when they share a row.
+    if (isWide()) await expect(rel(h1).right).toBeLessThanOrEqual(rel(actions).left)
+    await expectNoOverflow(header)
   },
 })

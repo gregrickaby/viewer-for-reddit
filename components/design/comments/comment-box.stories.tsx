@@ -1,10 +1,15 @@
-import { expect, fn, waitFor } from 'storybook/test'
+import { expect, fn, waitFor, within } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { CommentBox } from '@/components/design/comments/comment-box'
 import { boxOf, byTheme } from '@/components/design/story/play'
 
 const HIDDEN = ['!dev', '!autodocs', '!manifest']
+/** The part of a story that shows one case. */
+function caseOf(canvasElement: HTMLElement, name: string) {
+  return canvasElement.querySelector<HTMLElement>(`[data-case="${name}"]`)!
+}
+
 const meta = preview.meta({
   title: 'Molecules/Comment box',
   component: CommentBox,
@@ -135,47 +140,47 @@ export const Disabled = meta.story({
 })
 
 /**
- * Editing a comment: the box starts open with the text, the shortcut hint sits at the left of
- * the button row (not on touch screens), and Cancel puts the text back.
+ * Editing a comment, above the same box while the edit saves. The first starts open with the
+ * text, the shortcut hint sits at the left of the button row (not on touch screens), and Cancel
+ * puts the text back. In the second the button says "Saving…" and is marked busy, and the text
+ * can't change.
  *
- * @summary the comment box editing a comment
+ * @summary the comment box editing a comment and saving the edit
  */
 export const Editing = meta.story({
+  name: 'Editing and saving',
   args: {
     defaultValue: 'I moved it to the north window.',
     hint: '⌘/Ctrl+Enter to save',
     label: 'Edit comment',
     submitLabel: 'Save edit',
   },
-  play: async ({ canvas, userEvent }) => {
-    const textbox = canvas.getByRole('textbox', { name: 'Edit comment' })
+  render: (args) => (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div data-case="editing">
+        <CommentBox {...args} />
+      </div>
+      <div data-case="saving">
+        <CommentBox {...args} busy hint={undefined} id="comment-box-saving" submitLabel="Saving…" />
+      </div>
+    </div>
+  ),
+  play: async ({ canvasElement, userEvent }) => {
+    const editing = within(caseOf(canvasElement, 'editing'))
+    const textbox = editing.getByRole('textbox', { name: 'Edit comment' })
     await expect(textbox).toHaveValue('I moved it to the north window.')
-    await expect(canvas.getByRole('button', { name: 'Save edit' })).toBeVisible()
-    const hint = canvas.getByText('⌘/Ctrl+Enter to save')
+    await expect(editing.getByRole('button', { name: 'Save edit' })).toBeVisible()
+    const hint = editing.getByText('⌘/Ctrl+Enter to save')
     await expect(getComputedStyle(hint).display === 'none').toBe(
       matchMedia('(pointer: coarse)').matches,
     )
     await userEvent.type(textbox, ' It perked up.')
-    await userEvent.click(canvas.getByRole('button', { name: 'Cancel' }))
+    await userEvent.click(editing.getByRole('button', { name: 'Cancel' }))
     await expect(textbox).toHaveValue('I moved it to the north window.')
-  },
-})
 
-/**
- * An edit on its way: the button says "Saving…" and is marked busy, and the text can't change.
- *
- * @summary the comment box while an edit saves
- */
-export const Saving = meta.story({
-  args: {
-    busy: true,
-    defaultValue: 'I moved it to the north window.',
-    label: 'Edit comment',
-    submitLabel: 'Saving…',
-  },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole('textbox', { name: 'Edit comment' })).toHaveAttribute('readonly')
-    await expect(canvas.getByRole('button', { name: 'Saving…' })).toHaveAttribute(
+    const saving = within(caseOf(canvasElement, 'saving'))
+    await expect(saving.getByRole('textbox', { name: 'Edit comment' })).toHaveAttribute('readonly')
+    await expect(saving.getByRole('button', { name: 'Saving…' })).toHaveAttribute(
       'aria-busy',
       'true',
     )

@@ -177,30 +177,14 @@ const MANY: Row[] = Array.from({ length: 30 }, (_, index) => ({
 }))
 
 /**
- * Thirty custom feeds: the rows scroll inside the panel while the title and the manage link stay
- * in reach, and the panel never grows past the screen.
+ * More than thirty custom feeds: the rows scroll inside the panel while the title and the manage
+ * link stay in reach, and the panel never grows past the screen. A feed name with no spaces
+ * wraps inside the panel and never widens it.
  *
- * @summary a long list scrolls inside the panel
+ * @summary a long list scrolls inside the panel, and a long name wraps
  */
 export const LongList = meta.story({
   name: 'Long list',
-  args: { children: <Rows rows={MANY} /> },
-  play: async ({ canvasElement }) => {
-    const { panel, sheet } = await expectMenu(canvasElement, 'r/PugLife')
-    const list = panel.querySelector('ul')!
-    await expect(list.scrollHeight).toBeGreaterThan(list.clientHeight)
-    await expect(getComputedStyle(list).overflowY).toBe('auto')
-    await expect(sheet.getBoundingClientRect().height).toBeLessThanOrEqual(window.innerHeight)
-  },
-})
-
-/**
- * A feed name with no spaces wrap inside the panel and never widen it.
- *
- * @summary a long name wraps
- */
-export const LongName = meta.story({
-  name: 'Long name',
   args: {
     children: (
       <Rows
@@ -209,56 +193,35 @@ export const LongName = meta.story({
             name: 'my_favourite_pictures_of_very_good_dogs_and_their_owners_from_everywhere',
             on: true,
           },
-          { name: 'Cooking', on: false },
+          ...MANY,
         ]}
       />
     ),
   },
   play: async ({ canvasElement }) => {
     const { panel, sheet } = await expectMenu(canvasElement, 'r/PugLife')
+    const list = panel.querySelector('ul')!
+    await expect(list.scrollHeight).toBeGreaterThan(list.clientHeight)
+    await expect(getComputedStyle(list).overflowY).toBe('auto')
+    await expect(sheet.getBoundingClientRect().height).toBeLessThanOrEqual(window.innerHeight)
     await expect(panel.scrollWidth).toBeLessThanOrEqual(panel.clientWidth)
     await expect(sheet.scrollWidth).toBeLessThanOrEqual(sheet.clientWidth)
   },
 })
 
 /**
- * A row is saving: its box takes no press and reads as busy, and the other rows work.
+ * One row is saving: its box takes no press and reads as busy, and the other rows work. Another
+ * failed to save: the box stays as it was and a red line under it says so, read after the name.
  *
- * @summary a row saving
- */
-export const Saving = meta.story({
-  name: 'Saving',
-  args: {
-    children: (
-      <Rows
-        rows={[
-          { name: 'Cute dogs', on: false, state: 'saving' },
-          { name: 'Cooking', on: false },
-        ]}
-      />
-    ),
-  },
-  play: async ({ canvas, canvasElement }) => {
-    await expectMenu(canvasElement, 'r/PugLife')
-    const saving = canvas.getByRole('checkbox', { name: 'Cute dogs' })
-    await expect(saving).toBeDisabled()
-    await expect(saving).toHaveAttribute('aria-busy', 'true')
-    await expect(canvas.getByRole('checkbox', { name: 'Cooking' })).toBeEnabled()
-  },
-})
-
-/**
- * A row failed to save: the box stays as it was and a red line under it says so, read after the
- * name.
- *
- * @summary a row that failed
+ * @summary a row saving and a row that failed
  */
 export const Failed = meta.story({
-  name: 'Failed',
+  name: 'Saving and failed',
   args: {
     children: (
       <Rows
         rows={[
+          { name: 'News', on: false, state: 'saving' },
           { name: 'Cute dogs', on: false, state: 'failed' },
           { name: 'Cooking', on: true },
         ]}
@@ -267,6 +230,10 @@ export const Failed = meta.story({
   },
   play: async ({ canvas, canvasElement }) => {
     await expectMenu(canvasElement, 'r/PugLife')
+    const saving = canvas.getByRole('checkbox', { name: 'News' })
+    await expect(saving).toBeDisabled()
+    await expect(saving).toHaveAttribute('aria-busy', 'true')
+    await expect(canvas.getByRole('checkbox', { name: 'Cooking' })).toBeEnabled()
     const failed = canvas.getByRole('checkbox', { name: 'Cute dogs' })
     await expect(failed).toHaveAccessibleDescription("Couldn't save. Try again.")
     await expect(failed).toHaveAttribute('aria-invalid', 'true')

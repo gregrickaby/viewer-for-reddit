@@ -1,5 +1,5 @@
 import type { ComponentProps, ComponentType, ReactNode } from 'react'
-import { expect, userEvent } from 'storybook/test'
+import { expect, userEvent, within } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { Comment, ReplyToggle } from '@/components/design/comments/comment'
@@ -102,6 +102,14 @@ const meta = preview.meta({
   decorators: [inColumn],
   parameters: { layout: 'fullscreen' },
 })
+
+/** The part of a story that shows one case. */
+function caseOf(canvasElement: HTMLElement, name: string) {
+  return canvasElement.querySelector<HTMLElement>(`[data-case="${name}"]`)!
+}
+
+/** Comments one under another, with room between them. */
+const STACK = { display: 'flex', flexDirection: 'column', gap: 16 } as const
 
 /** The name, time and body of a comment, and the nothing-pressed state of its actions. */
 async function expectDefaultLook(canvasElement: HTMLElement) {
@@ -283,12 +291,14 @@ export const Admin = meta.story({
 })
 
 /**
- * Flair with its own color: the post card's pill, on its own line under the name.
+ * Flair, on its own line under the name. With its own color it is the post card's pill. With no
+ * color it has a 1px outline in the border color and no fill. A community emoji is drawn 16px
+ * high, and a flair longer than the column is cut with an ellipsis on one line.
  *
- * @summary a comment with colored flair
+ * @summary comments with colored, plain, emoji and very long flair
  */
 export const FlairColored = meta.story({
-  name: 'Flair, colored',
+  name: 'Flair',
   args: {
     flair: {
       backgroundColor: '#46d160',
@@ -296,9 +306,61 @@ export const FlairColored = meta.story({
       textColor: 'dark',
     },
   },
+  render: (args) => (
+    <div style={STACK}>
+      <div data-case="colored">
+        <Comment {...args} />
+      </div>
+      <div data-case="plain">
+        <Comment
+          {...args}
+          flair={{
+            backgroundColor: null,
+            parts: [{ kind: 'text', text: 'Houseplant newbie' }],
+            textColor: 'dark',
+          }}
+          id="flair-plain"
+          more={moreFor('flair-plain')}
+        />
+      </div>
+      <div data-case="emoji">
+        <Comment
+          {...args}
+          flair={{
+            backgroundColor: null,
+            parts: [
+              { kind: 'emoji', name: 'fern', src: FERN_EMOJI },
+              { kind: 'text', text: ' Fern whisperer' },
+            ],
+            textColor: 'dark',
+          }}
+          id="flair-emoji"
+          more={moreFor('flair-emoji')}
+        />
+      </div>
+      <div className={columns.narrowest} data-case="long">
+        <Comment
+          {...args}
+          flair={{
+            backgroundColor: '#0079d3',
+            parts: [
+              {
+                kind: 'text',
+                text: 'Grows ferns, orchids, calatheas and anything else that makes a windowsill hard to dust',
+              },
+            ],
+            textColor: 'light',
+          }}
+          id="flair-long"
+          more={moreFor('flair-long')}
+        />
+      </div>
+    </div>
+  ),
   play: async ({ canvasElement }) => {
-    const pill = canvasElement.querySelector<HTMLElement>('[data-flair]')!
-    const name = canvasElement.querySelector('header a')!
+    const colored = caseOf(canvasElement, 'colored')
+    const pill = colored.querySelector<HTMLElement>('[data-flair]')!
+    const name = colored.querySelector('header a')!
     await expect(boxOf(pill).height).toBe(16)
     await expect(getComputedStyle(pill).backgroundColor).toBe('rgb(70, 209, 96)')
     await expect(getComputedStyle(pill).borderRadius).toBe('20px')
@@ -308,172 +370,107 @@ export const FlairColored = meta.story({
     await expect(Math.round(pill.getBoundingClientRect().left)).toBe(
       Math.round(name.getBoundingClientRect().left),
     )
-    await expectNoOverflow(canvasElement)
-  },
-})
+    await expectNoOverflow(colored)
 
-/**
- * Flair with no color of its own: a 1px outline in the border color and no fill.
- *
- * @summary a comment with flair that has no color
- */
-export const FlairPlain = meta.story({
-  name: 'Flair, no color',
-  args: {
-    flair: {
-      backgroundColor: null,
-      parts: [{ kind: 'text', text: 'Houseplant newbie' }],
-      textColor: 'dark',
-    },
-  },
-  play: async ({ canvasElement }) => {
-    const pill = canvasElement.querySelector<HTMLElement>('[data-flair]')!
-    const style = getComputedStyle(pill)
+    const plain = caseOf(canvasElement, 'plain')
+    const style = getComputedStyle(plain.querySelector<HTMLElement>('[data-flair]')!)
     await expect(style.backgroundColor).toBe('rgba(0, 0, 0, 0)')
     await expect(style.outlineWidth).toBe('1px')
     await expect(style.outlineStyle).toBe('solid')
     await expect(style.outlineColor).toBe(
       byTheme('rgba(0, 0, 0, 0.098)', 'rgba(255, 255, 255, 0.098)'),
     )
-    await expectNoOverflow(canvasElement)
-  },
-})
+    await expectNoOverflow(plain)
 
-/**
- * Flair that starts with a community emoji, drawn 16px high.
- *
- * @summary a comment with an emoji in its flair
- */
-export const FlairEmoji = meta.story({
-  name: 'Flair, with emoji',
-  args: {
-    flair: {
-      backgroundColor: null,
-      parts: [
-        { kind: 'emoji', name: 'fern', src: FERN_EMOJI },
-        { kind: 'text', text: ' Fern whisperer' },
-      ],
-      textColor: 'dark',
-    },
-  },
-  play: async ({ canvas, canvasElement }) => {
-    const emoji = canvas.getByRole('img', { name: ':fern:' })
+    const withEmoji = caseOf(canvasElement, 'emoji')
+    const emoji = within(withEmoji).getByRole('img', { name: ':fern:' })
     await expect(boxOf(emoji)).toEqual({ width: 16, height: 16 })
-    await expect(boxOf(canvasElement.querySelector('[data-flair]')!).height).toBe(16)
-    await expectNoOverflow(canvasElement)
+    await expect(boxOf(withEmoji.querySelector('[data-flair]')!).height).toBe(16)
+    await expectNoOverflow(withEmoji)
+
+    const long = caseOf(canvasElement, 'long')
+    const longPill = long.querySelector<HTMLElement>('[data-flair]')!
+    await expect(boxOf(longPill).height).toBe(16)
+    await expect(longPill.scrollWidth).toBeGreaterThan(longPill.clientWidth)
+    await expect(getComputedStyle(longPill).textOverflow).toBe('ellipsis')
+    await expectNoOverflow(long)
   },
 })
 
 /**
- * A flair longer than the column is cut with an ellipsis on one line.
+ * The vote control's states. Upvoted, the arrow and the count turn orange, and downvoted they
+ * turn purple. A community that hides scores gets a dot where the count goes. A score of 12.3K
+ * in the narrowest column keeps every action visible and inside the column.
  *
- * @summary a comment with a very long flair
- */
-export const FlairLong = meta.story({
-  name: 'Flair, long',
-  args: {
-    flair: {
-      backgroundColor: '#0079d3',
-      parts: [
-        {
-          kind: 'text',
-          text: 'Grows ferns, orchids, calatheas and anything else that makes a windowsill hard to dust',
-        },
-      ],
-      textColor: 'light',
-    },
-  },
-  decorators: [inNarrowest],
-  play: async ({ canvasElement }) => {
-    const pill = canvasElement.querySelector<HTMLElement>('[data-flair]')!
-    await expect(boxOf(pill).height).toBe(16)
-    await expect(pill.scrollWidth).toBeGreaterThan(pill.clientWidth)
-    await expect(getComputedStyle(pill).textOverflow).toBe('ellipsis')
-    await expectNoOverflow(canvasElement)
-  },
-})
-
-/**
- * A community that hides scores: the vote control shows a dot where the count goes.
- *
- * @summary a comment whose score is hidden
- */
-export const ScoreHidden = meta.story({
-  name: 'Score hidden',
-  args: { score: 'hidden', vote: <VoteComment count="•" score="hidden" vote="none" /> },
-  play: async ({ canvas, canvasElement }) => {
-    await expect(canvasElement.querySelector('article')).toHaveAttribute(
-      'data-comment-score',
-      'hidden',
-    )
-    await expect(canvas.getByRole('button', { name: 'Upvote comment, score hidden' })).toBeVisible()
-  },
-})
-
-/**
- * A comment the reader upvoted: the arrow and the count turn orange.
- *
- * @summary an upvoted comment
+ * @summary comments upvoted, downvoted, with a hidden score and with 12.3K at 320px
  */
 export const Upvoted = meta.story({
+  name: 'Votes and scores',
   args: { score: 129, vote: <VoteComment count="129" score={129} vote="up" /> },
-  play: async ({ canvas }) => {
-    const up = canvas.getByRole('button', { name: /^Upvote/ })
+  render: (args) => (
+    <div style={STACK}>
+      <div data-case="up">
+        <Comment {...args} />
+      </div>
+      <div data-case="down">
+        <Comment
+          {...args}
+          id="vote-down"
+          more={moreFor('vote-down')}
+          score={127}
+          vote={<VoteComment count="127" score={127} vote="down" />}
+        />
+      </div>
+      <div data-case="hidden">
+        <Comment
+          {...args}
+          id="vote-hidden"
+          more={moreFor('vote-hidden')}
+          score="hidden"
+          vote={<VoteComment count="•" score="hidden" vote="none" />}
+        />
+      </div>
+      <div className={columns.narrowest} data-case="big">
+        <Comment
+          {...args}
+          id="vote-big"
+          more={moreFor('vote-big')}
+          score={12345}
+          vote={<VoteComment count="12.3K" score={12345} vote="none" />}
+        />
+      </div>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const up = within(caseOf(canvasElement, 'up')).getByRole('button', { name: /^Upvote/ })
     await expect(up).toHaveAttribute('aria-pressed', 'true')
     await expect(getComputedStyle(up).color).toBe('rgb(255, 69, 0)')
-  },
-})
 
-/**
- * A comment the reader downvoted: the arrow and the count turn purple.
- *
- * @summary a downvoted comment
- */
-export const Downvoted = meta.story({
-  args: { score: 127, vote: <VoteComment count="127" score={127} vote="down" /> },
-  play: async ({ canvas }) => {
-    const down = canvas.getByRole('button', { name: /^Downvote/ })
+    const down = within(caseOf(canvasElement, 'down')).getByRole('button', { name: /^Downvote/ })
     await expect(down).toHaveAttribute('aria-pressed', 'true')
     await expect(getComputedStyle(down).color).toBe('rgb(106, 92, 255)')
-  },
-})
 
-/**
- * A long name with OP, a MOD mark and flair together: the name gives way with an ellipsis, and
- * the marks and the time keep their size.
- *
- * @summary a comment with a long name, OP, MOD and flair
- */
-export const LongNameWithMarks = meta.story({
-  name: 'Long name with marks',
-  args: {
-    author: 'the_most_patient_fern_gardener_in_all_of_northern_california',
-    authorHref: '/user/the_most_patient_fern_gardener_in_all_of_northern_california',
-    distinguished: 'moderator',
-    flair: {
-      backgroundColor: '#ff4500',
-      parts: [{ kind: 'text', text: 'Community mod and plant doctor' }],
-      textColor: 'light',
-    },
-    op: true,
-  },
-  decorators: [inNarrowest],
-  play: async ({ canvas, canvasElement }) => {
-    const name = canvas.getByRole('link', { name: /^the_most_patient/ }).firstElementChild!
-    await expect(name.scrollWidth).toBeGreaterThan(name.clientWidth)
-    // The marks and the time keep their natural width: only the name is cut.
-    for (const part of [
-      canvas.getByText('OP'),
-      canvas.getByRole('img', { name: /distinguished/ }),
-      canvas.getByText('3d ago'),
-    ]) {
-      await expect(part).toBeVisible()
-      await expect(part.scrollWidth).toBeLessThanOrEqual(part.clientWidth)
-      await expect(part.getBoundingClientRect().right).toBeLessThanOrEqual(
-        canvasElement.getBoundingClientRect().right,
+    const hidden = caseOf(canvasElement, 'hidden')
+    await expect(hidden.querySelector('article')).toHaveAttribute('data-comment-score', 'hidden')
+    await expect(
+      within(hidden).getByRole('button', { name: 'Upvote comment, score hidden' }),
+    ).toBeVisible()
+
+    const big = caseOf(canvasElement, 'big')
+    const column = big.querySelector('article')!.getBoundingClientRect()
+    const actions = [
+      within(big).getByRole('group', { name: 'Vote' }),
+      within(big).getByRole('button', { name: 'Reply' }),
+      within(big).getByRole('button', { name: 'More' }),
+    ]
+    if (isWide()) actions.push(within(big).getByRole('button', { name: 'Share' }))
+    for (const action of actions) {
+      await expect(action).toBeVisible()
+      await expect(Math.ceil(action.getBoundingClientRect().right)).toBeLessThanOrEqual(
+        Math.ceil(column.right),
       )
     }
-    await expectNoOverflow(canvasElement)
+    await expectNoOverflow(big)
   },
 })
 
@@ -526,74 +523,57 @@ export const LongText = meta.story({
 })
 
 /**
- * A score of 12.3K in the narrowest column: every action stays visible and inside the column.
+ * An author with no picture: a person icon fills the circle. Under it, a deleted account: the
+ * name reads [deleted] as plain text, with no link.
  *
- * @summary a comment with a five-character score at 320px
- */
-export const BigScoreNarrow = meta.story({
-  name: 'Score 12.3K, narrow',
-  args: { score: 12345, vote: <VoteComment count="12.3K" score={12345} vote="none" /> },
-  decorators: [inNarrowest],
-  play: async ({ canvas, canvasElement }) => {
-    const column = canvasElement.querySelector('article')!.getBoundingClientRect()
-    const actions = [
-      canvas.getByRole('group', { name: 'Vote' }),
-      canvas.getByRole('button', { name: 'Reply' }),
-      canvas.getByRole('button', { name: 'More' }),
-    ]
-    if (isWide()) actions.push(canvas.getByRole('button', { name: 'Share' }))
-    for (const action of actions) {
-      await expect(action).toBeVisible()
-      await expect(Math.ceil(action.getBoundingClientRect().right)).toBeLessThanOrEqual(
-        Math.ceil(column.right),
-      )
-    }
-    await expectNoOverflow(canvasElement)
-  },
-})
-
-/**
- * An author with no picture: a person icon fills the circle.
- *
- * @summary a comment from an author with no avatar picture
+ * @summary comments with no avatar picture and from a deleted account
  */
 export const NoAvatar = meta.story({
-  name: 'No avatar picture',
+  name: 'No avatar',
   args: { avatar: null },
+  render: (args) => (
+    <div style={STACK}>
+      <div data-case="no-picture">
+        <Comment {...args} />
+      </div>
+      <div data-case="deleted">
+        <Comment
+          {...args}
+          author={null}
+          authorHref={undefined}
+          id="deleted-author"
+          more={moreFor('deleted-author')}
+        />
+      </div>
+    </div>
+  ),
   play: async ({ canvasElement }) => {
-    const avatar = canvasElement.querySelector('header > span')!
+    const noPicture = caseOf(canvasElement, 'no-picture')
+    const avatar = noPicture.querySelector('header > span')!
     await expect(avatar.querySelector('img')).toBeNull()
     await expect(avatar.querySelector('svg')).not.toBeNull()
     await expect(boxOf(avatar).width).toBe(isWide() ? 32 : 24)
-    await expectNoOverflow(canvasElement)
+    await expectNoOverflow(noPicture)
+
+    const deleted = caseOf(canvasElement, 'deleted')
+    await expect(within(deleted).getByText('[deleted]')).toBeVisible()
+    await expect(within(deleted).queryByRole('link', { name: '[deleted]' })).toBeNull()
+    await expect(deleted.querySelector('article')).not.toHaveAttribute('data-comment-author')
   },
 })
 
 /**
- * A deleted account: the name reads [deleted] as plain text, with no link.
- *
- * @summary a comment from a deleted account
- */
-export const DeletedAuthor = meta.story({
-  name: 'Deleted author',
-  args: { author: null, authorHref: undefined, avatar: null },
-  play: async ({ canvas, canvasElement }) => {
-    await expect(canvas.getByText('[deleted]')).toBeVisible()
-    await expect(canvas.queryByRole('link', { name: '[deleted]' })).toBeNull()
-    await expect(canvasElement.querySelector('article')).not.toHaveAttribute('data-comment-author')
-  },
-})
-
-/**
- * The narrowest screen, 320px wide, with OP, a MOD mark, flair and a long link: nothing
+ * The narrowest screen, 320px wide, with a long name, OP, a MOD mark, flair and a long link: the
+ * name gives way with an ellipsis, the marks and the time keep their size, and nothing
  * overflows.
  *
- * @summary a comment in a 320px column
+ * @summary a comment with a long name and text in a 320px column
  */
 export const Narrow = meta.story({
+  name: 'Long name and text',
   args: {
-    author: 'repotting_enthusiast_2026',
-    authorHref: '/user/repotting_enthusiast_2026',
+    author: 'the_most_patient_fern_gardener_in_all_of_northern_california',
+    authorHref: '/user/the_most_patient_fern_gardener_in_all_of_northern_california',
     distinguished: 'moderator',
     flair: {
       backgroundColor: null,
@@ -616,6 +596,20 @@ export const Narrow = meta.story({
   play: async ({ canvas, canvasElement }) => {
     await expect(canvas.getByRole('link', { name: /^https:\/\/example\.com/ })).toBeVisible()
     await expect(boxOf(canvasElement.querySelector('article')!).width).toBe(320)
+    const name = canvas.getByRole('link', { name: /^the_most_patient/ }).firstElementChild!
+    await expect(name.scrollWidth).toBeGreaterThan(name.clientWidth)
+    // The marks and the time keep their natural width: only the name is cut.
+    for (const part of [
+      canvas.getByText('OP'),
+      canvas.getByRole('img', { name: /distinguished/ }),
+      canvas.getByText('3d ago'),
+    ]) {
+      await expect(part).toBeVisible()
+      await expect(part.scrollWidth).toBeLessThanOrEqual(part.clientWidth)
+      await expect(part.getBoundingClientRect().right).toBeLessThanOrEqual(
+        canvasElement.getBoundingClientRect().right,
+      )
+    }
     await expectNoOverflow(canvasElement)
   },
 })
@@ -1642,71 +1636,71 @@ export const MoreReply = meta.story({
 })
 
 /**
- * A reply with no count: the thread goes on too deep to show here.
+ * The link at the end of a list in three states. A reply with no count continues a thread that
+ * goes on too deep to show here. While the replies load it turns gray and stays where it is. At
+ * the end of the top-level comments it has no line and no curve and starts at the edge of the
+ * column, with its plus circle.
  *
- * @summary a link that continues the thread
+ * @summary reply links that continue a thread, load, and end the top-level comments
  */
 export const ContinueThread = meta.story({
-  name: 'Continue this thread',
-  render: () => sampleThread([{ ...MORE_PARENT, id: 'ct1', more: {} }]),
-  play: async ({ canvas, canvasElement }) => {
-    const { link } = await expectMoreRow(canvasElement, 'ct1', 'mr2')
-    await expect(link).toHaveTextContent('Continue this thread')
-    await expect(canvas.getByRole('link', { name: 'Continue this thread' })).toBeVisible()
-  },
-})
-
-/**
- * The link while the replies load: gray text, and the link stays where it is.
- *
- * @summary the link while the replies load
- */
-export const LoadingReplies = meta.story({
-  name: 'Loading replies',
-  render: () => sampleThread([{ ...MORE_PARENT, id: 'lr1', more: { count: 4, pending: true } }]),
-  play: async ({ canvas, canvasElement }) => {
-    const { link } = await expectMoreRow(canvasElement, 'lr1', 'mr2', { pending: true })
-    await expect(link).toHaveTextContent('Loading replies...')
-    await expect(link).toHaveAttribute('aria-busy', 'true')
-    await expect(canvas.getByRole('link', { name: 'Loading replies...' })).toBeVisible()
-  },
-})
-
-/**
- * At the end of the top-level comments the link has no line and no curve and starts at the
- * edge of the column, with its plus circle.
- *
- * @summary the link at the end of the top-level comments
- */
-export const MoreAtTopLevel = meta.story({
-  name: 'More replies, top level',
+  name: 'Reply links',
   render: () => (
-    <CommentThread label="Comments">
-      {[
-        sampleComment({
-          id: 'tl1',
-          author: 'fernfan',
-          text: 'What do you all do about fungus gnats in a fern pot?',
-          score: 56,
-        }),
-        <CommentMore count={12} href={PERMALINK} key="more" />,
-      ]}
-    </CommentThread>
+    <div style={STACK}>
+      <div data-case="continue">{sampleThread([{ ...MORE_PARENT, id: 'ct1', more: {} }])}</div>
+      <div data-case="loading">
+        {sampleThread([
+          {
+            ...MORE_PARENT,
+            id: 'lr1',
+            more: { count: 4, pending: true },
+            replies: MORE_PARENT.replies!.map((reply) => ({ ...reply, id: 'lr2' })),
+          },
+        ])}
+      </div>
+      <div data-case="top-level">
+        <CommentThread label="Comments">
+          {[
+            sampleComment({
+              id: 'tl1',
+              author: 'fernfan',
+              text: 'What do you all do about fungus gnats in a fern pot?',
+              score: 56,
+            }),
+            <CommentMore count={12} href={PERMALINK} key="more" />,
+          ]}
+        </CommentThread>
+      </div>
+    </div>
   ),
-  play: async ({ canvas, canvasElement }) => {
-    const link = canvas.getByRole('link', { name: '12 more replies' })
-    const row = link.closest('li')!
+  play: async ({ canvasElement }) => {
+    const continued = caseOf(canvasElement, 'continue')
+    const { link } = await expectMoreRow(continued, 'ct1', 'mr2')
+    await expect(link).toHaveTextContent('Continue this thread')
+    await expect(
+      within(continued).getByRole('link', { name: 'Continue this thread' }),
+    ).toBeVisible()
+
+    const loading = caseOf(canvasElement, 'loading')
+    const { link: pending } = await expectMoreRow(loading, 'lr1', 'lr2', { pending: true })
+    await expect(pending).toHaveTextContent('Loading replies...')
+    await expect(pending).toHaveAttribute('aria-busy', 'true')
+    await expect(within(loading).getByRole('link', { name: 'Loading replies...' })).toBeVisible()
+
+    const topLevel = caseOf(canvasElement, 'top-level')
+    const more = within(topLevel).getByRole('link', { name: '12 more replies' })
+    const row = more.closest('li')!
     await expect(getComputedStyle(row, '::before').content).toBe('none')
-    await expect(getComputedStyle(link).marginInlineStart).toBe('0px')
-    const circle = [...link.querySelectorAll('svg')].find(
+    await expect(getComputedStyle(more).marginInlineStart).toBe('0px')
+    const circle = [...more.querySelectorAll('svg')].find(
       (svg) => svg.getBoundingClientRect().width,
     )!
     await expect(
       Math.round(circle.getBoundingClientRect().left - row.getBoundingClientRect().left),
     ).toBe(0)
-    await expect(canvasElement.querySelectorAll('li > a[data-comment-more]')).toHaveLength(1)
+    await expect(topLevel.querySelectorAll('li > a[data-comment-more]')).toHaveLength(1)
     await expect(row.closest('article')).toBeNull()
-    await expectNoOverflow(canvasElement)
+    await expectNoOverflow(topLevel)
   },
 })
 
@@ -2340,7 +2334,7 @@ export const Pinned = meta.story({
  * @summary pinned and locked comments by an admin, a moderator, the post's author and a reader
  */
 export const PinnedAndLocked = meta.story({
-  name: 'Pinned and locked',
+  name: 'Marks',
   render: () => (
     <>
       {(
@@ -2500,39 +2494,40 @@ export const DeletedWithReplies = meta.story({
 
 /**
  * A moderator removed the comment: the name stays as given, with "Comment removed" where the
- * text was, and no vote, Reply, Share or "...".
+ * text was, and no vote, Reply, Share or "...". With replies, the circle is centered on that
+ * line. Under it, a removed comment with none.
  *
- * @summary a comment a moderator removed
+ * @summary removed comments, with and without replies
  */
-export const Removed = meta.story({
-  render: () => <Comment {...base} removal="removed" />,
-  play: async ({ canvas, canvasElement }) => {
-    const article = canvasElement.querySelector<HTMLElement>('article')!
-    await expect(canvas.getByRole('link', { name: 'fernfan' })).toHaveAttribute(
+export const RemovedWithReplies = meta.story({
+  name: 'Removed',
+  render: () => (
+    <div style={STACK}>
+      <div data-case="replies">
+        <Comment {...base} removal="removed" replies={GONE_REPLIES} />
+      </div>
+      <div data-case="alone">
+        <Comment {...base} id="removed-alone" removal="removed" />
+      </div>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const replies = caseOf(canvasElement, 'replies')
+    const article = replies.querySelector<HTMLElement>('#c-k3x9a')!
+    await expectGoneLine(article, 'Comment removed')
+    await expectCircleOnGoneLine(article)
+    await expect(articleOf(replies, 'gr2')).toBeVisible()
+    await expect(within(replies).getAllByRole('button', { name: 'Reply' })).toHaveLength(2)
+    await expectNoOverflow(replies)
+
+    const alone = caseOf(canvasElement, 'alone')
+    await expect(within(alone).getByRole('link', { name: 'fernfan' })).toHaveAttribute(
       'href',
       '/user/fernfan',
     )
-    await expectGoneLine(article, 'Comment removed')
-    await expect(canvas.queryByRole('button')).toBeNull()
-    await expectNoOverflow(canvasElement)
-  },
-})
-
-/**
- * A removed comment with replies, as the deleted one: the circle is centered on the line.
- *
- * @summary a removed comment with replies
- */
-export const RemovedWithReplies = meta.story({
-  name: 'Removed with replies',
-  render: () => <Comment {...base} removal="removed" replies={GONE_REPLIES} />,
-  play: async ({ canvas, canvasElement }) => {
-    const article = canvasElement.querySelector<HTMLElement>('#c-k3x9a')!
-    await expectGoneLine(article, 'Comment removed')
-    await expectCircleOnGoneLine(article)
-    await expect(articleOf(canvasElement, 'gr2')).toBeVisible()
-    await expect(canvas.getAllByRole('button', { name: 'Reply' })).toHaveLength(2)
-    await expectNoOverflow(canvasElement)
+    await expectGoneLine(alone.querySelector<HTMLElement>('article')!, 'Comment removed')
+    await expect(within(alone).queryByRole('button')).toBeNull()
+    await expectNoOverflow(alone)
   },
 })
 

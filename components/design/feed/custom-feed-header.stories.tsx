@@ -1,4 +1,4 @@
-import { expect, waitFor } from 'storybook/test'
+import { expect, waitFor, within } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import {
@@ -11,6 +11,11 @@ import { sampleAvatar } from '@/components/design/story/sample-media'
 import { Button } from '@/components/design/ui/button'
 
 const HIDDEN = ['!dev', '!autodocs', '!manifest']
+/** The part of a story that shows one case. */
+function caseOf(canvasElement: HTMLElement, name: string) {
+  return canvasElement.querySelector<HTMLElement>(`[data-case="${name}"]`)!
+}
+
 const meta = preview.meta({
   title: 'Organisms/Custom feed header',
   parameters: { layout: 'fullscreen' },
@@ -372,23 +377,43 @@ const EIGHT = [
 
 /**
  * Eight communities in a 360px column: the names wrap onto more lines, the heading grows and
- * nothing overflows.
+ * nothing overflows. Under it, a person's profile subreddit reads `u/name` and links to their
+ * profile, among communities.
  *
- * @summary the heading of a page that merges eight communities
+ * @summary merged headings with eight communities and with a person
  */
 export const EightCommunities = meta.story({
-  name: 'Eight communities',
+  name: 'Many communities',
+  // Each heading sits in a section, so the two aren't both page banners.
   render: () => (
-    <div style={{ maxWidth: 360 }}>
-      <CommunitiesHeader communities={EIGHT} />
-    </div>
+    <>
+      <section data-case="eight" style={{ maxWidth: 360 }}>
+        <CommunitiesHeader communities={EIGHT} />
+      </section>
+      <section data-case="person">
+        <CommunitiesHeader
+          communities={[
+            { name: 'reactjs', href: '/r/reactjs' },
+            { name: 'u_spez', href: '/user/spez', label: 'u/spez' },
+          ]}
+        />
+      </section>
+    </>
   ),
-  play: async ({ canvas, canvasElement }) => {
-    const { header, h1 } = partsOf(canvasElement)
-    await expect(canvas.getAllByRole('link')).toHaveLength(8)
+  play: async ({ canvasElement }) => {
+    const eight = caseOf(canvasElement, 'eight')
+    const { header, h1 } = partsOf(eight)
+    await expect(within(eight).getAllByRole('link')).toHaveLength(8)
     const lineHeight = parseFloat(getComputedStyle(h1!).lineHeight)
     await expect(h1!.getBoundingClientRect().height).toBeGreaterThan(lineHeight * 2 - 1)
     await expectNoOverflow(header)
+
+    const person = caseOf(canvasElement, 'person')
+    await expect(partsOf(person).h1!.textContent).toBe('r/reactjs + u/spez')
+    await expect(within(person).getByRole('link', { name: 'u/spez' })).toHaveAttribute(
+      'href',
+      '/user/spez',
+    )
   },
 })
 
@@ -405,28 +430,6 @@ export const Focus = meta.story({
     const first = canvas.getByRole('link', { name: 'r/reactjs' })
     await expect(first).toHaveFocus()
     await expect(getComputedStyle(first).outlineStyle).toBe('solid')
-  },
-})
-
-/**
- * A person's profile subreddit reads `u/name` and links to their profile, among communities.
- *
- * @summary a merged heading with a person in it
- */
-export const WithPerson = meta.story({
-  name: 'With a person',
-  render: () => (
-    <CommunitiesHeader
-      communities={[
-        { name: 'reactjs', href: '/r/reactjs' },
-        { name: 'u_spez', href: '/user/spez', label: 'u/spez' },
-      ]}
-    />
-  ),
-  play: async ({ canvas, canvasElement }) => {
-    const { h1 } = partsOf(canvasElement)
-    await expect(h1!.textContent).toBe('r/reactjs + u/spez')
-    await expect(canvas.getByRole('link', { name: 'u/spez' })).toHaveAttribute('href', '/user/spez')
   },
 })
 

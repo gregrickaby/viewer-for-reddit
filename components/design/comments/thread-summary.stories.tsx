@@ -1,4 +1,4 @@
-import { expect, fn } from 'storybook/test'
+import { expect, fn, within } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { SummaryButton, SummaryPanel } from '@/components/design/comments/thread-summary'
@@ -9,6 +9,11 @@ const POINTS = [
   'Most people blame packed roots and suggest a pot one size up.',
   'Several say dry air from a heater browns the tips.',
 ]
+
+/** The part of a story that shows one case. */
+function caseOf(canvasElement: HTMLElement, name: string) {
+  return canvasElement.querySelector<HTMLElement>(`[data-case="${name}"]`)!
+}
 
 const meta = preview.meta({
   title: 'Molecules/Thread summary',
@@ -23,41 +28,38 @@ const meta = preview.meta({
 
 function InButtonColumn({ firstTime }: { firstTime: boolean }) {
   return (
-    <div style={{ maxWidth: 620, padding: 16 }}>
+    <div data-case={firstTime ? 'first-time' : 'start'} style={{ maxWidth: 620, padding: 16 }}>
       <SummaryButton firstTime={firstTime} onClick={summarize} />
     </div>
   )
 }
 
 /**
- * The gray 32px button, with no icon.
+ * The gray 32px button, with no icon. Under it, the same button on a device without the model,
+ * with a note that the first summary downloads it.
  *
- * @summary the Summarize button
+ * @summary the Summarize button, with and without the model here
  */
 export const Start = meta.story({
-  render: () => <InButtonColumn firstTime={false} />,
-  play: async ({ canvas, userEvent }) => {
-    const button = canvas.getByRole('button', { name: 'Summarize' })
+  render: () => (
+    <>
+      <InButtonColumn firstTime={false} />
+      <InButtonColumn firstTime />
+    </>
+  ),
+  play: async ({ canvasElement, userEvent }) => {
+    const start = within(caseOf(canvasElement, 'start'))
+    const button = start.getByRole('button', { name: 'Summarize' })
     await expect(boxOf(button).height).toBe(32)
     await expectTapArea(button)
     summarize.mockClear()
     await userEvent.click(button)
     await expect(summarize).toHaveBeenCalledTimes(1)
-    await expect(canvas.queryByText(/downloads a model/)).toBeNull()
-  },
-})
+    await expect(start.queryByText(/downloads a model/)).toBeNull()
 
-/**
- * On a device without the model, a note says the first summary downloads it.
- *
- * @summary the Summarize button before the model is here
- */
-export const FirstTime = meta.story({
-  name: 'First time',
-  render: () => <InButtonColumn firstTime />,
-  play: async ({ canvas }) => {
+    const firstTime = within(caseOf(canvasElement, 'first-time'))
     await expect(
-      canvas.getByText('The first summary downloads a model to this device.'),
+      firstTime.getByText('The first summary downloads a model to this device.'),
     ).toBeVisible()
   },
 })
@@ -84,6 +86,7 @@ export const Downloading = meta.story({
  * @summary the panel while it summarizes
  */
 export const Working = meta.story({
+  tags: ['!dev', '!autodocs', '!manifest'],
   args: { busy: true, coverage: 'Covers all 12 comments on this page.' },
   play: async ({ canvas }) => {
     await expect(canvas.getByText('Summarizing…')).toBeVisible()

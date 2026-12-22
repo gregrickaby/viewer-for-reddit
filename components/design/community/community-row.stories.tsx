@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { expect, waitFor } from 'storybook/test'
+import { expect, waitFor, within } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { CommunityRow } from '@/components/design/community/community-row'
@@ -25,6 +25,11 @@ function Rows({
       {children}
     </ul>
   )
+}
+
+/** The part of a story that shows one case. */
+function caseOf(canvasElement: HTMLElement, name: string) {
+  return canvasElement.querySelector<HTMLElement>(`[data-case="${name}"]`)!
 }
 
 const meta = preview.meta({
@@ -178,30 +183,39 @@ export const Nsfw = meta.story({
   },
 })
 
-/** The community's own title, as a muted line under the name. */
+/**
+ * The community's own title, as a muted line under the name. A very long one, in a 320px box,
+ * stops at two lines.
+ *
+ * @summary rows with a short and a very long tagline
+ */
 export const WithTagline = meta.story({
-  name: 'With tagline',
+  name: 'Taglines',
   args: { tagline: 'Growing things, indoors and out' },
-  play: async ({ canvas }) => {
-    const tagline = canvas.getByText('Growing things, indoors and out')
+  render: (args) => (
+    <>
+      <div data-case="short">
+        <Rows>
+          <CommunityRow {...args} />
+        </Rows>
+      </div>
+      <div data-case="long">
+        <Rows width={320}>
+          <CommunityRow {...args} tagline={`Growing things ${'unbroken'.repeat(30)}`} />
+        </Rows>
+      </div>
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const short = within(caseOf(canvasElement, 'short'))
+    const tagline = short.getByText('Growing things, indoors and out')
     await expect(tagline).toBeVisible()
     await expect(getComputedStyle(tagline).color).toBe(byTheme(TEXT_2[0], TEXT_2[1]))
-  },
-})
 
-/** A very long title stops at two lines in a 320px box. */
-export const LongTagline = meta.story({
-  name: 'Very long tagline',
-  args: { tagline: `Growing things ${'unbroken'.repeat(30)}` },
-  render: (args) => (
-    <Rows width={320}>
-      <CommunityRow {...args} />
-    </Rows>
-  ),
-  play: async ({ canvas, canvasElement }) => {
-    const row = canvasElement.querySelector('li')!
-    const tagline = canvas.getByText(/^Growing things unbroken/)
+    const long = caseOf(canvasElement, 'long')
+    const row = long.querySelector('li')!
+    const longTagline = within(long).getByText(/^Growing things unbroken/)
     await expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth)
-    await expect(boxOf(tagline).height).toBeLessThanOrEqual(32)
+    await expect(boxOf(longTagline).height).toBeLessThanOrEqual(32)
   },
 })

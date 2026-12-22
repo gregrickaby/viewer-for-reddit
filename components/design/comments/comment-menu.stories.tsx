@@ -70,13 +70,14 @@ export const Open = meta.story({
 })
 
 /**
- * The comment's author gets Edit comment and Delete comment in place of Report, with Save,
- * Copy as Markdown, Open on Reddit and Share.
+ * The comment's author gets Edit comment and Delete comment in place of Report, with Copy as
+ * Markdown, Open on Reddit and Share. The comment here is saved, so the Save row says Remove
+ * from saved, with the filled icon and no pressed state.
  *
- * @summary the comment author's own menu
+ * @summary the comment author's own menu for a saved comment
  */
 export const YourOwnComment = meta.story({
-  name: 'Your own comment',
+  name: 'Your own, saved',
   render: () => (
     <MenuStage>
       <CommentMenu
@@ -85,7 +86,7 @@ export const YourOwnComment = meta.story({
         delete={{ onClick: noop }}
         edit={{ onClick: noop }}
         openOnReddit={REDDIT}
-        save={{ saved: false, onClick: noop }}
+        save={{ saved: true, onClick: noop }}
         share={{ onClick: noop }}
       />
     </MenuStage>
@@ -94,12 +95,14 @@ export const YourOwnComment = meta.story({
     const { panel } = await openMenu(canvasElement)
     await expect(labelsIn(panel)).toEqual([
       'Edit comment',
-      'Save',
+      'Remove from saved',
       'Copy as Markdown',
       'Open on Reddit',
       'Delete comment',
       'Share',
     ])
+    const row = canvas.getByRole('button', { hidden: true, name: 'Remove from saved' })
+    await expect(row.getAttribute('aria-pressed')).toBeNull()
     await expectShareByWidth(canvas)
   },
 })
@@ -112,6 +115,7 @@ export const YourOwnComment = meta.story({
  */
 export const Saved = meta.story({
   name: 'Saved',
+  tags: ['!dev', '!autodocs', '!manifest'],
   render: () => (
     <MenuStage>
       <CommentMenu
