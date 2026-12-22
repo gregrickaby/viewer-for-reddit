@@ -29,8 +29,10 @@ export function PostingRules({ name, rules, title }: PostingRulesProps) {
       {title ? <p className={styles.title}>{title}</p> : null}
       {rules.length > 0 ? (
         <ol className={styles.list}>
-          {rules.map((rule) => (
-            <li className={styles.rule} key={rule.name}>
+          {rules.map((rule, index) => (
+            // Two rules can share a name.
+            // oxlint-disable-next-line react/no-array-index-key
+            <li className={styles.rule} key={index}>
               {rule.description ? (
                 <details>
                   <summary>{rule.name}</summary>

@@ -5,5 +5,5 @@ import styles from './submit-screen.module.css'
  * it only then, and unlike `<noscript>` its text can be found as any other.
  */
 export function FilesNote() {
-  return <p className={styles.note}>Posting images or video needs JavaScript.</p>
+  return <p className={styles.note}>Posting needs JavaScript.</p>
 }

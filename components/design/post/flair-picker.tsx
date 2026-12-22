@@ -66,7 +66,7 @@ export function FlairName({ choice: { parts, text } }: { choice: FlairChoice }) 
 
 /**
  * The flair button of the create-post form and its panel of radios. The radios are in the form's
- * page, so they are sent with it, and the panel opens without script. A flair that allows it gets
+ * page, so they are sent with it, and the panel opens before the app's scripts load. A flair that allows it gets
  * a field for its words.
  *
  * @summary the button and panel that pick a post's flair
@@ -153,6 +153,12 @@ export function FlairPicker({
                   label="Flair text"
                   maxLength={FLAIR_TEXT_MAX}
                   name="flairText"
+                  // Enter here is done with the words, not with the post.
+                  onKeyDown={(event) => {
+                    if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
+                    event.preventDefault()
+                    event.currentTarget.closest<HTMLElement>('[popover]')?.hidePopover()
+                  }}
                 />
               </div>
             ) : null}

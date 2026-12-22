@@ -144,6 +144,8 @@ export function MediaPicker({
   const root = useRef<HTMLDivElement>(null)
   const [over, setOver] = useState(false)
   const moved = useRef<{ id: string; by: -1 | 1 } | null>(null)
+  /** Where focus goes once a pressed button has left: a row's last button, or the add button. */
+  const next = useRef<{ row: string | null } | null>(null)
 
   useEffect(() => {
     // A paste anywhere on the page, while this area is on screen. Pasted text is left alone.
@@ -156,6 +158,16 @@ export function MediaPicker({
     document.addEventListener('paste', paste)
     return () => document.removeEventListener('paste', paste)
   }, [onAdd])
+
+  useEffect(() => {
+    if (!next.current) return
+    const { row } = next.current
+    next.current = null
+    const to = row
+      ? root.current?.querySelector<HTMLElement>(`[data-remove="${row}"]`)
+      : root.current?.querySelector<HTMLElement>('button')
+    to?.focus()
+  }, [items])
 
   // Reordering moves the row in the page, which can drop focus. It goes back to the button used.
   useEffect(() => {
@@ -218,7 +230,12 @@ export function MediaPicker({
       ) : null}
 
       {items.length ? (
-        <ol aria-label={gallery ? 'Gallery images' : 'Chosen file'} className={styles.items}>
+        <ol
+          aria-label={gallery ? 'Gallery images' : 'Chosen file'}
+          className={styles.items}
+          // A reload would lose these, so the app updater waits.
+          data-chosen-files=""
+        >
           {items.map((item, index) => (
             <li className={styles.item} key={item.id}>
               <Preview file={item.file} kind={item.kind} name={item.name} src={item.src} />
@@ -243,6 +260,12 @@ export function MediaPicker({
                     label={`Caption for image ${index + 1}`}
                     maxLength={CAPTION_MAX}
                     onChange={(event) => onCaption(item.id, event.currentTarget.value)}
+                    // Enter in a caption must not publish the post.
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                        event.preventDefault()
+                      }
+                    }}
                   />
                 ) : null}
                 <div className={styles.buttons}>
@@ -271,7 +294,14 @@ export function MediaPicker({
                     </>
                   ) : null}
                   {item.status === 'error' ? (
-                    <Button onClick={() => onRetry(item.id)} size="sm" variant="secondary">
+                    <Button
+                      onClick={() => {
+                        next.current = { row: item.id }
+                        onRetry(item.id)
+                      }}
+                      size="sm"
+                      variant="secondary"
+                    >
                       Try again
                     </Button>
                   ) : null}
@@ -281,7 +311,11 @@ export function MediaPicker({
                         ? `Cancel upload of ${item.name}`
                         : `Remove ${item.name}`
                     }
-                    onClick={() => onRemove(item.id)}
+                    data-remove={item.id}
+                    onClick={() => {
+                      next.current = { row: items[index + 1]?.id ?? null }
+                      onRemove(item.id)
+                    }}
                     size="sm"
                     variant="secondary"
                   >

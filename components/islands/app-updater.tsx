@@ -36,6 +36,8 @@ function isPastFirstPage(): boolean {
 /** Whether something on the page would be interrupted by a reload. */
 function isBusy(): boolean {
   if (holdsUnsentText() || hasWritesInFlight() || isPastFirstPage()) return true
+  // Files chosen for a post, uploading or uploaded, would have to be picked again.
+  if (document.querySelector('[data-chosen-files]')) return true
   // An iframe is an embedded player someone pressed: only its own page knows where it is.
   if (
     document.querySelector('dialog[open], iframe, form[aria-busy="true"], form [aria-busy="true"]')
@@ -73,8 +75,8 @@ function rememberReload(id: string) {
  * person comes back to the tab, it asks the browser for a new `/sw.js`; the worker's bytes carry
  * its deployment id and it tells the page. A page on an older deployment reloads, but only
  * once that check has reached the server, within two seconds of the return, before the person
- * taps, types or scrolls, and never over unsent text, an open dialog or panel, a write still
- * being sent, an embedded player, a playing video (muted loops aside), or a reader past the
+ * taps, types or scrolls, and never over unsent text, files chosen for a post, an open dialog
+ * or panel, a write still being sent, an embedded player, a playing video (muted loops aside), or a reader past the
  * first page of a list. Otherwise it waits for the next return. A
  * tab reloads at most once for each deployment, unless session storage is blocked. With
  * `enabled` false it removes any worker the browser holds and registers none.

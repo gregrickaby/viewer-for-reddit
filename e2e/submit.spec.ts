@@ -115,7 +115,7 @@ test('posting files needs script, and text still posts before hydration @prehydr
   const scriptless = await browser.newContext({ baseURL, javaScriptEnabled: false, storageState })
   const plain = await scriptless.newPage()
   await plain.goto('/r/pics/submit')
-  await expect(plain.getByText('Posting images or video needs JavaScript.')).toBeVisible()
+  await expect(plain.getByText('Posting needs JavaScript.')).toBeVisible()
   await scriptless.close()
 
   // A deployment id adds a query to each script's address.

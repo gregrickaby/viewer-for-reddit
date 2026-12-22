@@ -1,7 +1,9 @@
+import Link from 'next/link'
+
 import { Avatar } from '@/components/design/people/avatar'
 import { Icon } from '@/components/design/ui/icon'
 import { MenuItem, MenuList } from '@/components/design/ui/menu'
-import { MenuPanel } from '@/components/design/ui/menu-panel'
+import { MenuPanel, MenuPanelText } from '@/components/design/ui/menu-panel'
 import { communityName, communityParts, isProfileCommunity } from '@/lib/format'
 
 import styles from './community-picker.module.css'
@@ -32,7 +34,7 @@ function Picture({ icon, name }: { icon: string | null; name: string }) {
 
 /**
  * reddit.com's community button on its create-post page: a bordered pill that opens the reader's
- * communities. Each is a link to that community's form, so picking works without script.
+ * communities. Each is a link to that community's form, so picking works before the app's scripts load.
  *
  * @summary the button that picks where a post goes
  */
@@ -45,18 +47,27 @@ export function CommunityPicker({ communities, id, selected }: CommunityPickerPr
         <Icon name="chevron-down" size={16} />
       </button>
       <MenuPanel fromStart id={id} placement="anchored" title="Select Community">
-        <MenuList thinScrollbar>
-          {communities.map((community) => (
-            <MenuItem
-              href={`/r/${community.name}/submit`}
-              key={community.name}
-              media={<Picture icon={community.icon} name={community.name} />}
-              on={community.name === selected?.name}
-            >
-              {communityParts(community.name)}
-            </MenuItem>
-          ))}
-        </MenuList>
+        {communities.length === 0 ? (
+          <MenuPanelText>
+            No communities to show.{' '}
+            <Link className={styles.search} href="/search">
+              Search communities
+            </Link>
+          </MenuPanelText>
+        ) : (
+          <MenuList thinScrollbar>
+            {communities.map((community) => (
+              <MenuItem
+                href={`/r/${community.name}/submit`}
+                key={community.name}
+                media={<Picture icon={community.icon} name={community.name} />}
+                on={community.name === selected?.name}
+              >
+                {communityParts(community.name)}
+              </MenuItem>
+            ))}
+          </MenuList>
+        )}
       </MenuPanel>
     </div>
   )

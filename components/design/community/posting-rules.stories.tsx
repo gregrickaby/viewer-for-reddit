@@ -2,6 +2,7 @@ import { expect } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { PostingRules } from '@/components/design/community/posting-rules'
+import { expectTapArea } from '@/components/design/story/play'
 
 const meta = preview.meta({
   title: 'Molecules/Posting rules',
@@ -20,6 +21,7 @@ const meta = preview.meta({
 export const Default = meta.story({
   play: async ({ canvas, userEvent }) => {
     await expect(canvas.getByRole('complementary', { name: 'r/Photography rules' })).toBeVisible()
+    await expectTapArea(canvas.getByText('Be kind'))
     await userEvent.click(canvas.getByText('Be kind'))
     await expect(canvas.getByText('Critique the picture, not the person.')).toBeVisible()
   },

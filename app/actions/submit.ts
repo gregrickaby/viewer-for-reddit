@@ -7,6 +7,7 @@ import * as z from 'zod'
 
 import type { ActionError, ActionResult } from '@/lib/actions/result'
 import { formText, runAction, sessionEnded } from '@/lib/actions/run-action'
+import { sendOnce } from '@/lib/actions/sent-posts'
 import { expiredSignOutUrl, rememberPath } from '@/lib/auth/ended'
 import { getUsername } from '@/lib/auth/session'
 import { safeLinkUrl } from '@/lib/media/url'
@@ -152,24 +153,6 @@ async function send(username: string, values: PostValues, media: Media | null): 
   return result ? at(result.postId) : { href: `/user/${username}?tab=submitted`, processing: true }
 }
 
-/** How long a sent post is remembered, so a repeat of it gets the same post back. */
-const REPEAT_MS = 60_000
-const sent = new Map<string, Promise<Sent>>()
-
-/** Sends the post once: a second press or a retry of the same post joins the first. */
-function sendOnce(username: string, values: PostValues, media: Media | null): Promise<Sent> {
-  const key = JSON.stringify([username, values])
-  const earlier = sent.get(key)
-  if (earlier) return earlier
-  const request = send(username, values, media)
-  sent.set(key, request)
-  request.then(
-    () => setTimeout(() => sent.delete(key), REPEAT_MS).unref?.(),
-    () => sent.delete(key),
-  )
-  return request
-}
-
 /** The fields of the tab that was sent: a link or a video typed on another tab is left out. */
 function forTab(values: PostValues): PostValues {
   const { kind, media, poster, ...rest } = values
@@ -268,7 +251,7 @@ export async function createPost(_: PostFormState, formData: FormData): Promise<
   const result = await runAction(
     async () => {
       try {
-        return await sendOnce(username, parsed.data, media)
+        return await sendOnce(username, parsed.data, () => send(username, parsed.data, media))
       } catch (error) {
         if (error instanceof RedditApiError) {
           refusal = fieldOf(error)

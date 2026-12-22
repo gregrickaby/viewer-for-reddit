@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import Link from 'next/link'
+import { Activity } from 'react'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -79,6 +80,87 @@ describe('the create-post form', () => {
     first.unmount()
     render(<PostForm picker={picker} sr="aww" />)
     expect(title().value).toBe('Carried')
+  })
+
+  it('starts over once a post left as processing has been navigated away from', async () => {
+    createPost.mockResolvedValue({ ok: true, processing: true, href: '/user/me?tab=submitted' })
+    const form = (mode: 'visible' | 'hidden') => (
+      <Activity mode={mode}>
+        <PostForm picker={picker} sr="pics" />
+      </Activity>
+    )
+    const view = render(form('visible'))
+    fireEvent.change(title(), { target: { value: 'First' } })
+    await act(async () => submit())
+    expect(screen.getByText('Your post is being processed')).toBeTruthy()
+    await act(async () => view.rerender(form('hidden')))
+    await act(async () => view.rerender(form('visible')))
+    expect(screen.queryByText('Your post is being processed')).toBeNull()
+    expect(title().value).toBe('')
+    createPost.mockClear()
+    await act(async () => submit())
+    expect(createPost).toHaveBeenCalledOnce()
+  })
+
+  it('takes a newer draft over the one a kept form had, and keeps its own without one', async () => {
+    const pages = (shown: 'pics' | 'aww') => (
+      <>
+        <Activity mode={shown === 'pics' ? 'visible' : 'hidden'}>
+          <PostForm picker={<Link href="/r/aww/submit">to aww</Link>} sr="pics" />
+        </Activity>
+        <Activity mode={shown === 'aww' ? 'visible' : 'hidden'}>
+          <PostForm picker={<Link href="/r/pics/submit">to pics</Link>} sr="aww" />
+        </Activity>
+      </>
+    )
+    const view = render(pages('pics'))
+    const show = (name: 'pics' | 'aww') => act(async () => view.rerender(pages(name)))
+    fireEvent.change(title(), { target: { value: 'Old' } })
+    fireEvent.click(screen.getByRole('link', { name: 'to aww' }))
+    await show('aww')
+    fireEvent.change(title(), { target: { value: 'New' } })
+    fireEvent.click(screen.getByRole('link', { name: 'to pics' }))
+    await show('pics')
+    expect(title().value).toBe('New')
+    // Left without a picker link: nothing is carried, so each keeps what it has.
+    await show('aww')
+    await show('pics')
+    expect(title().value).toBe('New')
+  })
+
+  it('keeps a draft left in a community when an empty form is carried to it', async () => {
+    const pages = (shown: 'pics' | 'aww') => (
+      <>
+        <Activity mode={shown === 'pics' ? 'visible' : 'hidden'}>
+          <PostForm picker={<Link href="/r/aww/submit">to aww</Link>} sr="pics" />
+        </Activity>
+        <Activity mode={shown === 'aww' ? 'visible' : 'hidden'}>
+          <PostForm picker={<Link href="/r/pics/submit">to pics</Link>} sr="aww" />
+        </Activity>
+      </>
+    )
+    const view = render(pages('pics'))
+    const show = (name: 'pics' | 'aww') => act(async () => view.rerender(pages(name)))
+    fireEvent.change(title(), { target: { value: 'Left here' } })
+    await show('aww')
+    fireEvent.click(screen.getByRole('link', { name: 'to pics' }))
+    await show('pics')
+    expect(title().value).toBe('Left here')
+  })
+
+  it("keeps the newer words after a press on its own community's link", async () => {
+    const form = (mode: 'visible' | 'hidden') => (
+      <Activity mode={mode}>
+        <PostForm picker={<Link href="/r/pics/submit">to pics</Link>} sr="pics" />
+      </Activity>
+    )
+    const view = render(form('visible'))
+    fireEvent.change(title(), { target: { value: 'Old' } })
+    fireEvent.click(screen.getByRole('link', { name: 'to pics' }))
+    fireEvent.change(title(), { target: { value: 'Newer' } })
+    await act(async () => view.rerender(form('hidden')))
+    await act(async () => view.rerender(form('visible')))
+    expect(title().value).toBe('Newer')
   })
 
   it('has no field for what the community does not take', () => {

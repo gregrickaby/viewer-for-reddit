@@ -15,7 +15,7 @@ vi.mock('@/components/islands/feed-error', () => ({
 const { default: SubmitPage } = await import('@/app/(app)/submit/page')
 const { default: CommunitySubmitPage } = await import('@/app/(app)/r/[subreddit]/submit/page')
 
-const notes = (html: string) => html.split('Posting images or video needs JavaScript.').length - 1
+const notes = (html: string) => html.split('Posting needs JavaScript.').length - 1
 
 describe('the create-post pages without script', () => {
   it('say files need JavaScript, once, outside what streams in', async () => {

@@ -4,13 +4,16 @@ import {
   startTransition,
   useActionState,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
   type ComponentProps,
+  type Dispatch,
   type FormEvent,
   type MouseEvent,
   type ReactNode,
+  type SetStateAction,
 } from 'react'
 
 import { createPost, prepareUpload } from '@/app/actions/submit'
@@ -26,6 +29,8 @@ import { IMAGE_TYPES, VIDEO_TYPES, type PostField, type PostFormState } from '@/
 /** What is typed, carried to another community's form. */
 const CARRIED = 'post-draft'
 const CARRIED_FIELDS = ['title', 'url', 'text']
+/** The community whose form carried the draft. */
+const CARRIED_FROM = 'from'
 /** The files, carried the same way. They only need to outlast a move within the app. */
 let carriedUploads: Uploads | null = null
 
@@ -151,18 +156,34 @@ function notReady(
 }
 
 /**
- * The create-post form, wired to `createPost` and the upload route. Without script the form posts
- * text or a link by itself and comes back with the refusal. With it, a second press does nothing
- * while the first is out, a refusal moves to its field with everything still typed, and success
+ * The create-post form, wired to `createPost` and the upload route. Before the app's scripts load
+ * the form posts text or a link by itself and comes back with the refusal. After, a second press
+ * does nothing while the first is out, a refusal moves to its field with everything still typed, and success
  * loads the new post, or says Reddit is still processing it.
  */
-export function PostForm({ files, flair, ...props }: PostFormProps) {
+export function PostForm(props: PostFormProps) {
+  const [round, setRound] = useState(0)
+  return <Draft key={round} {...props} restart={setRound} />
+}
+
+/** One post's form, from empty to sent. */
+function Draft({
+  files,
+  flair,
+  restart,
+  ...props
+}: PostFormProps & { restart: Dispatch<SetStateAction<number>> }) {
   const [posted, formAction] = useActionState(createPost, null)
   const [sent, dispatch, isPending] = useActionState(send, null)
   const state = sent ?? posted
   const form = useRef<HTMLFormElement>(null)
   const busy = useRef(false)
-  const [uploads] = useState(
+  /** Whether this form has been on screen, and whether it has since given its draft away. */
+  const shown = useRef(false)
+  const gave = useRef(false)
+  /** The post is with Reddit, so this form is done. */
+  const finished = useRef(false)
+  const [uploads, setUploads] = useState(
     () => carriedUploads ?? createUploads({ prepare: () => prepareUpload() }),
   )
   const [unready, setUnready] = useState<{ message: string; field: PostField } | null>(null)
@@ -171,23 +192,47 @@ export function PostForm({ files, flair, ...props }: PostFormProps) {
     unready ?? (refused ? { message: refused.error.message, field: refused.field } : undefined)
   const processing = state?.ok && state.processing ? state.href : null
 
+  // A page left is kept, hidden, and this runs again when it comes back.
   useEffect(() => {
+    const carried = carriedUploads
     carriedUploads = null
-    for (const [name, value] of Object.entries(readCarried())) {
+    const again = shown.current
+    const given = gave.current
+    shown.current = true
+    gave.current = false
+    const { [CARRIED_FROM]: from, ...typed } = readCarried()
+    // A press that went nowhere leaves this form's own words behind, older than what it has now.
+    if (again && from === props.sr) return
+    if (carried && (given || carried.get().items.length)) setUploads(carried)
+    for (const [name, value] of Object.entries(typed)) {
       const field = form.current?.elements.namedItem(name)
       if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) {
-        field.value ||= value
+        // A kept form takes the newer words, and nothing empty unless its own had moved on.
+        if (again ? value || given : !field.value) field.value = value
         field.dispatchEvent(new Event('input', { bubbles: true }))
       }
     }
-  }, [])
+  }, [props.sr])
+
+  // A form whose post is processing starts over once it is out of sight.
+  useLayoutEffect(
+    () => () => {
+      if (!finished.current) return
+      finished.current = false
+      restart((round) => round + 1)
+    },
+    [restart],
+  )
 
   useEffect(() => {
     busy.current = false
     if (!state) return
     if (state.ok) {
       busy.current = true
-      if (state.processing) uploads.clear()
+      if (state.processing) {
+        finished.current = true
+        uploads.clear()
+      }
       // A page load, so the post isn't drawn over this form, and Back doesn't return to it.
       else window.location.replace(state.href)
     } else if (state.field) {
@@ -214,12 +259,14 @@ export function PostForm({ files, flair, ...props }: PostFormProps) {
   function carry(event: MouseEvent<HTMLDivElement>) {
     if (!(event.target instanceof Element)) return
     if (!event.target.closest('a[href$="/submit"], a[href^="/api/auth/login"]')) return
-    const typed = Object.fromEntries(
-      CARRIED_FIELDS.map((name) => {
+    const typed = Object.fromEntries([
+      [CARRIED_FROM, props.sr],
+      ...CARRIED_FIELDS.flatMap((name) => {
         const field = form.current?.elements.namedItem(name)
-        return [name, field && 'value' in field ? field.value : '']
+        return field && 'value' in field ? [[name, field.value]] : []
       }),
-    )
+    ])
+    gave.current = true
     carriedUploads = uploads
     try {
       sessionStorage.setItem(CARRIED, JSON.stringify(typed))

@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import Link from 'next/link'
+import { Activity } from 'react'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -209,5 +210,78 @@ describe('flair', () => {
         screen.getByRole('link', { name: 'Sign in again', hidden: true }).getAttribute('href'),
       ).toBe('/api/auth/login?next=%2Fr%2Fpics%2Fsubmit')
     }
+  })
+})
+
+describe('a kept form', () => {
+  it('shows the files carried back to it', async () => {
+    const pages = (shown: 'pics' | 'aww') => (
+      <>
+        <Activity mode={shown === 'pics' ? 'visible' : 'hidden'}>
+          <PostForm files={files} picker={<Link href="/r/aww/submit">to aww</Link>} sr="pics" />
+        </Activity>
+        <Activity mode={shown === 'aww' ? 'visible' : 'hidden'}>
+          <PostForm files={files} picker={<Link href="/r/pics/submit">to pics</Link>} sr="aww" />
+        </Activity>
+      </>
+    )
+    const view = render(pages('pics'))
+    const show = (name: 'pics' | 'aww') => act(async () => view.rerender(pages(name)))
+    fireEvent.click(screen.getByRole('link', { name: 'to aww' }))
+    await show('aww')
+    fireEvent.click(tab('Images & Video'))
+    // Both forms are in the page, the hidden one first.
+    const inputs = screen.getAllByLabelText('Add images or video', { selector: 'input' })
+    await act(async () => {
+      fireEvent.change(inputs.at(-1)!, { target: { files: [image('new.png')] } })
+    })
+    fireEvent.click(screen.getByRole('link', { name: 'to pics' }))
+    await show('pics')
+    expect(tab('Images & Video').getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Remove new.png' })).toBeTruthy()
+  })
+
+  it('lets a bad link on the hidden Link tab through', () => {
+    render(<PostForm files={files} picker={picker} sr="pics" />)
+    fireEvent.change(title(), { target: { value: 'T' } })
+    fireEvent.click(tab('Link'))
+    fireEvent.change(screen.getByRole('textbox', { name: /Link URL/ }), {
+      target: { value: 'example.com' },
+    })
+    const form = screen.getByRole<HTMLFormElement>('form', { name: 'Create post' })
+    expect(form.checkValidity()).toBe(false)
+    fireEvent.click(tab('Text'))
+    expect(form.checkValidity()).toBe(true)
+    fireEvent.click(tab('Link'))
+    expect(screen.getByRole('textbox', { name: /Link URL/ })).toHaveProperty('value', 'example.com')
+  })
+
+  it('does not post on Enter in a gallery caption', async () => {
+    render(<PostForm files={files} picker={picker} sr="pics" />)
+    fireEvent.click(tab('Images & Video'))
+    await choose(image('a.png'), image('b.png'))
+    const caption = screen.getByRole('textbox', { name: 'Caption for image 1' })
+    expect(fireEvent.keyDown(caption, { key: 'Enter' })).toBe(false)
+    expect(fireEvent.keyDown(caption, { key: 'a' })).toBe(true)
+  })
+
+  it('closes the flair panel on Enter in its words, without posting', () => {
+    const hide = vi.fn()
+    render(
+      <PostForm
+        flair={{
+          status: 'ready',
+          required: false,
+          choices: [{ id: 'a', text: 'Fan', editable: true }],
+        }}
+        picker={picker}
+        sr="pics"
+      />,
+    )
+    fireEvent.click(screen.getByRole('radio', { name: 'Fan', hidden: true }))
+    const words = screen.getByRole('textbox', { name: 'Flair text', hidden: true })
+    Object.assign(words.closest('[popover]')!, { hidePopover: hide })
+    expect(fireEvent.keyDown(words, { key: 'Enter' })).toBe(false)
+    expect(hide).toHaveBeenCalled()
   })
 })

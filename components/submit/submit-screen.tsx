@@ -3,9 +3,11 @@ import { CommunityPicker } from '@/components/design/post/community-picker'
 import { EmptyState } from '@/components/design/ui/empty-state'
 import { FormattedText } from '@/components/design/ui/formatted-text'
 import { REFUSALS } from '@/components/errors/refusals'
+import { rateLimited } from '@/components/feed/read-failure'
 import { PostForm } from '@/components/islands/post-form'
 import { RedditHtml } from '@/components/reddit-html'
 import { communityName } from '@/lib/format'
+import { RedditRateLimitError } from '@/lib/reddit/errors'
 import { optionalRead } from '@/lib/reddit/optional-read'
 import { getPostingCommunity, getPostingRules, type PostingCommunity } from '@/lib/reddit/posting'
 import { handleReadError } from '@/lib/reddit/read-errors'
@@ -47,6 +49,7 @@ export async function SubmitTo({ name }: { name: string }) {
   try {
     community = await getPostingCommunity(name)
   } catch (error) {
+    if (error instanceof RedditRateLimitError) return rateLimited(error)
     const refusal = REFUSALS[handleReadError(error)]
     return (
       <EmptyState headingLevel={1} title={`You can't post in ${communityName(name)}`}>

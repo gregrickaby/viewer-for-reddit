@@ -2,6 +2,7 @@ import { expect, waitFor } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { CommunityPicker } from '@/components/design/post/community-picker'
+import { expectTapArea } from '@/components/design/story/play'
 import { sampleAvatar } from '@/components/design/story/sample-media'
 
 const meta = preview.meta({
@@ -22,6 +23,7 @@ export const None = meta.story({
   play: async ({ canvas }) => {
     const button = canvas.getByRole('button', { name: 'Select Community' })
     await expect(button).toHaveAttribute('popovertarget', 'story-picker')
+    await expectTapArea(button)
   },
 })
 
@@ -30,6 +32,18 @@ export const Picked = meta.story({
   args: { id: 'story-picked', selected: { name: 'Photography', icon: sampleAvatar(4) } },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('button', { name: 'r/Photography' })).toBeVisible()
+  },
+})
+
+/** @summary with no community to offer, a way to find one */
+export const Nothing = meta.story({
+  name: 'No communities',
+  args: { id: 'story-nothing', communities: [] },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Select Community' }))
+    const link = canvas.getByRole('link', { name: 'Search communities' })
+    await expect(link).toHaveAttribute('href', '/search')
+    await expect(canvas.getByText(/No communities to show/)).toBeVisible()
   },
 })
 

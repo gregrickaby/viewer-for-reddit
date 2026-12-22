@@ -7,6 +7,7 @@ import { redirect } from 'next/navigation'
 import { COMMENT_MAX_CHARS } from '@/components/islands/composer-copy'
 import type { ActionResult } from '@/lib/actions/result'
 import { formText, invalid, runAction, sessionEnded } from '@/lib/actions/run-action'
+import { forgetSentPosts } from '@/lib/actions/sent-posts'
 import { expiredSignOutUrl, rememberPath } from '@/lib/auth/ended'
 import { getUsername } from '@/lib/auth/session'
 import { isCommentFullname, isPostFullname, isThingId, isVotableFullname } from '@/lib/reddit/names'
@@ -106,7 +107,11 @@ export async function deleteThing(formData: FormData): Promise<ActionResult> {
     async () => {
       await deleteRedditThing(thing)
       // A deleted post leaves the screen in the browser, so there's nothing to poll or re-render.
-      if (isPostFullname(thing)) return
+      if (isPostFullname(thing)) {
+        const username = await getUsername()
+        if (username) forgetSentPosts(username)
+        return
+      }
       // The post id comes from the permalink and only drives the poll for the
       // deletion, so one that doesn't parse skips the poll, not the delete.
       if (isThingId(post)) await waitForComment(post, thing.slice(3), 'deleted')

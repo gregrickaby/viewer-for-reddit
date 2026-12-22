@@ -1,3 +1,4 @@
+import type * as Navigation from 'next/navigation'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { renderServer } from '@/tests/helpers/render-server'
@@ -13,10 +14,14 @@ const getMySubscriptions = vi.fn(async () => [
   { name: 'spez', kind: 'user', icon: null },
 ])
 vi.mock('@/lib/reddit/reads', () => ({ getMySubscriptions }))
+vi.mock('next/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof Navigation>()),
+  useRouter: () => ({ refresh: vi.fn() }),
+}))
 vi.mock('@/app/actions/submit', () => ({ createPost: vi.fn() }))
 
 const { SubmitAnywhere, SubmitTo } = await import('@/components/submit/submit-screen')
-const { RedditForbiddenError } = await import('@/lib/reddit/errors')
+const { RedditForbiddenError, RedditRateLimitError } = await import('@/lib/reddit/errors')
 
 const community = {
   name: 'pics',
@@ -39,6 +44,20 @@ describe('the create-post pages', () => {
     expect(html).toContain('Select Community')
     expect(html).toContain('href="/r/aww/submit"')
     expect(html).not.toContain('r/spez')
+  })
+
+  it('says when there is no community to offer, with a way to find one', async () => {
+    getMySubscriptions.mockResolvedValueOnce([])
+    const html = await renderServer(await SubmitAnywhere())
+    expect(html).toContain('No communities to show')
+    expect(html).toContain('href="/search"')
+  })
+
+  it("counts down a rate limit on the community's read", async () => {
+    getPostingCommunity.mockRejectedValue(new RedditRateLimitError(30))
+    const html = await renderServer(await SubmitTo({ name: 'pics' }))
+    expect(html).toContain('Reddit is asking us to slow down')
+    expect(html).not.toContain("You can't post in")
   })
 
   it('shows the form and the rules for a community', async () => {

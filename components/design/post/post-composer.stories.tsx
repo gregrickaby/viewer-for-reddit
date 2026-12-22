@@ -5,6 +5,7 @@ import { CommunityPicker } from '@/components/design/post/community-picker'
 import { FlairPicker } from '@/components/design/post/flair-picker'
 import { MediaPicker } from '@/components/design/post/media-picker'
 import { PostComposer } from '@/components/design/post/post-composer'
+import { expectTapArea } from '@/components/design/story/play'
 
 const meta = preview.meta({
   title: 'Organisms/Post composer',
@@ -36,6 +37,7 @@ const filled = {
 export const Empty = meta.story({
   play: async ({ args, canvas, userEvent }) => {
     await userEvent.type(canvas.getByRole('textbox', { name: /^Title/ }), 'Hello')
+    await expectTapArea(canvas.getByText('Add tags'))
     await userEvent.click(canvas.getByText('Add tags'))
     await userEvent.click(canvas.getByRole('checkbox', { name: /Spoiler/ }))
     await expect(canvas.getByRole('checkbox', { name: /Spoiler/ })).toBeChecked()

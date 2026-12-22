@@ -134,3 +134,37 @@ describe('MediaPicker', () => {
     expect(onPoster).toHaveBeenCalledExactlyOnceWith(picked)
   })
 })
+
+describe('focus when a file button goes', () => {
+  const two = [file(), file({ id: '2', name: 'b.png' })]
+  const calls = () => ({
+    onAdd: vi.fn(),
+    onCaption: vi.fn(),
+    onMove: vi.fn(),
+    onPoster: vi.fn(),
+    onRemove: vi.fn(),
+    onRetry: vi.fn(),
+  })
+  const picker = (items: PickedFile[]) => (
+    <MediaPicker accept="image/png" items={items} {...calls()} />
+  )
+  const button = (name: string) => screen.getByRole('button', { name })
+
+  it("goes to the next file's Remove, then to Add when there is none", () => {
+    const view = render(picker(two))
+    fireEvent.click(button('Remove a.png'))
+    view.rerender(picker([two[1]!]))
+    expect(document.activeElement).toBe(button('Remove b.png'))
+    fireEvent.click(button('Remove b.png'))
+    view.rerender(picker([]))
+    expect(document.activeElement).toBe(button('Add images or video'))
+  })
+
+  it("goes to the row's Cancel after Try again", () => {
+    const failed = file({ status: 'error', error: 'No.' })
+    const view = render(picker([failed]))
+    fireEvent.click(button('Try again'))
+    view.rerender(picker([file({ status: 'uploading' })]))
+    expect(document.activeElement).toBe(button('Cancel upload of a.png'))
+  })
+})

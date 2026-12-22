@@ -16,6 +16,7 @@ vi.mock('@/lib/auth/session', () => ({
 }))
 
 const { createPost } = await import('@/app/actions/submit')
+const { forgetSentPosts } = await import('@/lib/actions/sent-posts')
 const { RedditRateLimitError, RedditTimeoutError } = await import('@/lib/reddit/errors')
 
 const form = (values: Record<string, string>) => {
@@ -110,6 +111,14 @@ describe('createPost', () => {
     const third = await createPost(null, data)
     expect([second, third]).toEqual([first, first])
     expect(redditFetch).toHaveBeenCalledOnce()
+  })
+
+  it('sends the same post again once the first one is deleted', async () => {
+    const data = post()
+    await createPost(null, data)
+    forgetSentPosts('spez')
+    await createPost(null, data)
+    expect(redditFetch).toHaveBeenCalledTimes(2)
   })
 
   it('can be tried again after a refusal', async () => {

@@ -100,7 +100,7 @@ function Tag({
 /**
  * The create-post form, laid out as reddit.com's: the community, the title, the NSFW and spoiler
  * tags and flair, then a link and the body text, on tabs with images and video when the form takes
- * files. It is a native form, so it posts without script, and it only
+ * files. It is a native form, so it posts before the app's scripts load, and it only
  * displays: the page decides what a submit does. A community that takes no links or no text shows
  * no field for it.
  *
@@ -125,7 +125,7 @@ export function PostComposer({
   values,
 }: PostComposerProps) {
   const at = (field: PostField) => (error?.field === field ? error.message : undefined)
-  // False on the server and without script, where every field shows.
+  // False on the server and before the scripts load, where every field shows.
   const hydrated = useSyncExternalStore(
     subscribe,
     () => true,
@@ -136,6 +136,12 @@ export function PostComposer({
     (tab) => (tab !== 'text' || body !== 'none') && (tab !== 'link' || links),
   )
   const [picked, setPicked] = useState(initialTab ?? values?.kind)
+  // The caller can move it, such as to the tab of files brought from another form.
+  const [opened, setOpened] = useState(initialTab)
+  if (initialTab !== opened) {
+    setOpened(initialTab)
+    if (initialTab) setPicked(initialTab)
+  }
   // A refusal opens the tab its field is on.
   const [seen, setSeen] = useState<typeof error>()
   if (error !== seen) {
@@ -241,7 +247,8 @@ export function PostComposer({
               label="Link URL"
               name="url"
               required={tabbed ? shows('link') : body === 'none'}
-              type="url"
+              // A hidden field's refusal can't be shown, and would cancel the post in silence.
+              type={shows('link') ? 'url' : 'text'}
             />
           </div>
         ) : null}

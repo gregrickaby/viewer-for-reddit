@@ -6,6 +6,8 @@ const deleteThing = vi.fn(async () => {})
 const refresh = vi.fn()
 const waitForComment = vi.fn(async () => {})
 vi.mock('@/lib/reddit/thread', () => ({ waitForComment }))
+const forgetSentPosts = vi.fn()
+vi.mock('@/lib/actions/sent-posts', () => ({ forgetSentPosts }))
 vi.mock('@/lib/reddit/writes', () => ({ submitComment, editComment, deleteThing }))
 vi.mock('next/cache', () => ({ refresh }))
 /** A scripted call names its action in a header; a plain form post has none. */
@@ -216,5 +218,15 @@ describe("an edit's saved text", () => {
       ok: true,
       data: { body: '<p>Fixed</p>' },
     })
+  })
+})
+
+describe('deleting a post', () => {
+  it('forgets what its writer sent, so the same post can be sent again', async () => {
+    forgetSentPosts.mockClear()
+    await actions.deleteThing(form({ thing: 't1_abc' }))
+    expect(forgetSentPosts).not.toHaveBeenCalled()
+    await actions.deleteThing(form({ thing: 't3_abc' }))
+    expect(forgetSentPosts).toHaveBeenCalledWith('spez')
   })
 })

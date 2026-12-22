@@ -114,6 +114,9 @@ export interface Uploads {
   setTab(tab: PostKind): void
 }
 
+/** Shared, so files from two forms never share an id. */
+let count = 0
+
 export function createUploads({
   prepare,
   send = sendFile,
@@ -125,7 +128,6 @@ export function createUploads({
   frame?: (file: Blob) => Promise<Blob>
 }): Uploads {
   let state = EMPTY
-  let count = 0
   let running = 0
   let picked: PostKind | undefined
   const listeners = new Set<() => void>()

@@ -214,6 +214,20 @@ describe('AppUpdater', () => {
     },
   )
 
+  it('waits while files are chosen for a post, on this page or a kept one', async () => {
+    const kept = document.createElement('div')
+    kept.style.display = 'none'
+    kept.innerHTML = '<ol data-chosen-files=""><li></li></ol>'
+    document.body.append(kept)
+    mount()
+    await settle()
+    await comeBack()
+    expect(reload).not.toHaveBeenCalled()
+    kept.remove()
+    await comeBack()
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
   describe('a reader past the first page of a list', () => {
     /** A later page of a list, with its top this far down the window. */
     function laterPage(top: number, within: HTMLElement = document.body) {

@@ -21,5 +21,29 @@
         background: var(--action-fill-hover);
       }
     }
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    @media (pointer: coarse) {
+      min-block-size: 44px;
+    }
+  }
+
+  .search {
+    display: inline-block;
+    color: var(--link);
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    @media (pointer: coarse) {
+      min-block-size: 44px;
+      align-content: center;
+    }
   }
 }
