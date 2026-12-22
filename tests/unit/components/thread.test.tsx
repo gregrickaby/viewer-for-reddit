@@ -288,6 +288,46 @@ describe('CommentTree', () => {
     expect(top).toContain('3 more replies')
   })
 
+  it('links a leftover that is already expanded to an address that loads further', async () => {
+    const out = await tree([more({ parentId: 't3_abc' })], {
+      query: parseThreadQuery({ more: 'm1' }),
+    })
+    expect(out).toContain('href="/r/pics/comments/abc/a_post?more=m1.2#comments"')
+  })
+
+  it('keeps the thread-level more link past the cap, closing the oldest expansion', async () => {
+    const full = parseThreadQuery({
+      more: Array.from({ length: 20 }, (_, i) => `m${i}x`).join(','),
+    })
+    const out = await tree([more({ parentId: 't3_abc' })], { query: full })
+    expect(out).toContain('3 more replies')
+    expect(out).toContain('m19x%2Cm1#comments"')
+    expect(out).not.toContain('m0x%2C')
+  })
+
+  it('opens on Reddit what no further click here can load', async () => {
+    const top = await tree([more({ parentId: 't3_abc', spent: true })])
+    expect(top).toContain('href="https://www.reddit.com/r/pics/comments/abc/a_post"')
+    expect(top).toContain('Open on Reddit')
+    const under = await tree([node(commentView(), [more({ spent: true })])])
+    expect(under).toContain('href="https://www.reddit.com/r/pics/comments/abc/a_post/c1"')
+  })
+
+  it('keeps the link for a list that a reload could still load', async () => {
+    const out = await tree([more({ parentId: 't3_abc' })], {
+      query: parseThreadQuery({ more: 'm1.4' }),
+    })
+    expect(out).toContain('?more=m1.4#comments"')
+    expect(out).not.toContain('Open on Reddit')
+  })
+
+  it('lists what a nested list sits under just before it', async () => {
+    const out = await tree([node(commentView(), [more({ id: 'n', under: ['a'] })])], {
+      query: parseThreadQuery({ more: 'a,b.3' }),
+    })
+    expect(out).toContain('?more=b.3%2Ca%2Cn#c-c1"')
+  })
+
   it('continues deep threads on their own page', async () => {
     const out = await tree([node(commentView(), [more({ count: 0, children: [] })])])
     expect(out).toContain('href="/r/pics/comments/abc/a_post/c1"')
@@ -335,6 +375,19 @@ describe('ThreadSection', () => {
     expect(out).toContain('placeholder="What are your thoughts?"')
     expect(out).toContain('id="c-c1"')
     expect(out).toContain('<i data-summary-count="1" data-summary-title="A post"></i>')
+  })
+
+  it('keeps an empty place for a body a watched post may gain', async () => {
+    state.thread = {
+      ...state.thread!,
+      sort: 'new',
+      post: postView({ body: null, createdUtc: 1_700_003_000 }),
+    }
+    const watched = await section()
+    expect(watched).toMatch(/<div class="[^"]*postBody[^"]*"><\/div>/)
+
+    state.thread = { ...state.thread, sort: 'top' }
+    expect(await section()).not.toContain('postBody')
   })
 
   describe('watching for new comments', () => {

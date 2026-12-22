@@ -10,7 +10,13 @@ import {
   RedditSchemaError,
   RedditTimeoutError,
 } from '@/lib/reddit/errors'
-import { MIN_REMAINING, resetRateLimit } from '@/lib/reddit/rate-limit'
+import {
+  MAX_BUDGETS,
+  MIN_REMAINING,
+  recordRateLimit,
+  resetRateLimit,
+  secondsUntilAllowed,
+} from '@/lib/reddit/rate-limit'
 
 function respond(body: string, init: ResponseInit = { status: 200 }) {
   const fn = vi.fn(async () => new Response(body, init))
@@ -177,6 +183,35 @@ describe('redditFetch', () => {
     await redditFetch('/x', { token: 't' })
     await expect(redditFetch('/x', { token: 't' })).rejects.toBeInstanceOf(RedditRateLimitError)
     expect(fetchMock).toHaveBeenCalledOnce()
+  })
+
+  it("leaves one reader's spent budget out of another's way", async () => {
+    const fetchMock = respond('{}', {
+      headers: { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': '30' },
+    })
+    await redditFetch('/x', { token: 'first' })
+    await redditFetch('/x', { token: 'second' })
+    await expect(redditFetch('/x', { token: 'first' })).rejects.toBeInstanceOf(RedditRateLimitError)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('makes only the reader who got a 429 wait, even with no budget headers', async () => {
+    const fetchMock = respond('{}', { status: 429 })
+    await redditFetch('/x', { token: 'first' }).catch(() => {})
+    await redditFetch('/x', { token: 'first' }).catch(() => {})
+    expect(fetchMock).toHaveBeenCalledOnce()
+    await redditFetch('/x', { token: 'second' }).catch(() => {})
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('remembers a bounded number of readers, and drops those whose window ended', () => {
+    const spent = new Headers({ 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': '30' })
+    for (let i = 0; i <= MAX_BUDGETS; i += 1) recordRateLimit(`t${i}`, spent, 0)
+    expect(secondsUntilAllowed('t0', 0)).toBe(0)
+    expect(secondsUntilAllowed('t1', 0)).toBe(30)
+    recordRateLimit('later', spent, 31_000)
+    // Dropped, not only past: asked about its own window, it is still unknown.
+    expect(secondsUntilAllowed('t1', 0)).toBe(0)
   })
 
   it('keeps sending while the budget is healthy', async () => {

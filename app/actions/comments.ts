@@ -78,7 +78,9 @@ export async function editComment(formData: FormData): Promise<ActionResult> {
 
   return runAction(
     async () => {
-      await editRedditComment(thing, text)
+      const postId = await editRedditComment(thing, text)
+      // Reddit's thread cache lags the write, and would redraw the old text.
+      if (postId) await waitForComment(postId, thing.slice(3), { body: text })
       refresh()
     },
     { write: true, keepPage },

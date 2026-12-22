@@ -53,6 +53,19 @@ const youtube: EmbedView = {
 }
 
 describe('previewText', () => {
+  it('reads deeply nested spoilers as one, and hides one that never closes', () => {
+    const open = '<label data-spoiler="">'
+    const nested = `${open.repeat(5000)}SECRET${'</label>'.repeat(5000)}`
+    expect(previewText(`a ${nested} b`)).toBe('a b')
+    expect(previewText(`a ${open}SECRET`)).toBe('a')
+  })
+
+  it('hides a spoiler with another nested in it, and leaves no piece of a tag', () => {
+    const spoiler = (text: string) => `<label data-spoiler="">${text}</label>`
+    expect(previewText(`x ${spoiler(`${spoiler('in')} SECRET`)} end`)).toBe('x end')
+    expect(previewText('a <<b>script> b <script')).not.toContain('<')
+  })
+
   it('drops tags, reads entities once, and folds spaces', () => {
     expect(
       previewText(html('<p>Tom &amp; Jerry &lt;3</p><p>it&#39;s &#x41; &quot;ok&quot;</p>')),

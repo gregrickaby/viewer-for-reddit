@@ -13,7 +13,6 @@ export const Subreddit = SubredditSchema.pick({
   id: true,
   name: true,
   display_name: true,
-  display_name_prefixed: true,
   title: true,
   url: true,
   subreddit_type: true,

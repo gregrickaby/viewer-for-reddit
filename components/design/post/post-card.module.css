@@ -595,6 +595,11 @@
     padding-bottom: var(--space-1);
     color: var(--text-body);
     overflow-wrap: anywhere;
+
+    /* A watched post with no text yet. */
+    &:empty {
+      display: none;
+    }
   }
 
   .textGate {

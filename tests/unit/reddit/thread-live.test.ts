@@ -218,6 +218,56 @@ describe('the shared read', () => {
     expect(redditFetch).toHaveBeenCalledTimes(2)
   })
 
+  it('clears per-reader fields from a shared read', async () => {
+    const folded = comment('a', 100)
+    Object.assign(folded.data, { collapsed: true })
+    readers(folded)
+    await pollThread(ID, fresh)
+    const second = await pollThread(ID, fresh)
+    expect(redditFetch).toHaveBeenCalledTimes(1)
+    expect(second.comments[0]!.comment.flags.collapsed).toBe(false)
+  })
+
+  it.each([
+    ['post', { author: 'Fixture_User' }, []],
+    ['comment', {}, [comment('a', 100, 't3_post', [], 'fixture_user')]],
+    ['unnamed comment', {}, [comment('a', 100, 't3_post', [], '[unavailable]')]],
+  ])(
+    'keeps a read with per-reader fields on the %s to its reader',
+    async (_name, link, comments) => {
+      redditFetch.mockResolvedValue([
+        listing([
+          { kind: 't3', data: { ...post, subreddit_type: 'public', quarantine: false, ...link } },
+        ]),
+        listing(comments),
+      ])
+      await pollThread(ID, fresh)
+      await pollThread(ID, fresh)
+      expect(redditFetch).toHaveBeenCalledTimes(2)
+    },
+  )
+
+  it('keeps a read with a per-reader field left out to its reader', async () => {
+    const link = { ...post, subreddit_type: 'public', quarantine: false, can_mod_post: undefined }
+    redditFetch.mockResolvedValue([listing([{ kind: 't3', data: link }]), listing([])])
+    await pollThread(ID, fresh)
+    await pollThread(ID, fresh)
+    expect(redditFetch).toHaveBeenCalledTimes(2)
+  })
+
+  it('reads once for watchers who arrive while a read is under way', async () => {
+    readers(comment('a', 100))
+    await Promise.all([pollThread(ID, fresh), pollThread(ID, fresh), pollThread(ID, fresh)])
+    expect(redditFetch).toHaveBeenCalledTimes(1)
+  })
+
+  it("does not give one reader's failed read to another", async () => {
+    readers(comment('a', 100))
+    redditFetch.mockRejectedValueOnce(new RedditAuthError())
+    const polls = await Promise.allSettled([pollThread(ID, fresh), pollThread(ID, fresh)])
+    expect(polls.map((each) => each.status)).toEqual(['rejected', 'fulfilled'])
+  })
+
   it('keeps each thread separate, and forgets the oldest when it holds too many', async () => {
     readers()
     await pollThread('first', fresh)

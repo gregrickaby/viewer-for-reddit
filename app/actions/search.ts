@@ -25,8 +25,8 @@ export async function suggestCommunities(
   const q = parsed.data
 
   return runInPlace(async () => {
-    const { username } = await requireAuth()
-    suggestionAllowance.spend(username)
+    const auth = await requireAuth()
+    suggestionAllowance.spend(auth)
     const page = await searchSubreddits(q, parseFeedQuery({}))
     return mapSuggestions(page.items)
   })

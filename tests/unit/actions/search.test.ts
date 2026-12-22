@@ -28,6 +28,7 @@ beforeEach(() => {
 
 function remaining(count: number) {
   recordRateLimit(
+    'tok',
     new Headers({ 'x-ratelimit-remaining': String(count), 'x-ratelimit-reset': '300' }),
   )
 }

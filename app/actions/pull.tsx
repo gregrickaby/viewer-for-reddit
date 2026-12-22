@@ -21,10 +21,10 @@ import { RedditAuthError, RedditForbiddenError, RedditNotFoundError } from '@/li
 import { isThingId } from '@/lib/reddit/names'
 import { getSaved, getUserListing } from '@/lib/reddit/people'
 import { getFeed } from '@/lib/reddit/reads'
+import { Fullname } from '@/lib/reddit/schemas/fullname'
 import { getThread } from '@/lib/reddit/thread'
 import { requestTime } from '@/lib/request-time'
 import {
-  Fullname,
   HOME_SORTS,
   parseFeedQuery,
   parseThreadQuery,

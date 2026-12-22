@@ -78,6 +78,12 @@ describe('editComment and deleteComment', () => {
     expect(refresh).toHaveBeenCalledOnce()
   })
 
+  it('re-renders an edit only once Reddit reads it back', async () => {
+    editComment.mockResolvedValueOnce('p1' as never)
+    await actions.editComment(form({ thing: 't1_abc', text: 'Fixed' }))
+    expect(waitForComment).toHaveBeenCalledWith('p1', 'abc', { body: 'Fixed' })
+  })
+
   it('delete your own comment', async () => {
     expect((await actions.deleteComment(form({ thing: 't1_abc', post: 'p1' }))).ok).toBe(true)
     expect(deleteComment).toHaveBeenCalledWith('t1_abc')

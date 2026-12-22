@@ -5,6 +5,7 @@ import { Comment, ReplyToggle } from '@/components/design/comments/comment'
 import { CommentBox } from '@/components/design/comments/comment-box'
 import { CommentMore } from '@/components/design/comments/comment-more'
 import { CommentThread } from '@/components/design/comments/comment-thread'
+import { ButtonLink } from '@/components/design/ui/button'
 import { FormattedText } from '@/components/design/ui/formatted-text'
 import { CommentEdit } from '@/components/islands/comment-edit'
 import { CommentMenu } from '@/components/islands/comment-menu'
@@ -17,7 +18,7 @@ import { Vote } from '@/components/islands/vote'
 import { RedditHtml } from '@/components/reddit-html'
 import { formAction } from '@/lib/actions/form-action'
 import { absoluteTime, isoTime, timeAgo } from '@/lib/format'
-import { expandMoreHref, type ThreadQuery } from '@/lib/url-state'
+import { expandMoreHref, nextMoreToken, type ThreadQuery } from '@/lib/url-state'
 import type { CommentNode, CommentView, MoreNode } from '@/lib/view-models'
 
 import styles from './comment-tree.module.css'
@@ -224,19 +225,48 @@ export function ThreadComment({
 
 /**
  * "N more replies" expands in place through the URL; "Continue this thread" (Reddit's count-0
- * marker, or past the URL cap) opens the parent comment's own thread.
+ * marker, or past the URL cap under a comment) opens the parent comment's own thread. Once one
+ * list has had every call a page makes, what is left opens on Reddit.
  */
 function moreLink(node: MoreNode, ctx: TreeContext): ReactElement | null {
   const parentComment = node.parentId.startsWith('t1_') ? node.parentId.slice(3) : null
-  const expand =
-    node.count > 0 && node.children.length > 0
-      ? expandMoreHref(
-          ctx.threadBase,
-          ctx.query,
-          node.id,
-          parentComment ? `c-${parentComment}` : 'comments',
-        )
-      : null
+  let expand: string | null = null
+  if (node.count > 0 && node.children.length > 0) {
+    const anchor = parentComment ? `c-${parentComment}` : 'comments'
+    const token = nextMoreToken(ctx.query.more, node.id)
+    // No click here can load more of it.
+    if (node.spent) {
+      const path = parentComment ? `${ctx.postPath}/${parentComment}` : ctx.postPath
+      return (
+        <ButtonLink
+          href={`https://www.reddit.com${path}`}
+          key={`more-${node.id}`}
+          rel="noopener noreferrer"
+          target="_blank"
+          variant="secondary"
+        >
+          Open on Reddit
+        </ButtonLink>
+      )
+    }
+    // What it sits under goes just before it, so that loads first and it is served next.
+    const under = node.under ?? []
+    const above = (other: string) => under.indexOf(other.split('.')[0]!)
+    const listed = [
+      ...ctx.query.more.filter((other) => above(other) < 0),
+      ...ctx.query.more
+        .filter((other) => above(other) >= 0)
+        .toSorted((a, b) => above(a) - above(b)),
+    ]
+    const ordered = { ...ctx.query, more: listed }
+    expand = expandMoreHref(ctx.threadBase, ordered, token, anchor)
+    // At the cap, a reply list under a comment has its own thread to open. The thread's own
+    // has none, so the oldest expansion closes to make room.
+    if (!expand && !parentComment) {
+      const query = { ...ordered, more: listed.slice(1) }
+      expand = expandMoreHref(ctx.threadBase, query, token, anchor)
+    }
+  }
 
   if (expand) {
     return (

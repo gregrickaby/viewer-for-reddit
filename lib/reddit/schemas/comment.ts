@@ -23,7 +23,6 @@ export const Comment = CommentSchema.pick({
   locked: true,
   archived: true,
   collapsed: true,
-  collapsed_reason_code: true,
   is_submitter: true,
   distinguished: true,
   parent_id: true,
@@ -41,7 +40,6 @@ export const Comment = CommentSchema.pick({
   over_18: true,
 }).extend({
   distinguished: z.string().nullish(),
-  collapsed_reason_code: z.string().nullish(),
   author_flair_text: z.string().nullish(),
   author_flair_background_color: z.string().nullish(),
   author_flair_text_color: z.string().nullish(),

@@ -15,7 +15,7 @@ import {
   redactEndpoint,
   type ForbiddenReason,
 } from './errors'
-import { recordRateLimit, secondsUntilAllowed } from './rate-limit'
+import { recordRateLimit, recordRefusal, secondsUntilAllowed } from './rate-limit'
 
 type QueryValue = string | number | boolean | undefined | null
 
@@ -102,7 +102,7 @@ async function saysBanned(response: Response, signal: AbortSignal): Promise<bool
 /**
  * The single place the app talks to oauth.reddit.com.
  * Adds auth, the required User-Agent, and `raw_json=1` (so strings aren't HTML-escaped),
- * enforces the rate-limit budget, and maps failures to typed errors. Returns parsed JSON as
+ * enforces the reader's rate-limit budget, and maps failures to typed errors. Returns parsed JSON as
  * `unknown`: callers must validate it with a schema.
  */
 export async function redditFetch(path: string, request: RedditRequest): Promise<unknown> {
@@ -123,7 +123,7 @@ async function send(path: string, request: RedditRequest, signal: AbortSignal): 
   const { token, method = 'GET', query, form } = request
   const url = apiUrl(path)
 
-  const wait = secondsUntilAllowed()
+  const wait = secondsUntilAllowed(token)
   if (wait > 0) throw new RedditRateLimitError(wait)
 
   const params = toSearchParams(query)
@@ -144,7 +144,7 @@ async function send(path: string, request: RedditRequest, signal: AbortSignal): 
     signal,
   })
 
-  recordRateLimit(response.headers)
+  recordRateLimit(token, response.headers)
 
   if (response.status === 401) {
     discard(response)
@@ -161,7 +161,9 @@ async function send(path: string, request: RedditRequest, signal: AbortSignal): 
   if (response.status === 429) {
     discard(response)
     const reset = Number.parseFloat(response.headers.get('x-ratelimit-reset') ?? '')
-    throw new RedditRateLimitError(Number.isFinite(reset) ? Math.ceil(reset) : 60)
+    const seconds = Number.isFinite(reset) ? Math.ceil(reset) : 60
+    recordRefusal(token, seconds)
+    throw new RedditRateLimitError(seconds)
   }
   if (response.status === 403) {
     const body = ForbiddenBody.safeParse(await response.json().catch(() => ({})))

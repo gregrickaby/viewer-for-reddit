@@ -1,5 +1,3 @@
-import * as z from 'zod'
-
 /*
  * Feed state lives in the URL, so every view is a link. Parsing never throws:
  * anything unexpected falls back to a default, so a hand-edited URL still renders.
@@ -29,8 +27,12 @@ type SearchParams = Record<string, string | string[] | undefined>
 /** The id part of a post or comment: Reddit's older ids run to 7 characters, newer comment ids to 13. */
 export const THING_ID_BODY = '[a-z0-9]{1,20}'
 
-/** A Reddit fullname such as `t3_abc123`. */
-export const Fullname = z.string().regex(new RegExp(`^t[1-6]_${THING_ID_BODY}$`))
+export const FULLNAME_PATTERN = new RegExp(`^t[1-6]_${THING_ID_BODY}$`)
+
+/** Whether `value` is a Reddit fullname such as `t3_abc123`. */
+export function isFullname(value: unknown): value is string {
+  return typeof value === 'string' && FULLNAME_PATTERN.test(value)
+}
 
 function first(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value
@@ -43,8 +45,8 @@ export function parseFeedQuery(
 ): FeedQuery {
   const sort = first(params.sort)
   const t = first(params.t)
-  const after = Fullname.safeParse(first(params.after))
-  const before = Fullname.safeParse(first(params.before))
+  const after = first(params.after)
+  const before = first(params.before)
   const count = Number(first(params.count))
 
   return {
@@ -52,8 +54,8 @@ export function parseFeedQuery(
     // Top opens on the past week: a single day is often empty in smaller communities.
     t: TIME_RANGES.find((value) => value === t) ?? 'week',
     // Reddit takes one cursor at a time; `after` wins if both are present.
-    after: after.success ? after.data : null,
-    before: after.success ? null : before.success ? before.data : null,
+    after: isFullname(after) ? after : null,
+    before: isFullname(after) || !isFullname(before) ? null : before,
     count: Number.isInteger(count) && count >= 0 && count <= 10_000 ? count : 0,
   }
 }
@@ -166,18 +168,40 @@ export interface ThreadQuery {
   more: string[]
 }
 
-const MORE_ID = new RegExp(`^${THING_ID_BODY}$`)
+/** A `more` id, with how many times it was expanded when that is over once. */
+const MORE_TOKEN = new RegExp(`^(${THING_ID_BODY})(?:\\.([2-9]|[1-9]\\d))?$`)
+/** More would ask for more calls than a page makes (lib/reddit/more.ts). */
+const MAX_TIMES = 4
+
+function moreId(token: string): string {
+  return token.split('.')[0]!
+}
+
+/** The token that expands `id` once more than the URL already does. */
+export function nextMoreToken(tokens: readonly string[], id: string): string {
+  const current = tokens.find((token) => moreId(token) === id)
+  if (!current) return id
+  const times = Number(current.split('.')[1] ?? 1)
+  return `${id}.${Math.min(times + 1, MAX_TIMES)}`
+}
 
 /** A thread's comment sort and expanded `more` ids from the URL, invalid ones dropped. */
 export function parseThreadQuery(params: SearchParams): ThreadQuery {
   const sort = first(params.sort)
-  const more = (first(params.more) ?? '')
-    .split(',')
-    .filter((id) => MORE_ID.test(id))
-    .slice(0, MAX_MORE_IDS)
+  // One token per id, the one expanded the most times.
+  const more = new Map<string, { token: string; times: number }>()
+  for (const token of (first(params.more) ?? '').split(',')) {
+    const match = MORE_TOKEN.exec(token)
+    if (!match) continue
+    const id = match[1]!
+    const times = Math.min(Number(match[2] ?? 1), MAX_TIMES)
+    if (times > (more.get(id)?.times ?? 0)) {
+      more.set(id, { token: times > 1 ? `${id}.${times}` : id, times })
+    }
+  }
   return {
     sort: COMMENT_SORTS.find((value) => value === sort) ?? null,
-    more: [...new Set(more)],
+    more: [...more.values()].slice(0, MAX_MORE_IDS).map(({ token }) => token),
   }
 }
 
@@ -195,17 +219,18 @@ export function threadSortHref(
 
 /**
  * The same thread with one more `more` node expanded, anchored at the
- * comment it belongs under so the reader stays in place. Returns null when other ids fill the cap.
+ * comment it belongs under so the reader stays in place. `token` is the node's id, or what
+ * `nextMoreToken` gives for one already listed. Returns null when other ids fill the cap.
  */
 export function expandMoreHref(
   base: string,
   query: ThreadQuery,
-  moreId: string,
+  token: string,
   anchor: string,
 ): string | null {
-  const others = query.more.filter((id) => id !== moreId)
+  const others = query.more.filter((other) => moreId(other) !== moreId(token))
   if (others.length >= MAX_MORE_IDS) return null
-  const more = [...others, moreId].join(',')
+  const more = [...others, token].join(',')
   const href = withQuery(base, { sort: query.sort, more })
   return `${href}#${anchor}`
 }

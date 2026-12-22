@@ -19,7 +19,6 @@ export const Multi = LabeledMultiSchema.pick({
   over_18: true,
   can_edit: true,
   created_utc: true,
-  num_subscribers: true,
   subreddits: true,
 }).extend({
   description_md: z.string().optional(),
@@ -27,7 +26,6 @@ export const Multi = LabeledMultiSchema.pick({
   icon_url: z.string().nullish(),
   key_color: z.string().nullish(),
   over_18: z.boolean().optional(),
-  num_subscribers: z.number().optional(),
   // Each entry also carries a `data` snapshot of the subreddit, which we don't need.
   subreddits: z.array(z.object({ name: z.string() })),
 })

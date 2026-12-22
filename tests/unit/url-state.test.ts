@@ -8,6 +8,7 @@ import {
   href,
   LISTING_SORTS,
   MAX_MORE_IDS,
+  nextMoreToken,
   nextHref,
   PAGE_SIZE,
   pageOffset,
@@ -198,10 +199,31 @@ describe('list state', () => {
 
 describe('Fullname', () => {
   it('takes 13-character ids and caps the id part at 20 characters', async () => {
-    const { Fullname } = await import('@/lib/url-state')
+    const { Fullname } = await import('@/lib/reddit/schemas/fullname')
     expect(Fullname.safeParse('t1_19ruo33ofgh8i').success).toBe(true)
     expect(Fullname.safeParse(`t3_${'a'.repeat(20)}`).success).toBe(true)
     expect(Fullname.safeParse(`t3_${'a'.repeat(21)}`).success).toBe(false)
     expect(Fullname.safeParse('t3_').success).toBe(false)
+  })
+})
+
+describe('a more node expanded more than once', () => {
+  it('keeps one token per id, the one expanded the most', () => {
+    expect(parseThreadQuery({ more: 'a1,b2,a1.3,a1.2,c3.1,d4.0,e5.100' }).more).toEqual([
+      'a1.3',
+      'b2',
+    ])
+  })
+
+  it('asks for no more repeats than one page can load', () => {
+    expect(parseThreadQuery({ more: 'a1.99,b2' }).more).toEqual(['a1.4', 'b2'])
+  })
+
+  it('replaces the id in the URL, so repeats take one place', () => {
+    const query = parseThreadQuery({ more: 'a1,b2' })
+    expect(nextMoreToken(query.more, 'c3')).toBe('c3')
+    expect(nextMoreToken(query.more, 'a1')).toBe('a1.2')
+    expect(nextMoreToken(['a1.4'], 'a1')).toBe('a1.4')
+    expect(expandMoreHref('/p', query, 'a1.2', 'comments')).toBe('/p?more=b2%2Ca1.2#comments')
   })
 })

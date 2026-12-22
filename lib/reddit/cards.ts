@@ -9,13 +9,13 @@ import { readerAllowance } from './rate-limit'
 import { readSubreddit } from './reads'
 
 /*
- * Hover cards: a short preview of a subreddit or a user. Reddit's budget is about
- * 100 requests a minute for the whole app, so cards are optional reads with three limits:
+ * Hover cards: a short preview of a subreddit or a user. Reddit's budget is limited, so cards
+ * are optional reads with three limits:
  *
  * - A card is kept for `CARD_TTL_MS` and shared by every reader. It was fetched with one
  *   reader's token, so it holds public fields only, and only subreddits anyone may read.
  * - One reader loads at most `READER_LIMIT` cards from Reddit a minute.
- * - Cards stop while fewer than `CARD_RESERVE` requests remain, leaving those to page loads.
+ * - A reader's cards stop while fewer than `CARD_RESERVE` of their requests remain.
  */
 
 export type HoverCardKind = 'subreddit' | 'user'
@@ -96,12 +96,12 @@ export async function getHoverCard(
   name: string,
   now = Date.now(),
 ): Promise<HoverCardData> {
-  const { username } = await requireAuth()
+  const auth = await requireAuth()
   const key = `${kind}:${name.toLowerCase()}`
   const hit = cached(key, now)
   if (hit) return hit
 
-  allowance.spend(username, now)
+  allowance.spend(auth, now)
   const { card, shareable } = await readCard(kind, name)
   if (shareable) remember(key, card, now)
   return card

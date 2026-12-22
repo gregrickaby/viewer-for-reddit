@@ -65,8 +65,10 @@ export async function submitComment(
   }
 }
 
-export async function editComment(fullname: string, text: string): Promise<void> {
-  await submitForm('/api/editusertext', { thing_id: fullname, text })
+/** Returns the id of the comment's post, or null when Reddit omits it. */
+export async function editComment(fullname: string, text: string): Promise<string | null> {
+  const [edited] = await submitForm('/api/editusertext', { thing_id: fullname, text })
+  return edited?.data.link_id?.replace(/^t3_/, '') ?? null
 }
 
 export async function deleteComment(fullname: string): Promise<void> {

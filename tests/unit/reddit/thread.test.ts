@@ -409,8 +409,26 @@ describe('waitForComment', () => {
     expect(redditFetch).toHaveBeenCalledTimes(2)
     expect(redditFetch).toHaveBeenCalledWith('/comments/abc', {
       token: 'tok',
-      query: { sort: 'new', limit: 500 },
+      query: { sort: 'new', limit: 500, comment: 'new1' },
     })
+  })
+
+  it('waits for an edited comment to read as it was saved', async () => {
+    redditFetch.mockResolvedValueOnce([{}, { data: { id: 'c1', body: 'old' } }])
+    redditFetch.mockResolvedValueOnce([{}, { data: { id: 'c1', body: 'new\ntext' } }])
+    const done = waitForComment('abc', 'c1', { body: 'new\r\ntext' })
+    await vi.runAllTimersAsync()
+    await done
+    expect(redditFetch).toHaveBeenCalledTimes(2)
+  })
+
+  it('stops once the edited time moves, though the text reads differently', async () => {
+    redditFetch.mockResolvedValueOnce([{}, { data: { id: 'c1', body: 'old', edited: false } }])
+    redditFetch.mockResolvedValueOnce([{}, { data: { id: 'c1', body: 'New', edited: 1_700 } }])
+    const done = waitForComment('abc', 'c1', { body: 'new' })
+    await vi.runAllTimersAsync()
+    await done
+    expect(redditFetch).toHaveBeenCalledTimes(2)
   })
 
   it('gives up after a few tries', async () => {

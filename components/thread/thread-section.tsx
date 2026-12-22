@@ -90,11 +90,13 @@ function PostPageCard({
   blurNsfw,
   now,
   reveal,
+  watching,
 }: {
   post: PostView
   blurNsfw: boolean
   now: number
   reveal: RevealReason
+  watching: boolean
 }) {
   const card = mapPostCard(post, {
     blurNsfw,
@@ -113,14 +115,18 @@ function PostPageCard({
           name: post.author ?? '[deleted]',
         }}
         body={
-          post.removal || !post.body ? undefined : (
+          // A watched post may gain text, so it keeps a place for it. Not a spoiler's, which
+          // would draw its cover over nothing.
+          post.removal || (!post.body && (!watching || post.flags.spoiler)) ? undefined : (
             <>
               <LiveBody>
-                <PostBodyText html={post.body} reveal={reveal} />
+                {post.body ? <PostBodyText html={post.body} reveal={reveal} /> : null}
               </LiveBody>
-              <div className={styles.translate}>
-                <TranslateButton fullname={post.fullname} />
-              </div>
+              {post.body ? (
+                <div className={styles.translate}>
+                  <TranslateButton fullname={post.fullname} />
+                </div>
+              ) : null}
             </>
           )
         }
@@ -183,7 +189,7 @@ export async function drawThread(thread: ThreadView, query: ThreadQuery) {
         <ThreadBackLink postId={post.id} subreddit={post.subreddit} />
       </nav>
 
-      <PostPageCard blurNsfw={blurNsfw} now={now} post={post} reveal={reveal} />
+      <PostPageCard blurNsfw={blurNsfw} now={now} post={post} reveal={reveal} watching={watching} />
 
       {post.flags.locked ? (
         <LockedNotice />

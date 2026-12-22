@@ -224,6 +224,10 @@ export interface MoreNode {
   /** 0 with no children means "continue this thread" (link to the parent comment). */
   count: number
   children: string[]
+  /** The expanded `more` ids whose replies it came with, outermost first. */
+  under?: string[]
+  /** No click on it can load more within the calls a page makes. */
+  spent?: boolean
 }
 
 export type CommentNode =

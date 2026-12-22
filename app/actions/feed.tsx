@@ -24,9 +24,9 @@ import {
   searchSubreddits,
 } from '@/lib/reddit/people'
 import { getFeed, getMyMultis } from '@/lib/reddit/reads'
+import { Fullname } from '@/lib/reddit/schemas/fullname'
 import { getSettings } from '@/lib/settings'
 import {
-  Fullname,
   HOME_SORTS,
   PROFILE_TABS,
   SAVED_TYPES,

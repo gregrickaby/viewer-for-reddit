@@ -105,6 +105,7 @@ interface RawComment {
   id?: unknown
   author?: unknown
   body?: unknown
+  edited?: unknown
 }
 
 /** Finds the comment with `id` anywhere in a raw comments response. */
@@ -125,28 +126,46 @@ function findComment(node: unknown, id: string): RawComment | null {
   return null
 }
 
+/** Markdown as compared: line ends and outer spaces are not an edit. */
+function sameText(body: unknown, text: string): boolean {
+  const plain = (value: string) => value.replace(/\r\n?/g, '\n').trim()
+  return typeof body === 'string' && plain(body) === plain(text)
+}
+
 /**
  * Waits until Reddit's comment listing reflects a write to one comment: it
- * appears (`'present'`) or is marked deleted (`'deleted'`). Reddit serves the
+ * appears (`'present'`), reads `{ body }` after an edit, or is marked deleted (`'deleted'`). Reddit serves the
  * thread from a cache that can lag the write by a second or two, so
  * re-rendering straight away would show the old tree. Gives up quietly.
  */
 export async function waitForComment(
   postId: string,
   commentId: string,
-  until: 'present' | 'deleted' = 'present',
+  until: 'present' | 'deleted' | { body: string } = 'present',
 ): Promise<void> {
   if (!isThingId(postId)) return
   const { accessToken } = await requireAuth()
+  // When the first read saw the comment last edited.
+  let editedAt: unknown
   for (let attempt = 0; attempt < 5; attempt++) {
     if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 400 * attempt))
     try {
       const json = await redditFetch(`/comments/${postId}`, {
         token: accessToken,
-        query: { sort: 'new', limit: 500 },
+        // The comment's own branch: a whole listing leaves out old and deep replies.
+        query: { sort: 'new', limit: 500, comment: commentId },
       })
       const found = findComment(json, commentId)
-      if (until === 'present' ? found : !found || found.author === '[deleted]') return
+      const done =
+        until === 'present'
+          ? found
+          : until === 'deleted'
+            ? !found || found.author === '[deleted]'
+            : sameText(found?.body, until.body) ||
+              // Reddit may store the text a little differently: a new edited time is it too.
+              (editedAt !== undefined && found?.edited !== editedAt)
+      editedAt ??= found?.edited
+      if (done) return
     } catch {
       return
     }

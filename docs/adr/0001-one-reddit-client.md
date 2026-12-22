@@ -7,7 +7,7 @@
 
 Reddit disabled public, unauthenticated REST access in June 2026. Every request must be authenticated and go through `oauth.reddit.com`. This differs from most documentation and training data. Docs: <https://www.reddit.com/dev/api>.
 
-Reddit allows about 100 requests a minute per OAuth client, shared by every reader of the app. Reddit's responses come in shapes that change with the endpoint, and a crafted name or id could reach another API path. No other reason for the layout was recorded.
+Reddit allows about 100 requests a minute. It doesn't say clearly whether that counts per app or per user. Reddit's responses come in shapes that change with the endpoint, and a crafted name or id could reach another API path. No other reason for the layout was recorded.
 
 ## Decision
 
@@ -22,4 +22,4 @@ The session derives the token. Reads and writes call `requireAuth()` themselves,
 - Validate every name or id with `lib/reddit/names.ts` first.
 - Parse every response with a Zod schema, then map it to a view model.
 - Changing the auth flow needs the maintainer's approval.
-- The budget is shared by all readers, so new calls per render, per poll, or per list item need a reason (see ADR 0002).
+- The budget is kept per signed-in reader (by access token): each reader's own response headers and 429s decide only their own waiting, which holds however Reddit counts. It is small either way, so new calls per render, per poll, or per list item need a reason (see ADR 0002).

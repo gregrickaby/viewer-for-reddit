@@ -141,8 +141,12 @@ describe('getHoverCard', () => {
     expect(redditFetch).toHaveBeenCalledTimes(READER_LIMIT + 2)
   })
 
-  it('leaves the last of the app-wide budget to page loads', async () => {
-    recordRateLimit(new Headers({ 'x-ratelimit-remaining': '20', 'x-ratelimit-reset': '45' }), T0)
+  it("leaves the last of the reader's budget to page loads", async () => {
+    recordRateLimit(
+      'tok',
+      new Headers({ 'x-ratelimit-remaining': '20', 'x-ratelimit-reset': '45' }),
+      T0,
+    )
     await expect(getHoverCard('subreddit', 'pics', T0)).rejects.toEqual(
       new RedditRateLimitError(45),
     )
