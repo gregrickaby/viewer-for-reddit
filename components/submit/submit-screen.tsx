@@ -14,6 +14,7 @@ import { getPostingCommunity, getPostingRules, type PostingCommunity } from '@/l
 import { handleReadError } from '@/lib/reddit/read-errors'
 import { getMySubscriptions } from '@/lib/reddit/reads'
 import { readerTag } from '@/lib/reddit/recent'
+import { getSettings } from '@/lib/settings'
 
 import styles from './submit-screen.module.css'
 
@@ -23,11 +24,11 @@ const BLOCKED: Record<NonNullable<PostingCommunity['blocked']>, [string, string]
 }
 
 /** The reader's communities for the picker. The sidebar reads the same list, once a request. */
-async function myCommunities() {
+async function myCommunities(blurNsfw: boolean) {
   const all = await optionalRead('submit-communities', getMySubscriptions, [])
   return all
     .filter((subreddit) => subreddit.kind === 'community')
-    .map(({ icon, name }) => ({ icon, name }))
+    .map(({ icon, name, nsfw }) => ({ blurred: blurNsfw && nsfw, icon, name }))
 }
 
 /** Whose draft the form carries. Only a signed-in reader reaches these pages. */
@@ -37,7 +38,8 @@ async function draftReader() {
 
 /** `/submit`: the form, with no community picked yet. */
 export async function SubmitAnywhere() {
-  const [communities, reader] = await Promise.all([myCommunities(), draftReader()])
+  const { blurNsfw } = await getSettings()
+  const [communities, reader] = await Promise.all([myCommunities(blurNsfw), draftReader()])
   return (
     <div className={styles.page}>
       <h1 className="visually-hidden">Create post</h1>
@@ -65,13 +67,18 @@ export async function SubmitTo({ name }: { name: string }) {
       </EmptyState>
     )
   }
+  const { blurNsfw } = await getSettings()
   const [communities, rules, reader] = await Promise.all([
-    myCommunities(),
+    myCommunities(blurNsfw),
     getPostingRules(community.name),
     draftReader(),
   ])
   const picker = (
-    <CommunityPicker communities={communities} id="submit-community" selected={community} />
+    <CommunityPicker
+      communities={communities}
+      id="submit-community"
+      selected={{ ...community, blurred: blurNsfw && community.nsfw }}
+    />
   )
   const [title, reason] = community.blocked ? BLOCKED[community.blocked] : ['', '']
 

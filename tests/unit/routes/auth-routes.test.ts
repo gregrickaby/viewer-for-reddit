@@ -24,6 +24,34 @@ const get = (path: string, cookie?: string) =>
 
 const location = (response: Response) => new URL(response.headers.get('location')!)
 
+function mockReddit({ token = true, identity = true } = {}) {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: URL) => {
+      if (String(url).endsWith('/api/v1/access_token')) {
+        return Response.json(
+          token
+            ? {
+                access_token: 'at',
+                token_type: 'bearer',
+                expires_in: 86400,
+                scope: 'read',
+                refresh_token: 'rt',
+              }
+            : { error: 'invalid_grant' },
+        )
+      }
+      return identity ? Response.json({ name: 'spez' }) : new Response('{}', { status: 500 })
+    }),
+  )
+}
+
+async function session() {
+  const access = await sealAccess({ accessToken: 'at', expiresAt: Date.now() + 3_600_000 })
+  const refresh = await sealRefresh({ v: 1, refreshToken: 'rt', username: 'u', scope: '' })
+  return `${ACCESS_COOKIE}=${access}; ${REFRESH_COOKIE}=${refresh}`
+}
+
 afterEach(() => {
   vi.unstubAllGlobals()
 })
@@ -49,28 +77,6 @@ describe('GET /api/auth/login', () => {
 describe('GET /api/auth/callback/reddit', () => {
   async function stateCookie(next = '/saved') {
     return `${OAUTH_COOKIE}=${await sealOAuthState({ state: STATE, next })}`
-  }
-
-  function mockReddit({ token = true, identity = true } = {}) {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: URL) => {
-        if (String(url).endsWith('/api/v1/access_token')) {
-          return Response.json(
-            token
-              ? {
-                  access_token: 'at',
-                  token_type: 'bearer',
-                  expires_in: 86400,
-                  scope: 'read',
-                  refresh_token: 'rt',
-                }
-              : { error: 'invalid_grant' },
-          )
-        }
-        return identity ? Response.json({ name: 'spez' }) : new Response('{}', { status: 500 })
-      }),
-    )
   }
 
   it('establishes the session and returns to `next`', async () => {
@@ -256,11 +262,6 @@ describe('GET /api/auth/signout', () => {
 })
 
 describe('GET /api/auth/signout with a session', () => {
-  async function session() {
-    const access = await sealAccess({ accessToken: 'at', expiresAt: Date.now() + 3_600_000 })
-    const refresh = await sealRefresh({ v: 1, refreshToken: 'rt', username: 'u', scope: '' })
-    return `${ACCESS_COOKIE}=${access}; ${REFRESH_COOKIE}=${refresh}`
-  }
   const from = (site: string, cookie: string) =>
     new NextRequest(new URL('/api/auth/signout?reason=expired&next=/r/pics', ORIGIN), {
       headers: { cookie, 'sec-fetch-site': site },
@@ -341,23 +342,6 @@ describe('redirects behind a tunnel, where the request has the address of the se
   const behind = (path: string, cookie?: string) =>
     new NextRequest(new URL(path, SERVER), { headers: cookie ? { cookie } : {} })
 
-  function mockReddit() {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: URL) =>
-        String(url).endsWith('/api/v1/access_token')
-          ? Response.json({
-              access_token: 'at',
-              token_type: 'bearer',
-              expires_in: 86400,
-              scope: 'read',
-              refresh_token: 'rt',
-            })
-          : Response.json({ name: 'u' }),
-      ),
-    )
-  }
-
   /** Signs in from `/api/auth/login?next=`, then returns where the callback leads. */
   async function signIn(next: string) {
     mockReddit()
@@ -394,10 +378,7 @@ describe('redirects behind a tunnel, where the request has the address of the se
 
   it('asks before signing out on the public address', async () => {
     mockReddit()
-    const access = await sealAccess({ accessToken: 'at', expiresAt: Date.now() + 3_600_000 })
-    const refresh = await sealRefresh({ v: 1, refreshToken: 'rt', username: 'u', scope: '' })
-    const cookie = `${ACCESS_COOKIE}=${access}; ${REFRESH_COOKIE}=${refresh}`
-    const response = await signout(behind('/api/auth/signout', cookie))
+    const response = await signout(behind('/api/auth/signout', await session()))
     expect(location(response).href).toBe(`${ORIGIN}/signout`)
   })
 

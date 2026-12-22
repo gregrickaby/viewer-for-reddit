@@ -92,9 +92,7 @@ function readThread(
 ): { body: string; comments: SummaryComment[] } {
   const section = island.closest('section')
   const page = section?.parentElement
-  const post = page
-    ?.querySelector(`[id="post-title-${postId}"], [id="post-${postId}-title"]`)
-    ?.closest('article')
+  const post = page?.querySelector(`[id="post-title-${postId}"]`)?.closest('article')
   const comments: SummaryComment[] = []
   for (const article of section?.querySelectorAll<HTMLElement>('article[data-comment-depth]') ??
     []) {

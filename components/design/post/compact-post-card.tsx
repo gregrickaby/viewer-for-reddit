@@ -38,11 +38,6 @@ interface CompactExtras {
   duration?: string
   /** How many pictures a gallery has, in the thumbnail's badge. */
   galleryCount?: number
-  /**
-   * Opens the row's media when it first renders. The row is a `<details>`, so the button opens
-   * and closes it without script.
-   */
-  expanded?: boolean
 }
 
 type CompactPostCardProps = PostCardProps & CompactExtras
@@ -81,12 +76,10 @@ export function CompactPostCard(props: CompactPostCardProps) {
     dateTime,
     distinguished = null,
     duration,
-    expanded = false,
     flair,
     galleryCount,
     gate = false,
     href,
-    join,
     locked = false,
     more,
     nsfw = false,
@@ -228,7 +221,6 @@ export function CompactPostCard(props: CompactPostCardProps) {
             ) : null}
           </span>
         ) : null}
-        {join ? <span className={styles.join}>{join}</span> : null}
       </header>
 
       <div className={styles.text}>
@@ -264,7 +256,7 @@ export function CompactPostCard(props: CompactPostCardProps) {
       {box}
 
       {hasMedia ? (
-        <details className={styles.expando} open={expanded || undefined}>
+        <details className={styles.expando}>
           <summary
             aria-controls={mediaId}
             className={`${styles.expandButton} ${styles.expandSlot}`}

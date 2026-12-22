@@ -60,8 +60,9 @@ export interface PostValues {
 
 /**
  * `href` is the new post, or the reader's own posts when Reddit is still processing the files and
- * hasn't said where the post is. A refusal keeps what was typed, and names its field when it has one. */
+ * hasn't said where the post is. A refusal names its field when it has one. The action's refusal also
+ * sends back what was typed, for a form posted without script. */
 export type PostFormState =
   | { ok: true; href: string; processing?: boolean }
-  | { ok: false; error: ActionError; field: PostField | null; values: PostValues }
+  | { ok: false; error: ActionError; field: PostField | null; values?: PostValues }
   | null

@@ -1,3 +1,4 @@
+import { renderToReadableStream } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { CommentView, ListItem } from '@/lib/view-models'
@@ -135,6 +136,39 @@ describe('ActivityItems', () => {
 
   it('reads "replied" alone when the parent is unknown', async () => {
     const out = await show([comment({ parentFullname: 't1_gone' })])
+    expect(out).toContain('replied')
+    expect(out).not.toContain('replied to')
+  })
+
+  it('draws the rows before the names arrive, and streams the name in after', async () => {
+    let arrive!: (names: Map<string, string>) => void
+    getReplyTargets.mockReturnValueOnce(new Promise((resolve) => (arrive = resolve)))
+    const stream = await renderToReadableStream(
+      <ol>
+        <ActivityItems
+          blurNsfw={false}
+          items={[comment({ parentFullname: 't1_p1' })]}
+          now={NOW}
+          view="card"
+        />
+      </ol>,
+    )
+    const reader = stream.pipeThrough(new TextDecoderStream()).getReader()
+    const shell = (await reader.read()).value!
+    expect(shell).toContain('Water them weekly')
+    expect(shell).toContain('replied')
+    expect(shell).not.toContain('replied to')
+
+    arrive(new Map([['t1_p1', 'ivydan']]))
+    let rest = ''
+    for (let part = await reader.read(); !part.done; part = await reader.read()) rest += part.value
+    expect(rest).toContain('ivydan')
+  })
+
+  it('keeps the row, reading "replied", when the lookup is rejected', async () => {
+    getReplyTargets.mockRejectedValueOnce(new Error('session store down'))
+    const out = await show([comment({ parentFullname: 't1_p1' })])
+    expect(out).toContain('Water them weekly')
     expect(out).toContain('replied')
     expect(out).not.toContain('replied to')
   })

@@ -299,6 +299,113 @@ describe('TranslateButton', () => {
     expect(heading.textContent).toBe('Una pregunta sobre libros')
   })
 
+  it('puts the title back and offers Translate once an edit replaces only the body', async () => {
+    const { container } = render(<Comment />)
+    await nearViewport()
+    await tap('Translate')
+    const heading = container.querySelector('h1')!
+    await act(async () => {
+      container.querySelector('p')!.replaceChildren('Una respuesta nueva')
+    })
+    expect(heading.textContent).toBe('Una pregunta sobre libros')
+    await tap('Translate')
+    expect(heading.textContent).toBe('A question about books')
+    expect(container.querySelector('p')!.textContent).toBe('[Una respuesta nueva]')
+  })
+
+  /** A watched post with no text keeps an empty place for it. */
+  async function translateTitleOnly() {
+    const view = render(
+      <article>
+        <h1 data-translate="">Una pregunta sobre libros</h1>
+        <div data-testid="body" />
+        <TranslateButton fullname="t3_title" />
+      </article>,
+    )
+    await nearViewport()
+    return view
+  }
+
+  const bodyText = () => {
+    const region = document.createElement('div')
+    region.setAttribute('data-translate', '')
+    region.textContent = 'Un texto nuevo'
+    return region
+  }
+
+  it('offers Translate again when a post that had no text gains some', async () => {
+    const { container } = await translateTitleOnly()
+    await tap('Translate')
+    await act(async () => {
+      screen.getByTestId('body').append(bodyText())
+    })
+    const heading = container.querySelector('h1')!
+    expect(heading.textContent).toBe('Una pregunta sobre libros')
+    await tap('Translate')
+    expect(heading.textContent).toBe('A question about books')
+    expect(screen.getByTestId('body').textContent).toBe('[Un texto nuevo]')
+  })
+
+  it('translates text that arrived while translating, on the next press', async () => {
+    let finish: () => void = () => {}
+    translate = vi.fn(async (text: string) => {
+      await new Promise<void>((resolve) => (finish = resolve))
+      return SPANISH[text] ?? `[${text}]`
+    })
+    await translateTitleOnly()
+    await tap('Translate')
+    await act(async () => {
+      screen.getByTestId('body').append(bodyText())
+    })
+    await act(async () => finish())
+    const heading = screen.getByRole('heading')
+    expect(heading.textContent).toBe('Una pregunta sobre libros')
+    translate = vi.fn(async (text: string) => SPANISH[text] ?? `[${text}]`)
+    await tap('Translate')
+    expect(heading.textContent).toBe('A question about books')
+    expect(screen.getByTestId('body').textContent).toBe('[Un texto nuevo]')
+  })
+
+  it('offers Translate when the body is replaced while translating', async () => {
+    let finish: () => void = () => {}
+    translate.mockImplementationOnce(async (text: string) => {
+      await new Promise<void>((resolve) => (finish = resolve))
+      return SPANISH[text]!
+    })
+    const { container } = render(<Comment />)
+    await nearViewport()
+    await tap('Translate')
+    const paragraph = container.querySelector('p')!
+    await act(async () => {
+      paragraph.replaceChildren('Una respuesta nueva')
+    })
+    await act(async () => finish())
+    const heading = container.querySelector('h1')!
+    expect(heading.textContent).toBe('Una pregunta sobre libros')
+    expect(paragraph.textContent).toBe('Una respuesta nueva')
+    await tap('Translate')
+    expect(heading.textContent).toBe('A question about books')
+    expect(paragraph.textContent).toBe('[Una respuesta nueva]')
+  })
+
+  it('stays translated when what is added has no text of its own to translate', async () => {
+    translate = vi.fn(async (text: string) => (text === 'este mapa' ? '' : `[${text}]`))
+    const { container } = render(<Comment />)
+    await nearViewport()
+    await tap('Translate')
+    await act(async () => {
+      const reply = document.createElement('article')
+      reply.append(bodyText())
+      const code = document.createElement('code')
+      code.textContent = 'x = 1'
+      const region = container.querySelector('div[data-translate]')!
+      region.append(' ', code)
+      container.querySelector('article')!.append(reply, 'Editado hace un momento')
+    })
+    expect(screen.getByRole('button', { name: 'Show original' })).toBeTruthy()
+    expect(container.querySelector('h1')!.textContent).toBe('[Una pregunta sobre libros]')
+  })
+
   it('offers Translate again once an edit has replaced all the translated text', async () => {
     const { container } = render(<Comment />)
     await nearViewport()

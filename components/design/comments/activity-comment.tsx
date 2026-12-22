@@ -37,6 +37,11 @@ interface ActivityCommentProps {
   reply?: boolean
   /** The author of the comment being answered. A reply without it reads "replied" alone. */
   replyTo?: string | null
+  /**
+   * Stands for the words "replied to" and the name on a reply, in place of `replyTo`: for a name
+   * that arrives later, a Suspense boundary around `ReplyLine`.
+   */
+  replyLine?: ReactNode
   /** How long ago, as it reads on screen, such as `18 hr. ago`. A client island may give a node that keeps counting. */
   time: ReactNode
   /** The exact time, as an ISO date, for the `<time>` element. */
@@ -49,7 +54,7 @@ interface ActivityCommentProps {
   body?: ReactNode
   /**
    * Set when the comment was deleted by its author or removed by a moderator: a line saying so
-   * replaces the text, and the actions are not shown.
+   * replaces the text, and of the actions only `more` is shown.
    */
   removal?: Removal | null
   /** The vote control, such as a `VoteComment`. A hidden score is the control's own choice. */
@@ -62,6 +67,16 @@ interface ActivityCommentProps {
   more?: ReactNode
   /** Turns Next's prefetch off with `false` on the links to the page they sit on. */
   prefetch?: false
+}
+
+/** What a reply's line says: `replied to <name>`, or `replied` without a name. */
+export function ReplyLine({ name = null }: { name?: string | null }) {
+  if (!name) return 'replied'
+  return (
+    <>
+      replied to <strong className={styles.target}>{name}</strong>
+    </>
+  )
 }
 
 /**
@@ -92,6 +107,7 @@ export function ActivityComment({
   removal = null,
   reply = false,
   replyAction,
+  replyLine,
   replyTo = null,
   share,
   time,
@@ -100,7 +116,7 @@ export function ActivityComment({
 }: ActivityCommentProps) {
   const name = author ?? '[deleted]'
   const anonymous = author === null
-  const actions = [vote, replyAction, share, more].some(hasContent)
+  const actions = [...(removal ? [] : [vote, replyAction, share]), more].some(hasContent)
   return (
     <article className={styles.row}>
       <Link
@@ -160,17 +176,7 @@ export function ActivityComment({
               <Icon name="lock-filled" size={16} />
             </span>
           ) : null}{' '}
-          {reply ? (
-            replyTo ? (
-              <>
-                replied to <strong className={styles.target}>{replyTo}</strong>
-              </>
-            ) : (
-              'replied'
-            )
-          ) : (
-            'commented'
-          )}
+          {reply ? (replyLine ?? <ReplyLine name={replyTo} />) : 'commented'}
           <span aria-hidden="true" className={styles.dot}>
             •
           </span>
@@ -188,11 +194,11 @@ export function ActivityComment({
       ) : body ? (
         <div className={styles.body}>{body}</div>
       ) : null}
-      {actions && !removal ? (
+      {actions ? (
         <div aria-label="Comment actions" className={styles.actions} role="group">
-          {vote}
-          {replyAction}
-          {hasContent(share) ? share : null}
+          {removal ? null : vote}
+          {removal ? null : replyAction}
+          {!removal && hasContent(share) ? share : null}
           {more}
         </div>
       ) : null}

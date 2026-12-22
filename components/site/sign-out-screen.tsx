@@ -10,7 +10,7 @@ export function SignOutScreen({ action }: { action: () => void | Promise<void> }
       <div className={site.content}>
         <section aria-labelledby="signout-title" className={site.intro}>
           <h1 id="signout-title">Sign out?</h1>
-          <p className={site.lead}>You’re about to sign out of {SITE.name}.</p>
+          <p className={site.lead}>You&apos;re about to sign out of {SITE.name}.</p>
           <div className={site.buttons}>
             <form action={action}>
               <Button size="lg" type="submit">

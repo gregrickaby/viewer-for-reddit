@@ -3,9 +3,11 @@
   .root {
     position: fixed;
     inset: auto;
-    inset-block-end: max(
-      calc(max(var(--space-4), env(safe-area-inset-bottom)) + 2.75rem + var(--space-2)),
-      calc(var(--bottom-tabs-space, 0px) + var(--space-2))
+
+    /* The tabs' room already counts the home indicator, so the inset is for when there are none. */
+    inset-block-end: calc(
+      var(--bottom-tabs-space, max(0px, env(safe-area-inset-bottom) - var(--space-4))) +
+        var(--space-4) + 2.75rem + var(--space-2)
     );
     inset-inline: 0;
     inline-size: min(26rem, 100% - 2 * var(--space-4));

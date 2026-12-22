@@ -1,5 +1,8 @@
+'use client'
+
 import type { Route } from 'next'
 import Link from 'next/link'
+import { useState } from 'react'
 
 import { Icon } from '@/components/design/ui/icon'
 
@@ -44,6 +47,14 @@ export function FilterBox({
   placeholder,
   value,
 }: FilterBoxProps) {
+  // An edited field ignores a new `defaultValue`, so a cleared filter draws a new one. Any other
+  // change keeps the field, with its focus and what was typed.
+  const [last, setLast] = useState(value)
+  const [cleared, setCleared] = useState(0)
+  if (last !== value) {
+    setLast(value)
+    if (!value && !onValueChange) setCleared(cleared + 1)
+  }
   let clear = null
   if (value && onValueChange) {
     clear = (
@@ -79,6 +90,7 @@ export function FilterBox({
         autoCorrect="off"
         className={styles.input}
         enterKeyHint="search"
+        key={cleared}
         name={onValueChange ? undefined : name}
         placeholder={placeholder}
         spellCheck={false}

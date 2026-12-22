@@ -31,7 +31,7 @@ import * as navFilter from '@/components/design/shell/nav-filter.stories'
 import * as footer from '@/components/design/shell/public-footer.stories'
 import { atRest, expectTapArea } from '@/components/design/story/play'
 import columns from '@/components/design/story/post-card-column.module.css'
-import { base, join, text } from '@/components/design/story/post-card-kit'
+import { base, text } from '@/components/design/story/post-card-kit'
 import { sampleAvatar } from '@/components/design/story/sample-media'
 import * as action from '@/components/design/ui/action.stories'
 import * as backLink from '@/components/design/ui/back-link.stories'
@@ -265,9 +265,9 @@ export const Posts = meta.story({
             <PostCard {...base} {...text} author={AUTHOR} community={undefined} />
           </Card>
         ),
-        join: (
+        more: (
           <Card>
-            <PostCard {...base} {...text} join={join} />
+            <PostCard {...base} {...text} />
           </Card>
         ),
         compact: <compactCard.LinkPost.Component />,
@@ -283,8 +283,7 @@ export const Posts = meta.story({
   play: async ({ canvasElement }) => {
     await expectTapAreas(canvasElement, [
       ['author', role('link', 'u/fernfan')],
-      ['join', role('button', /^Join/)],
-      ['join', role('button', 'More')],
+      ['more', role('button', 'More')],
       ['compact', role('link', /comments$/)],
       ['hidden', role('button', 'Undo')],
       ['embed', role('link', /^Play video/)],

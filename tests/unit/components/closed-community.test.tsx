@@ -88,7 +88,7 @@ describe('a community that cannot be shown', () => {
       expect(out).toMatch(new RegExp(`</svg>(?:<[^>]+>)?${word}<`))
       expect(out).not.toMatch(/>(Join|\+ Multi)</)
       expect(out).not.toContain('listing-sort')
-      expect(out).not.toContain('listing-view')
+      expect(out).not.toContain('feed-view')
       expect(out.includes('Open on Reddit')).toBe(reason === 'quarantined')
     },
   )

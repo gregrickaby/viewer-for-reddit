@@ -487,6 +487,7 @@ describe('the card while it is hidden', () => {
     await act(async () => view.rerender(host(250, false)))
     expect(screen.getByText('250')).toBeTruthy()
     expect(upvote().getAttribute('aria-pressed')).toBe('false')
+    expect(screen.getByRole('button', { name: 'Save' })).toBeTruthy()
     await act(async () => fireEvent.click(upvote()))
     expect(last('vote').data).toMatchObject({ current: '0', target: '1' })
     await settle('vote', failure)

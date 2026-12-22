@@ -68,6 +68,12 @@ interface PostCardBaseProps {
    * 88px cover as the preview. The page gives it as a slot, such as `FormattedText`.
    */
   body?: ReactNode
+  /**
+   * The Translate control of a post with no text, in the `post` layout only: below the content
+   * and above the action row, outside any cover. A post with text puts it in `body`, under the
+   * text. Left out with `removal`.
+   */
+  translate?: ReactNode
   /** The vote pill. */
   vote: ReactNode
   /**
@@ -87,12 +93,6 @@ interface PostCardBaseProps {
    * community's picture, and left of the post on windows 1472px and wider. Pass a `BackLink`.
    */
   back?: ReactNode
-  /**
-   * The Join button, for a community the reader hasn't joined. Under 768px it is plain blue text
-   * after the time, separated by a dot, and from 768px the filled button at the right. It is
-   * one element, so a screen reader reads it once. Pass a `Button` of size `xs`.
-   */
-  join?: ReactNode
   /**
    * Hides a post's picture, gallery, embed, GIF, video, thumbnail or text behind a cover. An image, gallery, embed, GIF or video gets a
    * button that reveals it, and a link post's thumbnail stays covered with no button. A text
@@ -634,7 +634,7 @@ export function PostMedia(
  * the post through the title's link, and every other control sits above it. In the `post` layout
  * the title is the page's `h1` with no link, the header puts the author on its own line under the
  * community, the text isn't clamped, and nothing on the card opens the post. It has no state and
- * no handlers, so it renders on the server: the vote, save, share, more and join controls come in
+ * no handlers, so it renders on the server: the vote, save, share and more controls come in
  * as slots, and an island can supply them. It covers text, image, gallery, embed, GIF, video and
  * link posts.
  *
@@ -655,7 +655,6 @@ export function PostCard(props: PostCardProps) {
     flair,
     href,
     gate = false,
-    join,
     layout = 'feed',
     locked = false,
     more,
@@ -668,16 +667,17 @@ export function PostCard(props: PostCardProps) {
     spoiler = false,
     time,
     title,
+    translate,
     vote,
   } = props
   const postLayout = layout === 'post'
   const label = coverLabel(nsfw, spoiler)
-  const crowded = Boolean(join) || pinned || locked || archived
+  const crowded = pinned || locked || archived
   const titleId = `post-title-${postId}`
   const cross = crosspost && !removal ? crosspost : null
   const ownTitleDrawn = postLayout || !cross || cross.title.trim() !== title.trim()
   const heading = postLayout ? (
-    <h1 className={styles.title} id={titleId}>
+    <h1 className={styles.title} data-translate="" id={titleId}>
       {title}
     </h1>
   ) : ownTitleDrawn ? (
@@ -809,14 +809,6 @@ export function PostCard(props: PostCardProps) {
               ) : null}
             </div>
           ) : null}
-          {join ? (
-            <div className={styles.join}>
-              <span aria-hidden="true" className={styles.joinDot}>
-                •
-              </span>
-              {join}
-            </div>
-          ) : null}
           <div className={styles.more}>{more}</div>
         </div>
       </header>
@@ -908,6 +900,8 @@ export function PostCard(props: PostCardProps) {
           <div className={styles.postBody}>{body}</div>
         </Gate>
       ) : null}
+
+      {postLayout && !removal ? translate : null}
 
       <footer className={styles.actions} data-long={commentCount.length > 4 || undefined}>
         {vote}

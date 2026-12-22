@@ -72,10 +72,8 @@ export function FeedMemberButton(props: FeedMemberToggleProps) {
   const { formProps, isPending, view } = useMembership({
     ...props,
     memberLabel,
-    // The row leaves its list with the pressed button, unless the reader has moved on.
-    onSaved: () => {
-      if (form.current?.contains(document.activeElement)) focusAfterRow(form.current)
-    },
+    // The row leaves its list with the pressed button.
+    onSaved: () => focusAfterRow(form.current),
   })
   return (
     <form {...formProps} ref={form}>

@@ -79,7 +79,7 @@ describe('loadHoverCard', () => {
     })
     expect(await rendered({ kind: 'subreddit', name: 'pics' })).toMatch(/<span class="blurred">/)
     getSettings.mockResolvedValueOnce({ blurNsfw: false })
-    expect(await rendered({ kind: 'subreddit', name: 'pics' })).not.toContain('iconBlurred')
+    expect(await rendered({ kind: 'subreddit', name: 'pics' })).not.toContain('class="blurred"')
   })
 
   it.each([

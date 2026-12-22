@@ -16,7 +16,7 @@ function labels(container: HTMLElement) {
 }
 
 describe('comment menu', () => {
-  it('lists Edit comment, Report, Save, Copy as Markdown, Open on Reddit, Delete comment and Share, in that order', () => {
+  it('lists Edit comment, Save, Copy as Markdown, Open on Reddit and Delete comment, in that order', () => {
     const { container } = render(
       <CommentMenu
         {...COMMENT}
@@ -24,19 +24,15 @@ describe('comment menu', () => {
         delete={{ onClick: noop }}
         edit={{ onClick: noop }}
         openOnReddit="https://www.reddit.com/r/PlantClinic/comments/abc123/x/k3x9a/"
-        report={{ onClick: noop }}
         save={{ saved: false, onClick: noop }}
-        share={{ onClick: noop }}
       />,
     )
     expect(labels(container)).toEqual([
       'Edit comment',
-      'Report',
       'Save',
       'Copy as Markdown',
       'Open on Reddit',
       'Delete comment',
-      'Share',
     ])
     expect(container.querySelector('[id$="-title"]')?.textContent).toBe('Options')
   })
@@ -77,8 +73,8 @@ describe('comment menu', () => {
   it('builds the panel id from the comment, so two comments of a thread never share one', () => {
     const { container } = render(
       <>
-        <CommentMenu commentId="aaa" openOnReddit={REDDIT} report={{ onClick: noop }} />
-        <CommentMenu commentId="bbb" openOnReddit={REDDIT} report={{ onClick: noop }} />
+        <CommentMenu commentId="aaa" edit={{ onClick: noop }} openOnReddit={REDDIT} />
+        <CommentMenu commentId="bbb" edit={{ onClick: noop }} openOnReddit={REDDIT} />
       </>,
     )
     const ids = [...container.querySelectorAll('[popover]')].map((panel) => panel.id)
@@ -112,15 +108,5 @@ describe('comment menu', () => {
         .getByRole('button', { name: 'Delete comment', hidden: true })
         .getAttribute('aria-busy'),
     ).toBe('true')
-  })
-
-  it('marks Share as a phone-only row and leaves the other rows for every width', () => {
-    const { container } = render(
-      <CommentMenu {...COMMENT} report={{ onClick: noop }} share={{ onClick: noop }} />,
-    )
-    const rows = [...container.querySelectorAll('li')]
-    const share = rows.find((row) => row.textContent === 'Share')
-    expect(rows[0]?.className).not.toContain('phoneOnly')
-    expect(share?.className).toContain('phoneOnly')
   })
 })

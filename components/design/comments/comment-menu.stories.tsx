@@ -4,7 +4,6 @@ import preview from '@/.storybook/preview'
 import { CommentMenu } from '@/components/design/comments/comment-menu'
 import { noop, openMenu } from '@/components/design/story/menu-play'
 import { MenuStage } from '@/components/design/story/menu-stage'
-import { type Canvas, isWide } from '@/components/design/story/post-card-kit'
 
 const meta = preview.meta({
   title: 'Molecules/Comment menu',
@@ -21,19 +20,9 @@ function labelsIn(panel: HTMLElement) {
   return [...panel.querySelectorAll('li')].map((row) => row.textContent)
 }
 
-/** Share shows under 768px and is hidden from 768px up. */
-async function expectShareByWidth(canvas: Canvas) {
-  const share = canvas.getByRole('button', { hidden: true, name: 'Share' })
-  if (isWide()) {
-    await expect(share).not.toBeVisible()
-  } else {
-    await expect(share).toBeVisible()
-  }
-}
-
 /**
- * Someone else's comment: Report, Save, Copy as Markdown, Open on Reddit and Share, titled
- * Options. The last row opens a new tab and Share shows only under 768px.
+ * Someone else's comment: Save, Copy as Markdown and Open on Reddit, titled Options. The last
+ * row opens a new tab.
  *
  * @summary another reader's comment menu
  */
@@ -45,28 +34,19 @@ export const Open = meta.story({
         commentId="k3x9a"
         copyMarkdown={{ onClick: noop }}
         openOnReddit={REDDIT}
-        report={{ onClick: noop }}
         save={{ saved: false, onClick: noop }}
-        share={{ onClick: noop }}
       />
     </MenuStage>
   ),
-  play: async ({ canvas, canvasElement }) => {
+  play: async ({ canvasElement }) => {
     const { panel } = await openMenu(canvasElement)
-    await expect(labelsIn(panel)).toEqual([
-      'Report',
-      'Save',
-      'Copy as Markdown',
-      'Open on Reddit',
-      'Share',
-    ])
-    await expectShareByWidth(canvas)
+    await expect(labelsIn(panel)).toEqual(['Save', 'Copy as Markdown', 'Open on Reddit'])
   },
 })
 
 /**
- * The comment's author gets Edit comment and Delete comment in place of Report, with Copy as
- * Markdown, Open on Reddit and Share. The comment here is saved, so the Save row says Remove
+ * The comment's author also gets Edit comment and Delete comment, with Copy as Markdown and Open
+ * on Reddit. The comment here is saved, so the Save row says Remove
  * from saved, with the filled icon and no pressed state.
  *
  * @summary the comment author's own menu for a saved comment
@@ -82,7 +62,6 @@ export const YourOwnComment = meta.story({
         edit={{ onClick: noop }}
         openOnReddit={REDDIT}
         save={{ saved: true, onClick: noop }}
-        share={{ onClick: noop }}
       />
     </MenuStage>
   ),
@@ -94,11 +73,9 @@ export const YourOwnComment = meta.story({
       'Copy as Markdown',
       'Open on Reddit',
       'Delete comment',
-      'Share',
     ])
     const row = canvas.getByRole('button', { hidden: true, name: 'Remove from saved' })
     await expect(row.getAttribute('aria-pressed')).toBeNull()
-    await expectShareByWidth(canvas)
   },
 })
 
@@ -117,23 +94,18 @@ export const Saved = meta.story({
         commentId="k3x9a"
         copyMarkdown={{ onClick: noop }}
         openOnReddit={REDDIT}
-        report={{ onClick: noop }}
         save={{ saved: true, onClick: noop }}
-        share={{ onClick: noop }}
       />
     </MenuStage>
   ),
   play: async ({ canvas, canvasElement }) => {
     const { panel } = await openMenu(canvasElement)
     await expect(labelsIn(panel)).toEqual([
-      'Report',
       'Remove from saved',
       'Copy as Markdown',
       'Open on Reddit',
-      'Share',
     ])
     const row = canvas.getByRole('button', { hidden: true, name: 'Remove from saved' })
     await expect(row.getAttribute('aria-pressed')).toBeNull()
-    await expectShareByWidth(canvas)
   },
 })

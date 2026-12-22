@@ -22,7 +22,7 @@ import { LIST_STALE_MS, readerKey } from './reader-cache'
 /** Stop issuing requests when fewer than this many remain in the window. */
 export const MIN_REMAINING = 5
 
-/** Avatars, recent posts, sidebar extras, related communities and the account picture. */
+/** Avatars, recent posts, sidebar extras, related communities, reply names and the account picture. */
 export const EXTRA_RESERVE = 25
 /** The sidebar's lists, away from the pages that are about them. */
 export const LIST_RESERVE = 15

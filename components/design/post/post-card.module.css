@@ -83,7 +83,7 @@
 
   /*
    * One row of boxes: `.who` and `.end` only group the markup, so every item can be ordered on its
-   * own. A phone moves Join up next to the time; the spacer pushes what follows it to the right.
+   * own. The spacer pushes what follows it to the right.
    */
   .header {
     display: flex;
@@ -209,65 +209,10 @@
     margin-inline-start: var(--space-2);
   }
 
-  /* With Join or status icons in the header, a narrow card keeps only the mark's icon: the name stays on screen. */
+  /* With status icons in the header, a narrow card keeps only the mark's icon: the name stays on screen. */
   @container card (width < 400px) {
     .crowded [data-mark-text] {
       display: none;
-    }
-  }
-
-  .join,
-  .more {
-    position: relative;
-    z-index: 1;
-    flex: none;
-  }
-
-  .join {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-  }
-
-  .joinDot {
-    margin-inline-start: var(--space-1);
-    color: var(--text-2);
-
-    @media (width >= 768px) {
-      display: none;
-    }
-  }
-
-  /*
-   * Under 768px Join is blue text after the time, in the same 24px box and with the same
-   * 44px tap area, so nothing moves. The selector's weight beats the button's hover, pressed
-   * and disabled colors.
-   */
-  @media (width < 768px) {
-    .join {
-      order: 1;
-    }
-
-    .spacer,
-    .statuses,
-    .more {
-      order: 2;
-    }
-
-    .join :is(button, button:hover, button:active) {
-      padding-inline: 0;
-      background: none;
-      color: var(--link);
-    }
-
-    .join button:disabled {
-      color: var(--text-disabled);
-    }
-
-    @media (pointer: coarse) {
-      .join button::after {
-        inset: -11px -6px;
-      }
     }
   }
 
@@ -276,6 +221,9 @@
    * box reaches 8px past the card's padding.
    */
   .more {
+    position: relative;
+    z-index: 1;
+    flex: none;
     margin-inline-end: calc(-1 * var(--space-2));
 
     & > :is(button, a) {

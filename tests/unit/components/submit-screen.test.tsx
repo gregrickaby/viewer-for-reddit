@@ -21,6 +21,7 @@ vi.mock('next/navigation', async (importOriginal) => ({
 vi.mock('@/app/actions/submit', () => ({ createPost: vi.fn() }))
 vi.mock('@/lib/auth/session', () => ({ getUsername: async () => 'me' }))
 vi.mock('@/lib/reddit/recent', () => ({ readerTag: (name: string) => `tag-${name}` }))
+vi.mock('@/lib/settings', () => ({ getSettings: async () => ({ blurNsfw: true }) }))
 
 const { SubmitAnywhere, SubmitTo } = await import('@/components/submit/submit-screen')
 const { RedditForbiddenError, RedditRateLimitError } = await import('@/lib/reddit/errors')

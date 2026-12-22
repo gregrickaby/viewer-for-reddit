@@ -1,4 +1,7 @@
 // @vitest-environment happy-dom
+
+import { redirect } from 'next/navigation'
+import { Component, type ReactNode } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -13,16 +16,35 @@ const { UserFlairControl } = await import('@/components/islands/user-flair')
 const choices = [{ id: 'a', text: 'Fan', editable: false }]
 const ready = { ok: true, data: { status: 'ready', choices } }
 
+/** Keeps what reaches it, as Next's redirect boundary would. */
+class Boundary extends Component<
+  { children: ReactNode; caught: (error: unknown) => void },
+  { failed: boolean }
+> {
+  override state = { failed: false }
+  static getDerivedStateFromError = () => ({ failed: true })
+  override componentDidCatch(error: unknown) {
+    this.props.caught(error)
+  }
+  override render() {
+    return this.state.failed ? null : this.props.children
+  }
+}
+
+const caught = vi.fn()
+
 function draw() {
   render(
-    <UserFlairControl
-      avatar={null}
-      editable
-      flair={null}
-      name="ferns"
-      templateId={null}
-      username="reader_one"
-    />,
+    <Boundary caught={caught}>
+      <UserFlairControl
+        avatar={null}
+        editable
+        flair={null}
+        name="ferns"
+        templateId={null}
+        username="reader_one"
+      />
+    </Boundary>,
   )
   return () => fireEvent.click(screen.getByRole('button', { name: 'Edit user flair' }))
 }
@@ -30,6 +52,8 @@ function draw() {
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name, hidden: true }))
 
 beforeEach(() => {
+  caught.mockReset()
+  toast.mockReset()
   loadUserFlair.mockReset().mockResolvedValue(ready)
   saveUserFlair.mockReset().mockResolvedValue({ ok: true, data: undefined })
 })
@@ -105,6 +129,21 @@ describe('UserFlairControl', () => {
     vi.spyOn(panel, 'matches').mockReturnValue(false)
     press('Clear Flair')
     await waitFor(() => expect(toast).toHaveBeenCalledWith({ tone: 'error', message: 'No.' }))
+  })
+
+  it("lets an ended session's redirect through, without calling it a failed save", async () => {
+    // React reports what a boundary catches.
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    saveUserFlair.mockImplementation(async () => redirect('/api/auth/signout?reason=expired'))
+    draw()()
+    await screen.findByRole('radio', { name: 'Fan', hidden: true })
+    const panel = document.querySelector('[popover]')!
+    vi.spyOn(panel, 'matches').mockReturnValue(false)
+    press('Clear Flair')
+    await waitFor(() =>
+      expect(caught).toHaveBeenCalledWith(expect.objectContaining({ message: 'NEXT_REDIRECT' })),
+    )
+    expect(toast).not.toHaveBeenCalled()
   })
 
   it('reads again after a dropped connection', async () => {

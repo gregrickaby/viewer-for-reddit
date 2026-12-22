@@ -1,10 +1,13 @@
 'use client'
 
+import { unstable_rethrow } from 'next/navigation'
 import { useId, useState, useTransition, type ComponentProps } from 'react'
 
 import { loadUserFlair, saveUserFlair } from '@/app/actions/user-flair'
 import { UserFlair, UserFlairForm } from '@/components/design/community/user-flair'
 import { toast } from '@/lib/browser/toasts'
+
+import { trackWrite } from './writes-in-flight'
 
 interface UserFlairControlProps {
   /** The community's name. */
@@ -72,10 +75,12 @@ export function UserFlairControl({
     setError(undefined)
     startTransition(async () => {
       try {
-        const result = await saveUserFlair(formData)
+        const result = await trackWrite(saveUserFlair(formData))
         if (result.ok) document.getElementById(panelId)?.hidePopover?.()
         else failed(result.error.message)
-      } catch {
+      } catch (error) {
+        // An ended session's redirect goes through; only a dropped request is a failed save.
+        unstable_rethrow(error)
         failed("Couldn't save your flair. Try again.")
       }
     })

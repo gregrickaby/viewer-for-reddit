@@ -2,7 +2,7 @@ import type { ComponentType } from 'react'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
-import { ActivityComment } from '@/components/design/comments/activity-comment'
+import { ActivityComment, ReplyLine } from '@/components/design/comments/activity-comment'
 import { CommentMenu } from '@/components/design/comments/comment-menu'
 import { VoteComment } from '@/components/design/post/vote'
 import { noop } from '@/components/design/story/menu-play'
@@ -183,6 +183,22 @@ export const RepliedAlone = meta.story({
 })
 
 /**
+ * A list that reads the name late gives the line as a slot, and it looks as `replyTo` does.
+ *
+ * @summary a reply whose line comes as a slot
+ */
+export const ReplyLineSlot = meta.story({
+  name: 'Reply line slot',
+  tags: HIDDEN,
+  args: { reply: true, replyLine: <ReplyLine name="ivydan" /> },
+  play: async ({ canvas, canvasElement }) => {
+    const row = canvasElement.querySelector('article')!
+    await expect(row).toHaveTextContent(/fernfan replied to ivydan/)
+    await expect(getComputedStyle(canvas.getByText('ivydan')).color).toBe(STRONG)
+  },
+})
+
+/**
  * The text is never clamped: every paragraph and list shows, and the row grows with it.
  *
  * @summary a long comment shown in full
@@ -315,7 +331,7 @@ export const Marked = meta.story({
  */
 export const Removed = meta.story({
   name: 'Removed',
-  args: { removal: 'removed' },
+  args: { more: undefined, removal: 'removed' },
   play: async ({ canvas, canvasElement }) => {
     for (const picture of canvasElement.querySelectorAll('img')) {
       await waitFor(() => expect(picture.complete && picture.naturalWidth > 0).toBe(true))
@@ -323,6 +339,33 @@ export const Removed = meta.story({
     await expect(canvas.getByText('Comment removed')).toBeVisible()
     await expect(canvas.queryByRole('group', { name: 'Comment actions' })).toBeNull()
     await expect(canvas.queryByText(/same thing happen/)).toBeNull()
+  },
+})
+
+/**
+ * A saved comment that was deleted or removed keeps its "..." menu, to take it off the list.
+ * The vote, Reply and Share are left out.
+ *
+ * @summary a removed comment that is still saved
+ */
+export const RemovedSaved = meta.story({
+  name: 'Removed, saved',
+  args: {
+    more: (
+      <CommentMenu
+        commentId="k3x9a"
+        openOnReddit="https://www.reddit.com/r/PlantClinic/comments/abc123/x/k3x9a/"
+        save={{ saved: true, onClick: noop }}
+      />
+    ),
+    removal: 'deleted',
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('Comment deleted by user')).toBeVisible()
+    await expect(canvas.getByRole('button', { name: 'More' })).toBeVisible()
+    await expect(canvas.queryByRole('button', { name: 'Reply' })).toBeNull()
+    await expect(canvas.queryByRole('button', { name: 'Share' })).toBeNull()
+    await expect(canvas.queryByRole('button', { name: /^Upvote/ })).toBeNull()
   },
 })
 

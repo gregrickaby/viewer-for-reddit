@@ -18,7 +18,6 @@ import {
   expectNotRequested,
   hitAt,
   hitOnPicture,
-  join,
   mediaHolder,
   mediaProps,
   playEmbed,
@@ -125,7 +124,6 @@ const checkClickable: Check = async ({ canvas, canvasElement, userEvent }) => {
 
   for (const control of [
     canvas.getByRole('link', { name: 'r/PugLife' }),
-    canvas.getByRole('button', { name: 'Join' }),
     canvas.getByRole('button', { name: 'More' }),
     canvas.getByRole('button', { name: /^Upvote/ }),
     canvas.getByRole('button', { name: /^Downvote/ }),
@@ -164,7 +162,6 @@ const checkClickable: Check = async ({ canvas, canvasElement, userEvent }) => {
 const checkKeyboard: Check = async ({ canvas, canvasElement, userEvent }) => {
   const order = [
     'r/PugLife',
-    'Join',
     'More',
     'Our pug learned to open the back door',
     /^Upvote/,
@@ -272,7 +269,7 @@ export const Colors = meta.story({
 
 /**
  * The card is one link, and its buttons work on top of it. A click on empty card space opens the
- * post; a click on the community, Join, "...", the vote arrows, comments, Save or Share does its
+ * post; a click on the community, "...", the vote arrows, comments, Save or Share does its
  * own thing.
  *
  * @summary the card link and its buttons are all clickable
@@ -280,7 +277,7 @@ export const Colors = meta.story({
 export const Clickable = meta.story({
   tags: ['webkit'],
   name: 'Clickable',
-  args: { ...base, ...text, join },
+  args: { ...base, ...text },
   decorators: [inColumn],
   play: playCheck(checkClickable),
 })
@@ -313,14 +310,14 @@ export const InForms = meta.story({
 })
 
 /**
- * The tab order follows the page: community, Join, "...", the title, the vote arrows, comments,
+ * The tab order follows the page: community, "...", the title, the vote arrows, comments,
  * Save and Share. Focus shows a ring around the whole card, and the card fills as it does on hover.
  *
  * @summary the keyboard order and focus ring
  */
 export const Keyboard = meta.story({
   name: 'Keyboard',
-  args: { ...base, ...text, join },
+  args: { ...base, ...text },
   decorators: [inColumn],
   play: playCheck(checkKeyboard),
 })

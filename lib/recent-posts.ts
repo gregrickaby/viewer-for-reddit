@@ -38,11 +38,6 @@ export function parseEntries(value: string | undefined, reader: string): RecentE
   return new Set(entries.map(({ id }) => id)).size === entries.length ? entries : []
 }
 
-/** The reader's post ids, newest first. */
-export function parseRecent(value: string | undefined, reader: string): string[] {
-  return parseEntries(value, reader).map(({ id }) => id)
-}
-
 /** The cookie's value with this post first. Another reader's list is dropped. */
 export function addRecent(
   value: string | undefined,

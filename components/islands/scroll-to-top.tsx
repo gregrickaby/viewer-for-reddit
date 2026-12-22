@@ -13,9 +13,8 @@ const SHOW_AFTER = 200
 /**
  * A fixed button that returns to the top of the page once the reader has
  * scrolled past `SHOW_AFTER`, which is when a sentinel that tall at the top of
- * the page leaves the viewport. It shows from 768px up: on a phone the bottom tabs take its
- * place. It lives in the persistent layout, so it follows the reader across navigations. A post
- * over the page has its own, for the post's own scroll (`PostStack`).
+ * the page leaves the viewport. It lives in the persistent layout, so it follows the reader across
+ * navigations. A post over the page has its own, for the post's own scroll (`PostStack`).
  */
 export function ScrollToTop() {
   const [visible, setVisible] = useState(false)
