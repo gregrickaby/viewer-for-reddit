@@ -30,8 +30,8 @@ describe('logger', () => {
         count: 2,
       }
       await logger[level](`Failed ${PATH}`, fields)
-      expect(stub[level]).toHaveBeenLastCalledWith('Failed /user/redacted/m/plants', {
-        request: { method: 'GET', path: '/user/redacted/m/plants' },
+      expect(stub[level]).toHaveBeenLastCalledWith('Failed /user/redacted/m/redacted', {
+        request: { method: 'GET', path: '/user/redacted/m/redacted' },
         issues: [{ path: ['data', 0], message: 'at /r/u_redacted/about' }],
         url: '/search?q=redacted',
         count: 2,
@@ -49,7 +49,7 @@ describe('logger', () => {
   ])('still sends the message, and no raw fields, when they are %s', async (_, fields) => {
     const { logger } = await import('@/lib/logger')
     await logger.error(`Failed ${PATH}`, fields)
-    expect(stub.error).toHaveBeenLastCalledWith('Failed /user/redacted/m/plants', {
+    expect(stub.error).toHaveBeenLastCalledWith('Failed /user/redacted/m/redacted', {
       fields: 'unreadable',
     })
   })

@@ -47,7 +47,7 @@ describe('server spans, under the real tracer', () => {
   it('reach the Agent with no username or query string', { timeout: 30_000 }, async () => {
     const sent = await traces('on')
     expect(sent).toContain('/user/redacted')
-    expect(sent).toContain('/api/multi/user/redacted/m/plants/r/u_redacted')
+    expect(sent).toContain('/api/multi/user/redacted/m/redacted/r/u_redacted')
     expect(sent).toContain('/u/redacted/r/u_redacted')
     expect(sent).not.toMatch(/pandafan|mossfan|secretwords/)
   })

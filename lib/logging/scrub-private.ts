@@ -3,7 +3,8 @@
  * It works on text rather than a parsed URL, since error messages and stacks hold addresses too.
  * Every `q` goes, whatever the path: search and the communities filter both use it. A name goes
  * from `/user/<name>`, `/u/<name>`, and the profile community `u_<name>`, plain or encoded inside
- * another address. Route patterns such as `/user/[username]` stay.
+ * another address. A custom feed's name goes from `/m/<name>`
+ * and `/multis/<name>`. Route patterns such as `/user/[username]` and `/m/[multi]` stay.
  */
 
 /*
@@ -21,6 +22,9 @@ const SEARCH = /((?:[?&]|&amp;|\\u0026)q=)(?:[^&#\s"<>\\]|\\+(?!["\\]|u[0-9a-f]{
 const ENCODED_SEARCH =
   /(%((?:25)*)(?:3F|26)q(?:=|%\2(?:3D)))(?:(?!%\2(?:26|23))(?:[^&#\s"<>\\]|\\+(?!["\\]|u[0-9a-f]{4})))+/gi
 
+/** A custom feed's name, which the reader typed: `/m/<name>` or `/multis/<name>`. */
+const FEED_PATH = /((?:\/|%(?:25)*2F)(?:m|multis)(?:\/|%(?:25)*2F))[\w-]+/gi
+
 /** The name in `/user/<name>` or `/u/<name>`, its slashes written or encoded. */
 const USER_PATH = /((?:\/|%(?:25)*2F)(?:user|u)(?:\/|%(?:25)*2F))[\w-]+/gi
 
@@ -32,6 +36,7 @@ export function scrubText(text: string): string {
   return text
     .replace(SEARCH, '$1redacted')
     .replace(ENCODED_SEARCH, '$1redacted')
+    .replace(FEED_PATH, '$1redacted')
     .replace(USER_PATH, '$1redacted')
     .replace(PROFILE, '$1redacted')
 }

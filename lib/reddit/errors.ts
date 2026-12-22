@@ -62,9 +62,14 @@ export class RedditApiError extends RedditError {
   }
 }
 
-/** An API path safe to log: no query, and no username in `/user/<name>` or `u_<name>`. */
+/**
+ * An API path safe to log: no query, no username in `/user/<name>` or `u_<name>`, and no
+ * custom feed name after `/m/` or `/multis/`.
+ */
 export function redactEndpoint(endpoint: string): string {
-  return endpoint.replace(/\?.*$/, '').replace(/(\/user\/|(?<=[/+])u_)[\w-]+/gi, '$1:name')
+  return endpoint
+    .replace(/\?.*$/, '')
+    .replace(/(\/(?:user|m|multis)\/|(?<=[/+])u_)[\w-]+/gi, '$1:name')
 }
 
 /** An envelope (not an individual listing item) failed validation. */

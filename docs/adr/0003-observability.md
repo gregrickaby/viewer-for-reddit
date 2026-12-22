@@ -18,7 +18,7 @@ The app uses the `@gregrickaby/next-datadog` package for Datadog. Server code lo
 What a reader types, and the usernames in addresses, stay out of Datadog. Community names, post ids and title slugs in addresses do reach it.
 
 - Click names are masked (`defaultPrivacyLevel: 'mask'`). A control is named only by `data-dd-action-name`, on the Join and Follow buttons, Save on a post, and Sort. Datadog sends that attribute as it is, and element ids and class names too.
-- `lib/logging/scrub-private.ts` replaces usernames in addresses (`/user/<name>`, `/u/<name>`, `u_<name>`) and the value of every `q` parameter, plain or encoded inside another address. It runs on every RUM event, browser log, and server log before it is sent. Route patterns such as `/user/[username]` stay, so RUM views still group.
+- `lib/logging/scrub-private.ts` replaces usernames in addresses (`/user/<name>`, `/u/<name>`, `u_<name>`), custom feeds' names (`/m/<name>`, `/multis/<name>`), and the value of every `q` parameter, plain or encoded inside another address. It runs on every RUM event, browser log, and server log before it is sent. Route patterns such as `/user/[username]` stay, so RUM views still group.
 - An error whose cause holds either is dropped from RUM, which can't edit causes. Causes rarely hold a page address (stack frames point at the site's scripts), so few errors are lost.
 - A failed request's response body is removed from its browser log.
 - `npm start` sets `DD_TRACE_OBFUSCATION_QUERY_STRING_REGEXP='.*'`, so APM spans carry no query strings.

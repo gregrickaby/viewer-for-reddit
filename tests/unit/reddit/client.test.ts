@@ -94,11 +94,11 @@ describe('redditFetch', () => {
     ['an error status', '{}', { status: 500 }],
     ['a page that is not JSON', '<html>', { status: 200 }],
     ['a redirect', '', { status: 302 }],
-  ])('leaves the username out of the message for %s', async (_case, body, init) => {
+  ])('leaves the username and feed name out of the message for %s', async (_case, body, init) => {
     respond(body, init)
     await expect(
       redditFetch('/api/multi/user/some-reader_1/m/plants', { token: 't', method: 'POST' }),
-    ).rejects.toThrow(/\/user\/:name\/m\/plants$/)
+    ).rejects.toThrow(/\/user\/:name\/m\/:name$/)
   })
 
   it.each([

@@ -79,7 +79,7 @@ describe('what a schema failure keeps of the path', () => {
   it.each([
     ['/user/some-reader_1/saved', '/user/:name/saved'],
     ['/user/some-reader_1/about', '/user/:name/about'],
-    ['/api/multi/user/some-reader_1/m/plants', '/api/multi/user/:name/m/plants'],
+    ['/api/multi/user/some-reader_1/m/plants', '/api/multi/user/:name/m/:name'],
     ['/r/pics+u_some-reader_1/hot', '/r/pics+u_:name/hot'],
     ['/r/U_some-reader_1/hot', '/r/U_:name/hot'],
     ['/search?q=secret+words', '/search'],
