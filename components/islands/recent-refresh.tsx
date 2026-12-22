@@ -1,0 +1,123 @@
+'use client'
+
+import { usePathname } from 'next/navigation'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+
+import { loadRecentPosts } from '@/app/actions/recent-box'
+import { recentCookie, rememberedIds } from '@/lib/recent-posts'
+
+/** Frames the feed is on screen before the box changes, so its scroll has been put back. */
+const SETTLE_FRAMES = 2
+const WAIT_MS = 2000
+
+interface Anchor {
+  post: Element
+  top: number
+}
+
+/** The feed post being read: the first that starts on screen, else the one across the top. */
+function readingAnchor(marker: Element | null): Anchor | null {
+  const feed = marker?.closest('[data-page-columns]')?.firstElementChild
+  if (!feed || window.scrollY === 0) return null
+  const posts = [...feed.querySelectorAll('article')].filter((el) => el.getClientRects().length)
+  const post =
+    posts.find((el) => el.getBoundingClientRect().top >= 0) ??
+    posts.find((el) => el.getBoundingClientRect().bottom > 0)
+  return post ? { post, top: post.getBoundingClientRect().top } : null
+}
+
+/**
+ * Runs once Home is on screen again. A quick answer can arrive while Back is still drawing the
+ * page, before the scroll position returns, and nothing could hold the post in place then.
+ */
+function onceSettled(marker: Element | null, run: () => void) {
+  const started = performance.now()
+  let frames = 0
+  const tick = () => {
+    const feed = marker?.closest('[data-page-columns]')?.firstElementChild
+    frames = feed?.checkVisibility?.() === false ? 0 : frames + 1
+    if (frames > SETTLE_FRAMES || performance.now() - started > WAIT_MS) run()
+    else requestAnimationFrame(tick)
+  }
+  requestAnimationFrame(tick)
+}
+
+/**
+ * Keeps Home's recent posts box true without reloading the feed. Home stays rendered while a
+ * post is open, and Back shows it as it was, so on the way back this compares the cookie with
+ * what the box was drawn from and asks the server for a new box only when they differ.
+ * A box appearing or leaving changes the feed's width, so the post being read is held in place.
+ */
+export function RecentRefresh({
+  children,
+  seen,
+  stamp,
+}: {
+  /** The box as the page rendered it. */
+  children: ReactNode
+  /** The post ids that render drew. */
+  seen: string
+  /** Differs for each server render, whose box then replaces a fetched one. */
+  stamp: number
+}) {
+  const pathname = usePathname()
+  const marker = useRef<HTMLSpanElement>(null)
+  const [fetched, setFetched] = useState<{ stamp: number; box: ReactNode } | null>(null)
+  /** The ids last drawn or asked for, so one change asks once, whether or not it works. */
+  const known = useRef({ stamp, ids: seen })
+  const turn = useRef(0)
+  const anchor = useRef<Anchor | null>(null)
+
+  useEffect(() => {
+    if (known.current.stamp !== stamp) known.current = { stamp, ids: seen }
+    // A post over Home has its own path: wait until the reader is back.
+    if (pathname !== '/home') return
+
+    function show(box: ReactNode, asked: number) {
+      onceSettled(marker.current, () => {
+        if (asked !== turn.current) return
+        anchor.current = readingAnchor(marker.current)
+        setFetched({ stamp, box })
+      })
+    }
+
+    function check() {
+      const ids = rememberedIds(recentCookie(document.cookie))
+      if (ids === known.current.ids) return
+      known.current = { stamp, ids }
+      const asked = ++turn.current
+      if (!ids) return show(null, asked)
+      loadRecentPosts().then(
+        (result) => {
+          if (result.ok) show(result.data, asked)
+        },
+        // A dropped connection leaves what was there.
+        () => {},
+      )
+    }
+
+    // The browser can bring the whole page back without rendering it again.
+    function onPageShow(event: PageTransitionEvent) {
+      if (event.persisted) check()
+    }
+
+    check()
+    window.addEventListener('pageshow', onPageShow)
+    return () => window.removeEventListener('pageshow', onPageShow)
+  }, [pathname, seen, stamp])
+
+  useLayoutEffect(() => {
+    const held = anchor.current
+    anchor.current = null
+    if (!held) return
+    const moved = held.post.getBoundingClientRect().top - held.top
+    if (moved) window.scrollBy({ top: moved, behavior: 'instant' })
+  }, [fetched])
+
+  return (
+    <>
+      <span hidden ref={marker} />
+      {fetched?.stamp === stamp ? fetched.box : children}
+    </>
+  )
+}

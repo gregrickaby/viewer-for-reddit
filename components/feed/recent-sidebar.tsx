@@ -6,6 +6,7 @@ import {
   RecentPostsSkeleton,
   type RecentPost,
 } from '@/components/design/feed/recent-posts'
+import { RecentRefresh } from '@/components/islands/recent-refresh'
 import { formAction } from '@/lib/actions/form-action'
 import { isoTime, timeAgo } from '@/lib/format'
 import { optionalRead } from '@/lib/reddit/optional-read'
@@ -42,8 +43,8 @@ export function mapRecentPost(
   }
 }
 
-async function Posts() {
-  const posts = await optionalRead('recent-posts', () => getRecentPosts(), [])
+/** The box for these posts, or nothing when there are none. */
+export async function recentBox(posts: PostView[]) {
   if (posts.length === 0) return null
   const [{ blurNsfw }, now] = await Promise.all([getSettings(), requestTime()])
   return (
@@ -54,14 +55,21 @@ async function Posts() {
   )
 }
 
+async function Posts() {
+  return recentBox(await optionalRead('recent-posts', () => getRecentPosts(), []))
+}
+
 /** Holds no place for a reader with nothing remembered. */
 async function Remembered() {
   const ids = await optionalRead('recent-ids', getRecentIds, [])
-  if (ids.length === 0) return null
   return (
-    <Suspense fallback={<RecentPostsSkeleton />}>
-      <Posts />
-    </Suspense>
+    <RecentRefresh seen={ids.join('.')} stamp={await requestTime()}>
+      {ids.length > 0 ? (
+        <Suspense fallback={<RecentPostsSkeleton />}>
+          <Posts />
+        </Suspense>
+      ) : null}
+    </RecentRefresh>
   )
 }
 

@@ -692,12 +692,6 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
   }
 
   if (p === '/api/v1/me') return send(response, 200, ME)
-  // Posts by fullname, such as Home's recent posts.
-  if (p === '/api/info') {
-    const wanted = new Set((q.get('id') ?? '').split(','))
-    const found = [...state.frontPage, ...LINKS].filter((link) => wanted.delete(String(link.name)))
-    return send(response, 200, listing('t3', found.map(withViewerState)))
-  }
   // A banned community: every read of it is a 404 whose body says why.
   if (/^\/r\/bannedfern\//.test(p))
     return send(response, 404, { reason: 'banned', message: 'Not Found', error: 404 })
@@ -779,20 +773,30 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
       ])
     return send(response, 200, posts)
   }
+  // Things by fullname: posts, comments and communities. A post carries no `sr_detail` here,
+  // as Reddit's doesn't, so a community's look comes from its own `t5`.
   if (p === '/api/info') {
     const wanted = new Set((q.get('id') ?? '').split(','))
-    const links = [...LINKS.map(withViewerState), liveLink()]
-    const comments = [...LINKS.flatMap(threadComments), ...liveComments()]
+    const posts: Json[] = [...state.frontPage, ...LINKS, liveLink()]
+    const things: Array<{ kind: string; data: Json }> = [
+      ...posts.map((data) => ({ kind: 't3', data: { ...withViewerState(data), sr_detail: null } })),
+      ...[...LINKS.flatMap(threadComments), ...liveComments()].map((data) => ({
+        kind: 't1',
+        data,
+      })),
+      ...posts.map((post) => ({
+        kind: 't5',
+        data: {
+          ...subreddit(String(post.subreddit)),
+          id: String(post.subreddit_id).slice(3),
+          name: String(post.subreddit_id),
+        },
+      })),
+    ]
+    const children = things.filter((child) => wanted.delete(String(child.data.name)))
     return send(response, 200, {
       kind: 'Listing',
-      data: {
-        after: null,
-        before: null,
-        children: [
-          ...links.map((data) => ({ kind: 't3', data })),
-          ...comments.map((data) => ({ kind: 't1', data })),
-        ].filter((child) => wanted.has(String(child.data.name))),
-      },
+      data: { after: null, before: null, children },
     })
   }
   if ((match = /^\/api\/v1\/([^/]+)\/post_requirements$/.exec(p)))

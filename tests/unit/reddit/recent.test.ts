@@ -52,9 +52,60 @@ describe('getRecentPosts', () => {
     expect(redditFetch).toHaveBeenCalledTimes(1)
     expect(redditFetch).toHaveBeenCalledWith('/api/info', {
       token: 'tok',
-      query: { id: `t3_${second},t3_${first}`, sr_detail: 'true' },
+      query: { id: `t3_${second},t3_${first}` },
     })
     expect(posts.map((post) => post.id)).toEqual([second, first])
+  })
+
+  it('asks for posts and their communities in one call, and takes the icon from the community', async () => {
+    const [first, second] = links.map((link) => ({
+      ...link,
+      id: String(link.id),
+      subreddit_id: 't5_abc12',
+    }))
+    const community = {
+      ...samples('Subreddit')[0]!,
+      id: 'abc12',
+      name: 't5_abc12',
+      community_icon: 'https://styles.redditmedia.com/icon.png?a=1&amp;b=2',
+      primary_color: '#ff4500',
+      over18: true,
+    }
+    remember([`${first!.id}-abc12`, `${second!.id}-abc12`])
+    redditFetch.mockResolvedValue({
+      kind: 'Listing',
+      data: {
+        children: [
+          { kind: 't3', data: first },
+          { kind: 't3', data: second },
+          { kind: 't5', data: community },
+        ],
+      },
+    })
+
+    const posts = await getRecentPosts()
+
+    expect(redditFetch).toHaveBeenCalledTimes(1)
+    expect(redditFetch).toHaveBeenCalledWith('/api/info', {
+      token: 'tok',
+      query: { id: `t3_${first!.id},t3_${second!.id},t5_abc12` },
+    })
+    expect(posts).toHaveLength(2)
+    expect(posts[0]).toMatchObject({
+      communityIcon: 'https://styles.redditmedia.com/icon.png?a=1&b=2',
+      communityColor: '#ff4500',
+      communityNsfw: true,
+    })
+  })
+
+  it('keeps the generic icon for a cookie written without community ids', async () => {
+    remember([String(links[0]!.id)])
+    redditFetch.mockResolvedValue(listing([links[0]]))
+
+    const [post] = await getRecentPosts()
+
+    expect(post!.communityIcon).toBeUndefined()
+    expect(redditFetch.mock.calls[0]![1]!.query.id).toBe(`t3_${links[0]!.id}`)
   })
 
   it('leaves out missing, removed and deleted posts', async () => {
@@ -73,6 +124,7 @@ describe('getRecentPosts', () => {
     ['no cookie', () => {}],
     ["another account's cookie", () => remember(['abc'], 'kn0thing')],
     ['a tampered cookie', () => remember(['abc', '../../me'])],
+    ['a tampered community id', () => remember(['abc-../../me'])],
     [
       'no session',
       () => {

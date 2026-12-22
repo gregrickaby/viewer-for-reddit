@@ -25,5 +25,8 @@ describe('RememberPost', () => {
 
     view.rerender(<RememberPost id="def" reader="tag" />)
     expect(written.at(-1)).toContain('rv_recent=tag.def.abc.old;')
+
+    view.rerender(<RememberPost community="2qh1i" id="ghi" reader="tag" />)
+    expect(written.at(-1)).toContain('rv_recent=tag.ghi-2qh1i.def.abc.old;')
   })
 })

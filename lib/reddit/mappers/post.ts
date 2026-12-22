@@ -32,6 +32,7 @@ export function mapPost(link: RedditLink, viewer: string | null = null): PostVie
     id: link.id,
     fullname: `t3_${link.id}`,
     subreddit: link.subreddit,
+    subredditId: link.subreddit_id?.replace(/^t5_/, ''),
     author: authorName(link.author),
     title: link.title,
     permalink: postPath(link),

@@ -140,6 +140,8 @@ export interface PostView {
   id: string
   fullname: `t3_${string}`
   subreddit: string
+  /** The community's id without its `t5_` prefix. */
+  subredditId?: string
   /** null when the account is deleted. */
   author: string | null
   title: string

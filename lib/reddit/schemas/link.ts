@@ -28,6 +28,7 @@ export const Link = LinkSchema.pick({
   id: true,
   name: true,
   subreddit: true,
+  subreddit_id: true,
   author: true,
   title: true,
   permalink: true,
@@ -66,6 +67,8 @@ export const Link = LinkSchema.pick({
   is_gallery: true,
   crosspost_parent: true,
 }).extend({
+  // Only the recent posts read needs it, so a post without one still shows.
+  subreddit_id: z.string().nullish().catch(null),
   suggested_sort: z.string().nullish(),
   subreddit_type: z.string().nullish(),
   quarantine: z.boolean().nullish(),

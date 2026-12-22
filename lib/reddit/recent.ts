@@ -3,10 +3,11 @@ import 'server-only'
 import { createHmac } from 'node:crypto'
 import { cookies } from 'next/headers'
 import { cache } from 'react'
+import * as z from 'zod'
 
 import { getUsername, requireAuth } from '@/lib/auth/session'
 import { env } from '@/lib/env'
-import { parseRecent, RECENT_COOKIE } from '@/lib/recent-posts'
+import { parseEntries, RECENT_COOKIE } from '@/lib/recent-posts'
 import type { PostView } from '@/lib/view-models'
 
 import { redditFetch } from './client'
@@ -14,6 +15,9 @@ import { parseListing } from './listing'
 import { mapPost } from './mappers/post'
 import { isThingId } from './names'
 import { LinkThing } from './schemas/link'
+import { SubredditThing, type RedditSubreddit } from './schemas/subreddit'
+
+const InfoThing = z.discriminatedUnion('kind', [LinkThing, SubredditThing])
 
 /**
  * What ties the recent posts cookie to one account without naming it. It is keyed with the
@@ -26,31 +30,54 @@ export function readerTag(username: string): string {
     .slice(0, 22)
 }
 
-/** The signed-in reader's remembered post ids, newest first. Calls nothing on Reddit. */
-export async function getRecentIds(): Promise<string[]> {
+/** The signed-in reader's remembered posts, newest first. Calls nothing on Reddit. */
+async function getRecentEntries() {
   const [jar, username] = await Promise.all([cookies(), getUsername()])
   if (!username) return []
-  const ids = parseRecent(jar.get(RECENT_COOKIE)?.value, readerTag(username))
-  return ids.every(isThingId) ? ids : []
+  const entries = parseEntries(jar.get(RECENT_COOKIE)?.value, readerTag(username))
+  const valid = entries.every(
+    ({ id, community }) => isThingId(id) && (community === undefined || isThingId(community)),
+  )
+  return valid ? entries : []
+}
+
+/** The ids of `getRecentEntries`' posts. */
+export async function getRecentIds(): Promise<string[]> {
+  return (await getRecentEntries()).map(({ id }) => id)
 }
 
 /**
  * The remembered posts Reddit still shows, in one call, or in none when nothing is remembered.
+ * The same call asks for their communities, since `/api/info` adds no `sr_detail` to a post.
  * Kept for one request only, so it is never shared between readers and follows the cookie.
  */
 export const getRecentPosts = cache(async (): Promise<PostView[]> => {
-  const ids = await getRecentIds()
-  if (ids.length === 0) return []
+  const entries = await getRecentEntries()
+  if (entries.length === 0) return []
   const { accessToken } = await requireAuth()
   const path = '/api/info'
+  const communityIds = new Set(entries.flatMap(({ community }) => community ?? []))
   const json = await redditFetch(path, {
     token: accessToken,
-    query: { id: ids.map((id) => `t3_${id}`).join(','), sr_detail: 'true' },
+    query: {
+      id: [
+        ...entries.map(({ id }) => `t3_${id}`),
+        ...[...communityIds].map((id) => `t5_${id}`),
+      ].join(','),
+    },
   })
-  const posts = new Map(
-    parseListing(json, LinkThing, path).items.map((item) => [item.data.id, mapPost(item.data)]),
+  const { items } = parseListing(json, InfoThing, path)
+  const communities = new Map<string, RedditSubreddit>(
+    items.flatMap((item) => (item.kind === 't5' ? [[`t5_${item.data.id}`, item.data]] : [])),
   )
-  return ids.flatMap((id) => {
+  const posts = new Map(
+    items.flatMap((item) => {
+      if (item.kind !== 't3') return []
+      const detail = communities.get(item.data.subreddit_id ?? '')
+      return [[item.data.id, mapPost({ ...item.data, sr_detail: detail })] as const]
+    }),
+  )
+  return entries.flatMap(({ id }) => {
     const post = posts.get(id)
     return post && !post.removal ? [post] : []
   })

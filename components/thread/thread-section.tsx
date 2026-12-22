@@ -144,7 +144,13 @@ export async function ThreadSection({ params, searchParams }: ThreadSectionProps
   const me = await getUsername()
   return (
     <>
-      {me ? <RememberPost id={thread.post.id} reader={readerTag(me)} /> : null}
+      {me ? (
+        <RememberPost
+          community={thread.post.subredditId}
+          id={thread.post.id}
+          reader={readerTag(me)}
+        />
+      ) : null}
       <Pulled request={request}>{await drawThread(thread, query)}</Pulled>
     </>
   )
