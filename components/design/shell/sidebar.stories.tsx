@@ -1,11 +1,11 @@
 import Link from 'next/link'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { SearchBox } from '@/components/design/search/search-box'
 import { NavList, type NavRow, type NavSection } from '@/components/design/shell/nav-list'
-import { Sidebar, SidebarButton } from '@/components/design/shell/sidebar'
+import { Sidebar, SidebarButton, SidebarToggleButton } from '@/components/design/shell/sidebar'
 import { SiteHeader } from '@/components/design/shell/site-header'
 import {
   boxOf,
@@ -219,10 +219,12 @@ function Stage({
   children,
   id,
   menu = false,
+  toggle,
 }: {
   children: ReactNode
   id: string
   menu?: boolean
+  toggle?: ReactNode
 }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minBlockSize: '100vh' }}>
@@ -234,7 +236,9 @@ function Stage({
         settings={<Action aria-label="Settings" icon="settings" place="header" />}
       />
       <div style={{ display: 'flex', flex: 1, alignItems: 'flex-start', minBlockSize: 0 }}>
-        <Sidebar id={id}>{children}</Sidebar>
+        <Sidebar id={id} toggle={toggle}>
+          {children}
+        </Sidebar>
         <main
           style={{
             flex: 1,
@@ -822,5 +826,199 @@ export const FoldSections = meta.story({
         ),
       )
     })
+  }),
+})
+
+/** Writes the choice where the styles read it, as the app's island does. */
+function setNav(expanded: boolean) {
+  document.documentElement.dataset.nav = expanded ? 'expanded' : 'collapsed'
+}
+
+function Folding({ id, start }: { id: string; start: boolean }) {
+  const [expanded, setExpanded] = useState(start)
+  return (
+    <Stage
+      id={id}
+      toggle={
+        <SidebarToggleButton
+          controls={id}
+          expanded={expanded}
+          onToggle={() => {
+            setNav(!expanded)
+            setExpanded(!expanded)
+          }}
+        />
+      }
+    >
+      <NavList rows={TOP_ROWS} sections={SECTIONS} />
+    </Stage>
+  )
+}
+
+/** Sets the choice before the story draws, so it opens in its state, and clears it afterwards. */
+function remembered(expanded: boolean) {
+  return () => {
+    setNav(expanded)
+    return () => {
+      delete document.documentElement.dataset.nav
+    }
+  }
+}
+
+function partsOf(canvasElement: HTMLElement) {
+  const nav = sidebarIn(canvasElement)
+  return {
+    nav,
+    column: nav.parentElement!,
+    button: canvasElement.querySelector<HTMLButtonElement>('button[aria-controls]')!,
+    zone: canvasElement.querySelector<HTMLElement>('[data-hover-zone]')!,
+    main: canvasElement.querySelector('main')!,
+  }
+}
+
+function shownLinks(nav: HTMLElement) {
+  return [...nav.querySelectorAll('a')].filter((link) =>
+    link.checkVisibility({ visibilityProperty: true }),
+  )
+}
+
+async function expectWidth(column: HTMLElement, width: number) {
+  await waitFor(() => expect(Math.round(column.getBoundingClientRect().width)).toBe(width))
+}
+
+/** The button is a 32px circle with its middle on the column's edge. */
+async function expectButtonOnEdge(button: HTMLElement, edge: number) {
+  await waitFor(() => expect(boxOf(button)).toEqual({ width: 32, height: 32 }))
+  await waitFor(() => {
+    const rect = button.getBoundingClientRect()
+    return expect(Math.round(rect.left + rect.width / 2)).toBe(edge)
+  })
+}
+
+/**
+ * From 1200px a round button sits on the sidebar's edge and collapses it.
+ *
+ * @summary the expanded sidebar with its collapse button
+ */
+export const WithCollapseButton = meta.story({
+  name: 'With the collapse button',
+  beforeEach: remembered(true),
+  render: () => <Folding id="sidebar-story-expanded" start />,
+  play: async ({ canvasElement }) => {
+    if (await expectPhoneHidden(canvasElement)) return
+    await waitForTheme()
+    const restore = await setTestViewport(1280, 800)
+    try {
+      if (window.innerWidth < 1200) return
+      const { button, column, nav } = partsOf(canvasElement)
+      await expectWidth(column, 272)
+      await expect(button).toHaveAccessibleName('Collapse navigation')
+      await expect(button).toHaveAttribute('aria-expanded', 'true')
+      await expect(button).toHaveAttribute('aria-controls', nav.id)
+      await expectButtonOnEdge(button, 272)
+      await expect(Math.round(button.getBoundingClientRect().top)).toBe(77)
+      await expect(getComputedStyle(button).backgroundColor).toBe(byTheme(...CARD))
+      await expect(shownLinks(nav).length).toBeGreaterThan(0)
+    } finally {
+      await restore()
+    }
+  },
+})
+
+/**
+ * Collapsed to a 32px strip with the button on its edge. The page column moves over, and a mouse
+ * resting on the strip slides the whole sidebar over the page.
+ *
+ * @summary the collapsed sidebar
+ */
+export const Collapsed = meta.story({
+  beforeEach: remembered(false),
+  render: () => <Folding id="sidebar-story-collapsed" start={false} />,
+  play: async ({ canvasElement }) => {
+    if (await expectPhoneHidden(canvasElement)) return
+    await waitForTheme()
+    const restore = await setTestViewport(1280, 800)
+    try {
+      if (window.innerWidth < 1200) return
+      const { button, column, main, nav, zone } = partsOf(canvasElement)
+      await expectWidth(column, 32)
+      await expect(Math.round(main.getBoundingClientRect().left)).toBe(32)
+      await expect(button).toHaveAccessibleName('Expand navigation')
+      await expect(button).toHaveAttribute('aria-expanded', 'false')
+      await expectButtonOnEdge(button, 32)
+      await waitFor(() => expect(shownLinks(nav)).toHaveLength(0))
+      await waitFor(() => expect(Math.round(nav.getBoundingClientRect().right)).toBe(32))
+      const link = nav.querySelector('a')!
+      link.focus()
+      await expect(document.activeElement).not.toBe(link)
+
+      // To the side of the closed sidebar, so the hover lands on the zone itself.
+      if (await hoverWithMouse(zone, { x: 40, y: 200 })) {
+        await waitFor(() => expect(Math.round(nav.getBoundingClientRect().left)).toBe(0))
+        await waitFor(() => expect(shownLinks(nav).length).toBeGreaterThan(0))
+        await expect(Math.round(column.getBoundingClientRect().width)).toBe(32)
+        // The button rides the flyout's edge, clear of the first row, and hovering it keeps it open.
+        await expectButtonOnEdge(button, 272)
+        const icon = nav.querySelector('a svg')!.getBoundingClientRect()
+        const box = button.getBoundingClientRect()
+        await expect(
+          box.left < icon.right &&
+            icon.left < box.right &&
+            box.top < icon.bottom &&
+            icon.top < box.bottom,
+        ).toBe(false)
+        await hoverWithMouse(button)
+        await new Promise((resolve) => setTimeout(resolve, 500))
+        await expect(Math.round(nav.getBoundingClientRect().left)).toBe(0)
+        await expect(shownLinks(nav).length).toBeGreaterThan(0)
+        await expectButtonOnEdge(button, 272)
+        await hoverWithMouse(main.querySelector('p')!)
+        await waitFor(() => expect(shownLinks(nav)).toHaveLength(0))
+        await waitFor(() => expect(Math.round(nav.getBoundingClientRect().right)).toBe(32))
+        await expectButtonOnEdge(button, 32)
+        // Reaching for the closed button doesn't open the sidebar under it.
+        await hoverWithMouse(button)
+        await new Promise((resolve) => setTimeout(resolve, 500))
+        await expect(Math.round(nav.getBoundingClientRect().right)).toBe(32)
+      }
+    } finally {
+      await restore()
+    }
+  },
+})
+
+/**
+ * Collapses and expands by keyboard, with focus staying on the button.
+ */
+export const CollapseAndExpand = meta.story({
+  name: 'Collapse and expand',
+  tags: HIDDEN,
+  beforeEach: remembered(true),
+  render: () => <Folding id="sidebar-story-folding" start />,
+  play: withMoves(async ({ canvasElement, userEvent: user }) => {
+    if (await expectPhoneHidden(canvasElement)) return
+    const restore = await setTestViewport(1280, 800)
+    try {
+      if (window.innerWidth < 1200) return
+      const { button, column, nav } = partsOf(canvasElement)
+      const press = async () => {
+        if (!(await pressKey('Enter'))) await user.keyboard('{Enter}')
+      }
+      await interact(async () => {
+        button.focus()
+        await press()
+        await waitFor(() => expect(button).toHaveAttribute('aria-expanded', 'false'))
+        await expectWidth(column, 32)
+        await waitFor(() => expect(shownLinks(nav)).toHaveLength(0))
+        await expect(document.activeElement).toBe(button)
+        await press()
+        await waitFor(() => expect(button).toHaveAttribute('aria-expanded', 'true'))
+        await expectWidth(column, 272)
+        await waitFor(() => expect(shownLinks(nav).length).toBeGreaterThan(0))
+        await expect(document.activeElement).toBe(button)
+      })
+    } finally {
+      await restore()
+    }
   }),
 })

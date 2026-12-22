@@ -21,11 +21,18 @@
     }
   }
 
+  /* What a post over the page and the search page leave for a collapsed sidebar. */
+  html[data-nav='collapsed'] .shell {
+    --sidebar-width: 32px;
+  }
+
   /* The sidebar is a column from 1200px; below that it opens from the header's Menu button. */
   .body {
     @media (width >= 1200px) {
       display: grid;
-      grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+
+      /* The sidebar's column sets its own width, and animates it when it collapses. */
+      grid-template-columns: auto minmax(0, 1fr);
       align-items: start;
     }
   }

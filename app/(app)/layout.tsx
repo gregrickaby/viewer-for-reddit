@@ -36,7 +36,8 @@ export const ensureStatic = 'shell'
  * The signed-in shell. The header, the sidebar's top rows and the bottom tabs prerender; the
  * account button, the gear and the sidebar lists stream in behind their own boundaries. The
  * sidebar is one element: a static column from 1200px and a `popover` panel opened from the
- * header below that, so it needs no JavaScript either way. A post opened from inside the app
+ * header below that, so it needs no JavaScript either way. With script, a button on the column's
+ * edge collapses it. A post opened from inside the app
  * renders in the `post` slot, first in `<main>`, over the page it came from.
  */
 export default function AppLayout({ children, post }: LayoutProps<'/'>) {

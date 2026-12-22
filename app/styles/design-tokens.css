@@ -104,6 +104,12 @@
     --nav-pressed: light-dark(#00000026, #ffffff26);
     --nav-heading: light-dark(#576f76, #748791);
 
+    /* Sidebar collapse button: its shadow and hovered border, and the collapsed sidebar's shadow when it opens over the page */
+    --nav-toggle-shadow: light-dark(#00000040, #000000ab);
+    --nav-toggle-border-hover: light-dark(#181c1f, #f6f8f9);
+    --nav-flyout-shadow-near: light-dark(#00000026, #0003);
+    --nav-flyout-shadow-far: light-dark(#00000040, #00000080);
+
     /* Skeleton: the base fill, the shine laid over it, and the band that sweeps across when motion is allowed */
     --skeleton-fill: light-dark(#00000008, #ffffff08);
     --skeleton-shine: linear-gradient(

@@ -4,6 +4,7 @@ import { NavList, type NavRow, type NavSection } from '@/components/design/shell
 import { Sidebar } from '@/components/design/shell/sidebar'
 import { FeedError } from '@/components/islands/feed-error'
 import { SidebarNav } from '@/components/islands/sidebar-nav'
+import { SidebarToggle } from '@/components/islands/sidebar-toggle'
 import { getUsername } from '@/lib/auth/session'
 import { handleReadError } from '@/lib/reddit/read-errors'
 import { getMyMultis, getMySubscriptions } from '@/lib/reddit/reads'
@@ -52,7 +53,7 @@ export function AppSidebar({
   path?: string
 }) {
   return (
-    <Sidebar id={id}>
+    <Sidebar id={id} toggle={<SidebarToggle controls={id} />}>
       <Suspense fallback={<NavList rows={TOP_ROWS} sections={NO_SECTIONS} />}>
         <SidebarNav path={path} rows={TOP_ROWS} sections={NO_SECTIONS} />
       </Suspense>

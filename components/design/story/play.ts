@@ -192,12 +192,16 @@ export async function expectApprovedLook(
 /**
  * Moves the real mouse over the element, so `:hover` applies. Storybook's `userEvent.hover` only
  * sends events, which never set `:hover`. It needs the Vitest browser, so it returns false in the
- * Storybook UI and on a touch screen, where nothing hovers.
+ * Storybook UI and on a touch screen, where nothing hovers. `position` is where in the element the
+ * mouse goes, from its top left corner; the middle without it.
  */
-export async function hoverWithMouse(element: Element): Promise<boolean> {
+export async function hoverWithMouse(
+  element: Element,
+  position?: { x: number; y: number },
+): Promise<boolean> {
   if (!('__vitest_browser__' in globalThis) || !matchMedia('(hover: hover)').matches) return false
   const { userEvent } = await import('vitest/browser')
-  await userEvent.hover(element)
+  await userEvent.hover(element, position && { position })
   return true
 }
 

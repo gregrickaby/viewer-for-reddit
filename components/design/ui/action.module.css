@@ -44,6 +44,30 @@
     }
   }
 
+  /* Keeps the page's fill under the pointer: the border is what answers it. */
+  .edge,
+  .edge:active {
+    justify-content: center;
+    box-sizing: border-box;
+    inline-size: 32px;
+    border: 1px solid var(--action-outline);
+    background: var(--surface-page);
+    box-shadow: 0 1px 2px 0 var(--nav-toggle-shadow);
+    color: var(--text-plain);
+  }
+
+  .edge:active {
+    border-color: var(--nav-toggle-border-hover);
+  }
+
+  @media (hover: hover) {
+    .edge:hover {
+      border-color: var(--nav-toggle-border-hover);
+      background: var(--surface-page);
+      color: var(--action-contrast);
+    }
+  }
+
   .action[aria-busy='true'] {
     cursor: progress;
   }

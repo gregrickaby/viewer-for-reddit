@@ -7,8 +7,11 @@ import { Icon, type IconName } from '@/components/design/ui/icon'
 import styles from './action.module.css'
 
 interface ActionBaseProps {
-  /** Filled gray on a post, plain on a comment, a round 40px button in the site header. */
-  place: 'post' | 'comment' | 'header'
+  /**
+   * Filled gray on a post, plain on a comment, a round 40px button in the site header, and a
+   * round bordered 32px one on the sidebar's edge.
+   */
+  place: 'post' | 'comment' | 'header' | 'edge'
   /** Which icon to draw. Leave it out for a text-only action, such as Translate. */
   icon?: IconName
   /** Text next to the icon, such as a count or `Save`. */

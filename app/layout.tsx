@@ -11,6 +11,7 @@ import { DatadogAppRouter } from '@datadog/browser-rum-nextjs'
 
 import { env } from '@/lib/env'
 import { LAUNCH_SCREENS, PAGE_COLORS } from '@/lib/launch-screens'
+import { NAV_SCRIPT } from '@/lib/nav-cookie'
 import { OPEN_GRAPH, SITE, TWITTER } from '@/lib/site'
 import { THEME_COOKIE } from '@/lib/theme-cookie'
 
@@ -68,7 +69,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html className={redditMono.variable} data-theme="system" lang="en" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: `${THEME_SCRIPT};${NAV_SCRIPT}` }} />
       </head>
       <body>
         {env.DD_APPLICATION_ID && env.DD_CLIENT_TOKEN ? (

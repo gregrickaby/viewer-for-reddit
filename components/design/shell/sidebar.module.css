@@ -1,4 +1,14 @@
 @layer components {
+  /* Below 1200px the column and what only it needs aren't there: the sidebar is the panel. */
+  .column {
+    display: contents;
+  }
+
+  .edge,
+  .hoverZone {
+    display: none;
+  }
+
   .sidebar {
     box-sizing: border-box;
     display: none;
@@ -39,6 +49,128 @@
       inset-block-start: calc(57px + env(safe-area-inset-top, 0px));
       inline-size: 272px;
       block-size: calc(100dvh - 57px - env(safe-area-inset-top, 0px));
+    }
+  }
+
+  @media (width >= 1200px) {
+    .column {
+      display: block;
+      flex: none;
+      align-self: stretch;
+      inline-size: 272px;
+    }
+
+    /* Holds the button on the column's edge while the page scrolls, taking no room. */
+    .edge {
+      position: sticky;
+      inset-block-start: calc(57px + env(safe-area-inset-top, 0px));
+      z-index: calc(var(--z-sticky) + 2);
+      block-size: 0;
+    }
+
+    /* Only script writes `data-nav`, so without it there is no button that does nothing. */
+    html[data-nav] .edge {
+      display: block;
+    }
+
+    .toggle {
+      position: absolute;
+      inset-block-start: 20px;
+      inset-inline-end: -16px;
+      block-size: 32px;
+      inline-size: 32px;
+    }
+
+    html[data-nav='collapsed'] .column {
+      inline-size: 32px;
+    }
+
+    /* The whole sidebar stays 272px wide and slides out of view, all but its last 32px. */
+    html[data-nav='collapsed'] .sidebar {
+      z-index: calc(var(--z-sticky) + 1);
+      overflow: hidden;
+      pointer-events: none;
+      translate: -240px 0;
+
+      & > * {
+        visibility: hidden;
+        opacity: 0;
+      }
+    }
+
+    html[data-nav='collapsed']:dir(rtl) .sidebar {
+      translate: 240px 0;
+    }
+
+    @media (hover: hover) {
+      /* Starts below the button, so reaching for it doesn't open the sidebar. */
+      html[data-nav='collapsed'] .hoverZone {
+        display: block;
+        position: fixed;
+        inset-block: calc(129px + env(safe-area-inset-top, 0px)) 0;
+        inset-inline-start: 0;
+        z-index: var(--z-sticky);
+        inline-size: 48px;
+      }
+    }
+
+    /* Open over the page: under a mouse, or around keyboard focus left inside it. */
+    html[data-nav='collapsed'] .column[data-flyout] > .sidebar,
+    html[data-nav='collapsed'] .column:has(> .sidebar :focus-visible) > .sidebar {
+      overflow-y: auto;
+      pointer-events: auto;
+      translate: 0 0;
+      box-shadow:
+        0 12px 12px 0 var(--nav-flyout-shadow-near),
+        0 16px 32px 0 var(--nav-flyout-shadow-far);
+
+      & > * {
+        visibility: visible;
+        opacity: 1;
+      }
+    }
+
+    /* The button rides the sidebar's edge, as on reddit.com. */
+    html[data-nav='collapsed'] .column[data-flyout] .toggle,
+    html[data-nav='collapsed'] .column:has(> .sidebar :focus-visible) .toggle {
+      translate: 240px 0;
+    }
+
+    html[data-nav='collapsed']:dir(rtl) .column[data-flyout] .toggle,
+    html[data-nav='collapsed']:dir(rtl) .column:has(> .sidebar :focus-visible) .toggle {
+      translate: -240px 0;
+    }
+  }
+
+  @media (width >= 1200px) and (prefers-reduced-motion: no-preference) {
+    /* Expanding takes the first timing, collapsing the second. */
+    .column,
+    .toggle,
+    .sidebar,
+    .sidebar > * {
+      transition: 250ms cubic-bezier(0.65, 0, 0.35, 1);
+      transition-property: inline-size, translate, box-shadow, opacity, visibility;
+    }
+
+    html[data-nav='collapsed'] .column,
+    html[data-nav='collapsed'] .toggle,
+    html[data-nav='collapsed'] .sidebar,
+    html[data-nav='collapsed'] .sidebar > * {
+      transition-duration: 300ms;
+      transition-timing-function: cubic-bezier(0.87, 0, 0.13, 1);
+    }
+
+    /* A mouse passing over the strip doesn't open it. */
+    html[data-nav='collapsed'] .column[data-flyout] > .sidebar,
+    html[data-nav='collapsed'] .column[data-flyout] .toggle {
+      transition-duration: 250ms;
+      transition-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+      transition-delay: 150ms;
+    }
+
+    html[data-nav='collapsed'] .column[data-flyout] > .sidebar > * {
+      transition-duration: 250ms;
+      transition-delay: 150ms;
     }
   }
 }
