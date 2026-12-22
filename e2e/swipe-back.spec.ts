@@ -100,6 +100,33 @@ test.describe('swiping back from a post on a touch screen', () => {
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(left)
   })
 
+  test('a comment search stays in the post, and Back leaves the results, then the post', async ({
+    signedIn: page,
+  }) => {
+    const left = await openPostMidFeed(page)
+    const post = page.url()
+    const comments = strip(page).locator('#comments article')
+    const all = await comments.count()
+    const field = strip(page).getByRole('searchbox', { name: 'Search comments' })
+
+    await field.fill('zzqxv')
+    await field.press('Enter')
+    await page.waitForURL(/q=zzqxv/)
+    await expect(strip(page).getByText('Show all comments')).toBeVisible()
+    await expect(comments).toHaveCount(0)
+    await expect(field).toBeInViewport()
+
+    await page.goBack()
+    await expect(page).toHaveURL(post)
+    await expect(comments).toHaveCount(all)
+    await expect(field).toHaveValue('')
+
+    await page.goBack()
+    await page.waitForURL(/\/home$/)
+    await expect(strip(page)).toHaveCount(0)
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(left)
+  })
+
   test('a sort on a post opened from a shared link changes the page in place', async ({
     signedIn: page,
   }) => {

@@ -1,0 +1,43 @@
+@layer components {
+  .results {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+
+  .summary {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-1);
+    color: var(--text-2);
+    font: var(--type-label);
+    overflow-wrap: anywhere;
+
+    & p {
+      margin: 0;
+    }
+  }
+
+  .all,
+  .context {
+    position: relative;
+    display: inline-block;
+    color: var(--link);
+    font: var(--type-label);
+    text-decoration: underline;
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    /* A 44px tap area on touch screens for the 20px line. */
+    @media (pointer: coarse) {
+      &::after {
+        content: '';
+        position: absolute;
+        inset: -12px -4px;
+      }
+    }
+  }
+}

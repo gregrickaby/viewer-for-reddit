@@ -18,7 +18,7 @@ const dropViewTransitionTypes: Plugin = {
 }
 
 /*
- * Points `next/link` at the wrapper in next-link.tsx. The Next.js plugin sets its own alias in a
+ * Points `next/link` and `next/form` at the wrappers in next-link.tsx and next-form.tsx. The Next.js plugin sets its own alias in a
  * config hook, and the first matching alias wins, so this one is put at the front once every
  * other config is merged.
  */
@@ -36,6 +36,10 @@ const linkWithoutTransitionTypes: Plugin = {
         {
           find: /^next\/link$/,
           replacement: fileURLToPath(new URL('./next-link.tsx', import.meta.url)),
+        },
+        {
+          find: /^next\/form$/,
+          replacement: fileURLToPath(new URL('./next-form.tsx', import.meta.url)),
         },
         ...entries,
       ],

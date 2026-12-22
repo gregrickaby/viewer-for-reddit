@@ -113,6 +113,7 @@ const tree = (nodes: CommentNode[], overrides: Partial<typeof ctx> = {}) =>
   renderServer(<CommentTree ctx={{ ...ctx, ...overrides }} nodes={nodes} />)
 
 beforeEach(() => {
+  getThread.mockClear()
   state.thread = {
     post: postView(),
     sort: 'confidence',
@@ -560,5 +561,61 @@ describe('post opened over the page', () => {
 
   it('leaves the slot empty when no post is open', () => {
     expect(NoPost()).toBeNull()
+  })
+})
+
+describe('comment search', () => {
+  const section = async (search: Record<string, string>, rest?: string[]) =>
+    renderServer(
+      <ThreadSection
+        params={Promise.resolve({ subreddit: 'pics', id: 'abc', rest })}
+        searchParams={Promise.resolve(search)}
+      />,
+    )
+  const thread = () => {
+    state.thread!.comments = [
+      node(commentView({ body: html('<p>Nothing here</p>') }), [
+        node(commentView({ id: 'c2', fullname: 't1_c2', body: html('<p>A fern</p>') })),
+      ]),
+      more({ parentId: 't3_abc' }),
+    ]
+  }
+  const permalink = () => state.thread!.post.permalink
+
+  it('offers a GET form on the post, keeping the sort', async () => {
+    const out = await section({ sort: 'top' })
+    expect(out).toContain(`action="${permalink()}#comments"`)
+    expect(out).toMatch(/<input [^>]*name="q"/)
+    state.thread!.sort = 'top'
+    expect(await section({ sort: 'top' })).toMatch(/<input [^>]*name="sort"[^>]*value="top"/)
+  })
+
+  it('shows only the matches, saying how many comments it searched', async () => {
+    thread()
+    const out = await section({ q: 'fern' })
+    expect(out).toContain('id="c-c2"')
+    expect(out).not.toContain('id="c-c1"')
+    expect(out).not.toContain('3 more replies')
+    expect(out).not.toContain('data-summary-count')
+    expect(out).toContain('1 comment matches')
+    expect(out).toContain('Searched the 2 comments loaded here')
+    expect(out).toContain('View in thread')
+    expect(getThread).toHaveBeenCalledOnce()
+  })
+
+  it('links back to all comments, in the same sort', async () => {
+    thread()
+    state.thread!.sort = 'top'
+    const out = await section({ q: 'fern', sort: 'top' })
+    expect(out).toContain(`href="${permalink()}?sort=top#comments"`)
+    expect(out).toContain('Show all comments')
+    expect(out).toContain('q=fern&amp;sort=new')
+  })
+
+  it('says when no comment matches', async () => {
+    thread()
+    const out = await section({ q: 'cactus' })
+    expect(out).toContain('No comments match &quot;cactus&quot;')
+    expect(out).toContain('Searched the 2 comments loaded here')
   })
 })

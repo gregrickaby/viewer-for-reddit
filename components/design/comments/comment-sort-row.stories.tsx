@@ -1,6 +1,7 @@
 import { expect, fn } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
+import { CommentSearch } from '@/components/design/comments/comment-search'
 import { CommentSortRow } from '@/components/design/comments/comment-sort-row'
 import { SummaryButton, SummaryPanel } from '@/components/design/comments/thread-summary'
 import { boxOf } from '@/components/design/story/play'
@@ -109,5 +110,34 @@ export const WithSummary = meta.story({
     const panel = rectOf(canvas.getByRole('region', { name: 'Summary' }))
     await expect(panel.top).toBeGreaterThanOrEqual(sort.bottom)
     await expect(panel.width).toBeCloseTo(row.width, 0)
+  },
+})
+
+/**
+ * The search field right of the sort, Summarize at the far end. Where the three don't fit, as on a
+ * phone, Summarize takes the next line.
+ *
+ * @summary the row with the comment search
+ */
+export const WithSearch = meta.story({
+  name: 'With search',
+  args: {
+    children: (
+      <>
+        <SortMenu current="top" id="comment-sort-search" options={COMMENT_SORTS} />
+        <CommentSearch action={PAGE} clearHref={PAGE} />
+        <SummaryButton onClick={fn()} />
+      </>
+    ),
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const row = rectOf(canvasElement.firstElementChild as HTMLElement)
+    const sort = rectOf(canvas.getByRole('button', { name: 'Sort by Top' }))
+    const search = rectOf(canvasElement.querySelector('form')!)
+    const summarize = rectOf(canvas.getByRole('button', { name: 'Summarize' }))
+    await expect((search.top + search.bottom) / 2).toBeCloseTo((sort.top + sort.bottom) / 2, 0)
+    await expect(search.left - sort.right).toBeGreaterThanOrEqual(8)
+    await expect(summarize.right).toBeCloseTo(row.right, 0)
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
   },
 })

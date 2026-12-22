@@ -1,3 +1,15 @@
+import {
+  NEXT_ROUTER_PREFETCH_HEADER,
+  NEXT_ROUTER_SEGMENT_PREFETCH_HEADER,
+  NEXT_ROUTER_STATE_TREE_HEADER,
+  NEXT_RSC_UNION_QUERY,
+  NEXT_URL,
+  RSC_HEADER,
+} from 'next/dist/client/components/app-router-headers'
+import {
+  computeCacheBustingSearchParam,
+  computeLegacyCacheBustingSearchParam,
+} from 'next/dist/shared/lib/router/utils/cache-busting-search-param'
 import { NextResponse, type NextRequest } from 'next/server'
 
 import {
@@ -44,10 +56,15 @@ interface OutgoingCookie {
  * 1. Proactively refreshes the Reddit access token and hands the fresh token to
  *    the rest of *this* request (request cookies) and to the browser (response).
  * 2. Optimistic auth gating. The DAL's `requireAuth()` is the real boundary.
- * 3. Keeps a full post page in place when its own links change it (see `isSamePost`).
+ * 3. Keeps a full post page in place when its own links change it (see `stayOnPost`).
+ *
+ * It sees the request as the browser sent it, the router's headers and `_rsc` included
+ * (`skipProxyUrlNormalize`), so it builds redirects on `request.url` and keeps `_rsc` out of
+ * the addresses it hands on.
  */
 export async function proxy(request: NextRequest) {
-  const { pathname, search } = request.nextUrl
+  const { pathname } = request.nextUrl
+  const search = pageSearch(request)
   const refresh = await unsealRefresh(request.cookies.get(REFRESH_COOKIE)?.value)
   const access = await unsealAccess(request.cookies.get(ACCESS_COOKIE)?.value)
   const outgoing: OutgoingCookie[] = []
@@ -125,8 +142,9 @@ export async function proxy(request: NextRequest) {
     !SIGN_IN_ERRORS.has(request.nextUrl.searchParams.get('error') ?? '')
   ) {
     response = NextResponse.redirect(new URL('/home', request.url))
+  } else if (isSamePost(request)) {
+    response = await stayOnPost(request)
   } else {
-    if (isSamePost(request)) request.headers.delete('next-url')
     response = NextResponse.next({ request: { headers: request.headers } })
   }
 
@@ -184,6 +202,51 @@ function markEnded(response: NextResponse) {
 /** A plain header, so Next doesn't render the page again for it. */
 function clearEnded(response: NextResponse) {
   response.headers.append('set-cookie', expiredCookie(ENDED_COOKIE))
+}
+
+/** The query of the address the reader is at: the router's own `_rsc` is not part of it. */
+function pageSearch(request: NextRequest): string {
+  const { search, searchParams } = request.nextUrl
+  if (!searchParams.has(NEXT_RSC_UNION_QUERY)) return search
+  const params = new URLSearchParams(searchParams)
+  params.delete(NEXT_RSC_UNION_QUERY)
+  return params.size > 0 ? `?${params}` : ''
+}
+
+/** The `_rsc` value the router puts on a request with these headers, and Next checks. */
+function routerHash(headers: Headers, hash = computeCacheBustingSearchParam) {
+  return hash(
+    // Next types this one as the values its router sends.
+    (headers.get(NEXT_ROUTER_PREFETCH_HEADER) ?? undefined) as Parameters<typeof hash>[0],
+    headers.get(NEXT_ROUTER_SEGMENT_PREFETCH_HEADER) ?? undefined,
+    headers.get(NEXT_ROUTER_STATE_TREE_HEADER) ?? undefined,
+    headers.get(NEXT_URL) ?? undefined,
+  )
+}
+
+/**
+ * Drops `Next-Url`, so the post renders in place instead of opening over itself in the `@post`
+ * slot. Next checks the router's `_rsc` against its headers and redirects a mismatch, which the
+ * router replays 20 times, so a request whose `_rsc` was right is rewritten to the value for the
+ * headers that are left. A wrong one stays wrong, for Next to turn down.
+ */
+async function stayOnPost(request: NextRequest): Promise<NextResponse> {
+  const sent = request.nextUrl.searchParams.get(NEXT_RSC_UNION_QUERY)
+  const matched =
+    request.headers.has(RSC_HEADER) &&
+    sent !== null &&
+    (sent === (await routerHash(request.headers)) ||
+      // What a browser without `crypto.subtle` sends: a page served over plain HTTP.
+      sent ===
+        (await routerHash(request.headers, async (...parts) =>
+          computeLegacyCacheBustingSearchParam(...parts),
+        )))
+  request.headers.delete(NEXT_URL)
+  const forwarded = { request: { headers: request.headers } }
+  if (!matched) return NextResponse.next(forwarded)
+  const url = new URL(request.url)
+  url.searchParams.set(NEXT_RSC_UNION_QUERY, await routerHash(request.headers))
+  return NextResponse.rewrite(url, forwarded)
 }
 
 /**

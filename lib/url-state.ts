@@ -169,6 +169,8 @@ export const MAX_MORE_IDS = 20
 export interface ThreadQuery {
   sort: CommentSort | null
   more: string[]
+  /** The comment search, left out when there is none. */
+  q?: string
 }
 
 /** A `more` id, with how many times it was expanded when that is over once. */
@@ -202,22 +204,26 @@ export function parseThreadQuery(params: SearchParams): ThreadQuery {
       more.set(id, { token: times > 1 ? `${id}.${times}` : id, times })
     }
   }
+  const q = parseText(params.q)
   return {
     sort: COMMENT_SORTS.find((value) => value === sort) ?? null,
     more: [...more.values()].slice(0, MAX_MORE_IDS).map(({ token }) => token),
+    ...(q ? { q } : {}),
   }
 }
 
 /**
  * A thread URL with a comment sort; changing the sort collapses expansions. The thread's
  * default sort (`confidence`, or what its moderators suggest) is left out of the URL.
+ * A comment search stays.
  */
 export function threadSortHref(
   base: string,
   sort: CommentSort,
   defaultSort: CommentSort = 'confidence',
+  q?: string,
 ): string {
-  return withQuery(base, { sort: sort === defaultSort ? null : sort })
+  return withQuery(base, { q, sort: sort === defaultSort ? null : sort })
 }
 
 /**

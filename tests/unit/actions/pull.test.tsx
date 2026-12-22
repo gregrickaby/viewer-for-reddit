@@ -59,6 +59,15 @@ describe('loadPulled', () => {
     })
   })
 
+  it('keeps a comment search, so a pull draws the results again', async () => {
+    await loadPulled({ type: 'thread', id: 'abc', focus: null, search: { q: 'fern' } })
+    expect(getThread).toHaveBeenCalledExactlyOnceWith({
+      id: 'abc',
+      focusCommentId: null,
+      query: { sort: null, more: [], q: 'fern' },
+    })
+  })
+
   it("reads a feed's first page once", async () => {
     expect(await loadPulled(listing)).toEqual({ ok: true, data: 'listing' })
     expect(getFeed).toHaveBeenCalledTimes(1)

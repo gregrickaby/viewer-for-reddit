@@ -1,6 +1,7 @@
 /* The post page's content for the page stories: the card, the sort row and the comments. */
 import feedPage from '@/app/(app)/feed-page.module.css'
 import { CommentBox } from '@/components/design/comments/comment-box'
+import { CommentSearch } from '@/components/design/comments/comment-search'
 import { CommentSortRow } from '@/components/design/comments/comment-sort-row'
 import { CommentThread } from '@/components/design/comments/comment-thread'
 import { SummaryButton } from '@/components/design/comments/thread-summary'
@@ -47,6 +48,7 @@ export function ThreadPage() {
           />
           <CommentSortRow>
             <SortMenu current="confidence" id="story-comment-sort" options={SORTS} />
+            <CommentSearch action="#comments" clearHref="#comments" />
             <SummaryButton onClick={() => {}} />
           </CommentSortRow>
           <CommentThread label="Comments">

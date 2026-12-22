@@ -48,7 +48,11 @@ const Request = z.discriminatedUnion('type', [
     type: z.literal('thread'),
     id: z.string().refine(isThingId),
     focus: z.string().refine(isThingId).nullable(),
-    search: z.object({ sort: z.string().optional(), more: z.string().max(500).optional() }),
+    search: z.object({
+      sort: z.string().optional(),
+      more: z.string().max(500).optional(),
+      q: z.string().max(100).optional(),
+    }),
   }),
   // Strict: an address or sort list sent along is turned away, never used.
   z.strictObject({

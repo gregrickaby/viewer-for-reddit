@@ -41,6 +41,12 @@
     color: var(--text-1);
   }
 
+  /* A comment search's matched words. Here, since CSS Modules would rename the highlight. */
+  ::highlight(comment-match) {
+    background-color: var(--divider);
+    text-decoration: underline;
+  }
+
   code,
   pre,
   kbd {

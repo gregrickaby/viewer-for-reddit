@@ -185,6 +185,30 @@ describe('PostStack', () => {
     expect(go).toHaveBeenCalledExactlyOnceWith(-3)
   })
 
+  it('stays open, where the reader was, when a comment search changes only the query', () => {
+    const { view, ui, strip, feed } = open()
+    const content = strip.querySelector<HTMLElement>('[data-scroll-root]')!
+    content.scrollTop = 250
+    // A search, then Back from it: the router renders the same path again.
+    view.rerender(ui())
+    expect(view.container.querySelector('[data-post-stack]')).toBe(strip)
+    expect(content.scrollTop).toBe(250)
+    expect(strip.scrollLeft).toBe(800)
+    expect(feed.inert).toBe(true)
+  })
+
+  it('goes back past a comment search to the page under the post', () => {
+    const urls = [
+      '/home',
+      '/r/pics/comments/abc/a_post',
+      '/r/pics/comments/abc/a_post?q=fern#comments',
+    ].map((path) => ({ url: `${window.location.origin}${path}`, sameDocument: true }))
+    vi.stubGlobal('navigation', { currentEntry: { index: 2 }, entries: () => urls })
+    open()
+    inSight(1)
+    expect(go).toHaveBeenCalledExactlyOnceWith(-2)
+  })
+
   it('goes back one entry when the post is the first in its history', () => {
     vi.stubGlobal('navigation', { currentEntry: { index: 0 }, entries: () => [] })
     open()

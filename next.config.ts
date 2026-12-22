@@ -13,6 +13,8 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   typedRoutes: true,
   poweredByHeader: false,
+  // `proxy.ts` needs the router's headers and `_rsc` to keep a full post page in place.
+  skipProxyUrlNormalize: true,
   // Coolify sets SOURCE_COMMIT. Tabs left open across a deploy reload instead of mixing builds.
   deploymentId: process.env.SOURCE_COMMIT,
   // Version 9 served profiles at /u/name, so old links still arrive there.

@@ -1,6 +1,11 @@
+import { CommentSearch } from '@/components/design/comments/comment-search'
+import {
+  CommentMatch,
+  CommentSearchResults,
+} from '@/components/design/comments/comment-search-results'
 import { CommentSkeleton } from '@/components/design/comments/comment-skeleton'
 import { CommentSortRow } from '@/components/design/comments/comment-sort-row'
-import { SingleThreadNotice } from '@/components/design/comments/comment-thread'
+import { CommentThread, SingleThreadNotice } from '@/components/design/comments/comment-thread'
 import { LockedNotice } from '@/components/design/comments/locked-notice'
 import { PostCard } from '@/components/design/post/post-card'
 import { SortMenu, type SortOption } from '@/components/design/ui/dropdown-menu'
@@ -22,6 +27,8 @@ import { TranslateButton } from '@/components/islands/translate-button'
 import type { RevealReason } from '@/components/media/media-reveal'
 import { ContentReveal } from '@/components/motion/transitions'
 import { getUsername } from '@/lib/auth/session'
+import { matchText } from '@/lib/format'
+import { searchComments } from '@/lib/reddit/comment-search'
 import { readerTag } from '@/lib/reddit/recent'
 import { getThread } from '@/lib/reddit/thread'
 import { bodyHashOf, cursorFromTree, WATCH_WINDOW_SECONDS } from '@/lib/reddit/thread-live'
@@ -37,7 +44,7 @@ import {
 } from '@/lib/url-state'
 import type { CommentNode, PostView, ThreadView } from '@/lib/view-models'
 
-import { CommentTree } from './comment-tree'
+import { CommentTree, ThreadComment } from './comment-tree'
 import { bodyReveal, PostBodyText } from './post-body'
 import styles from './thread.module.css'
 
@@ -139,7 +146,7 @@ export async function ThreadSection({ params, searchParams }: ThreadSectionProps
     type: 'thread',
     id,
     focus: thread.focusCommentId,
-    search: { sort: query.sort ?? undefined, more: query.more.join(',') },
+    search: { sort: query.sort ?? undefined, more: query.more.join(','), q: query.q },
   } as const
   const me = await getUsername()
   return (
@@ -165,12 +172,16 @@ export async function drawThread(thread: ThreadView, query: ThreadQuery) {
   const threadBase = focusCommentId ? `${post.permalink}/${focusCommentId}` : post.permalink
   // New comments only make sense in the order they arrive, and only on a thread still moving.
   const live = current === 'new' && !focusCommentId
-  const watching = live && !readOnly && now / 1000 - post.createdUtc < WATCH_WINDOW_SECONDS
+  // A search shows only what it matched, so nothing new streams in while it is on.
+  const { q } = query
+  const watching = live && !q && !readOnly && now / 1000 - post.createdUtc < WATCH_WINDOW_SECONDS
+  const found = q ? searchComments(comments, q) : null
+  const allHref = `${threadSortHref(post.permalink, current, defaultSort)}#comments`
 
   const sortOptions: SortOption<CommentSort>[] = COMMENT_SORTS.map((sort) => ({
     ...SORTS[sort],
     hint: <LinkPendingHint />,
-    href: threadSortHref(threadBase, sort, defaultSort),
+    href: threadSortHref(threadBase, sort, defaultSort, q),
     value: sort,
   }))
   const reveal = bodyReveal(post, blurNsfw)
@@ -199,20 +210,52 @@ export async function drawThread(thread: ThreadView, query: ThreadQuery) {
 
         <CommentSortRow>
           <SortMenu current={current} id={`comment-sort-${post.id}`} options={sortOptions} />
-          {/* A new sort or an expanded reply list changes the comments a summary read. */}
-          <ThreadSummary
-            commentCount={countSummarizable(comments)}
-            key={[current, ...query.more].join(':')}
-            postId={post.id}
-            title={post.title}
+          <CommentSearch
+            action={`${post.permalink}#comments`}
+            clearHref={allHref}
+            fields={current === defaultSort ? undefined : { sort: current }}
+            status={found ? matchText(q!, found.matches.length) : ''}
+            value={q}
           />
+          {/* A summary reads the comments on the page, which a search cuts down to its matches.
+              A new sort or an expanded reply list changes them too. */}
+          {found ? null : (
+            <ThreadSummary
+              commentCount={countSummarizable(comments)}
+              key={[current, ...query.more].join(':')}
+              postId={post.id}
+              title={post.title}
+            />
+          )}
         </CommentSortRow>
 
-        {live ? <LiveComments rendered={commentIds(comments)} /> : null}
+        {live && !found ? <LiveComments rendered={commentIds(comments)} /> : null}
 
         <ContentReveal contentKey={current}>
           <div className={styles.tree}>
-            {comments.length > 0 ? (
+            {found ? (
+              <CommentSearchResults
+                clearHref={allHref}
+                count={found.matches.length}
+                query={q!}
+                searched={found.searched}
+              >
+                <CommentThread label="Matching comments">
+                  {found.matches.map((comment) => (
+                    <CommentMatch href={comment.permalink} key={comment.id}>
+                      <ThreadComment
+                        comment={{ ...comment, flags: { ...comment.flags, collapsed: false } }}
+                        depth={0}
+                        linked={false}
+                        me={me ?? ''}
+                        now={now}
+                        readOnly={readOnly}
+                      />
+                    </CommentMatch>
+                  ))}
+                </CommentThread>
+              </CommentSearchResults>
+            ) : comments.length > 0 ? (
               <CommentTree
                 ctx={{
                   postPath: post.permalink,

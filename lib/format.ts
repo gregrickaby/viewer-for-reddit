@@ -135,3 +135,9 @@ export function duration(totalSeconds: number): string {
 export function hostOf(url: string): string {
   return URL.parse(url)?.hostname.replace(/^www\./, '') || url
 }
+
+/** What a comment search found, such as `2 comments match "fern".` */
+export function matchText(query: string, count: number): string {
+  if (count === 0) return `No comments match "${query}".`
+  return `${plural(count, 'comment')} ${count === 1 ? 'matches' : 'match'} "${query}".`
+}

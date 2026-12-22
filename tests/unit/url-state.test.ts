@@ -239,3 +239,18 @@ describe('a more node expanded more than once', () => {
     expect(expandMoreHref('/p', query, 'a1.2', 'comments')).toBe('/p?more=b2%2Ca1.2#comments')
   })
 })
+
+describe('comment search', () => {
+  it('reads the search from the URL, trimmed and capped', () => {
+    expect(parseThreadQuery({ q: '  fern  ' }).q).toBe('fern')
+    expect(parseThreadQuery({ q: ['a', 'b'] }).q).toBe('a')
+    expect(parseThreadQuery({ q: 'x'.repeat(200) }).q).toHaveLength(100)
+    expect(parseThreadQuery({ q: '   ' })).toEqual({ sort: null, more: [] })
+  })
+
+  it('keeps the search when the sort changes', () => {
+    expect(threadSortHref('/p', 'top', 'confidence', 'big fern')).toBe('/p?q=big+fern&sort=top')
+    expect(threadSortHref('/p', 'confidence', 'confidence', 'fern')).toBe('/p?q=fern')
+    expect(threadSortHref('/p', 'confidence')).toBe('/p')
+  })
+})

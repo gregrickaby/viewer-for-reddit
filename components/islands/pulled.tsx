@@ -20,7 +20,10 @@ function holdsDraft(inPost: boolean) {
   return holdsUnsentText(
     document,
     (field) =>
-      (!scoped || field.closest(scope) !== null) && !field.closest('[style*="display: none"]'),
+      (!scoped || field.closest(scope) !== null) &&
+      // A search not yet sent is no draft, and a pull leaves its field alone.
+      !field.closest('search') &&
+      !field.closest('[style*="display: none"]'),
   )
 }
 

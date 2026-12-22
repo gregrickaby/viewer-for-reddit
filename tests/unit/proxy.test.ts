@@ -1,3 +1,4 @@
+import { computeCacheBustingSearchParam } from 'next/dist/shared/lib/router/utils/cache-busting-search-param'
 import { NextRequest } from 'next/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -239,6 +240,45 @@ describe('proxy: posts opened over the page', () => {
     const response = await navigate(`${post}?sort=new`, post)
     expect(forwarded(response)).not.toContain('next-url')
     expect(forwarded(response)).toContain('cookie')
+  })
+})
+
+describe('proxy: a full post page asking the router for itself', () => {
+  const post = '/r/aww/comments/abc/a_post'
+  const tree = '%5B%22%22%5D'
+  /** The `_rsc` value Next expects for a navigation with these headers. */
+  const hashOf = (from?: string) => computeCacheBustingSearchParam(undefined, undefined, tree, from)
+
+  async function navigate(path: string, rsc: string) {
+    const cookie = await cookieHeader({ access: 'fresh', refresh: true })
+    const url = `${path}${path.includes('?') ? '&' : '?'}_rsc=${rsc}`
+    return proxy(
+      request(url, cookie, 'GET', { rsc: '1', 'next-router-state-tree': tree, 'next-url': post }),
+    )
+  }
+
+  // Dropping `Next-Url` alone makes Next redirect, and the router replays the redirect 20 times.
+  it('drops Next-Url and rewrites to the hash of what is left, so Next has nothing to redirect', async () => {
+    const response = await navigate(`${post}?sort=new`, await hashOf(post))
+    const rewrite = new URL(response.headers.get('x-middleware-rewrite')!)
+    expect(rewrite.pathname).toBe(post)
+    expect(rewrite.searchParams.get('sort')).toBe('new')
+    expect(rewrite.searchParams.get('_rsc')).toBe(await hashOf())
+    expect(forwarded(response)).not.toContain('next-url')
+    expect(response.headers.get('location')).toBeNull()
+  })
+
+  it('leaves a hash that does not match its headers for Next to turn down', async () => {
+    const response = await navigate(post, 'wrong')
+    expect(response.headers.get('x-middleware-rewrite')).toBeNull()
+  })
+
+  it("keeps the router's query out of the address it hands on", async () => {
+    const response = await navigate(`${post}?sort=new`, await hashOf(post))
+    expect(response.headers.get('x-middleware-request-x-rv-path')).toBe(`${post}?sort=new`)
+    const signedOut = await proxy(request('/r/pics?sort=top&_rsc=abc'))
+    const location = new URL(signedOut.headers.get('location')!)
+    expect(location.searchParams.get('next')).toBe('/r/pics?sort=top')
   })
 })
 
