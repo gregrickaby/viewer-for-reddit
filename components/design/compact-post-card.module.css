@@ -43,6 +43,42 @@
     background: var(--surface-hover);
   }
 
+  /*
+   * Press and hold (components/islands/press-and-hold.tsx): the phone's callout and text
+   * selection give way to it on a touch screen. Links to somewhere else keep theirs.
+   */
+  @media (pointer: coarse) {
+    .card[data-holdable] {
+      -webkit-touch-callout: none;
+      user-select: none;
+
+      & a {
+        -webkit-user-drag: none;
+      }
+
+      & :is(a[target='_blank'], a:not([data-card-link])[href^='/r/'], a[href^='/user/']),
+      & [popover] {
+        -webkit-touch-callout: default;
+      }
+
+      /* A picture links to its post, so it is the card. */
+      & a[href*='/comments/'] {
+        -webkit-touch-callout: none;
+      }
+    }
+  }
+
+  /* Held, and while its sheet is open: gray with a thin edge, and a little smaller. */
+  .card:is([data-pressing], [data-held]) {
+    border-radius: 16px;
+    background: var(--surface-hover);
+    box-shadow: inset 0 0 0 1px var(--divider);
+
+    @media (prefers-reduced-motion: no-preference) {
+      scale: 0.98;
+    }
+  }
+
   @media (width >= 768px) {
     .card {
       --thumb-width: 104px;

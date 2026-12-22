@@ -61,6 +61,12 @@
       calc(var(--space-7) + var(--bottom-tabs-space, 0px));
     overflow: hidden auto;
     overscroll-behavior-y: contain;
+
+    /* The installed app's own pull to refresh takes the place of the bounce. */
+    @media (display-mode: standalone) {
+      overscroll-behavior-y: none;
+    }
+
     background: var(--surface-page);
     box-shadow: var(--shadow-2);
     outline: none;

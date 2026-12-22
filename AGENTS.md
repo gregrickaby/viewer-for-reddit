@@ -51,6 +51,7 @@ npm run build         # Production build
 - **Live updates** ([ADR 0002](docs/adr/0002-live-updates-and-reddit-budget.md)). New polling uses `usePolling`. A client component or CSS module a Server Action renders first must also be imported by the page; only `npm run test:e2e` catches a miss.
 - **Posts open over the page** ([ADR 0004](docs/adr/0004-posts-open-over-the-page.md)). A post opened in the app renders in the `@post` slot, first in `<main>`, through `PostStack`. On a touch screen it scrolls on its own, so window-scroll code uses `scrollRoot()`. Style the page under it through `<main>`'s other children, never `<main>`. A link to the post it's shown on sets `prefetch={false}`.
 - **Install and self-update** ([ADR 0005](docs/adr/0005-install-and-self-update.md)). The service worker answers a failed page load with the offline screen and stores nothing; it never handles anything but page loads. `SERVICE_WORKER=off` removes it, and goes on BEFORE a rollback to a version without it.
+- **Pull to refresh** ([ADR 0006](docs/adr/0006-pull-to-refresh.md)). A pull reads only the section shown (`Pulled`, `loadPulled`). A refused read keeps the screen, and typed text blocks a post pull. Press and hold is for feed posts only.
 - **URL state.** Sorts, cursors, tabs, and expanded comments live in the URL (`lib/url-state.ts`).
 - **SEO.** Only `/`, `/about`, and `/donate` are indexable (`PUBLIC_PAGES` in `lib/site.ts`, used by `proxy.ts`, `app/robots.ts`, `app/sitemap.ts`). The signed-in shell is `noindex`. Site name, copy, and links live in `lib/site.ts`.
 

@@ -1,5 +1,6 @@
 import { EmptyState } from '@/components/design/empty-state'
 import { readFailure } from '@/components/feed/read-failure'
+import { Pulled } from '@/components/islands/pulled'
 import { getActiveThreads } from '@/lib/reddit/active'
 import { requestTime } from '@/lib/request-time'
 import { getSettings } from '@/lib/settings'
@@ -18,6 +19,12 @@ export async function ActiveSection() {
   } catch (error) {
     return readFailure(error)
   }
+  return <Pulled request={{ type: 'active' }}>{await drawActive(threads)}</Pulled>
+}
+
+/** The threads as cards: the server renders draw them, and so does a pull to refresh. */
+export async function drawActive(threads: PostView[]) {
+  const now = await requestTime()
   const { blurNsfw, feedView } = await getSettings()
 
   if (threads.length === 0) {

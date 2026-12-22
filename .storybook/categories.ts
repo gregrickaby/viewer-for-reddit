@@ -44,6 +44,7 @@ export const LEVEL_ORDER: Record<string, Order> = {
     'Feed skeleton',
     'Comment skeleton',
     'Loading more',
+    'Pull to refresh',
     'Empty state',
     'Search box',
     'Menu',

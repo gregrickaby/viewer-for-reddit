@@ -570,3 +570,31 @@ export const ImageOpens = ImagePost.extend({
     })
   }),
 })
+
+/**
+ * Held with a finger, and while its menu is open: gray with a thin edge and 16px corners, a
+ * little smaller unless motion is reduced.
+ *
+ * @summary a compact post being held
+ */
+export const Held = meta.story({
+  args: {
+    ...imagePost('held'),
+    more: (
+      <button popoverTarget="held-menu" type="button">
+        More
+      </button>
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    const card = canvasElement.querySelector('article')!
+    await expect(card).toHaveAttribute('data-holdable')
+    card.setAttribute('data-held', '')
+    const style = getComputedStyle(card)
+    await expect(style.borderTopLeftRadius).toBe('16px')
+    await expect(style.backgroundColor).toBe(byTheme('rgb(246, 248, 249)', 'rgb(24, 28, 31)'))
+    await expect(style.boxShadow).toContain('inset')
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+    await expect(style.scale).toBe(still ? 'none' : '0.98')
+  },
+})

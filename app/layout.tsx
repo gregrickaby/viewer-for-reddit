@@ -10,6 +10,7 @@ import { Suspense } from 'react'
 import { DatadogAppRouter } from '@datadog/browser-rum-nextjs'
 
 import { env } from '@/lib/env'
+import { LAUNCH_SCREENS, PAGE_COLORS } from '@/lib/launch-screens'
 import { OPEN_GRAPH, SITE, TWITTER } from '@/lib/site'
 import { THEME_COOKIE } from '@/lib/theme-cookie'
 
@@ -52,13 +53,20 @@ export const metadata: Metadata = {
   openGraph: OPEN_GRAPH,
   twitter: TWITTER,
   robots: { index: true, follow: true },
+  // iOS shows one of these while an installed app opens, and fetches it for that alone.
+  appleWebApp: {
+    capable: true,
+    startupImage: LAUNCH_SCREENS.map(({ media, url }) => ({ media, url })),
+  },
+  // Older iOS versions want Apple's own name for `capable` before they show a launch picture.
+  other: { 'apple-mobile-web-app-capable': 'yes' },
   verification: env.GOOGLE_SITE_VERIFICATION ? { google: env.GOOGLE_SITE_VERIFICATION } : undefined,
 }
 
 export const viewport: Viewport = {
   themeColor: [
     { media: '(prefers-color-scheme: light)', color: '#ffffff' },
-    { media: '(prefers-color-scheme: dark)', color: '#0e0e10' },
+    { media: '(prefers-color-scheme: dark)', color: PAGE_COLORS.dark },
   ],
 }
 

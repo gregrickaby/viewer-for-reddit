@@ -15,6 +15,7 @@ import {
 import { pollThreadLive, type LiveItem } from '@/app/actions/thread-live'
 import { Button } from '@/components/design/button'
 import { LiveStatus, type LiveState } from '@/components/design/live-status'
+import { usePullCount } from '@/components/islands/pulled'
 import { ThreadMeProvider } from '@/components/islands/thread-me'
 import { holdsInput, useHandover } from '@/components/islands/use-handover'
 import { POLL_MS, usePolling } from '@/components/islands/use-polling'
@@ -117,6 +118,15 @@ export function LiveThread({ id, cursor, bodyHash, me = '', children }: Props) {
       for (const timer of pending) clearTimeout(timer)
     }
   }, [])
+
+  // A pull to refresh read the post again: its count and body are newer than the last poll's.
+  const pulls = usePullCount()
+  const [polledAt, setPolledAt] = useState(pulls)
+  if (polledAt !== pulls) {
+    setPolledAt(pulls)
+    setBody(null)
+    setNumComments(null)
+  }
 
   const play = (items: LiveItem[]) => {
     const oldestFirst = items.toReversed()

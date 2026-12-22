@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import { datadogLogs } from '@datadog/browser-logs'
 
 import { DEPLOYMENT_MESSAGE, DEPLOYMENT_QUESTION } from '@/lib/service-worker'
+import { holdsUnsentText } from '@/lib/unsent-text'
 
 import { hasWritesInFlight } from './writes-in-flight'
 
@@ -16,24 +17,6 @@ export const RELOADED_KEY = 'app-reloaded-for'
 
 /** Events that mean the person has started using the page since they came back. */
 const USE_EVENTS = ['pointerdown', 'keydown', 'touchstart', 'wheel', 'scroll'] as const
-
-const TEXT_INPUTS =
-  'input:not([type]), input[type="text"], input[type="search"], input[type="email"], input[type="url"], input[type="tel"], input[type="password"], input[type="number"]'
-
-/** Whether any text box or editor holds text the person hasn't sent. */
-function holdsUnsentText(): boolean {
-  for (const field of document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
-    `textarea, ${TEXT_INPUTS}`,
-  )) {
-    if (field.value !== field.defaultValue) return true
-  }
-  for (const editor of document.querySelectorAll<HTMLElement>(
-    '[contenteditable]:not([contenteditable="false"])',
-  )) {
-    if ((editor.textContent ?? '').trim() !== '') return true
-  }
-  return false
-}
 
 /** Whether something on the page would be interrupted by a reload. */
 function isBusy(): boolean {

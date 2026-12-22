@@ -175,6 +175,16 @@
   }
 
   /*
+   * The installed app has its own pull to refresh (components/islands/pull-to-refresh.tsx), so
+   * the browser's pull circle and bounce are off there. A browser tab keeps both.
+   */
+  @media (display-mode: standalone) {
+    html {
+      overscroll-behavior-y: none;
+    }
+  }
+
+  /*
    * On iOS a drag that starts on a row of an open menu sheet passes the scroll to the page behind,
    * because the list has nothing to scroll and `overscroll-behavior` only holds a scroller that
    * does. While a sheet is open the page stops scrolling and keeps its position: under 768px, and

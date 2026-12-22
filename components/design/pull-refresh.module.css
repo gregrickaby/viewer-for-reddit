@@ -1,0 +1,58 @@
+@layer components {
+  .gap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    overflow: hidden;
+    color: var(--text-2);
+    font: var(--type-label);
+
+    &[data-state='ready'] {
+      color: var(--text-1);
+      font: var(--type-button);
+    }
+  }
+
+  .ring {
+    flex: none;
+    inline-size: 24px;
+    block-size: 24px;
+    rotate: -90deg;
+  }
+
+  .track {
+    stroke: var(--border);
+  }
+
+  .arc {
+    stroke: var(--text-2);
+  }
+
+  .gap[data-state='ready'] .arc {
+    stroke: var(--text-1);
+  }
+
+  /* With reduced motion the gap opens and closes at once and the ring stays still. */
+  @media (prefers-reduced-motion: no-preference) {
+    .settling {
+      transition: height 0.2s ease-out;
+    }
+
+    .spin {
+      animation: spin 2s linear infinite;
+    }
+  }
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .arc {
+      stroke: CanvasText;
+    }
+  }
+}

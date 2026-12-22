@@ -2,7 +2,15 @@
 
 import type { Route } from 'next'
 import Link from 'next/link'
-import { Fragment, startTransition, useEffect, useRef, useState, type ReactNode } from 'react'
+import {
+  Fragment,
+  startTransition,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 
 import { loadMoreFeed } from '@/app/actions/feed'
 import { Button } from '@/components/design/button'
@@ -12,6 +20,7 @@ import activity from '@/components/feed/activity-list.module.css'
 import styles from '@/components/feed/feed.module.css'
 import home from '@/components/feed/home-posts.module.css'
 import { LinkPendingHint } from '@/components/islands/link-pending-hint'
+import { usePullCount } from '@/components/islands/pulled'
 import { useFeedSpot } from '@/components/islands/use-feed-spot'
 import { listKind, type MoreFeedRequest } from '@/lib/feed-more'
 import { afterHref, PAGE_SIZE, type FeedSort, type HrefQuery } from '@/lib/url-state'
@@ -39,12 +48,29 @@ interface Props {
  * places what comes back. `request` holds the first cursor and item count. After
  * `MAX_PAGES` it links to the next page, which starts the feed fresh. On a post
  * feed it also saves the reader's spot, so a reload comes back to it
- * (`useFeedSpot`). Without JavaScript the page's Next link works instead.
+ * (`useFeedSpot`). A pull to refresh drops the appended pages, which belonged to the old first
+ * page. Without JavaScript the page's Next link works instead.
  */
 export function InfiniteFeed({ request, base, defaultSort, extra }: Props) {
   const [pages, setPages] = useState<ReactNode[]>([])
-  const [cursor, setCursor] = useState<string | null>(request.after)
+  // Undefined until a page is appended: the first page's own cursor, which a refresh can change.
+  const [appendedAfter, setCursor] = useState<string | null | undefined>(undefined)
+  const cursor = appendedAfter === undefined ? request.after : appendedAfter
   const [status, setStatus] = useState<Status>('idle')
+  // A pull to refresh drew a new first page: the appended pages belonged to the old one.
+  const pulls = usePullCount()
+  const [appendedAt, setAppendedAt] = useState(pulls)
+  if (appendedAt !== pulls) {
+    setAppendedAt(pulls)
+    setPages([])
+    setCursor(undefined)
+    setStatus('idle')
+  }
+  /** The newest pull, so a page asked for before it is ignored. */
+  const latestPull = useRef(pulls)
+  useLayoutEffect(() => {
+    latestPull.current = pulls
+  }, [pulls])
   const sentinel = useRef<HTMLDivElement>(null)
   const list = useRef<HTMLOListElement>(null)
   const seen = request.count + pages.length * PAGE_SIZE
@@ -72,8 +98,10 @@ export function InfiniteFeed({ request, base, defaultSort, extra }: Props) {
         if (restoring.current || !entries.some((entry) => entry.isIntersecting)) return
         observer.disconnect()
         setStatus('loading')
+        const asked = latestPull.current
         loadMoreFeed({ ...request, after: cursor, count: seen }).then(
           (result) => {
+            if (asked !== latestPull.current) return
             if (!result.ok) return setStatus('error')
             // A transition renders the new page in short slices, so a flick keeps its frames.
             startTransition(() => {
@@ -83,7 +111,9 @@ export function InfiniteFeed({ request, base, defaultSort, extra }: Props) {
             })
           },
           // A dropped connection rejects instead of returning an error result.
-          () => setStatus('error'),
+          () => {
+            if (asked === latestPull.current) setStatus('error')
+          },
         )
       },
       { rootMargin: `0px 0px ${ahead}px 0px` },

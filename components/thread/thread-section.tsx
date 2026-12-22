@@ -18,6 +18,7 @@ import { DesignVote } from '@/components/islands/design-vote'
 import { LinkPendingHint } from '@/components/islands/link-pending-hint'
 import { LiveBody, LiveComments, LiveCount, LiveThread } from '@/components/islands/live-thread'
 import { PostCardHost } from '@/components/islands/post-card-host'
+import { Pulled } from '@/components/islands/pulled'
 import { ThreadSummary } from '@/components/islands/thread-summary'
 import { TranslateButton } from '@/components/islands/translate-button'
 import type { RevealReason } from '@/components/media/media-reveal'
@@ -28,7 +29,13 @@ import { bodyHashOf, cursorFromTree, WATCH_WINDOW_SECONDS } from '@/lib/reddit/t
 import { requestTime } from '@/lib/request-time'
 import { getSettings } from '@/lib/settings'
 import { countSummarizable } from '@/lib/thread-summary'
-import { COMMENT_SORTS, parseThreadQuery, threadSortHref, type CommentSort } from '@/lib/url-state'
+import {
+  COMMENT_SORTS,
+  parseThreadQuery,
+  threadSortHref,
+  type CommentSort,
+  type ThreadQuery,
+} from '@/lib/url-state'
 import type { CommentNode, PostView, ThreadView } from '@/lib/view-models'
 
 import { CommentTree } from './comment-tree'
@@ -142,8 +149,18 @@ export async function ThreadSection({ params, searchParams }: ThreadSectionProps
   } catch (error) {
     return readFailure(error)
   }
-  const [{ blurNsfw }, now, me] = await Promise.all([getSettings(), requestTime(), getUsername()])
+  const request = {
+    type: 'thread',
+    id,
+    focus: thread.focusCommentId,
+    search: { sort: query.sort ?? undefined, more: query.more.join(',') },
+  } as const
+  return <Pulled request={request}>{await drawThread(thread, query)}</Pulled>
+}
 
+/** The post and comments from one read: the page draws them, and so does a pull to refresh. */
+export async function drawThread(thread: ThreadView, query: ThreadQuery) {
+  const [{ blurNsfw }, now, me] = await Promise.all([getSettings(), requestTime(), getUsername()])
   const { post, comments, focusCommentId, sort: current } = thread
   const defaultSort = post.suggestedSort ?? 'confidence'
   const readOnly = post.flags.locked || post.flags.archived

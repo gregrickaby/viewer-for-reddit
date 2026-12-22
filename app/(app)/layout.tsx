@@ -7,6 +7,8 @@ import { HoverCardRoot } from '@/components/hover-card/hover-card-root'
 import { OfflineStatus } from '@/components/islands/offline-notice'
 import { PictureViewer } from '@/components/islands/picture-viewer'
 import { PopoverDismiss } from '@/components/islands/popover-dismiss'
+import { PressAndHold } from '@/components/islands/press-and-hold'
+import { PullToRefresh } from '@/components/islands/pull-to-refresh'
 import { ScrollRestore } from '@/components/islands/scroll-restore'
 import { ScrollToTop } from '@/components/islands/scroll-to-top'
 import { Toaster } from '@/components/islands/toaster'
@@ -60,7 +62,9 @@ export default function AppLayout({ children, post }: LayoutProps<'/'>) {
         <PopoverDismiss />
         <ScrollRestore />
         <PictureViewer />
+        <PullToRefresh />
       </Suspense>
+      <PressAndHold />
     </div>
   )
 }

@@ -605,13 +605,19 @@ export function PostCard(props: PostCardProps) {
     </h1>
   ) : ownTitleDrawn ? (
     <h2 className={styles.title} id={titleId}>
-      <Link className={styles.link} href={href as Route} transitionTypes={['nav-forward']}>
+      <Link
+        className={styles.link}
+        data-card-link=""
+        href={href as Route}
+        transitionTypes={['nav-forward']}
+      >
         {title}
       </Link>
     </h2>
   ) : (
     <Link
       className={styles.link}
+      data-card-link=""
       href={href as Route}
       id={titleId}
       transitionTypes={['nav-forward']}
@@ -667,6 +673,8 @@ export function PostCard(props: PostCardProps) {
     <article
       aria-labelledby={titleId}
       className={styles.card}
+      // A feed card with a "..." menu can be pressed and held to open it.
+      data-holdable={!postLayout && more ? '' : undefined}
       data-layout={postLayout ? 'post' : undefined}
     >
       <header className={`${styles.header} ${crowded ? styles.crowded : ''}`}>

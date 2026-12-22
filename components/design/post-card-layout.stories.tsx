@@ -2,7 +2,7 @@ import { expect, waitFor } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { PostCard } from '@/components/design/post-card'
-import { boxOf, interact } from '@/components/design/story/play'
+import { boxOf, byTheme, interact } from '@/components/design/story/play'
 import columns from '@/components/design/story/post-card-column.module.css'
 import {
   COMMUNITIES,
@@ -546,4 +546,26 @@ export const ShapesPlay = Shapes.extend({
   name: 'Image and video shapes play',
   tags: ['!dev', '!autodocs', '!manifest'],
   play: playCases(shapes, { interactive: true }),
+})
+
+/**
+ * Held with a finger, and while its menu is open: gray with a thin edge and 16px corners, a
+ * little smaller unless motion is reduced. Only a feed card with a menu can be held.
+ *
+ * @summary a post card being held
+ */
+export const Held = meta.story({
+  args: { ...base, ...text },
+  play: async ({ canvasElement }) => {
+    const card = canvasElement.querySelector('article')!
+    await expect(card).toHaveAttribute('data-holdable')
+    await expect(card.querySelector('h2 a')).toHaveAttribute('data-card-link')
+    card.setAttribute('data-held', '')
+    const style = getComputedStyle(card)
+    await expect(style.borderTopLeftRadius).toBe('16px')
+    await expect(style.backgroundColor).toBe(byTheme('rgb(246, 248, 249)', 'rgb(24, 28, 31)'))
+    await expect(style.boxShadow).toContain('inset')
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+    await expect(style.scale).toBe(still ? 'none' : '0.98')
+  },
 })

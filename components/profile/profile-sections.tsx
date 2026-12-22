@@ -14,6 +14,7 @@ import { rateLimited } from '@/components/feed/read-failure'
 import { FeedError } from '@/components/islands/feed-error'
 import { FeedOptionsMenu, type FeedOption } from '@/components/islands/feed-options-menu'
 import { InfiniteFeed } from '@/components/islands/infinite-feed'
+import { Pulled } from '@/components/islands/pulled'
 import { SubscribeButton } from '@/components/islands/subscribe-button'
 import { ContentReveal, Reveal, SkeletonExit } from '@/components/motion/transitions'
 import { AddToMultiMenu } from '@/components/multi/add-to-multi-menu'
@@ -268,12 +269,8 @@ export async function ProfileBodySection({
         <Suspense fallback={<FeedSkeleton view={feedView} />}>
           <ProfileActivity
             activity={activity}
-            base={base}
-            extra={extra}
-            feedView={feedView}
             query={query}
             section={saved ? 'saved' : section.tab}
-            settings={settings}
             username={username}
           />
         </Suspense>
@@ -284,21 +281,13 @@ export async function ProfileBodySection({
 
 async function ProfileActivity({
   activity,
-  base,
-  extra,
-  feedView,
   query,
   section,
-  settings,
   username,
 }: {
   activity: Promise<Page<ListItem>>
-  base: string
-  extra: { tab: string | null }
-  feedView: 'card' | 'compact'
   query: FeedQuery
   section: ProfileTab | 'saved'
-  settings: { blurNsfw: boolean }
   username: string
 }) {
   const saved = section === 'saved'
@@ -317,7 +306,24 @@ async function ProfileActivity({
       </EmptyState>
     )
   }
-  const { blurNsfw } = settings
+  const request = { type: 'profile', username, section, query } as const
+  return <Pulled request={request}>{await drawActivity(request, page)}</Pulled>
+}
+
+/** A page of a profile's activity: the server renders draw it, and so does a pull to refresh. */
+export async function drawActivity(
+  {
+    username,
+    section,
+    query,
+  }: { username: string; section: ProfileTab | 'saved'; query: FeedQuery },
+  page: Page<ListItem>,
+) {
+  const saved = section === 'saved'
+  const base = `/user/${username}`
+  const extra = { tab: section === 'overview' ? null : section }
+  const settings = await getSettings()
+  const { blurNsfw, feedView } = settings
   const now = await requestTime()
 
   const first = page.items[0]

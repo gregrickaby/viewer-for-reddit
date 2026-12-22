@@ -20,6 +20,11 @@ function setOpen(change: number) {
   for (const onChange of listeners) onChange()
 }
 
+/** Whether a post is open over the page on screen. A hidden page's post doesn't count. */
+export function isPostOpen() {
+  return openPosts > 0
+}
+
 /**
  * Counts the calling component as a post open over the page while it is mounted.
  * A layout effect, so polling under the post stops before the first paint.

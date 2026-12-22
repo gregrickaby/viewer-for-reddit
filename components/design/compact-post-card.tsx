@@ -192,7 +192,11 @@ export function CompactPostCard(props: CompactPostCardProps) {
     )
 
   return (
-    <article aria-labelledby={titleId} className={styles.card}>
+    <article
+      aria-labelledby={titleId}
+      className={styles.card}
+      data-holdable={more ? '' : undefined}
+    >
       <header className={styles.header}>
         {author ? (
           <Byline author={author} size={16} />
@@ -231,7 +235,12 @@ export function CompactPostCard(props: CompactPostCardProps) {
 
       <div className={styles.text}>
         <h2 className={styles.title} id={titleId}>
-          <Link className={styles.link} href={href as Route} transitionTypes={['nav-forward']}>
+          <Link
+            className={styles.link}
+            data-card-link=""
+            href={href as Route}
+            transitionTypes={['nav-forward']}
+          >
             {title}
           </Link>
         </h2>

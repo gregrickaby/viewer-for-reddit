@@ -1,0 +1,134 @@
+'use server'
+
+import type { ReactNode } from 'react'
+import * as z from 'zod'
+
+import { drawActive } from '@/components/feed/active-section'
+import { drawListing } from '@/components/feed/listing-feed'
+import { drawSaved } from '@/components/feed/saved-list'
+import { drawActivity } from '@/components/profile/profile-sections'
+import { drawResults, readResults } from '@/components/search/search-results'
+import { drawThread } from '@/components/thread/thread-section'
+import type { ActionResult } from '@/lib/actions/result'
+import { invalid, runAction } from '@/lib/actions/run-action'
+import { getUsername } from '@/lib/auth/session'
+import { isCommunityFeed } from '@/lib/feed-source'
+import { isOwnProfile } from '@/lib/profile'
+import { getActiveThreads } from '@/lib/reddit/active'
+import { CommunityNames } from '@/lib/reddit/community-names'
+import { RedditAuthError, RedditForbiddenError } from '@/lib/reddit/errors'
+import { isThingId } from '@/lib/reddit/names'
+import { getSaved, getUserListing } from '@/lib/reddit/people'
+import { getFeed } from '@/lib/reddit/reads'
+import { getThread } from '@/lib/reddit/thread'
+import { requestTime } from '@/lib/request-time'
+import {
+  Fullname,
+  HOME_SORTS,
+  parseThreadQuery,
+  PROFILE_TABS,
+  SAVED_TYPES,
+  SEARCH_TABS,
+  TIME_RANGES,
+} from '@/lib/url-state'
+
+const Query = z.object({
+  sort: z.enum(HOME_SORTS),
+  t: z.enum(TIME_RANGES),
+  after: Fullname.nullable(),
+  before: Fullname.nullable(),
+  count: z.number().int().min(0).max(10_000),
+})
+
+// Names are validated where the path is built (`getFeed`, `getUserListing`), like a URL segment.
+const Request = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('thread'),
+    id: z.string().refine(isThingId),
+    focus: z.string().refine(isThingId).nullable(),
+    search: z.object({ sort: z.string().optional(), more: z.string().max(500).optional() }),
+  }),
+  z.object({
+    type: z.literal('listing'),
+    source: z.discriminatedUnion('type', [
+      z.object({ type: z.literal('home') }),
+      z.object({ type: z.literal('subreddit'), name: CommunityNames }),
+      z.object({ type: z.literal('multi'), owner: z.string().max(50), name: z.string().max(50) }),
+    ]),
+    // A path on this site: the sort and page links start with it.
+    base: z.string().regex(/^(\/[\w+-]+)+$/),
+    sorts: z.array(z.enum(HOME_SORTS)).min(1),
+    query: Query,
+  }),
+  z.object({ type: z.literal('saved'), filter: z.enum(SAVED_TYPES), query: Query }),
+  z.object({
+    type: z.literal('search'),
+    q: z.string().min(1).max(512),
+    tab: z.enum(SEARCH_TABS),
+    query: Query,
+  }),
+  z.object({
+    type: z.literal('profile'),
+    username: z.string().max(50),
+    section: z.enum([...PROFILE_TABS, 'saved']),
+    query: Query,
+  }),
+  z.object({ type: z.literal('active') }),
+])
+
+export type PullRequest = z.input<typeof Request>
+
+/** Reads one section and draws it the way its page did. */
+async function draw(request: z.output<typeof Request>): Promise<ReactNode> {
+  switch (request.type) {
+    case 'thread': {
+      const { id, focus } = request
+      const query = parseThreadQuery(request.search)
+      return drawThread(await getThread({ id, query, focusCommentId: focus }), query)
+    }
+    case 'listing': {
+      const { source, query } = request
+      const page = await getFeed(source, query, { communityDetail: !isCommunityFeed(source) })
+      return drawListing(request, page)
+    }
+    case 'saved':
+      return drawSaved(request, await getSaved(request.filter, request.query))
+    case 'search': {
+      const { q, tab, query } = request
+      return drawResults(request, await readResults(q, tab, query))
+    }
+    case 'profile': {
+      const { username, section, query } = request
+      const page =
+        section === 'saved'
+          ? await getSaved('all', query)
+          : await getUserListing(username, section, query)
+      return drawActivity(request, page)
+    }
+    case 'active':
+      return drawActive(await getActiveThreads(await requestTime()))
+  }
+}
+
+/**
+ * The first page of the feed on screen, or the post and comments, as Reddit has them now, for
+ * pull to refresh. Nothing else on the page is read.
+ */
+export async function loadPulled(input: PullRequest): Promise<ActionResult<ReactNode>> {
+  const parsed = Request.safeParse(input)
+  if (!parsed.success) return invalid()
+  const request = parsed.data
+  // A refused pull keeps the screen, so an ended session is said, not signed out on.
+  return runAction(
+    async () => {
+      const username = await getUsername()
+      if (!username) throw new RedditAuthError()
+      // Saved items are the reader's own, so they are only drawn under their own profile.
+      if (request.type === 'profile' && request.section === 'saved') {
+        if (!isOwnProfile(username, request.username)) throw new RedditForbiddenError('private')
+      }
+      return draw(request)
+    },
+    { keepPage: true },
+  )
+}

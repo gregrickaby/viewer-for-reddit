@@ -1,6 +1,7 @@
 import { unstable_rethrow } from 'next/navigation'
 import { Suspense, type ReactNode } from 'react'
 
+import type { PullRequest } from '@/app/actions/pull'
 import { CommunityHighlights } from '@/components/design/community-highlights'
 import { SortMenu, type SortOption } from '@/components/design/dropdown-menu'
 import { EmptyState } from '@/components/design/empty-state'
@@ -9,6 +10,7 @@ import { FeedSkeleton } from '@/components/design/feed-skeleton'
 import { DesignViewMenu } from '@/components/islands/design-view-menu'
 import { FeedError } from '@/components/islands/feed-error'
 import { InfiniteFeed } from '@/components/islands/infinite-feed'
+import { Pulled } from '@/components/islands/pulled'
 import { ContentReveal } from '@/components/motion/transitions'
 import { SORT_LABELS, TIME_RANGE_LABELS } from '@/lib/design-sorts'
 import { isCommunityFeed } from '@/lib/feed-source'
@@ -232,7 +234,6 @@ async function ListingFeedPosts({
   feedView: FeedView
   query: FeedQuery
 }) {
-  const defaultSort = sorts[0]!
   // A community's own page names each post's author, so it doesn't ask for the community's look.
   const own = isCommunityFeed(source)
   let page: Page<PostView>
@@ -247,6 +248,28 @@ async function ListingFeedPosts({
       panel
     )
   }
+  const request: PullRequest = { type: 'listing', source, base, sorts: [...sorts], query }
+  return (
+    <Pulled request={request}>
+      {await drawListing({ base, source, sorts, query }, page, { blurNsfw, feedView })}
+    </Pulled>
+  )
+}
+
+/** One page of a feed: the server renders draw it, and so does a pull to refresh. */
+export async function drawListing(
+  {
+    base,
+    source,
+    sorts,
+    query,
+  }: Pick<ListingFeedProps, 'base' | 'sorts' | 'source'> & { query: FeedQuery },
+  page: Page<PostView>,
+  settings?: { blurNsfw: boolean; feedView: FeedView },
+) {
+  const { blurNsfw, feedView } = settings ?? (await getSettings())
+  const defaultSort = sorts[0]!
+  const own = isCommunityFeed(source)
   const now = await requestTime()
 
   // Pinned posts of a community's first page are shown as its highlights, not again in the feed.

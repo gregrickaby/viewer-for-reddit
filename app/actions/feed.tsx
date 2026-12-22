@@ -14,7 +14,7 @@ import type { ActionResult } from '@/lib/actions/result'
 import { invalid, runAction } from '@/lib/actions/run-action'
 import type { MoreSource } from '@/lib/feed-more'
 import { isCommunityFeed } from '@/lib/feed-source'
-import { MAX_JOINED_SUBREDDITS, joinedSubreddits } from '@/lib/reddit/names'
+import { CommunityNames } from '@/lib/reddit/community-names'
 import { optionalRead } from '@/lib/reddit/optional-read'
 import {
   getSaved,
@@ -41,12 +41,7 @@ const Request = z.object({
     z.object({ type: z.literal('home') }),
     z.object({
       type: z.literal('subreddit'),
-      // One name, or several joined with `+`: each part is checked again here. 23 fits a `u_`
-      // name at its longest (22) and the `+` after it.
-      name: z
-        .string()
-        .max(MAX_JOINED_SUBREDDITS * 23)
-        .refine((name) => !name.includes('+') || joinedSubreddits(name) !== null),
+      name: CommunityNames,
     }),
     z.object({ type: z.literal('multi'), owner: z.string().max(50), name: z.string().max(50) }),
     z.object({ type: z.literal('saved'), filter: z.enum(SAVED_TYPES) }),
