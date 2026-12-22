@@ -148,7 +148,8 @@ export const Bee = meta.story({
     const { video } = parts(canvasElement)
     await loaded(video)
     await userEvent.click(canvas.getByRole('button', { name: 'Play' }))
-    await waitFor(() => expect(video.paused).toBe(false), { timeout: 5000 })
+    // Seek once the clip is moving, so the seek never races the first frames loading.
+    await waitFor(() => expect(video.currentTime).toBeGreaterThan(0), { timeout: 5000 })
     video.currentTime = Math.max(0, video.duration - 0.3)
     await waitFor(() => expect(canvas.getByRole('button', { name: 'Replay' })).toBeVisible(), {
       timeout: 6000,
