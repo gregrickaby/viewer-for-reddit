@@ -35,11 +35,9 @@ interface ActivityCommentProps {
   locked?: boolean
   /** The comment answers another comment, so the line reads "replied" and not "commented". */
   reply?: boolean
-  /** The author of the comment being answered. A reply without it reads "replied" alone. */
-  replyTo?: string | null
   /**
-   * Stands for the words "replied to" and the name on a reply, in place of `replyTo`: for a name
-   * that arrives later, a Suspense boundary around `ReplyLine`.
+   * Stands for the words "replied to" and the name on a reply: a `ReplyLine`, or a Suspense
+   * boundary around one for a name that arrives later. A reply without it reads "replied" alone.
    */
   replyLine?: ReactNode
   /** How long ago, as it reads on screen, such as `18 hr. ago`. A client island may give a node that keeps counting. */
@@ -108,7 +106,6 @@ export function ActivityComment({
   reply = false,
   replyAction,
   replyLine,
-  replyTo = null,
   share,
   time,
   timeTitle,
@@ -176,7 +173,7 @@ export function ActivityComment({
               <Icon name="lock-filled" size={16} />
             </span>
           ) : null}{' '}
-          {reply ? (replyLine ?? <ReplyLine name={replyTo} />) : 'commented'}
+          {reply ? (replyLine ?? <ReplyLine />) : 'commented'}
           <span aria-hidden="true" className={styles.dot}>
             •
           </span>

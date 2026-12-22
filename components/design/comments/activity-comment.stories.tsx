@@ -150,7 +150,7 @@ export const Commented = meta.story({
  */
 export const RepliedTo = meta.story({
   name: 'Replied to',
-  args: { op: true, reply: true, replyTo: 'ivydan' },
+  args: { op: true, reply: true, replyLine: <ReplyLine name="ivydan" /> },
   play: async ({ canvas, canvasElement }) => {
     for (const picture of canvasElement.querySelectorAll('img')) {
       await waitFor(() => expect(picture.complete && picture.naturalWidth > 0).toBe(true))
@@ -179,22 +179,6 @@ export const RepliedAlone = meta.story({
     await expect(row).toHaveTextContent(/fernfan replied/)
     await expect(row).not.toHaveTextContent(/replied to/)
     await expect(row).not.toHaveTextContent(/commented/)
-  },
-})
-
-/**
- * A list that reads the name late gives the line as a slot, and it looks as `replyTo` does.
- *
- * @summary a reply whose line comes as a slot
- */
-export const ReplyLineSlot = meta.story({
-  name: 'Reply line slot',
-  tags: HIDDEN,
-  args: { reply: true, replyLine: <ReplyLine name="ivydan" /> },
-  play: async ({ canvas, canvasElement }) => {
-    const row = canvasElement.querySelector('article')!
-    await expect(row).toHaveTextContent(/fernfan replied to ivydan/)
-    await expect(getComputedStyle(canvas.getByText('ivydan')).color).toBe(STRONG)
   },
 })
 
@@ -258,7 +242,7 @@ export const LongTitleNarrow = meta.story({
     postTitle:
       'Why does my fern keep dropping its fronds every single winter even though I water it, mist it and keep it by the window',
     reply: true,
-    replyTo: 'another_extremely_long_account_name_for_the_person_answered',
+    replyLine: <ReplyLine name="another_extremely_long_account_name_for_the_person_answered" />,
   },
   play: async ({ canvasElement }) => {
     await expect(canvasElement.querySelector('article')!.getBoundingClientRect().width).toBe(320)
@@ -378,7 +362,7 @@ export const Phone = meta.story({
   name: 'Phone width',
   tags: HIDDEN,
   decorators: [inNarrowest],
-  args: { op: true, reply: true, replyTo: 'ivydan' },
+  args: { op: true, reply: true, replyLine: <ReplyLine name="ivydan" /> },
   play: async ({ canvas, canvasElement }) => {
     await expect(canvas.getByRole('button', { name: 'Reply' })).toBeVisible()
     await expectNoOverflow(canvasElement)

@@ -2,7 +2,7 @@
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { ActivityComment } from '@/components/design/comments/activity-comment'
+import { ActivityComment, ReplyLine } from '@/components/design/comments/activity-comment'
 import { CommunityRow } from '@/components/design/community/community-row'
 import { ProfileAbout } from '@/components/design/people/profile-about'
 import { ProfileHeader } from '@/components/design/people/profile-header'
@@ -349,7 +349,7 @@ describe('ActivityComment', () => {
 
   it('reads "replied to" the person, or "replied" when unknown', () => {
     const { container, rerender } = render(
-      <ActivityComment {...base} author="a" reply replyTo="ivydan" />,
+      <ActivityComment {...base} author="a" reply replyLine={<ReplyLine name="ivydan" />} />,
     )
     expect(container.textContent).toContain('replied to ivydan')
 
