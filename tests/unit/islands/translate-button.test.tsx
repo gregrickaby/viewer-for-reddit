@@ -574,6 +574,23 @@ describe('TranslateButton', () => {
     expect(screen.getByRole('button', { name: 'Translate' })).toBeTruthy()
   })
 
+  it('shows the percent on a press that joins a download already running', async () => {
+    const finish = holdTranslator()
+    const view = render(inPage('visible'))
+    await nearViewport()
+    await tap('Translate')
+    await act(async () => view.rerender(inPage('hidden')))
+    await act(async () => view.rerender(inPage('visible')))
+    await tap('Translate')
+    await act(async () => {
+      progress!(Object.assign(new Event('downloadprogress'), { loaded: 0.42 }))
+    })
+    expect(screen.getByRole('button').textContent).toContain('Downloading 42%')
+    expect(create).toHaveBeenCalledTimes(1)
+    await act(async () => finish())
+    expect(screen.getByRole('button', { name: 'Show original' })).toBeTruthy()
+  })
+
   it('starts nothing when the page is hidden while the translator loads', async () => {
     const finish = holdTranslator()
     const view = render(inPage('visible'))

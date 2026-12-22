@@ -52,7 +52,12 @@ const FAILED = "Couldn't translate this."
 
 let detector: ReturnType<LanguageDetectorApi['create']> | null = null
 const detections = new Map<string, Promise<string | null>>()
-const translators = new Map<string, Promise<TranslatorInstance>>()
+interface SharedTranslator {
+  ready: Promise<TranslatorInstance>
+  /** Who hears of the download, or null once it is over. */
+  listeners: Set<(loaded: number) => void> | null
+}
+const translators = new Map<string, SharedTranslator>()
 
 /** One observer for every button: a long thread can hold hundreds. */
 let observer: IntersectionObserver | null = null
@@ -187,19 +192,31 @@ function getTranslator(
   onProgress: (loaded: number) => void,
 ): Promise<TranslatorInstance> {
   const key = `${pair.sourceLanguage}>${pair.targetLanguage}`
-  let translator = translators.get(key)
-  if (!translator) {
-    translator = apis.translator.create({
+  let shared = translators.get(key)
+  if (!shared) {
+    const listeners = new Set<(loaded: number) => void>()
+    const ready = apis.translator.create({
       ...pair,
       monitor: (monitor) =>
-        monitor.addEventListener('downloadprogress', (event) =>
-          onProgress((event as Event & { loaded: number }).loaded),
-        ),
+        monitor.addEventListener('downloadprogress', (event) => {
+          const { loaded } = event as Event & { loaded: number }
+          for (const listener of listeners) listener(loaded)
+        }),
     })
-    translators.set(key, translator)
-    translator.catch(() => translators.delete(key))
+    const created: SharedTranslator = { ready, listeners }
+    translators.set(key, created)
+    const release = () => {
+      listeners.clear()
+      created.listeners = null
+    }
+    ready.then(release, () => {
+      release()
+      translators.delete(key)
+    })
+    shared = created
   }
-  return translator
+  shared.listeners?.add(onProgress)
+  return shared.ready
 }
 
 async function translateNode(translator: TranslatorInstance, text: string): Promise<string> {
