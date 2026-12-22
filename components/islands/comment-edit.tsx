@@ -6,6 +6,7 @@ import { editComment } from '@/app/actions/comments'
 import { CommentBox as CommentBoxView } from '@/components/design/comments/comment-box'
 import { useEnhancedForm } from '@/components/islands/hooks/use-enhanced-form'
 
+import { commentAnswered, commentSent } from './comments-waiting'
 import { COMMENT_MAX_CHARS, EDIT_HINT } from './composer-copy'
 import { focusFailed } from './focus-failed'
 
@@ -34,8 +35,9 @@ export function CommentEdit({ thing, initial }: { thing: string; initial: string
 
   const { formProps, error, isPending, clearError } = useEnhancedForm(editComment, {
     inlineError: true,
-    optimistic: () => {},
+    optimistic: commentSent,
     settled: (result) => {
+      commentAnswered()
       saving.current = false
       const current = form.current
       if (!current) return

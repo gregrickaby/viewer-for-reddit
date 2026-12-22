@@ -9,6 +9,7 @@ import { useEnhancedForm } from '@/components/islands/hooks/use-enhanced-form'
 import { toast } from '@/lib/browser/toasts'
 
 import styles from './comment-composer.module.css'
+import { commentAnswered, commentSent } from './comments-waiting'
 import { COMMENT_MAX_CHARS, placeholderFor } from './composer-copy'
 import { focusFailed } from './focus-failed'
 import { useThreadMe } from './thread-me'
@@ -72,10 +73,12 @@ export function CommentBox({
   const { formProps, error, clearError } = useEnhancedForm(postComment, {
     inlineError: true,
     optimistic: (formData) => {
+      commentSent()
       addPending({ key: `${Date.now()}`, text: textOf(formData).trim() })
       root.current?.querySelector('form')?.reset()
     },
     settled: (result, formData) => {
+      commentAnswered()
       const sent = textOf(formData)
       inFlight.current -= 1
       last.current = { text: '', at: 0 }
