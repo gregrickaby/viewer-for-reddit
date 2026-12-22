@@ -25,6 +25,32 @@ A crash or a full page load shows in RUM as a new `initial_load` view with no er
 - A duplicated tab copies the note and also loads as `navigate`, so a `visible` note with `navigate` can be one. A `previous.path` that differs from the loaded path, with APM showing an RSC request (`?_rsc=`) for that path just before the full `GET`, rules it out: the page had started to open that path in the app.
 - A signed-in `GET /` redirected to `/home` shows in APM as a `GET` with status 307 (WebKit's timing hides the redirect).
 
+## Behaviors that can look like errors
+
+- **Self-update** ([ADR 0005](adr/0005-install-and-self-update.md)). Coming back to a tab after a deploy can reload it. It shows as an `initial_load` with `navigation: reload` and `previous.end: pagehide`, and it isn't a crash.
+- **Offline screen.** When a page load fails on the network, the service worker shows "You're offline" with "Try again". The screen has no script, so it sends nothing. A 404 or 500 from the server passes through as itself. `SERVICE_WORKER=off` removes the worker.
+- **Pull to refresh** ([ADR 0006](adr/0006-pull-to-refresh.md)). A pull is a Server Action (`loadPulled`). A refused, failed or dropped read keeps the screen and says why in a pop-up. Look for the server's log of the same request: `[action] unexpected failure`, or the browser's fetch error.
+- **Sign-out confirm.** A link to the sign-out address with a working session lands on `/signout`, which asks first. A redirect there is expected.
+
+## Log tags
+
+Browser logs:
+
+- `[media:video_error]`: a Reddit video couldn't play its stream. `reason` names the step. Sent once for a player.
+- `[translate:failed]`: translating in the browser failed. `name` is the error's name, `source` the language.
+- `[thread:summary_error]`: summarizing a thread in the browser failed. `reason` is the error.
+- `[sw:register-failed]`: the browser refused to register the service worker. The site works without it, but has no offline screen there.
+
+Server logs:
+
+- `[action] unexpected failure`: a Server Action threw something it has no message for. The reader saw "Something went wrong. Try again."
+- `[auth] ...`: sign-in, sign-out and token refresh.
+- `[reddit:schema]`: Reddit sent a shape the schema refused. The item or replies are dropped.
+- `[reddit:rate-limit] read drawn as rate limited`: a reader saw the rate-limit panel. `resetSeconds` is the wait.
+- `[reddit:reply-targets] lookup failed`: comment cards show without who they reply to.
+
+A part of the video player that fails to load logs nothing (`components/design/media/lazy-part.ts`). It is tried again on a press, a play, or when the browser is back online.
+
 ## Known non-issues
 
 - `Uncaught "Script error."` with no stack, from the Instagram iOS in-app browser or Mobile Safari (injected scripts).
