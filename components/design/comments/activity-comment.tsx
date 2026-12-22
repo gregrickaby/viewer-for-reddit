@@ -49,7 +49,7 @@ interface ActivityCommentProps {
   body?: ReactNode
   /**
    * Set when the comment was deleted by its author or removed by a moderator: a line saying so
-   * replaces the text, and the actions are not shown.
+   * replaces the text, and of the actions only `more` is shown.
    */
   removal?: Removal | null
   /** The vote control, such as a `VoteComment`. A hidden score is the control's own choice. */
@@ -100,7 +100,7 @@ export function ActivityComment({
 }: ActivityCommentProps) {
   const name = author ?? '[deleted]'
   const anonymous = author === null
-  const actions = [vote, replyAction, share, more].some(hasContent)
+  const actions = [...(removal ? [] : [vote, replyAction, share]), more].some(hasContent)
   return (
     <article className={styles.row}>
       <Link
@@ -188,11 +188,11 @@ export function ActivityComment({
       ) : body ? (
         <div className={styles.body}>{body}</div>
       ) : null}
-      {actions && !removal ? (
+      {actions ? (
         <div aria-label="Comment actions" className={styles.actions} role="group">
-          {vote}
-          {replyAction}
-          {hasContent(share) ? share : null}
+          {removal ? null : vote}
+          {removal ? null : replyAction}
+          {!removal && hasContent(share) ? share : null}
           {more}
         </div>
       ) : null}

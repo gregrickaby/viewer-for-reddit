@@ -315,7 +315,7 @@ export const Marked = meta.story({
  */
 export const Removed = meta.story({
   name: 'Removed',
-  args: { removal: 'removed' },
+  args: { more: undefined, removal: 'removed' },
   play: async ({ canvas, canvasElement }) => {
     for (const picture of canvasElement.querySelectorAll('img')) {
       await waitFor(() => expect(picture.complete && picture.naturalWidth > 0).toBe(true))
@@ -323,6 +323,33 @@ export const Removed = meta.story({
     await expect(canvas.getByText('Comment removed')).toBeVisible()
     await expect(canvas.queryByRole('group', { name: 'Comment actions' })).toBeNull()
     await expect(canvas.queryByText(/same thing happen/)).toBeNull()
+  },
+})
+
+/**
+ * A saved comment that was deleted or removed keeps its "..." menu, to take it off the list.
+ * The vote, Reply and Share are left out.
+ *
+ * @summary a removed comment that is still saved
+ */
+export const RemovedSaved = meta.story({
+  name: 'Removed, saved',
+  args: {
+    more: (
+      <CommentMenu
+        commentId="k3x9a"
+        openOnReddit="https://www.reddit.com/r/PlantClinic/comments/abc123/x/k3x9a/"
+        save={{ saved: true, onClick: noop }}
+      />
+    ),
+    removal: 'deleted',
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('Comment deleted by user')).toBeVisible()
+    await expect(canvas.getByRole('button', { name: 'More' })).toBeVisible()
+    await expect(canvas.queryByRole('button', { name: 'Reply' })).toBeNull()
+    await expect(canvas.queryByRole('button', { name: 'Share' })).toBeNull()
+    await expect(canvas.queryByRole('button', { name: /^Upvote/ })).toBeNull()
   },
 })
 

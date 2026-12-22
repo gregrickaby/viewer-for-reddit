@@ -61,19 +61,22 @@ function CommentRow({
       flair={comment.flair}
       locked={comment.flags.locked}
       more={
-        <CommentMenu
-          about={`comment on ${title}, ${timeAgo(comment.createdUtc, now)}`}
-          editPanelId={null}
-          fullname={comment.fullname}
-          gone={gone}
-          id={comment.id}
-          key={String(comment.saved)}
-          mine={comment.mine && postId !== ''}
-          permalink={comment.permalink}
-          post={comment.postFullname}
-          postId={postId}
-          saved={comment.saved}
-        />
+        // A gone comment keeps its menu only while saved, so it can be taken off the list.
+        gone && !comment.saved ? undefined : (
+          <CommentMenu
+            about={`comment on ${title}, ${timeAgo(comment.createdUtc, now)}`}
+            editPanelId={null}
+            fullname={comment.fullname}
+            gone={gone}
+            id={comment.id}
+            key={String(comment.saved)}
+            mine={comment.mine && postId !== ''}
+            permalink={comment.permalink}
+            post={comment.postFullname}
+            postId={postId}
+            saved={comment.saved}
+          />
+        )
       }
       op={comment.flags.isSubmitter}
       permalink={comment.permalink}
