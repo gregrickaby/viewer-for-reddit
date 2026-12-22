@@ -58,6 +58,26 @@ describe('ThemeSetting', () => {
     expect((screen.getByRole('radio', { name: 'Light' }) as HTMLInputElement).checked).toBe(false)
   })
 
+  it("posts each mode as a form before the app's scripts run", async () => {
+    const { renderToString } = await import('react-dom/server')
+    const root = document.createElement('div')
+    root.innerHTML = renderToString(<ThemeSetting theme="dark" />)
+    const buttons = [...root.querySelectorAll('button')]
+    // The first is the form's default, which Enter on a radio presses: it names no mode.
+    expect(buttons.map((button) => [button.type, button.name, button.value])).toEqual([
+      ['submit', '', ''],
+      ['submit', 'pick', 'system'],
+      ['submit', 'pick', 'light'],
+      ['submit', 'pick', 'dark'],
+    ])
+    expect(root.querySelector('form')!.getAttribute('action')).toBeTruthy()
+  })
+
+  it('leaves only the radios once the scripts run', () => {
+    render(<ThemeSetting theme="dark" />)
+    expect(document.querySelectorAll('button')).toHaveLength(0)
+  })
+
   it('applies a pick at once and remembers it', () => {
     render(<ThemeSetting theme="system" />)
     fireEvent.click(screen.getByRole('radio', { name: 'Dark' }))

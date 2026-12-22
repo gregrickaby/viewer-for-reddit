@@ -100,6 +100,37 @@ export const PickAnother = meta.story({
   },
 })
 
+/**
+ * As the server draws it, before scripts run: each row is covered by a submit button that posts
+ * its mode, and looks the same.
+ */
+export const BeforeScripts = meta.story({
+  name: 'Before scripts',
+  tags: HIDDEN,
+  render: (args) => (
+    <form
+      action="/settings"
+      method="post"
+      onSubmit={(event) => {
+        event.preventDefault()
+        const { submitter } = event.nativeEvent as SubmitEvent
+        event.currentTarget.dataset.sent = (submitter as HTMLButtonElement).value
+      }}
+    >
+      <ThemeChoice {...args} submitName="pick" />
+    </form>
+  ),
+  play: async ({ canvasElement, userEvent }) => {
+    const radios = await expectGroup(canvasElement)
+    const row = radios[2]!.closest('label')!.getBoundingClientRect()
+    const top = document.elementFromPoint(row.left + row.width / 2, row.top + row.height / 2)
+    await expect(top).toHaveAttribute('value', 'dark')
+    await userEvent.click(top as HTMLElement)
+    await expect(canvasElement.querySelector('form')).toHaveAttribute('data-sent', 'dark')
+    await expectSteadyLook(canvasElement, 'theme-choice-default')
+  },
+})
+
 function BlurRow() {
   const [on, setOn] = useState(true)
   return (

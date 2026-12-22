@@ -7,7 +7,7 @@ const refresh = vi.fn()
 vi.mock('next/headers', () => ({ cookies: vi.fn(async () => jar.current) }))
 vi.mock('next/cache', () => ({ refresh, io: vi.fn(async () => {}) }))
 
-const { setBlurNsfw, setFeedView } = await import('@/app/actions/settings')
+const { setBlurNsfw, setFeedView, setTheme } = await import('@/app/actions/settings')
 const { getSettings } = await import('@/lib/settings')
 const { requestTime } = await import('@/lib/request-time')
 
@@ -66,6 +66,30 @@ describe('setFeedView', () => {
     expect((await setFeedView({} as FormData)).ok).toBe(false)
     expect(jar.current.set).not.toHaveBeenCalled()
     expect(refresh).not.toHaveBeenCalled()
+  })
+})
+
+describe('setTheme', () => {
+  it('sets a one-year cookie the head script can read', async () => {
+    expect((await setTheme(form('theme', 'dark'))).ok).toBe(true)
+    expect(jar.current.set).toHaveBeenCalledWith(
+      'rv_theme',
+      'dark',
+      expect.objectContaining({ httpOnly: false, maxAge: 31_536_000, secure: true }),
+    )
+  })
+
+  it('takes the pressed row over the radio still checked', async () => {
+    const data = form('theme', 'dark')
+    data.set('pick', 'light')
+    await setTheme(data)
+    expect(jar.current.set).toHaveBeenCalledWith('rv_theme', 'light', expect.anything())
+  })
+
+  it('rejects unknown input without writing', async () => {
+    expect((await setTheme(form('theme', 'neon'))).ok).toBe(false)
+    expect((await setTheme({} as FormData)).ok).toBe(false)
+    expect(jar.current.set).not.toHaveBeenCalled()
   })
 })
 

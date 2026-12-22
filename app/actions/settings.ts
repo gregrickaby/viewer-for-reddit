@@ -7,7 +7,7 @@ import * as z from 'zod'
 import type { ActionResult } from '@/lib/actions/result'
 import { invalid, runAction } from '@/lib/actions/run-action'
 import { BLUR_COOKIE, FEED_VIEW_COOKIE, FEED_VIEWS, type FeedView } from '@/lib/settings'
-import { SETTINGS_MAX_AGE } from '@/lib/theme-cookie'
+import { isTheme, SETTINGS_MAX_AGE, THEME_COOKIE } from '@/lib/theme-cookie'
 
 const cookieOptions = {
   path: '/',
@@ -15,6 +15,18 @@ const cookieOptions = {
   sameSite: 'lax',
   secure: true,
 } as const
+
+/** Saves the display mode for a form posted before the app's scripts run. */
+export async function setTheme(formData: FormData): Promise<ActionResult> {
+  if (!(formData instanceof FormData)) return invalid()
+  // `pick` is the pressed row; without it, Enter on a radio sends the checked one as `theme`.
+  const theme = formData.get('pick') ?? formData.get('theme')
+  if (!isTheme(theme)) return invalid()
+  return runAction(async () => {
+    // Not httpOnly: the head script reads it before the page paints.
+    ;(await cookies()).set(THEME_COOKIE, theme, { ...cookieOptions, httpOnly: false })
+  })
+}
 
 /**
  * Media blur is applied by the server, so the page re-renders. It writes only

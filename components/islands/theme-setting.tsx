@@ -1,11 +1,18 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useSyncExternalStore } from 'react'
 
+import { setTheme } from '@/app/actions/settings'
 import { ThemeChoice } from '@/components/design/settings/theme-choice'
+import { formAction } from '@/lib/actions/form-action'
 import { isTheme, SETTINGS_MAX_AGE, THEME_COOKIE, type Theme } from '@/lib/theme-cookie'
 
 const THEME_EVENT = 'rv:theme'
+
+/** Hydration happens once, so there's nothing to listen for. */
+function noSubscription() {
+  return () => {}
+}
 
 /** Applies a theme now, as the root layout's script would on load, and remembers it. */
 function applyTheme(next: Theme) {
@@ -29,6 +36,12 @@ function applyTheme(next: Theme) {
  */
 export function ThemeSetting({ theme }: { theme: Theme }) {
   const form = useRef<HTMLFormElement>(null)
+  /** False in the server's HTML and until React takes over, when a pick has to post. */
+  const hydrated = useSyncExternalStore(
+    noSubscription,
+    () => true,
+    () => false,
+  )
   /** Effects have run before: this is a hidden page shown again. */
   const shown = useRef(false)
 
@@ -50,8 +63,13 @@ export function ThemeSetting({ theme }: { theme: Theme }) {
 
   return (
     // Enter on a radio submits a form with no button: the pick has applied already.
-    <form onSubmit={(event) => event.preventDefault()} ref={form}>
-      <ThemeChoice name="theme" onChange={applyTheme} value={theme} />
+    <form action={formAction(setTheme)} onSubmit={(event) => event.preventDefault()} ref={form}>
+      <ThemeChoice
+        name="theme"
+        onChange={applyTheme}
+        submitName={hydrated ? undefined : 'pick'}
+        value={theme}
+      />
     </form>
   )
 }

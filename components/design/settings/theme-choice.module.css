@@ -19,4 +19,20 @@
   .group label {
     padding-inline: 0;
   }
+
+  .row {
+    position: relative;
+  }
+
+  /* Takes the row's press until scripts run; the radio under it is what people see. */
+  .pick {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
 }
