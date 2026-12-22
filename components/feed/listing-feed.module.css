@@ -6,6 +6,9 @@
    */
   .page {
     display: grid;
+
+    /* A wide child, such as the highlights' row, scrolls in its own box and never widens the page. */
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-4);
     max-inline-size: 620px;
     margin-inline: max(calc(-1 * var(--main-pad-inline, 0px)), (100% - 620px) / 2);

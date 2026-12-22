@@ -26,6 +26,19 @@ test.describe('feed', () => {
       expect(scroll).toBeLessThanOrEqual(client)
     })
   }
+
+  test('pinned posts scroll in their own row, not the whole phone page', async ({
+    signedIn: page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/r/pinnedfern')
+    await expect(page.getByRole('link', { name: /Pinned post 4/ })).toBeAttached()
+    const { scroll, client } = await page.evaluate(() => ({
+      scroll: document.documentElement.scrollWidth,
+      client: document.documentElement.clientWidth,
+    }))
+    expect(scroll).toBeLessThanOrEqual(client)
+  })
 })
 
 test.describe('feed scrolling', () => {

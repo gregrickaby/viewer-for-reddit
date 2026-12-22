@@ -84,6 +84,18 @@ function links(copies: number): Json[] {
 }
 
 const LINKS = links(COPIES)
+/** r/pinnedfern: four pinned posts, so its row of highlights is wider than a phone. */
+const PINNED_FEED: Json[] = [
+  ...LINKS.slice(0, 4).map((link, index) => ({
+    ...link,
+    id: `e2epin${index}`,
+    name: `t3_e2epin${index}`,
+    title: `Pinned post ${index + 1}`,
+    permalink: `/r/pinnedfern/comments/e2epin${index}/pinned_post_${index + 1}/`,
+    stickied: true,
+  })),
+  ...LINKS.slice(4, 7),
+]
 const COMMENTS = samples('Comment')
 const SUBREDDITS = samples('Subreddit')
 const MULTIS = samples('LabeledMulti')
@@ -649,6 +661,7 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     return send(response, 200, page(state.frontPage, q))
   if ((match = /^\/r\/([^/]+)\/(hot|new|top|rising)$/.exec(p))) {
     const name = match[1]!.toLowerCase()
+    if (name === 'pinnedfern') return send(response, 200, page(PINNED_FEED, q))
     const own = LINKS.filter((link) => String(link.subreddit).toLowerCase() === name)
     return send(
       response,
