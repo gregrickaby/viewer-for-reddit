@@ -299,6 +299,20 @@ describe('TranslateButton', () => {
     expect(heading.textContent).toBe('Una pregunta sobre libros')
   })
 
+  it('puts the title back and offers Translate once an edit replaces only the body', async () => {
+    const { container } = render(<Comment />)
+    await nearViewport()
+    await tap('Translate')
+    const heading = container.querySelector('h1')!
+    await act(async () => {
+      container.querySelector('p')!.replaceChildren('Una respuesta nueva')
+    })
+    expect(heading.textContent).toBe('Una pregunta sobre libros')
+    await tap('Translate')
+    expect(heading.textContent).toBe('A question about books')
+    expect(container.querySelector('p')!.textContent).toBe('[Una respuesta nueva]')
+  })
+
   it('offers Translate again once an edit has replaced all the translated text', async () => {
     const { container } = render(<Comment />)
     await nearViewport()

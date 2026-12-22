@@ -295,8 +295,9 @@ export function TranslateButton({ fullname }: { fullname: string }) {
     if (!swapped || !article) return
     const observer = new MutationObserver(() => {
       const done = swap.current
-      // With some translated text still showing, the button's words still hold.
-      if (!done || [...done.originals.keys()].some((node) => node.isConnected)) return
+      if (!done || [...done.originals.keys()].every((node) => node.isConnected)) return
+      // The new text isn't translated, so the rest goes back to the original to match it.
+      for (const [node, text] of done.originals) if (node.isConnected) node.nodeValue = text
       swap.current = null
       setPhase('idle')
     })
