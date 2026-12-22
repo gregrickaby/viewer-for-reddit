@@ -317,3 +317,32 @@ describe('proxy: telling a reader their session ended, after it ended behind the
     expect(response.headers.getSetCookie()).toContain(CLEARED)
   })
 })
+
+describe('proxy: a rejected token met by a request behind the page', () => {
+  const DOCUMENT = { accept: 'text/html,application/xhtml+xml,*/*;q=0.8' }
+  const MARKER = 'rv_ended=1; Path=/; Max-Age=86400; HttpOnly; Secure; SameSite=Lax'
+
+  async function rejected(headers: Record<string, string>, note = '') {
+    mockTokenResponse({ error: 'invalid_grant' }, 400)
+    const cookie = await cookieHeader({ access: 'stale', refresh: true })
+    return proxy(request('/saved', `${cookie}${note}`, 'GET', headers))
+  }
+
+  it('leaves the marker for the next page load when a prefetch meets it', async () => {
+    const response = await rejected({ accept: '*/*' })
+    const set = response.headers.getSetCookie()
+    expect(set).toContain(MARKER)
+    expect(set.some((cookie) => cookie.startsWith(`${REFRESH_COOKIE}=;`))).toBe(true)
+  })
+
+  it('leaves no marker on a page load, which shows the message itself', async () => {
+    const response = await rejected(DOCUMENT)
+    expect(response.headers.getSetCookie()).not.toContain(MARKER)
+    expect(response.headers.get('location')).toContain('error=session_expired')
+  })
+
+  it('clears an earlier marker on that page load, so it is not said twice', async () => {
+    const response = await rejected(DOCUMENT, '; rv_ended=1')
+    expect(response.headers.getSetCookie()).toContain('rv_ended=; Path=/; Max-Age=0; Secure')
+  })
+})

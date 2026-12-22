@@ -132,3 +132,35 @@ test('a comment sent after the session was rejected keeps its draft', async ({
   await expect(page.getByText('Send or clear your comment first.')).toBeVisible()
   await expect(box).toHaveValue('half a thought')
 })
+
+test('Refresh with a rejected token says so and keeps the page', async ({
+  signedIn: page,
+  mock,
+}) => {
+  const titles = page.locator('main article h2 a')
+  await expect(titles.first()).toBeVisible()
+  await revoke(page, mock)
+  await page.getByRole('button', { name: 'Open account menu' }).click()
+  await page.getByRole('button', { name: 'Refresh' }).click()
+  await expect(page.getByText(ENDED)).toBeVisible()
+  await expect(page).toHaveURL(/\/home$/)
+  await expect(titles.first()).toBeVisible()
+})
+
+test('the new-comments poll with a rejected token says so and keeps the page', async ({
+  signedIn: page,
+  mock,
+}) => {
+  await page.clock.install()
+  await page.goto('/r/pics/comments/e2elive')
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Watching for new comments' }),
+  ).toBeVisible()
+  await revoke(page, mock)
+  // The first run can beat hydration, which starts the timer.
+  await expect(async () => {
+    await page.clock.runFor(60_000)
+    await expect(page.getByText(ENDED).first()).toBeVisible({ timeout: 1000 })
+  }).toPass()
+  await expect(page).toHaveURL(/\/comments\/e2elive$/)
+})

@@ -56,6 +56,10 @@ export async function proxy(request: NextRequest) {
       const response = NextResponse.redirect(url)
       response.cookies.delete(ACCESS_COOKIE)
       response.cookies.delete(REFRESH_COOKIE)
+      // After `cookies.delete`, which would drop a header added by hand. A page load shows
+      // the message now. Anything else, such as a prefetch, leaves a note for the next one.
+      if (!isPageLoad(request)) markEnded(response)
+      else if (request.cookies.has(ENDED_COOKIE)) clearEnded(response)
       return withSecurityHeaders(response)
     }
 
@@ -93,7 +97,7 @@ export async function proxy(request: NextRequest) {
     if (ended) url.searchParams.set('error', 'session_expired')
     response = NextResponse.redirect(url)
     // Only a page load shows the reader the message. A prefetch leaves the note for one.
-    if (ended && request.headers.get('accept')?.includes('text/html')) clearEnded(response)
+    if (ended && isPageLoad(request)) clearEnded(response)
   } else if (signedIn && pathname === '/') {
     response = NextResponse.redirect(new URL('/home', request.url))
   } else {
@@ -122,11 +126,21 @@ function withoutSession(request: NextRequest): NextResponse {
   for (const name of [ACCESS_COOKIE, REFRESH_COOKIE]) {
     response.headers.append('set-cookie', `${name}=; Path=/; Max-Age=0; Secure`)
   }
+  markEnded(response)
+  return withSecurityHeaders(response)
+}
+
+/** Whether the browser is loading a page, rather than a script asking for one. */
+function isPageLoad(request: NextRequest): boolean {
+  return request.headers.get('accept')?.includes('text/html') ?? false
+}
+
+/** A plain header, so Next doesn't render the page again for it. */
+function markEnded(response: NextResponse) {
   response.headers.append(
     'set-cookie',
     `${ENDED_COOKIE}=1; Path=/; Max-Age=86400; HttpOnly; Secure; SameSite=Lax`,
   )
-  return withSecurityHeaders(response)
 }
 
 /** A plain header, so Next doesn't render the page again for it. */
