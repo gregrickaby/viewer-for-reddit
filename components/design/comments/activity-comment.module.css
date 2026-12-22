@@ -179,7 +179,12 @@
       margin-block-end: 0;
     }
 
-    & a {
+    /* What a reader presses or scrolls in the text sits above the stretched link. */
+    & a,
+    & [data-spoiler],
+    & [data-table-scroll],
+    & pre,
+    & video {
       position: relative;
       z-index: 1;
       pointer-events: auto;

@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react'
-import { expect, waitFor, within } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { ActivityComment } from '@/components/design/comments/activity-comment'
@@ -17,7 +17,7 @@ import {
 import columns from '@/components/design/story/post-card-column.module.css'
 import { sampleAvatar } from '@/components/design/story/sample-media'
 import { Action } from '@/components/design/ui/action'
-import { FormattedText } from '@/components/design/ui/formatted-text'
+import { FormattedText, Spoiler, TableScroll } from '@/components/design/ui/formatted-text'
 
 const TEXT_1 = ['rgb(24, 28, 31)', 'rgb(238, 241, 243)'] as const
 const STRONG = ['rgb(19, 19, 19)', 'rgb(242, 242, 242)'] as const
@@ -394,4 +394,53 @@ export const Profile = meta.story({
       '/user/fernfan',
     )
   },
+})
+
+/**
+ * The stretched link covers the row, so what a reader presses in the text sits above it.
+ *
+ * @summary spoilers, tables and code take presses
+ */
+export const PressableText = meta.story({
+  name: 'Pressable text',
+  tags: HIDDEN,
+  args: {
+    body: (
+      <FormattedText>
+        <p>
+          The ending: <Spoiler>the fern lives</Spoiler>
+        </p>
+        <TableScroll label="Watering">
+          <table>
+            <tbody>
+              <tr>
+                <td>Summer</td>
+                <td>Twice a week</td>
+              </tr>
+            </tbody>
+          </table>
+        </TableScroll>
+        <pre>
+          <code>water --every 7d</code>
+        </pre>
+      </FormattedText>
+    ),
+  },
+  play: withMoves(async ({ canvasElement }) => {
+    const hitIn = async (selector: string) => {
+      const part = canvasElement.querySelector(selector)!
+      part.scrollIntoView({ block: 'center' })
+      const box = part.getClientRects()[0]!
+      const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+      await expect(part.contains(hit)).toBe(true)
+      return hit as HTMLElement
+    }
+    await hitIn('[data-table-scroll]')
+    await hitIn('pre')
+    const spoiler = await hitIn('[data-spoiler]')
+    await interact(async () => {
+      await userEvent.click(spoiler)
+      await expect(canvasElement.querySelector('[data-spoiler] input')).toBeChecked()
+    })
+  }),
 })
