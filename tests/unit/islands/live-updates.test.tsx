@@ -366,3 +366,61 @@ describe('LiveUpdates with an ended session', () => {
     expect(pollLive).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('LiveUpdates on a new first page', () => {
+  it('drops what the polls added, which the new page already holds', async () => {
+    pollLive.mockResolvedValueOnce(poll('second')).mockResolvedValue(poll('', null))
+    const view = feed()
+    await tick()
+    view.rerender(
+      <LiveUpdates empty={false} id="abc1234567" live newest={SECOND} older={null} viewers={4}>
+        <li>second</li>
+        <li>first</li>
+      </LiveUpdates>,
+    )
+    expect(screen.getAllByText('second')).toHaveLength(1)
+  })
+})
+
+describe('LiveUpdates refreshed while paused', () => {
+  it('stays paused', () => {
+    const view = feed()
+    fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
+    view.rerender(
+      <LiveUpdates empty={false} id="abc1234567" live newest={SECOND} older={null} viewers={4}>
+        <li>second</li>
+      </LiveUpdates>,
+    )
+    expect(screen.getByRole('button', { name: 'Resume' })).toBeTruthy()
+  })
+})
+
+describe('LiveUpdates keyboard focus and motion', () => {
+  it('keeps focus on the button while older updates load, then moves it to the first one', async () => {
+    let answer: (value: unknown) => void = () => {}
+    loadOlderLive.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    feed({ live: false, older: SECOND })
+    const button = screen.getByRole('button', { name: 'Load older updates' })
+    button.focus()
+    fireEvent.click(button)
+    fireEvent.click(button)
+    expect(button.hasAttribute('disabled')).toBe(false)
+    expect(button.getAttribute('aria-disabled')).toBe('true')
+    expect(loadOlderLive).toHaveBeenCalledOnce()
+    await act(async () => answer({ ok: true, data: { items: <li>older</li>, after: null } }))
+    expect(document.activeElement).toBe(screen.getByText('older'))
+  })
+
+  it('jumps to new updates without smooth scrolling when the reader asks for less motion', async () => {
+    const scrollTo = vi.fn()
+    vi.stubGlobal('scrollTo', scrollTo)
+    vi.stubGlobal('matchMedia', () => ({ matches: true }))
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 900 })
+    pollLive.mockResolvedValueOnce(poll('second')).mockResolvedValue(poll('', null))
+    feed()
+    await tick()
+    fireEvent.click(screen.getByRole('button', { name: 'Show 1 new update' }))
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'instant' })
+    vi.unstubAllGlobals()
+  })
+})

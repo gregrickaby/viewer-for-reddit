@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { Activity } from 'react'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -92,6 +93,76 @@ describe('LiveThread', () => {
       cursor: { since: 200, seen: ['z'] },
       bodyHash: 'h2',
     })
+  })
+
+  const spread = () => ({
+    ...result([]),
+    data: {
+      ...result([]).data,
+      items: [210, 205, 200].map((createdUtc) => ({
+        id: `at${createdUtc}`,
+        createdUtc,
+        node: <li>{`at${createdUtc}`}</li>,
+      })),
+    },
+  })
+
+  it('keeps the comments still queued when the page is left mid-playback', async () => {
+    pollThreadLive.mockResolvedValueOnce(spread()).mockResolvedValue(result([]))
+    const page = (mode: 'visible' | 'hidden') => (
+      <Activity mode={mode}>
+        <LiveThread bodyHash="h1" cursor={cursor} id="abc123">
+          <LiveComments />
+        </LiveThread>
+      </Activity>
+    )
+    const view = render(page('visible'))
+    await tick()
+    expect(screen.queryByText('at210')).toBeNull()
+    await act(async () => view.rerender(page('hidden')))
+    await act(async () => view.rerender(page('visible')))
+    expect(screen.getByText('at210')).toBeTruthy()
+  })
+
+  it('shows what is queued at once when the reader pauses', async () => {
+    pollThreadLive.mockResolvedValueOnce(spread()).mockResolvedValue(result([]))
+    thread()
+    await tick()
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
+    })
+    expect(screen.getByText('at210')).toBeTruthy()
+  })
+
+  it('measures the stream when it grows without a render, so the next scroll is not too far', async () => {
+    let grown: () => void = () => {}
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          grown = callback
+        }
+        observe() {}
+        disconnect() {}
+      },
+    )
+    const scrollBy = vi.fn()
+    vi.stubGlobal('scrollBy', scrollBy)
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 900 })
+    Object.defineProperty(document.documentElement, 'style', { configurable: true, value: {} })
+    let height = 100
+    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
+      configurable: true,
+      get: () => height,
+    })
+    pollThreadLive.mockResolvedValueOnce(result(['goal!'])).mockResolvedValue(result([]))
+    thread()
+    height = 400
+    act(() => grown())
+    height = 450
+    await tick()
+    expect(scrollBy).toHaveBeenCalledWith(0, 50)
+    vi.unstubAllGlobals()
   })
 
   it(`keeps only the newest ${MAX_LIVE_COMMENTS} new comments, and says so`, async () => {

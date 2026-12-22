@@ -115,15 +115,28 @@ export function LiveThread({ id, cursor, bodyHash, me = '', watching = true, chi
   const shown = useRef(0)
   const cursorRef = useRef(cursor)
   const hashRef = useRef(bodyHash)
-  const timers = useRef(new Set<ReturnType<typeof setTimeout>>())
+  /** The comments still waiting their turn: each timer, and what it will do. */
+  const queue = useRef(new Map<ReturnType<typeof setTimeout>, () => void>())
   /** When the comments already queued finish playing. */
   const queuedUntil = useRef(0)
+  const holding = useRef(false)
 
-  useEffect(() => {
-    const pending = timers.current
-    return () => {
-      for (const timer of pending) clearTimeout(timer)
+  /** Shows every queued comment now: the cursor is already past them, so no poll brings them again. */
+  const flush = (pending: Map<ReturnType<typeof setTimeout>, () => void>) => {
+    for (const [timer, show] of pending) {
+      clearTimeout(timer)
+      show()
     }
+    pending.clear()
+    queuedUntil.current = 0
+  }
+
+  // Leaving the page (Activity hides it and keeps its state) must not drop the queue.
+  const flushLatest = useRef(flush)
+  useEffect(() => {
+    const pending = queue.current
+    const run = flushLatest.current
+    return () => run(pending)
   }, [])
 
   // A pull to refresh read the post again: its count and body are newer than the last poll's.
@@ -152,13 +165,14 @@ export function LiveThread({ id, cursor, bodyHash, me = '', watching = true, chi
           if (shown.current > MAX_LIVE_COMMENTS) setTrimmed(true)
         })
       }
-      const delay = start - Date.now() + (delays[index] ?? 0)
+      // A poll that was under way when the reader paused shows what it found at once.
+      const delay = holding.current ? 0 : start - Date.now() + (delays[index] ?? 0)
       if (delay <= 0) return show()
       const timer = setTimeout(() => {
-        timers.current.delete(timer)
+        queue.current.delete(timer)
         show()
       }, delay)
-      timers.current.add(timer)
+      queue.current.set(timer, show)
     })
   }
 
@@ -199,7 +213,11 @@ export function LiveThread({ id, cursor, bodyHash, me = '', watching = true, chi
     numComments: watching ? numComments : null,
     watching,
     paused,
-    setPaused,
+    setPaused: (next) => {
+      holding.current = next
+      if (next) flush(queue.current)
+      setPaused(next)
+    },
     gaveUp,
     signedOut,
   }
@@ -258,6 +276,18 @@ export function LiveComments({ rendered = NOTHING_DRAWN }: { rendered?: string[]
   const root = useRef<HTMLDivElement>(null)
   const height = useRef<number | null>(null)
   const shows = useHandover(root, watch?.comments.map(({ id }) => id) ?? [], rendered)
+
+  // The stream also grows without a render, as when a reply box opens in it. Zero is the page
+  // being hidden, not the stream shrinking.
+  useEffect(() => {
+    if (!root.current) return
+    const observer = new ResizeObserver(() => {
+      const next = root.current?.offsetHeight
+      if (next) height.current = next
+    })
+    observer.observe(root.current)
+    return () => observer.disconnect()
+  }, [])
 
   useLayoutEffect(() => {
     const next = root.current?.offsetHeight ?? 0

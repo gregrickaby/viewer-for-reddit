@@ -3,9 +3,8 @@
 import type { Route } from 'next'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, type RefObject } from 'react'
-import * as z from 'zod'
 
-import { Fullname } from '@/lib/url-state'
+import { isFullname } from '@/lib/url-state'
 
 const KEY = 'feed-spot'
 /** A spot older than this is dropped: a busy feed has moved on by then. */
@@ -18,14 +17,29 @@ const WAIT_MS = 8000
  * Where the reader was: the feed URL, the post at the top of the screen, and the
  * cursor just before it, so that `?after=` page starts with the post.
  */
-const Spot = z.object({
-  path: z.string(),
-  after: Fullname,
-  count: z.number().int().min(0).max(10_000),
-  post: Fullname,
-  at: z.number(),
-})
-type Spot = z.infer<typeof Spot>
+interface Spot {
+  path: string
+  after: string
+  count: number
+  post: string
+  at: number
+}
+
+/** Whether what storage holds is a spot: anything can be there. */
+function isSpot(value: unknown): value is Spot {
+  if (typeof value !== 'object' || value === null) return false
+  const { path, after, count, post, at } = value as Record<string, unknown>
+  return (
+    typeof path === 'string' &&
+    isFullname(after) &&
+    isFullname(post) &&
+    typeof count === 'number' &&
+    Number.isInteger(count) &&
+    count >= 0 &&
+    count <= 10_000 &&
+    Number.isFinite(at)
+  )
+}
 
 /** Full loads of a page. A prerender (Chromium reports `prerender`) isn't one yet. */
 const LOAD_TYPES: readonly string[] = ['navigate', 'reload', 'back_forward']
@@ -35,9 +49,8 @@ let checked = false
 
 function readSpot(path: string, now: number): Spot | null {
   try {
-    const parsed = Spot.safeParse(JSON.parse(window.sessionStorage.getItem(KEY) ?? 'null'))
-    if (!parsed.success) return null
-    const spot = parsed.data
+    const spot: unknown = JSON.parse(window.sessionStorage.getItem(KEY) ?? 'null')
+    if (!isSpot(spot)) return null
     return spot.path === path && now - spot.at <= MAX_AGE_MS ? spot : null
   } catch {
     // A private window can throw on any storage access.

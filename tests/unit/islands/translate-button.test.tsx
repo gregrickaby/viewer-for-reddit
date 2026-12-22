@@ -299,6 +299,28 @@ describe('TranslateButton', () => {
     expect(heading.textContent).toBe('Una pregunta sobre libros')
   })
 
+  it('offers Translate again once an edit has replaced all the translated text', async () => {
+    const { container } = render(<Comment />)
+    await nearViewport()
+    await tap('Translate')
+    await act(async () => {
+      for (const region of container.querySelectorAll('h1, p')) region.replaceChildren('Editado')
+    })
+    expect(screen.getByRole('button').textContent).toContain('Translate')
+    await tap('Translate')
+    expect(container.querySelector('p')!.textContent).toBe('[Editado]')
+  })
+
+  it('translates text with a very long run of spaces inside it without stalling', async () => {
+    const { container } = render(<Comment />)
+    await nearViewport()
+    container.querySelector('h1')!.textContent = ` a${' '.repeat(60_000)}b `
+    const started = performance.now()
+    await tap('Translate')
+    expect(performance.now() - started).toBeLessThan(1500)
+    expect(container.querySelector('h1')!.textContent).toBe(` [a${' '.repeat(60_000)}b] `)
+  })
+
   it('shares one observer between every button', async () => {
     render(
       <>

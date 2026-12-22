@@ -1,6 +1,6 @@
 'use client'
 
-import { Fragment, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 
 import { loadOlderLive, pollLive } from '@/app/actions/live'
@@ -10,6 +10,7 @@ import { Button } from '@/components/design/ui/button'
 import { usePolling } from '@/components/islands/hooks/use-polling'
 import { LiveEmpty } from '@/components/live/live-empty'
 import styles from '@/components/live/live-page.module.css'
+import { scrollToTop } from '@/lib/browser/scroll-to-top'
 import { plural } from '@/lib/format'
 
 /** The thread is re-read (state, viewers) on every fourth poll, about once a minute. */
@@ -61,13 +62,29 @@ interface Props {
  * `loadOlderLive`); this island only decides when to ask and where to put the answer. New
  * updates go above the first page, unless the reader has scrolled away from the top.
  */
-export function LiveUpdates({ id, live, viewers, empty, newest, older, children }: Props) {
+export function LiveUpdates(props: Props) {
+  // Held here, so a new first page doesn't start a paused reader watching again.
+  const [paused, setPaused] = useState(false)
+  // A new first page (a revisit, a refresh) already holds what the polls added, so it starts over.
+  return <Updates key={props.newest} {...props} paused={paused} setPaused={setPaused} />
+}
+
+function Updates({
+  id,
+  live,
+  viewers,
+  empty,
+  newest,
+  older,
+  children,
+  paused: readerPaused,
+  setPaused: setReaderPaused,
+}: Props & { paused: boolean; setPaused: (paused: boolean) => void }) {
   const [{ batches, trimmed }, setAdded] = useState<Added>({ batches: [], trimmed: false })
   const [olderPages, setOlderPages] = useState<ReactNode[]>([])
   const [cursor, setCursor] = useState<string | null>(older)
   const [olderStatus, setOlderStatus] = useState<Older>('idle')
   const [state, setState] = useState({ live, viewers })
-  const [readerPaused, setReaderPaused] = useState(false)
   /** Why watching stopped for good, when the reader's session ended. */
   const [signedOut, setSignedOut] = useState<string | null>(null)
   const newestRef = useRef(newest)
@@ -129,18 +146,30 @@ export function LiveUpdates({ id, live, viewers, empty, newest, older, children 
       first.tabIndex = -1
       first.focus({ preventScroll: true })
     }
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    scrollToTop(list.current)
   }
 
-  async function loadOlder() {
-    if (!cursor) return
+  async function loadOlder(event: MouseEvent<HTMLButtonElement>) {
+    // Busy, not disabled, so the button keeps keyboard focus; a second press does nothing.
+    if (!cursor || olderStatus === 'loading') return
+    const button = event.currentTarget
     setOlderStatus('loading')
     // A dropped connection rejects instead of returning an error result.
     const result = await loadOlderLive({ id, after: cursor }).catch(() => null)
     if (!result?.ok) return setOlderStatus('error')
-    setOlderPages((current) => [...current, result.data.items])
-    setCursor(result.data.after)
-    setOlderStatus('idle')
+    const last = list.current?.lastElementChild
+    const focused = document.activeElement === button
+    flushSync(() => {
+      setOlderPages((current) => [...current, result.data.items])
+      setCursor(result.data.after)
+      setOlderStatus('idle')
+    })
+    // The last page takes the button with it, so focus goes to the first update it added.
+    const added = last?.nextElementSibling
+    if (!result.data.after && focused && added instanceof HTMLElement) {
+      added.tabIndex = -1
+      added.focus()
+    }
   }
 
   return (
@@ -192,7 +221,8 @@ export function LiveUpdates({ id, live, viewers, empty, newest, older, children 
       {cursor ? (
         <div className={styles.more}>
           <Button
-            disabled={olderStatus === 'loading'}
+            aria-busy={olderStatus === 'loading' || undefined}
+            aria-disabled={olderStatus === 'loading' || undefined}
             onClick={loadOlder}
             size="sm"
             variant="secondary"

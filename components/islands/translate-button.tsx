@@ -189,8 +189,10 @@ function getTranslator(
 }
 
 async function translateNode(translator: TranslatorInstance, text: string): Promise<string> {
-  const [, lead = '', core = '', trail = ''] = /^(\s*)([\s\S]*?)(\s*)$/.exec(text) ?? []
-  return lead + (await translator.translate(core)) + trail
+  // No pattern: one that keeps the outer spaces backtracks badly on a long inner run.
+  const core = text.trim()
+  const start = text.indexOf(core)
+  return text.slice(0, start) + (await translator.translate(core)) + text.slice(start + core.length)
 }
 
 const LABELS: Record<Phase, string> = {
@@ -285,6 +287,22 @@ export function TranslateButton({ fullname }: { fullname: string }) {
       })
     }
   }
+
+  // An edit or a live update can replace the translated text under the button.
+  const swapped = phase === 'translated' || phase === 'original'
+  useEffect(() => {
+    const article = ref.current?.closest('article')
+    if (!swapped || !article) return
+    const observer = new MutationObserver(() => {
+      const done = swap.current
+      // With some translated text still showing, the button's words still hold.
+      if (!done || [...done.originals.keys()].some((node) => node.isConnected)) return
+      swap.current = null
+      setPhase('idle')
+    })
+    observer.observe(article, { childList: true, subtree: true })
+    return () => observer.disconnect()
+  }, [swapped])
 
   const busy = phase === 'downloading' || phase === 'translating'
   const label = phase === 'downloading' ? `${LABELS.downloading} ${percent}%` : LABELS[phase]
