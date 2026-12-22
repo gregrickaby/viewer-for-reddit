@@ -3,6 +3,7 @@ import { expect, waitFor, within } from 'storybook/test'
 import preview from '@/.storybook/preview'
 import { PictureDialog } from '@/components/design/media/picture-dialog'
 import { AppFrame, FeedToolbar, PostList } from '@/components/design/story/page-frame'
+import { atRest } from '@/components/design/story/play'
 import { sampleImage } from '@/components/design/story/sample-media'
 import listing from '@/components/feed/listing-feed.module.css'
 
@@ -39,6 +40,7 @@ export const Default = meta.story({
     await waitFor(() => expect(body.getByRole('dialog')).toBeVisible())
     const page = canvasElement.ownerDocument.documentElement
     // The whole window, once it has grown into place.
+    await atRest(body.getByRole('dialog'))
     await waitFor(() =>
       expect(
         Math.round(body.getByRole('dialog').getBoundingClientRect().width),
