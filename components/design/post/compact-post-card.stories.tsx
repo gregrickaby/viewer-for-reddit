@@ -1,4 +1,4 @@
-import { expect, waitFor } from 'storybook/test'
+import { expect, waitFor, within } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { CompactPostCard } from '@/components/design/post/compact-post-card'
@@ -24,6 +24,7 @@ import {
   inColumn,
   isWide,
   mediaProps,
+  moreFor,
   type Canvas,
 } from '@/components/design/story/post-card-kit'
 import {
@@ -298,55 +299,68 @@ export const AuthorPost = meta.story({
   },
 })
 
-/**
- * An NSFW post. The mark sits under the title, and the picture is a blurred copy under a dark
- * scrim, never the sharp file. The picture in the disclosure stays behind its own cover.
- *
- * @summary a compact NSFW post
- */
-export const NsfwPost = meta.story({
-  name: 'NSFW',
-  args: {
-    ...base,
-    ...mediaProps('image'),
-    gate: true,
-    image: { ...IMAGE, src: bust(IMAGE.src, 'nsfw-full') },
-    kind: 'image',
-    nsfw: true,
-    thumb: imageThumb('nsfw-thumb'),
-  },
-  beforeEach: clearRequests,
-  play: async ({ canvasElement }) => {
-    await expectRow(canvasElement, { box: 'picture', expand: 'closed' })
-    const mark = canvasElement.querySelector('article p')!
-    await expect(mark).toHaveTextContent('NSFW')
-    await expect(getComputedStyle(mark.firstElementChild!).color).toBe(byTheme(NSFW[0], NSFW[1]))
-    await expect(canvasElement.querySelector('[data-thumbnail] img[src*="nsfw-thumb"]')).toBeNull()
-    await expectNotRequested(/probe=nsfw-(thumb|full)/)
-  },
-})
+const NSFW_ROW = {
+  ...base,
+  ...mediaProps('image'),
+  gate: true,
+  image: { ...IMAGE, src: bust(IMAGE.src, 'nsfw-full') },
+  kind: 'image',
+  more: moreFor('nsfw1'),
+  nsfw: true,
+  postId: 'nsfw1',
+  thumb: imageThumb('nsfw-thumb'),
+} as const
+
+const SPOILER_ROW = {
+  ...base,
+  gate: true,
+  kind: 'link',
+  more: moreFor('spoiler1'),
+  postId: 'spoiler1',
+  spoiler: true,
+  thumbnail: bust(sampleThumbnail(1), 'spoiler-link'),
+  thumbnailBlurred: sampleThumbnailBlurred(1),
+  title: 'Is this a spoiler? (no spoilers, please)',
+  url: 'https://www.example.com/finale',
+} as const
+
+/** The rows of a story that shows several, each wrapped so a check can tell them apart. */
+function rowsOf(canvasElement: HTMLElement) {
+  return [...canvasElement.querySelectorAll<HTMLElement>('[data-row]')]
+}
 
 /**
- * A spoiler post: the Spoiler tag under the title, and a covered picture.
+ * Two covered rows. In the NSFW post the mark sits under the title, and the picture is a blurred
+ * copy under a dark scrim, never the sharp file. The picture in the disclosure stays behind its
+ * own cover. The spoiler post has the Spoiler tag under the title, and a covered picture.
  *
- * @summary a compact spoiler post
+ * @summary compact NSFW and spoiler posts
  */
-export const SpoilerPost = meta.story({
-  name: 'Spoiler',
-  args: {
-    ...base,
-    gate: true,
-    kind: 'link',
-    spoiler: true,
-    thumbnail: bust(sampleThumbnail(1), 'spoiler-link'),
-    thumbnailBlurred: sampleThumbnailBlurred(1),
-    title: 'Is this a spoiler? (no spoilers, please)',
-    url: 'https://www.example.com/finale',
-  },
+export const NsfwPost = meta.story({
+  name: 'NSFW and spoiler',
+  render: () => (
+    <>
+      <div data-row>
+        <CompactPostCard {...NSFW_ROW} />
+      </div>
+      <div data-row>
+        <CompactPostCard {...SPOILER_ROW} />
+      </div>
+    </>
+  ),
   beforeEach: clearRequests,
   play: async ({ canvasElement }) => {
-    await expectRow(canvasElement, { box: 'picture', expand: 'disabled' })
-    await expect(canvasElement.querySelector('article p')).toHaveTextContent('Spoiler')
+    const [nsfw, spoiler] = rowsOf(canvasElement) as [HTMLElement, HTMLElement]
+
+    await expectRow(nsfw, { box: 'picture', expand: 'closed' })
+    const mark = nsfw.querySelector('article p')!
+    await expect(mark).toHaveTextContent('NSFW')
+    await expect(getComputedStyle(mark.firstElementChild!).color).toBe(byTheme(NSFW[0], NSFW[1]))
+    await expect(nsfw.querySelector('[data-thumbnail] img[src*="nsfw-thumb"]')).toBeNull()
+    await expectNotRequested(/probe=nsfw-(thumb|full)/)
+
+    await expectRow(spoiler, { box: 'picture', expand: 'disabled' })
+    await expect(spoiler.querySelector('article p')).toHaveTextContent('Spoiler')
     await expectNotRequested(/probe=spoiler-link/)
   },
 })
@@ -435,74 +449,79 @@ export const ExpandedVideo = meta.story({
   },
 })
 
+const GALLERY_ROW = {
+  ...base,
+  ...mediaProps('gallery'),
+  gallery: cardGallery(base.href, 'compact'),
+  galleryCount: 4,
+  kind: 'gallery',
+  more: moreFor('gallery1'),
+  postId: 'gallery1',
+  thumb: { blurred: sampleImage('3-4').blurred, src: sampleImage('3-4').src },
+} as const
+
+const GIF_ROW = {
+  ...base,
+  ...mediaProps('gif'),
+  gif: cardGif('16-9'),
+  kind: 'gif',
+  more: moreFor('gif1'),
+  postId: 'gif1',
+  thumb: { blurred: sampleVideo('16-9').blurred, src: sampleVideo('16-9').poster },
+} as const
+
+const EMBED_ROW = {
+  ...base,
+  ...mediaProps('youtube'),
+  embed: cardEmbed('youtube'),
+  kind: 'embed',
+  more: moreFor('embed1'),
+  postId: 'embed1',
+  thumb: { blurred: sampleBigBuckBunny().blurred, src: sampleBigBuckBunny().src },
+} as const
+
 /**
- * A gallery post: the first picture with the gallery icon and the count in the pill.
+ * Three closed rows. The gallery post shows its first picture with the gallery icon and the count
+ * in the pill. The GIF post shows the clip's still with no badge; its clip autoplays muted once
+ * the row opens. The embed post, such as a YouTube video, keeps the preview and its play button
+ * in the closed disclosure.
  *
- * @summary a compact gallery post
+ * @summary compact gallery, GIF and embed posts
  */
 export const GalleryPost = meta.story({
-  name: 'Gallery',
-  args: {
-    ...base,
-    ...mediaProps('gallery'),
-    gallery: cardGallery(base.href, 'compact'),
-    galleryCount: 4,
-    kind: 'gallery',
-    thumb: { blurred: sampleImage('3-4').blurred, src: sampleImage('3-4').src },
-  },
-  play: async ({ canvas, canvasElement }) => {
-    await expectRow(canvasElement, { box: 'picture', expand: 'closed' })
-    await expectActions(canvas)
-    const pill = canvasElement.querySelector('[data-thumbnail] span[aria-hidden="true"]')!
+  name: 'Gallery, GIF and embed',
+  render: () => (
+    <>
+      <div data-row>
+        <CompactPostCard {...GALLERY_ROW} />
+      </div>
+      <div data-row>
+        <CompactPostCard {...GIF_ROW} />
+      </div>
+      <div data-row>
+        <CompactPostCard {...EMBED_ROW} />
+      </div>
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const [gallery, gif, embed] = rowsOf(canvasElement) as [HTMLElement, HTMLElement, HTMLElement]
+
+    await expectRow(gallery, { box: 'picture', expand: 'closed' })
+    await expectActions(within(gallery))
+    const pill = gallery.querySelector('[data-thumbnail] span[aria-hidden="true"]')!
     await expect(pill).toHaveTextContent('4')
     await expect(pill.firstElementChild!.tagName.toLowerCase()).toBe('svg')
-  },
-})
 
-/**
- * A GIF post. The clip autoplays muted in its row once the row opens; the closed row shows the
- * clip's still in the box with no badge.
- *
- * @summary a compact GIF post
- */
-export const GifPost = meta.story({
-  name: 'GIF',
-  args: {
-    ...base,
-    ...mediaProps('gif'),
-    gif: cardGif('16-9'),
-    kind: 'gif',
-    thumb: { blurred: sampleVideo('16-9').blurred, src: sampleVideo('16-9').poster },
-  },
-  play: async ({ canvas, canvasElement }) => {
-    await expectRow(canvasElement, { box: 'picture', expand: 'closed' })
-    await expectActions(canvas)
-    await expect(canvasElement.querySelector('[data-thumbnail] [class*="badge"]')).toBeNull()
-    await expect(canvasElement.querySelector('details')!.open).toBe(false)
-    await expect(canvasElement.querySelector('summary')).toHaveTextContent('Expand post')
-  },
-})
+    await expectRow(gif, { box: 'picture', expand: 'closed' })
+    await expectActions(within(gif))
+    await expect(gif.querySelector('[data-thumbnail] [class*="badge"]')).toBeNull()
+    await expect(gif.querySelector('details')!.open).toBe(false)
+    await expect(gif.querySelector('summary')).toHaveTextContent('Expand post')
 
-/**
- * An embed post, such as a YouTube video. The still sits in the box; the preview, with its play
- * button, is in the closed disclosure.
- *
- * @summary a compact embed post
- */
-export const EmbedPost = meta.story({
-  name: 'Embed',
-  args: {
-    ...base,
-    ...mediaProps('youtube'),
-    embed: cardEmbed('youtube'),
-    kind: 'embed',
-    thumb: { blurred: sampleBigBuckBunny().blurred, src: sampleBigBuckBunny().src },
-  },
-  play: async ({ canvas, canvasElement }) => {
-    await expectRow(canvasElement, { box: 'picture', expand: 'closed' })
-    await expectActions(canvas)
-    await expect(canvasElement.querySelector('details')!.open).toBe(false)
-    await expect(canvasElement.querySelector('summary')).toHaveTextContent('Expand post')
+    await expectRow(embed, { box: 'picture', expand: 'closed' })
+    await expectActions(within(embed))
+    await expect(embed.querySelector('details')!.open).toBe(false)
+    await expect(embed.querySelector('summary')).toHaveTextContent('Expand post')
   },
 })
 

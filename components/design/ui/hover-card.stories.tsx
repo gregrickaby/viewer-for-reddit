@@ -138,12 +138,14 @@ export const Person = meta.story({
 
 /** @summary a suspended account */
 export const Suspended = meta.story({
+  tags: ['!dev', '!autodocs', '!manifest'],
   args: { children: <SuspendedPreview name="example_three" /> },
   play: shows('This account has been suspended by Reddit.'),
 })
 
 /** @summary only a reason: failed, refused or paused */
 export const Notice = meta.story({
+  name: 'Private',
   args: { children: <PreviewNotice message="r/examplequiet is private." /> },
   play: shows('r/examplequiet is private.'),
 })

@@ -79,6 +79,7 @@ export const Press = ToCommunity.extend({
  * @summary the back link in its states
  */
 export const States = meta.story({
+  name: 'All states',
   tags: ['!manifest'],
   parameters: { ...FORCED_STATES },
   play: async ({ canvasElement }) => {

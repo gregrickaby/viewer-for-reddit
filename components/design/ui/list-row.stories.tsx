@@ -314,31 +314,36 @@ export const NoPicture = meta.story({
   },
 })
 
-/** A community's own title, between the name and the details. */
+/**
+ * A community's own title, between the name and the details. A very long one stops at two lines
+ * in a 320px box.
+ *
+ * @summary rows with a community's own title, short and very long
+ */
 export const WithTagline = meta.story({
-  name: 'With tagline',
+  name: 'Taglines',
   args: { details: '35.2K members', tagline: 'Ferns and other shade plants' },
-  play: async ({ canvas }) => {
+  render: (args) => (
+    <>
+      <Column>
+        <ListRows>
+          <ListRow {...args} />
+        </ListRows>
+      </Column>
+      <Column width={320}>
+        <ListRows>
+          <ListRow {...args} details={undefined} tagline={`Ferns ${'unbroken'.repeat(30)}`} />
+        </ListRows>
+      </Column>
+    </>
+  ),
+  play: async ({ canvas, canvasElement }) => {
     const tagline = canvas.getByText('Ferns and other shade plants')
     await expect(tagline).toBeVisible()
     await expect(getComputedStyle(tagline).color).toBe(byTheme(TEXT_2[0], TEXT_2[1]))
-  },
-})
 
-/** A very long title stops at two lines in a 320px box. */
-export const LongTagline = meta.story({
-  name: 'Very long tagline',
-  args: { tagline: `Ferns ${'unbroken'.repeat(30)}` },
-  render: (args) => (
-    <Column width={320}>
-      <ListRows>
-        <ListRow {...args} />
-      </ListRows>
-    </Column>
-  ),
-  play: async ({ canvas, canvasElement }) => {
-    const row = rowOf(canvasElement)
-    await expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth)
+    const long = canvasElement.querySelectorAll('li')[1]!
+    await expect(long.scrollWidth).toBeLessThanOrEqual(long.clientWidth)
     await expect(boxOf(canvas.getByText(/^Ferns unbroken/)).height).toBeLessThanOrEqual(32)
   },
 })

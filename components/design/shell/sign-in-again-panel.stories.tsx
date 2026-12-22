@@ -24,6 +24,7 @@ const meta = preview.meta({
  * @summary the panel Hide opens for a reader who must sign in again
  */
 export const Hide = meta.story({
+  name: 'Default',
   args: {
     action: 'hide',
     id: 'sign-in-story',

@@ -19,8 +19,6 @@ import {
   type Canvas,
   type Case,
   type Check,
-  inColumn,
-  playCheck,
 } from '@/components/design/story/post-card-kit'
 import {
   sampleImage,
@@ -494,19 +492,6 @@ export const Flair = meta.story({
   ...mergedStory(flairCases),
 })
 
-/**
- * The Join button shows only for a community the reader hasn't joined. It sits left of "...". The
- * two sit at the right of the header, and the "..." icon lines up with the content's right edge.
- *
- * @summary a post from a community the reader hasn't joined
- */
-export const Join = meta.story({
-  name: 'Join',
-  args: { ...base, ...text, join },
-  decorators: [inColumn],
-  play: playCheck(checkJoin),
-})
-
 const checkJoined: Check = async ({ canvas }) => {
   const button = canvas.getByRole('button', { name: 'Joined' })
   const style = getComputedStyle(button)
@@ -522,24 +507,31 @@ const checkJoined: Check = async ({ canvas }) => {
   await expectTapArea(button)
 }
 
-/**
- * A community the reader has joined, if the card shows it: the same box as Join, in the gray
- * button on 768px and up. Under 768px it follows the same rule as Join: plain blue text after the time
- * and a dot.
- *
- * @summary the Joined button, gray from 768px and blue text on a phone
- */
-export const Joined = meta.story({
-  name: 'Joined',
-  args: {
-    ...base,
-    ...text,
-    join: (
-      <Button size="xs" variant="secondary">
-        Joined
-      </Button>
-    ),
+const joinCases: Case[] = [
+  { title: 'Join', props: { ...text, join }, check: checkJoin },
+  {
+    title: 'Joined',
+    props: {
+      ...text,
+      join: (
+        <Button size="xs" variant="secondary">
+          Joined
+        </Button>
+      ),
+    },
+    check: checkJoined,
   },
-  decorators: [inColumn],
-  play: playCheck(checkJoined),
+]
+
+/**
+ * The Join button shows only for a community the reader hasn't joined. It sits left of "...". The
+ * two sit at the right of the header, and the "..." icon lines up with the content's right edge.
+ * A joined community, if the card shows it, has the same box, in the gray button on 768px and up.
+ * Under 768px both are plain blue text after the time and a dot.
+ *
+ * @summary the Join and Joined buttons in the header
+ */
+export const Join = meta.story({
+  name: 'Join and joined',
+  ...mergedStory(joinCases),
 })

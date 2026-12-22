@@ -56,22 +56,6 @@ export const Named = meta.story({
   },
 })
 
-/**
- * The icon takes its color from `currentColor`, so set `color` on the parent.
- *
- * @summary an icon colored by its parent
- */
-export const Colored = meta.story({
-  args: { name: 'upvote-filled', size: 48 },
-  decorators: [
-    (Story) => (
-      <div style={{ color: 'var(--upvote)' }}>
-        <Story />
-      </div>
-    ),
-  ],
-})
-
 /** Every icon at 48, 24 and 16 pixels, with its name and use. */
 export const AllIcons = meta.story({
   name: 'All icons',

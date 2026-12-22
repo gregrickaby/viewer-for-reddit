@@ -84,7 +84,7 @@ const checkFullText: Check = async ({ canvasElement }) => {
  * @summary a text post on its own page, in full
  */
 export const Text = meta.story({
-  name: 'Text',
+  name: 'Text post',
   args: { ...post, ...text },
   decorators: [inColumn],
   play: playCheck(postCheck(checkFullText)),

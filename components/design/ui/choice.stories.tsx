@@ -102,6 +102,9 @@ export const ChosenAndDisabled = meta.story({
   },
 })
 
+const LONG_REASON =
+  'Content that tries to get other people to buy or sign up for something they did not ask about'
+
 const reasons = [
   { label: 'Spam', value: 'spam' },
   { label: 'Harassment', value: 'harassment' },
@@ -110,9 +113,10 @@ const reasons = [
 
 /**
  * A group: a fieldset with a legend, one required radio group, and the second option picked.
- * Only one can be picked, and the legend names the group for screen readers.
+ * Only one can be picked, and the legend names the group for screen readers. The third label is
+ * too long for one line: it wraps, the row grows, and the radio stays 20px.
  *
- * @summary a group of radio options in a fieldset
+ * @summary a group of radio options, one with a long label
  */
 export const Group = meta.story({
   render: () => (
@@ -124,7 +128,7 @@ export const Group = meta.story({
         <Choice
           defaultChecked={reason.value === 'harassment'}
           key={reason.value}
-          label={reason.label}
+          label={reason.value === 'misinformation' ? LONG_REASON : reason.label}
           name="reason"
           required
           value={reason.value}
@@ -139,25 +143,11 @@ export const Group = meta.story({
     await expect(radios).toHaveLength(3)
     await expect(radios[1]).toBeChecked()
     await expect(radios[0]).toBeRequired()
-  },
-})
 
-/**
- * A label too long for one line. It wraps, the row grows, and the radio stays 20px.
- *
- * @summary a radio option whose long label wraps
- */
-export const LongLabel = meta.story({
-  name: 'Long label',
-  args: {
-    label:
-      'Content that tries to get other people to buy or sign up for something they did not ask about',
-  },
-  play: async ({ canvas }) => {
-    const radio = canvas.getByRole('radio')
-    const row = radio.closest('label')!
+    const long = canvas.getByRole('radio', { name: LONG_REASON })
+    const row = long.closest('label')!
     await expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth)
-    await expect(boxOf(radio)).toEqual({ width: 20, height: 20 })
+    await expect(boxOf(long)).toEqual({ width: 20, height: 20 })
     await expect(boxOf(row).height).toBeGreaterThan(44)
   },
 })

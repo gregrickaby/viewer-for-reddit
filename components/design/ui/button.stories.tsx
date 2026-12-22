@@ -93,7 +93,7 @@ export const Outlined = meta.story({
  * @summary outlined buttons at every size
  */
 export const OutlinedSizes = meta.story({
-  name: 'Outlined sizes',
+  name: 'Sizes',
   tags: ['!manifest'],
   render: () => (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>

@@ -97,6 +97,7 @@ export const Hidden = meta.story({
  * @summary the button in its states
  */
 export const States = meta.story({
+  name: 'All states',
   tags: ['!manifest'],
   parameters: { ...FORCED_STATES },
   play: async ({ canvasElement }) => {

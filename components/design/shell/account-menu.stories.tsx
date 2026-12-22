@@ -205,34 +205,18 @@ export const Open = meta.story({
 
 /**
  * A 20-character username, the longest Reddit allows. It wraps inside the row like any label,
- * and nothing is cut off or pushed past the panel's edge.
+ * and nothing is cut off or pushed past the panel's edge. The menu also has the Refresh row under
+ * Subscriptions that a page with something to read again adds, for people who can't pull to
+ * refresh.
  *
- * @summary a long username
+ * @summary a long username, with Refresh
  */
 export const LongName = meta.story({
-  name: 'Long name',
-  render: () => <Menu id="account-story-3" name="a_very_long_username_20" />,
-  play: async ({ canvasElement }) => {
-    const { panel, rows } = await expectPanel(canvasElement, 'a_very_long_username_20')
-    const rect = sheetOf(panel).getBoundingClientRect()
-    for (const row of rows) {
-      await expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth)
-      await expect(row.getBoundingClientRect().right).toBeLessThanOrEqual(rect.right)
-    }
-  },
-})
-
-/**
- * On a page with something to read again, a Refresh row under Subscriptions, for people who
- * can't pull to refresh.
- *
- * @summary the menu with Refresh
- */
-export const WithRefresh = meta.story({
-  name: 'With Refresh',
+  name: 'Long name and Refresh',
   render: () => (
     <Menu
-      id="account-story-5"
+      id="account-story-3"
+      name="a_very_long_username_20"
       refresh={
         <MenuItem icon="replay" onClick={noop}>
           Refresh
@@ -241,8 +225,13 @@ export const WithRefresh = meta.story({
     />
   ),
   play: async ({ canvasElement }) => {
-    const { panel } = await openMenu(canvasElement)
+    const { panel } = await expectPanel(canvasElement, 'a_very_long_username_20')
+    const rect = sheetOf(panel).getBoundingClientRect()
     const rows = [...panel.querySelectorAll<HTMLElement>('li > a, li > button, li form button')]
+    for (const row of rows) {
+      await expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth)
+      await expect(row.getBoundingClientRect().right).toBeLessThanOrEqual(rect.right)
+    }
     await expect(rows.map((row) => row.textContent).slice(1)).toEqual([
       'Saved',
       'Subscriptions',

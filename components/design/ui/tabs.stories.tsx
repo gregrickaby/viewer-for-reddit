@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react'
-import { expect, waitFor } from 'storybook/test'
+import { expect, waitFor, within } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import {
@@ -306,37 +306,34 @@ async function expectCountGaps(canvasElement: HTMLElement) {
 }
 
 /**
- * Tabs with counts after their labels, 4px apart. The current tab is the middle one, with 128
- * comments.
+ * Tabs with counts after their labels, 4px apart, in the underline look and the pill look. The
+ * current tab is the middle one, with 128 comments.
  *
- * @summary tabs with counts in the link text
+ * @summary tabs with counts in the link text, in both looks
  */
 export const WithCounts = meta.story({
   name: 'With counts',
   args: { tabs: COUNTED },
-  play: async ({ canvas, canvasElement }) => {
-    const current = canvas.getByRole('link', { name: 'Comments 128' })
+  render: (args) => (
+    <div style={{ display: 'grid', gap: 16 }}>
+      <Tabs {...args} />
+      <Tabs {...args} label="Community pages, pills" look="pill" />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const underline = canvas.getByRole('navigation', { name: 'Community pages' })
+    const current = within(underline).getByRole('link', { name: 'Comments 128' })
     await expect(current).toHaveAttribute('aria-current', 'page')
     await expect(current).toHaveTextContent('128')
-    await expect(canvas.getByRole('link', { name: 'Posts 42' })).toHaveTextContent('42')
-    await expectCountGaps(canvasElement)
-  },
-})
+    await expect(within(underline).getByRole('link', { name: 'Posts 42' })).toHaveTextContent('42')
+    await expectCountGaps(underline)
 
-/**
- * The pill look with counts, 4px after each label.
- *
- * @summary pill tabs with counts in the link text
- */
-export const PillWithCounts = meta.story({
-  name: 'With counts, pill',
-  args: { look: 'pill', tabs: COUNTED },
-  play: async ({ canvas, canvasElement }) => {
-    await expect(canvas.getByRole('link', { name: 'Comments 128' })).toHaveAttribute(
+    const pills = canvas.getByRole('navigation', { name: 'Community pages, pills' })
+    await expect(within(pills).getByRole('link', { name: 'Comments 128' })).toHaveAttribute(
       'aria-current',
       'page',
     )
-    await expectCountGaps(canvasElement)
+    await expectCountGaps(pills)
   },
 })
 

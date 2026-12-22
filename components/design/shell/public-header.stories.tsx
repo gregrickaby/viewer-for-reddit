@@ -31,12 +31,13 @@ const meta = preview.meta({
 })
 
 /**
- * The site's name and the page links. GitHub joins them from 768px, where the bar also sticks to
- * the top.
+ * The site's name and the page links, with a filled pill on the page a reader is on. GitHub
+ * joins them from 768px, where the bar also sticks to the top.
  *
- * @summary the header with no current page
+ * @summary the header with About as the current page
  */
 export const Default = meta.story({
+  args: { links: links('about') },
   play: async ({ canvas }) => {
     const wide = matchMedia('(width >= 768px)').matches
     await expect(canvas.getByRole('navigation', { name: 'Site' })).toBeVisible()
@@ -44,20 +45,8 @@ export const Default = meta.story({
     await expect(getComputedStyle(canvas.getByRole('banner')).position).toBe(
       wide ? 'sticky' : 'static',
     )
-    await expectTapArea(canvas.getByRole('link', { name: 'About' }))
-  },
-})
-
-/**
- * The page a reader is on has a filled pill.
- *
- * @summary the header with About as the current page
- */
-export const CurrentPage = meta.story({
-  name: 'Current page',
-  args: { links: links('about') },
-  play: async ({ canvas }) => {
     const current = canvas.getByRole('link', { name: 'About' })
+    await expectTapArea(current)
     await expect(current).toHaveAttribute('aria-current', 'page')
     await expect(boxOf(current).height).toBe(40)
     await expect(getComputedStyle(current).backgroundColor).toBe(

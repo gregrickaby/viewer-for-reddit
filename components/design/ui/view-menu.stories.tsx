@@ -52,7 +52,7 @@ export const Closed = meta.story({
  * @summary the view menu open, with Card current
  */
 export const OpenCard = meta.story({
-  name: 'Open, Card current',
+  name: 'Open',
   render: () => (
     <MenuStage edge="start">
       <ViewMenu cardHref="/?view=card" compactHref="/?view=compact" current="card" id="view-2" />

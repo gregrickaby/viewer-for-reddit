@@ -11,30 +11,13 @@ const meta = preview.meta({
 })
 
 /**
- * The gray box with text alone: 56px high, a hairline border, 15px of padding, gray text.
+ * The gray box: 56px high, a hairline border, 15px of padding, gray text. First with text alone,
+ * then with a 24px icon in the primary text color, 16px from the words.
  *
- * @summary a notice with only text
- */
-export const TextOnly = meta.story({
-  args: { children: 'Nothing to show here.' },
-  play: async ({ canvas }) => {
-    const notice = canvas.getByText('Nothing to show here.')
-    const style = getComputedStyle(notice)
-    await expect(boxOf(notice).height).toBe(56)
-    await expect(style.color).toBe(byTheme('rgb(92, 108, 116)', 'rgb(139, 162, 173)'))
-    await expect(style.borderTopWidth).toBe('1px')
-    await expect(style.paddingLeft).toBe('15px')
-    await expect(style.fontSize).toBe('14px')
-    await expect(notice.querySelector('svg')).toBeNull()
-  },
-})
-
-/**
- * An icon before the text: a 24px icon in the primary text color, 16px from the words.
- *
- * @summary a notice with an icon and text
+ * @summary a notice with only text, and one with an icon
  */
 export const WithIcon = meta.story({
+  name: 'Default',
   args: {
     children: (
       <>
@@ -43,11 +26,26 @@ export const WithIcon = meta.story({
       </>
     ),
   },
-  play: async ({ canvas, canvasElement }) => {
+  render: (args) => (
+    <div style={{ display: 'grid', gap: 12 }}>
+      <Notice>Nothing to show here.</Notice>
+      <Notice {...args} />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const plain = canvas.getByText('Nothing to show here.')
+    const style = getComputedStyle(plain)
+    await expect(boxOf(plain).height).toBe(56)
+    await expect(style.color).toBe(byTheme('rgb(92, 108, 116)', 'rgb(139, 162, 173)'))
+    await expect(style.borderTopWidth).toBe('1px')
+    await expect(style.paddingLeft).toBe('15px')
+    await expect(style.fontSize).toBe('14px')
+    await expect(plain.querySelector('svg')).toBeNull()
+
     const notice = canvas.getByText('Post deleted')
     await expect(boxOf(notice).height).toBe(56)
     await expect(getComputedStyle(notice).columnGap).toBe('16px')
-    const icon = canvasElement.querySelector('svg')!
+    const icon = notice.querySelector('svg')!
     await expect(boxOf(icon)).toEqual({ width: 24, height: 24 })
     await expect(icon).toHaveAttribute('aria-hidden', 'true')
     await expect(getComputedStyle(icon).color).toBe(

@@ -440,56 +440,16 @@ export const NothingFound = meta.story({
   },
 })
 
-/** Names and typed text longer than the row end in an ellipsis on one line; the marks stay whole. */
-export const LongNames = meta.story({
-  name: 'Long names',
+/**
+ * An NSFW community and a quarantined one: text marks after the name, part of the row's name.
+ * In the 320px box, names and typed text longer than the row end in an ellipsis on one line, and
+ * the marks stay whole.
+ */
+export const Marks = meta.story({
+  name: 'Marks and long names',
   args: {
     defaultOpen: true,
     defaultValue: 'a question about growing plants indoors through a long, dark winter',
-    suggestions: [
-      {
-        href: '/r/AVeryLongCommunityNameThatDoesNotFitInTheRow',
-        name: 'AVeryLongCommunityNameThatDoesNotFitInTheRow',
-        src: sampleAvatar(4),
-        detail: 'A very long second line that does not fit in the row either, 1.2M members',
-        nsfw: true,
-      },
-      { href: '/r/short', name: 'short', src: sampleAvatar(1), detail: '5K members' },
-    ],
-  },
-  decorators: [
-    (Story: () => ReactNode) => (
-      <div
-        onSubmit={(event) => event.preventDefault()}
-        style={{ inlineSize: 320, minBlockSize: 320 }}
-      >
-        <Story />
-      </div>
-    ),
-  ],
-  play: async ({ canvas }) => {
-    const options = canvas.getAllByRole('option')
-    for (const option of options) {
-      await expect(boxOf(option).height).toBeLessThanOrEqual(48)
-    }
-    const ellipsized = (text: HTMLElement) =>
-      getComputedStyle(text).textOverflow === 'ellipsis' && text.scrollWidth > text.clientWidth
-    await expect(ellipsized(canvas.getByText(/^Search for/))).toBe(true)
-    await expect(ellipsized(canvas.getByText(/^r\/AVeryLong/))).toBe(true)
-    await expect(ellipsized(canvas.getByText(/^A very long second line/))).toBe(true)
-    const mark = canvas.getByText('NSFW')
-    await expect(mark.getBoundingClientRect().right).toBeLessThanOrEqual(
-      options[1]!.getBoundingClientRect().right,
-    )
-    await expect(mark.getBoundingClientRect().width).toBeGreaterThan(30)
-  },
-})
-
-/** An NSFW community and a quarantined one: text marks after the name, part of the row's name. */
-export const Marks = meta.story({
-  args: {
-    defaultOpen: true,
-    defaultValue: 'plant',
     suggestions: [
       {
         href: '/r/plantpics_18plus',
@@ -506,9 +466,25 @@ export const Marks = meta.story({
         quarantined: true,
       },
       { href: '/r/plants', name: 'plants', src: sampleAvatar(4), detail: '1.4M members' },
+      {
+        href: '/r/AVeryLongCommunityNameThatDoesNotFitInTheRow',
+        name: 'AVeryLongCommunityNameThatDoesNotFitInTheRow',
+        src: sampleAvatar(4),
+        detail: 'A very long second line that does not fit in the row either, 1.2M members',
+        nsfw: true,
+      },
     ],
   },
-  decorators: frame,
+  decorators: [
+    (Story: () => ReactNode) => (
+      <div
+        onSubmit={(event) => event.preventDefault()}
+        style={{ inlineSize: 320, minBlockSize: 320 }}
+      >
+        <Story />
+      </div>
+    ),
+  ],
   play: async ({ canvas }) => {
     const nsfw = canvas.getByRole('option', { name: 'r/plantpics_18plus NSFW 12K members' })
     const quarantined = canvas.getByRole('option', {
@@ -527,6 +503,21 @@ export const Marks = meta.story({
       )!
       await expect(Math.abs(baselineOf(name) - baselineOf(within(row, mark)))).toBeLessThan(0.5)
     }
+
+    for (const option of canvas.getAllByRole('option')) {
+      await expect(boxOf(option).height).toBeLessThanOrEqual(48)
+    }
+    const ellipsized = (text: HTMLElement) =>
+      getComputedStyle(text).textOverflow === 'ellipsis' && text.scrollWidth > text.clientWidth
+    await expect(ellipsized(canvas.getByText(/^Search for/))).toBe(true)
+    await expect(ellipsized(canvas.getByText(/^r\/AVeryLong/))).toBe(true)
+    await expect(ellipsized(canvas.getByText(/^A very long second line/))).toBe(true)
+    const long = canvas.getByRole('option', { name: /^r\/AVeryLong/ })
+    const longMark = within(long, 'NSFW')
+    await expect(longMark.getBoundingClientRect().right).toBeLessThanOrEqual(
+      long.getBoundingClientRect().right,
+    )
+    await expect(longMark.getBoundingClientRect().width).toBeGreaterThan(30)
   },
 })
 
