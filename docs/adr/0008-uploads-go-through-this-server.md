@@ -23,5 +23,6 @@ The route answers with a sealed reference. A post names only references sealed f
 - The proxy doesn't refresh the token for the route. The form calls the `prepareUpload` action first, which does.
 - File names, upload addresses and lease fields are never logged, and the reader's file name is not sent to Reddit.
 - Video stops at 95 MB because requests come through a proxy with a 100 MB body limit.
+- Node gives a whole request 5 minutes by default, so `npm start` preloads `scripts/request-timeout.cjs`, which makes it 10. A file that takes longer to arrive can't be uploaded.
 - The limit on uploads at once is kept in one server's memory.
 - A new bucket host from Reddit fails with a clear message until it is added to the list.
