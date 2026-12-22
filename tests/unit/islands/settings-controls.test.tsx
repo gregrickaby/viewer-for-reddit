@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { Activity } from 'react'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -94,5 +95,35 @@ describe('ThemeSetting', () => {
     fireEvent.click(systems[1]!)
     expect(systems[0]!.checked).toBe(true)
     expect(first!.checked).toBe(false)
+  })
+})
+
+describe('a setting changed in its other copy', () => {
+  it('shows the value the server now reports', () => {
+    const { rerender } = render(<SettingSwitch checked={false} label="Blur" />)
+    const button = screen.getByRole('switch')
+    rerender(<SettingSwitch checked label="Blur" />)
+    expect(screen.getByRole('switch')).toBe(button)
+    expect(button.getAttribute('aria-checked')).toBe('true')
+    expect((button as HTMLButtonElement).value).toBe('off')
+  })
+
+  it('checks the mode in use when a hidden page is shown again', () => {
+    const page = (mode: 'visible' | 'hidden') => (
+      <Activity mode={mode}>
+        <ThemeSetting theme="dark" />
+      </Activity>
+    )
+    document.documentElement.dataset.theme = 'dark'
+    const { rerender } = render(page('visible'))
+    rerender(page('hidden'))
+    document.documentElement.dataset.theme = 'light'
+    rerender(page('visible'))
+    expect((screen.getByRole('radio', { name: 'Light' }) as HTMLInputElement).checked).toBe(true)
+  })
+
+  it('draws no Save button', async () => {
+    const { renderToString } = await import('react-dom/server')
+    expect(renderToString(<ThemeSetting theme="dark" />)).not.toContain('Save')
   })
 })

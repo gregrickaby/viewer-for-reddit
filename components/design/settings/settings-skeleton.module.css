@@ -15,13 +15,31 @@
     margin-block: var(--space-4) var(--space-2);
   }
 
-  /* A switch row is 48px high: a 32px track and 8px above and below. */
+  /* The "Display mode" legend ends 40px under its heading. The top margin holds the heading's 8px,
+     which it collapses with. */
+  .legend {
+    inline-size: 30%;
+    block-size: 14px;
+    margin-block: 19px 7px;
+  }
+
+  /* The blur row: a 20px label over a description of two 16px lines on a phone. */
+  .row.switch {
+    block-size: 52px;
+  }
+
+  .radio {
+    inline-size: 20px;
+    block-size: 20px;
+  }
+
+  /* A radio row is 44px high. */
   .row {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--space-2);
-    block-size: 48px;
+    block-size: 44px;
   }
 
   .label {

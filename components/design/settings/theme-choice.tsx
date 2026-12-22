@@ -1,5 +1,3 @@
-import type { ReactNode } from 'react'
-
 import { Choice } from '@/components/design/ui/choice'
 
 import styles from './theme-choice.module.css'
@@ -11,10 +9,8 @@ interface ThemeChoiceProps {
   value: ThemeValue
   /** The form field's name, shared by the three radios. */
   name: string
-  /** Called with the mode a person picks. Without script the form posts it instead. */
+  /** Called with the mode a person picks. */
   onChange?: (value: ThemeValue) => void
-  /** The Save button, which the page shows only without script. */
-  saveSlot?: ReactNode
 }
 
 const OPTIONS: ReadonlyArray<{ label: string; value: ThemeValue }> = [
@@ -25,13 +21,13 @@ const OPTIONS: ReadonlyArray<{ label: string; value: ThemeValue }> = [
 
 /**
  * The display mode group: a fieldset with the legend "Display mode" and three `Choice` radios,
- * "Match my device", "Light" and "Dark". They are native radios, so the form posts the picked
- * value under `name` without script and the arrow keys move the pick. It has no outer padding,
+ * "Match my device", "Light" and "Dark". They are native radios under `name`, so the arrow keys
+ * move the pick. It has no outer padding,
  * so it sits in the Settings page and in the quick settings menu alike.
  *
  * @summary the display mode radios: match my device, light or dark
  */
-export function ThemeChoice({ name, onChange, saveSlot, value }: ThemeChoiceProps) {
+export function ThemeChoice({ name, onChange, value }: ThemeChoiceProps) {
   return (
     <fieldset className={styles.group}>
       <legend className={styles.legend}>Display mode</legend>
@@ -45,7 +41,6 @@ export function ThemeChoice({ name, onChange, saveSlot, value }: ThemeChoiceProp
           value={option.value}
         />
       ))}
-      {saveSlot ? <div className={styles.save}>{saveSlot}</div> : null}
     </fieldset>
   )
 }

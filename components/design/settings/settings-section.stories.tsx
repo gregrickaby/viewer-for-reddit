@@ -11,7 +11,6 @@ import {
   expectSteadyLook,
   expectTapArea,
 } from '@/components/design/story/play'
-import { Button } from '@/components/design/ui/button'
 import { Switch } from '@/components/design/ui/switch'
 
 const meta = preview.meta({
@@ -88,26 +87,6 @@ export const Default = meta.story({
       row.querySelector<HTMLElement>('[id]')!,
     ])
     await expectSteadyLook(canvasElement, 'settings-section-default')
-  },
-})
-
-/**
- * The theme group with Save, which the page shows only without script.
- *
- * @summary a section whose display mode group has a Save button
- */
-export const WithSave = meta.story({
-  name: 'With Save',
-  render: (args) => (
-    <SettingsSection {...args}>
-      <ThemeChoice name="theme" saveSlot={<Button type="submit">Save</Button>} value="dark" />
-      <BlurRow />
-    </SettingsSection>
-  ),
-  play: async ({ canvas, canvasElement }) => {
-    await expect(canvas.getByRole('radio', { name: 'Dark' })).toBeChecked()
-    await expect(canvas.getByRole('button', { name: 'Save' })).toBeVisible()
-    await expectSteadyLook(canvasElement, 'settings-section-with-save')
   },
 })
 

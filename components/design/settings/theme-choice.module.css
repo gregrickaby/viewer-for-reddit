@@ -19,8 +19,4 @@
   .group label {
     padding-inline: 0;
   }
-
-  .save {
-    padding: var(--space-2) 0;
-  }
 }

@@ -1,9 +1,9 @@
 import styles from './settings-skeleton.module.css'
 
 /**
- * One heading shape and three row shapes, with one busy label for assistive technology. It is as
- * high as a `SettingsSection` with three switch rows, and its shapes share the feed skeleton's
- * sweep.
+ * The shapes of the page's two sections, a heading over a switch row, then a heading over a
+ * legend and three radio rows, with one busy label for assistive technology. Its shapes share
+ * the feed skeleton's sweep.
  *
  * @summary the loading placeholder for the Settings page
  */
@@ -12,10 +12,16 @@ export function SettingsSkeleton() {
     <div aria-busy="true">
       <span className="visually-hidden">Loading settings…</span>
       <span aria-hidden="true" className={`${styles.shape} ${styles.title}`} />
+      <div aria-hidden="true" className={`${styles.row} ${styles.switch}`}>
+        <span className={`${styles.shape} ${styles.label}`} />
+        <span className={`${styles.shape} ${styles.track}`} />
+      </div>
+      <span aria-hidden="true" className={`${styles.shape} ${styles.title}`} />
+      <span aria-hidden="true" className={`${styles.shape} ${styles.legend}`} />
       {[0, 1, 2].map((index) => (
         <div aria-hidden="true" className={styles.row} key={index}>
           <span className={`${styles.shape} ${styles.label}`} />
-          <span className={`${styles.shape} ${styles.track}`} />
+          <span className={`${styles.shape} ${styles.radio}`} />
         </div>
       ))}
     </div>

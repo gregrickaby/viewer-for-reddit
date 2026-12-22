@@ -64,8 +64,8 @@ describe('settings page', () => {
     expect(out).toMatch(/aria-checked="true"[^>]*value="off" name="blur"/)
   })
 
-  it('keeps a Save button for readers without JavaScript', async () => {
+  it('draws no Save button, since the theme cannot be picked without JavaScript', async () => {
     const out = await renderServer(page.default())
-    expect(out).toMatch(/<noscript>.*Save.*<\/noscript>/)
+    expect(out).not.toContain('<noscript>')
   })
 })

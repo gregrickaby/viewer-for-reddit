@@ -22,6 +22,12 @@ export function SettingSwitch({
   description?: string
 }) {
   const [confirmed, setConfirmed] = useState(checked)
+  // The other copy of this switch, or another page, changed it: show what the server says now.
+  const [seen, setSeen] = useState(checked)
+  if (seen !== checked) {
+    setSeen(checked)
+    setConfirmed(checked)
+  }
   const [view, setView] = useOptimistic(confirmed)
 
   const { formProps } = useEnhancedForm(setBlurNsfw, {

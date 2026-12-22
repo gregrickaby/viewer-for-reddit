@@ -6,8 +6,7 @@ import { ThemeChoice } from '@/components/design/settings/theme-choice'
 import { QuickSettingsMenu } from '@/components/design/shell/quick-settings-menu'
 import { menuIn, openMenu } from '@/components/design/story/menu-play'
 import { MenuStage } from '@/components/design/story/menu-stage'
-import { boxOf, byTheme, expectSteadyLook, expectTapArea } from '@/components/design/story/play'
-import { Button } from '@/components/design/ui/button'
+import { boxOf, byTheme, expectSteadyLook } from '@/components/design/story/play'
 import { Switch } from '@/components/design/ui/switch'
 
 const HIDDEN = ['!dev', '!autodocs', '!manifest']
@@ -42,7 +41,7 @@ async function expectGroup(root: HTMLElement) {
 
 /**
  * The group with "Match my device" picked: a fieldset with the legend "Display mode" over three
- * 44px radio rows. There is no Save button unless the page passes one.
+ * 44px radio rows.
  *
  * @summary the display mode group, following the device
  */
@@ -86,27 +85,6 @@ export const Dark = meta.story({
   },
 })
 
-/**
- * With the Save button the page shows only without script. It sits under the radios in the same
- * form.
- *
- * @summary the group with a Save button
- */
-export const WithSave = meta.story({
-  name: 'With Save',
-  args: { saveSlot: <Button type="submit">Save</Button> },
-  play: async ({ canvas, canvasElement }) => {
-    const radios = await expectGroup(canvasElement)
-    const save = canvas.getByRole('button', { name: 'Save' })
-    await expect(save).toHaveAttribute('type', 'submit')
-    await expectTapArea(save)
-    await expect(save.getBoundingClientRect().top).toBeGreaterThan(
-      radios[2]!.getBoundingClientRect().bottom,
-    )
-    await expectSteadyLook(canvasElement, 'theme-choice-with-save')
-  },
-})
-
 /** Picking an option calls `onChange` with its value, and the keyboard moves the pick. */
 export const PickAnother = meta.story({
   name: 'Pick another',
@@ -119,33 +97,6 @@ export const PickAnother = meta.story({
     await userEvent.keyboard('{ArrowUp}')
     await expect(canvas.getByRole('radio', { name: 'Light' })).toBeChecked()
     await expect(args.onChange).toHaveBeenLastCalledWith('light')
-  },
-})
-
-/** Posted without script, the form sends the picked value under the field name. */
-export const Submit = meta.story({
-  tags: HIDDEN,
-  args: { value: 'light', saveSlot: <Button type="submit">Save</Button> },
-  render: function Render(args) {
-    const [sent, setSent] = useState('none')
-    return (
-      <form
-        action="/settings"
-        method="post"
-        onSubmit={(event) => {
-          event.preventDefault()
-          setSent(String(new FormData(event.currentTarget).get('theme')))
-        }}
-      >
-        <ThemeChoice {...args} />
-        <output>{sent}</output>
-      </form>
-    )
-  },
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByText('Dark'))
-    await userEvent.click(canvas.getByRole('button', { name: 'Save' }))
-    await expect(canvas.getByRole('status')).toHaveTextContent('dark')
   },
 })
 
