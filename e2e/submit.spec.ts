@@ -91,11 +91,26 @@ test('requires flair where the community does', async ({ signedIn: page, mock })
   expect(submitted?.form).toMatchObject({ flair_id: 'news-1' })
 })
 
-test('posting files needs script, and text still posts without it @nojs', async ({
+/*
+ * The form waits for request data, so it streams in and only an inline script can reveal it
+ * (platform.spec.ts). It is tried before hydration: inline scripts run, the app's script files
+ * never arrive. The note about files is in the prerendered HTML, so scripts can be off for it.
+ */
+test('posting files needs script, and text still posts before hydration @prehydration', async ({
   signedIn: page,
+  browser,
+  baseURL,
 }) => {
+  const storageState = await page.context().storageState()
+  const scriptless = await browser.newContext({ baseURL, javaScriptEnabled: false, storageState })
+  const plain = await scriptless.newPage()
+  await plain.goto('/r/pics/submit')
+  await expect(plain.getByText('Posting images or video needs JavaScript.')).toBeVisible()
+  await scriptless.close()
+
+  // A deployment id adds a query to each script's address.
+  await page.route(/\/_next\/static\/.*\.js(\?|$)/, (route) => route.abort())
   await page.goto('/r/pics/submit')
-  await expect(page.getByText('Posting images or video needs JavaScript.')).toBeVisible()
   await expect(page.getByRole('tab')).toHaveCount(0)
   await page.getByRole('textbox', { name: /^Title/ }).fill('No script')
   await page.getByRole('button', { name: 'Post' }).click()
