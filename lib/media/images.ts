@@ -32,6 +32,7 @@ export function imageSet(
   return {
     src,
     srcSet: srcSet([...resolutions, source], hosts),
+    cardSrcSet: srcSet(cardRenditions(source, resolutions, hosts), hosts),
     width: source.width,
     height: source.height,
     blurred: blurredSet(blurred),
@@ -89,6 +90,28 @@ function blurredSet(renditions: Renditions | null): ImageSet['blurred'] {
   if (!renditions) return null
   const src = safeMediaUrl(renditions.source.url)
   return src ? { src, srcSet: srcSet([...renditions.resolutions, renditions.source]) } : null
+}
+
+/** The widest preview Reddit makes. */
+const MAX_CARD_WIDTH = 1080
+
+/**
+ * The renditions a card can show a picture from. Reddit crops the previews of a very tall
+ * picture, so only those in the source's shape count. A 1080 wide one is sharp enough to leave
+ * the source to full screen.
+ */
+function cardRenditions(
+  source: Rendition,
+  resolutions: readonly Rendition[],
+  hosts: readonly string[],
+): Rendition[] {
+  const whole = resolutions.filter(
+    ({ width, height }) => Math.abs(height - (width * source.height) / source.width) <= 1,
+  )
+  const capped = whole.some(
+    ({ url, width }) => width === MAX_CARD_WIDTH && safeMediaUrl(url, hosts),
+  )
+  return capped ? whole.filter(({ width }) => width <= MAX_CARD_WIDTH) : [...whole, source]
 }
 
 function srcSet(

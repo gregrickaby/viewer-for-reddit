@@ -49,6 +49,8 @@ export interface ImageSet {
   src: string
   /** `url 640w, url 960w, …`, including the source. */
   srcSet: string
+  /** For a picture shown whole: no preview Reddit cropped, and none wider than it needs. */
+  cardSrcSet: string
   width: number
   height: number
   /** Reddit's pre-blurred rendition, used behind the NSFW and spoiler reveal. */

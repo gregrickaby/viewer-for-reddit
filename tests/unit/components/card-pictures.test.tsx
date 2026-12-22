@@ -82,6 +82,13 @@ describe('an image post', () => {
     }
   })
 
+  it('offers only the renditions that show the whole picture', () => {
+    const cardSrcSet = `${SOURCE} 3000w`
+    for (const img of imagesOf(card({ type: 'image', image: { ...picture, cardSrcSet } }))) {
+      expect(img.getAttribute('srcset')).toBe(cardSrcSet)
+    }
+  })
+
   it('keeps full screen on the full-size file', () => {
     const link = card({ type: 'image', image: picture }).querySelector('a[data-picture]')!
     expect(link.getAttribute('data-src')).toBe(SOURCE)
@@ -107,6 +114,23 @@ describe('the other pictures on a card', () => {
       expect(img.getAttribute('sizes')).toBe(FEED)
       expect(img.getAttribute('srcset')).toBe(SRC_SET)
     }
+  })
+
+  it('gives a gallery slide only the renditions that show the whole picture', () => {
+    const cardSrcSet = `${SOURCE} 3000w`
+    const item = {
+      media: { type: 'image' as const, image: { ...picture, cardSrcSet } },
+      caption: null,
+      outboundUrl: null,
+    }
+    const container = document.createElement('div')
+    container.innerHTML = renderToString(
+      <PostCard
+        {...mapPostCard(postView({ media: { type: 'gallery', items: [item, item] } }), options)}
+      />,
+    )
+    expect(imagesOf(container).length).toBeGreaterThan(0)
+    for (const img of imagesOf(container)) expect(img.getAttribute('srcset')).toBe(cardSrcSet)
   })
 
   it('gives a link thumbnail its preview sizes', () => {

@@ -12,9 +12,12 @@ import type {
 export const html = (value: string) => value as SafeHtml
 
 export function imageSet(overrides: Partial<ImageSet> = {}): ImageSet {
+  const srcSet =
+    overrides.srcSet ?? 'https://preview.redd.it/a.jpg?width=320 320w, https://i.redd.it/a.jpg 640w'
   return {
     src: 'https://i.redd.it/a.jpg',
-    srcSet: 'https://preview.redd.it/a.jpg?width=320 320w, https://i.redd.it/a.jpg 640w',
+    srcSet,
+    cardSrcSet: srcSet,
     width: 640,
     height: 480,
     blurred: null,
