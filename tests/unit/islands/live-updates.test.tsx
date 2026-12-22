@@ -261,7 +261,10 @@ describe('LiveUpdates older updates', () => {
     await act(async () => {})
     expect(loadOlderLive).toHaveBeenCalledWith({ id: 'abc1234567', after: SECOND })
     expect(screen.getByText('older')).toBeTruthy()
-    expect(screen.getByText('older').closest('[data-later-page]')).not.toBeNull()
+    // The marker sits where the older pages start, not around the whole list.
+    const marker = document.querySelector('[data-later-page]')!
+    expect(marker.nextElementSibling).toBe(screen.getByText('older'))
+    expect(marker.parentElement!.firstElementChild).not.toBe(marker)
     expect(screen.queryByRole('button', { name: 'Load older updates' })).toBeNull()
     expect(screen.getByText("You've reached the end.")).toBeTruthy()
   })

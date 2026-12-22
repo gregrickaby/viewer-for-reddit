@@ -165,7 +165,9 @@ function Updates({
       setOlderStatus('idle')
     })
     // The last page takes the button with it, so focus goes to the first update it added.
-    const added = last?.nextElementSibling
+    let added = last?.nextElementSibling
+    // The first older page comes in behind the marker of where the older ones start.
+    if (added?.hasAttribute('data-later-page')) added = added.nextElementSibling
     if (!result.data.after && focused && added instanceof HTMLElement) {
       added.tabIndex = -1
       added.focus()
@@ -199,12 +201,7 @@ function Updates({
         </div>
       ) : null}
       {hasUpdates ? (
-        <ol
-          className={styles.updates}
-          data-later-page={olderPages.length > 0 ? '' : undefined}
-          ref={list}
-          role="list"
-        >
+        <ol className={styles.updates} ref={list} role="list">
           {batches
             .filter((batch) => batch.shown)
             .map((batch) => (
@@ -216,6 +213,8 @@ function Updates({
             </li>
           ) : null}
           {children}
+          {/* Where the older pages start: a reader above it can take an app update. */}
+          {olderPages.length > 0 ? <li aria-hidden="true" data-later-page="" /> : null}
           {olderPages.map((items, index) => (
             <Fragment key={index}>{items}</Fragment>
           ))}
