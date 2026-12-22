@@ -41,8 +41,8 @@ interface Props {
 }
 
 /**
- * The section the server rendered (a feed's first page, or a post and its comments) until a pull
- * to refresh reads it again. Nothing else on the page is read, and a refused read leaves the
+ * The section the server rendered (a feed's first page, a post and its comments, or one of the
+ * reader's lists) until a pull to refresh reads it again. Nothing else on the page is read, and a refused read leaves the
  * screen as it was. A later server render, such as after a new comment, replaces what the pull
  * drew.
  *

@@ -100,10 +100,11 @@ function isPast({ top, height }: { top: number; height: number }) {
 }
 
 /**
- * Pull to refresh in the installed app, on feeds and on an opened post: a finger dragged down
- * from the very top opens a gap, and letting go past 64px reads the page again, once per pull:
- * a post reads only its thread, a feed only its first page (`Pulled`). A failed, refused or
- * dropped read closes the gap, keeps the page and says so in a toast.
+ * Pull to refresh in the installed app, on feeds, the reader's lists and an opened post: a
+ * finger dragged down from the very top opens a gap, and letting go past 64px reads the page
+ * again, once per pull: a post reads only its thread, a feed only its first page, a list page
+ * only its list (`Pulled`). A failed, refused or dropped read closes the gap, keeps the page and
+ * says so in a toast.
  *
  * The account menu's Refresh (`RefreshRow`) does the same, in a browser tab too.
  *

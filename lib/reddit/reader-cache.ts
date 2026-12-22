@@ -67,7 +67,7 @@ const entries = processMap<Slot>('reader-cache')
 
 const fresh = new AsyncLocalStorage<boolean>()
 
-/** Runs `read` with nothing answered from what is kept: for a check a write depends on. */
+/** Runs `read` with nothing answered from what is kept: for a check a write depends on, or a pull. */
 export function uncached<T>(read: () => Promise<T>): Promise<T> {
   return fresh.run(true, read)
 }

@@ -6,8 +6,10 @@ import * as z from 'zod'
 import { drawActive } from '@/components/feed/active-section'
 import { drawListing } from '@/components/feed/listing-feed'
 import { drawSaved } from '@/components/feed/saved-list'
+import { drawMultis } from '@/components/multi/multi-list'
 import { drawActivity } from '@/components/profile/profile-sections'
 import { drawResults, readResults } from '@/components/search/search-results'
+import { drawSubscriptions } from '@/components/subscriptions/subscription-section'
 import { drawThread } from '@/components/thread/thread-section'
 import type { ActionResult } from '@/lib/actions/result'
 import { invalid, runAction } from '@/lib/actions/run-action'
@@ -20,7 +22,8 @@ import { CommunityNames } from '@/lib/reddit/community-names'
 import { RedditAuthError, RedditForbiddenError, RedditNotFoundError } from '@/lib/reddit/errors'
 import { isThingId } from '@/lib/reddit/names'
 import { getSaved, getUserListing } from '@/lib/reddit/people'
-import { getFeed } from '@/lib/reddit/reads'
+import { uncached } from '@/lib/reddit/reader-cache'
+import { getFeed, getMyMultis, getMySubscriptions } from '@/lib/reddit/reads'
 import { Fullname } from '@/lib/reddit/schemas/fullname'
 import { getThread } from '@/lib/reddit/thread'
 import { requestTime } from '@/lib/request-time'
@@ -32,6 +35,7 @@ import {
   PROFILE_TABS,
   SAVED_TYPES,
   SEARCH_TABS,
+  SUBSCRIPTION_TABS,
   TIME_RANGES,
 } from '@/lib/url-state'
 
@@ -86,6 +90,12 @@ const Request = z.discriminatedUnion('type', [
     query: Query,
   }),
   z.object({ type: z.literal('active') }),
+  z.object({
+    type: z.literal('subreddits'),
+    tab: z.enum(SUBSCRIPTION_TABS).default('communities'),
+    q: z.string().max(50).default(''),
+  }),
+  z.object({ type: z.literal('multis') }),
 ])
 
 export type PullRequest = z.input<typeof Request>
@@ -126,12 +136,16 @@ async function draw(request: z.output<typeof Request>): Promise<ReactNode> {
     }
     case 'active':
       return drawActive(await getActiveThreads(await requestTime()))
+    case 'subreddits':
+      return drawSubscriptions(request, await uncached(getMySubscriptions))
+    case 'multis':
+      return drawMultis(await uncached(getMyMultis))
   }
 }
 
 /**
- * The first page of the feed on screen, or the post and comments, as Reddit has them now, for
- * pull to refresh. Nothing else on the page is read.
+ * The section on screen (a feed's first page, a post and its comments, or one of the reader's
+ * lists) as Reddit has it now, for pull to refresh. Nothing else on the page is read.
  */
 export async function loadPulled(input: PullRequest): Promise<ActionResult<ReactNode>> {
   const parsed = Request.safeParse(input)
