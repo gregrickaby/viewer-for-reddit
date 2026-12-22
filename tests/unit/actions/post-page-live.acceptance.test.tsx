@@ -61,8 +61,8 @@ beforeEach(() => {
   state.body = html('<p>Final</p>')
 })
 
-describe('pollThreadLive with the post page redesign', () => {
-  it('renders new comments as new design comments, not the old CommentCard', async () => {
+describe('pollThreadLive on the post page', () => {
+  it('renders new comments as comment articles with their live hooks', async () => {
     const result = await pollThreadLive(request)
     if (!result.ok) throw new Error('expected success')
     const markup = await renderServer(<ol>{result.data.items[0]?.node}</ol>)
@@ -76,7 +76,7 @@ describe('pollThreadLive with the post page redesign', () => {
     expect(markup).toContain('What a goal')
   })
 
-  it('renders an edited post body with the new design body, not the old PostBody', async () => {
+  it('renders an edited post body', async () => {
     const result = await pollThreadLive(request)
     if (!result.ok || !result.data.body) throw new Error('expected a body')
     const markup = await renderServer(<>{result.data.body.node}</>)

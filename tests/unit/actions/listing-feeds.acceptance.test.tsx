@@ -59,7 +59,7 @@ const posts = [
   postView({ id: 'bbb', fullname: 't3_bbb', title: 'Second fern' }),
 ]
 
-/** The old card is an article named by its title; the new card has Share and More instead. */
+/** A card has Share and More, and isn't an article named by its title id. */
 const oldCards = (out: string) =>
   posts.every((post) => out.includes(`aria-labelledby="post-${post.id}-title"`))
 
@@ -96,14 +96,14 @@ describe('loadMoreFeed for a multi', () => {
 })
 
 describe('loadMoreFeed for r/reactjs', () => {
-  it('shows the posts as the new cards', async () => {
+  it('shows the posts as cards', async () => {
     getFeed.mockResolvedValue(listing)
     expectNewCards(await nextPage({ type: 'subreddit', name: 'reactjs' }))
   })
 })
 
 describe('loadMoreFeed for r/reactjs+webdev', () => {
-  it('draws each post as the new card', async () => {
+  it('draws each post as a card', async () => {
     getFeed.mockResolvedValue(listing)
     expectNewCards(await nextPage({ type: 'subreddit', name: 'reactjs+webdev' }))
   })

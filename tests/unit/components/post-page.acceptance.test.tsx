@@ -163,7 +163,7 @@ const postTypeFixtures: [kind: string, post: PostView, marker: string | RegExp][
     }),
     'https://example.com/story',
   ],
-  ['image', postView({ media: { type: 'image', image: imageSet() } }), 'data-nimg='],
+  ['image', postView({ media: { type: 'image', image: imageSet() } }), 'alt="A post"'],
   [
     'gallery',
     postView({
@@ -290,8 +290,8 @@ beforeEach(() => {
   visitedLinks.length = 0
 })
 
-describe('post page redesign', () => {
-  it('renders the post with the new design post card, not the old card', async () => {
+describe('post page', () => {
+  it('renders the post as a card labelled by its title', async () => {
     const out = await renderPostPage()
     expect(out).toMatch(/<article [^>]*aria-labelledby="post-title-abc"/)
     expect(out).toContain('id="post-title-abc"')
@@ -299,7 +299,7 @@ describe('post page redesign', () => {
     expect(out).not.toContain('id="post-abc-title"')
   })
 
-  it('renders each comment with the new design comment, not the old comment tree markup', async () => {
+  it('renders each comment as an article named by its author', async () => {
     state.thread = {
       ...state.thread!,
       comments: [
@@ -326,7 +326,7 @@ describe('post page redesign', () => {
     expect(out).not.toContain('id="c-c2-h"')
   })
 
-  it.each(postTypeFixtures)('renders a %s post on the new card', async (kind, post, marker) => {
+  it.each(postTypeFixtures)('renders a %s post on the card', async (kind, post, marker) => {
     state.thread = { post, sort: 'confidence', comments: [], focusCommentId: null }
     const out = await renderPostPage()
     expect(out, kind).toMatch(/<article [^>]*aria-labelledby="post-title-abc"/)
@@ -335,7 +335,7 @@ describe('post page redesign', () => {
     else expect(out, kind).toMatch(marker)
   })
 
-  it('keeps the live hooks on the new comment markup', async () => {
+  it('keeps the live hooks on the comment markup', async () => {
     state.thread = {
       ...state.thread!,
       comments: [

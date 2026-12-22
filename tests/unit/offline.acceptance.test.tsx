@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vite
 import { AppUpdater } from '@/components/islands/app-updater'
 
 /*
- * Install, self-update and the offline screen (#876), through public interfaces only:
+ * Install, self-update and the offline screen, through public interfaces only:
  *  - `GET /sw.js` (the route handler), whose text runs in a small fake worker scope;
  *  - `<AppUpdater deploymentId enabled />`, the island the signed-in layout mounts, driven
  *    through a fake `navigator.serviceWorker` that runs the real worker text.
