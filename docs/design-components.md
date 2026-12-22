@@ -4,7 +4,7 @@ Read this before you add or change anything in `components/design/` or a story. 
 
 ## Imports
 
-Lint stops files in `components/design/` importing `@/app/*`, `@/lib/reddit/*`, `@/lib/auth/*`, `@/lib/actions/*` and `@/components/islands/*` (types and `await import()` included, `./../x` paths too), and using `fetch`, `XMLHttpRequest`, `EventSource` or `WebSocket`. Inline `import('…').Type` annotations are banned repo-wide. Only stories, `components/design/story/` and tests may import `components/design/story/`.
+Lint stops files in `components/design/` importing `@/app/*`, `@/lib/reddit/*`, `@/lib/auth/*`, `@/lib/actions/*` and `@/components/islands/*` (types and `await import()` included, `./../x` paths too), and using `fetch`, `XMLHttpRequest`, `EventSource` or `WebSocket`. Page stories and the `story/page-frame.tsx` and `story/page-thread.tsx` helpers may import the app's page stylesheets and `post-stack`. Inline `import('…').Type` annotations are banned repo-wide. Only stories, `components/design/story/` and tests may import `components/design/story/`.
 
 A new component goes in `components/design/<area>/` (`post`, `media`, `comments`, `feed`, `community`, `people`, `search`, `live`, `settings`, `shell`, or `ui` for the rest), with its styles, stories, and pictures; its unit test goes in `tests/unit/design/<area>/`.
 
