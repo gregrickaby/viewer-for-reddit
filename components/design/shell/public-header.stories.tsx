@@ -6,6 +6,7 @@ import { Logo } from '@/components/brand/logo'
 import { PublicHeader } from '@/components/design/shell/public-header'
 import { boxOf, byTheme, expectTapArea } from '@/components/design/story/play'
 import { inPublicFont } from '@/components/design/story/public-frame'
+import { atLargeText, expectFitsPhone } from '@/components/design/story/screen-checks'
 import { Icon } from '@/components/design/ui/icon'
 
 const wideLinks = (
@@ -64,5 +65,15 @@ export const Default = meta.story({
     await expect(getComputedStyle(current).backgroundColor).toBe(
       byTheme('rgb(255, 238, 228)', 'rgb(58, 26, 12)'),
     )
+  },
+})
+
+/** @summary a phone with text at 200%, where the page links take a line of their own */
+export const LargeText = meta.story({
+  name: 'Large text',
+  tags: ['!dev', '!autodocs', '!manifest'],
+  beforeEach: atLargeText,
+  play: async ({ canvasElement }) => {
+    await expectFitsPhone(canvasElement)
   },
 })

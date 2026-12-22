@@ -19,3 +19,29 @@ export async function expectScreen(
     await expect(root.querySelectorAll(landmark)).toHaveLength(1)
   }
 }
+
+/** A story's `beforeEach` for a browser whose text size is 200%. It puts the size back after. */
+export function atLargeText() {
+  const { style } = document.documentElement
+  style.fontSize = '200%'
+  return () => {
+    style.removeProperty('font-size')
+  }
+}
+
+/** In a column as wide as a 375px phone, no heading, link or button reaches past either side. */
+export async function expectFitsPhone(root: HTMLElement) {
+  root.style.inlineSize = '375px'
+  try {
+    const frame = root.getBoundingClientRect()
+    for (const element of root.querySelectorAll('h1, h2, a, button')) {
+      const box = element.getBoundingClientRect()
+      if (!box.width) continue
+      const name = element.textContent.trim()
+      await expect(box.left, name).toBeGreaterThanOrEqual(frame.left)
+      await expect(box.right, name).toBeLessThanOrEqual(frame.right)
+    }
+  } finally {
+    root.style.removeProperty('inline-size')
+  }
+}

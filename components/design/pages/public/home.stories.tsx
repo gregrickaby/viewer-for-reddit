@@ -1,7 +1,7 @@
 import { expect } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
-import { expectScreen } from '@/components/design/story/screen-checks'
+import { atLargeText, expectFitsPhone, expectScreen } from '@/components/design/story/screen-checks'
 import { LandingScreen } from '@/components/site/landing-screen'
 import { LandingPreview, SignInPanel } from '@/components/site/landing-sign-in'
 
@@ -48,5 +48,16 @@ export const SignedOutUnconfirmed = meta.story({
   play: async ({ canvas, canvasElement }) => {
     await expect(canvas.getByRole('alert')).toHaveTextContent('Reddit app settings')
     await expectScreen(canvasElement, { framed: true })
+  },
+})
+
+/** @summary the home page on a phone with text at 200% */
+export const LargeText = meta.story({
+  name: 'Large text',
+  tags: ['!dev', '!autodocs', '!manifest'],
+  beforeEach: atLargeText,
+  play: async ({ canvasElement }) => {
+    // Pages lay out by the window's width, so only a phone-sized one can show this.
+    if (matchMedia('(width < 32rem)').matches) await expectFitsPhone(canvasElement)
   },
 })

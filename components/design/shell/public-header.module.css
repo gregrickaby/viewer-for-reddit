@@ -2,6 +2,7 @@
   /* In the page's own column, with no fill or line, so the page's glow shows through. */
   .header {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: var(--space-4);
@@ -37,6 +38,7 @@
   /* The links' own padding makes the space between them, and hangs past the column's edge. */
   .nav {
     display: flex;
+    flex-wrap: wrap;
     margin-inline-end: calc(-1 * var(--space-2));
 
     & a {

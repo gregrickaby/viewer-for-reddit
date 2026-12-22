@@ -69,6 +69,7 @@
   /* The centered opening of the other pages. */
   .intro {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     justify-items: center;
     gap: var(--space-4);
     padding-block: var(--space-7) var(--space-6);
@@ -153,6 +154,19 @@
     --type-button: 600 var(--step-1) / 1 var(--font-reddit-sans, system-ui), sans-serif;
   }
 
+  /* A label too long for its line wraps, and the button grows with it. */
+  .signIn button,
+  .buttons :is(a, button) {
+    block-size: auto;
+    min-block-size: 48px;
+    padding-block: var(--space-2);
+
+    /* An even number of pixels over the font size, so a label on one line doesn't move. */
+    line-height: calc(1em + var(--space-2));
+    text-align: center;
+    white-space: normal;
+  }
+
   /* The sign-in form: its button fills it. */
   .signIn {
     display: grid;
@@ -181,10 +195,13 @@
   /* The panel that closes a page. */
   .closing {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     justify-items: center;
     gap: var(--space-4);
     margin-block: var(--space-7);
-    padding: var(--public-space-8) var(--space-5);
+
+    /* The sides give way when large text leaves the words no room. */
+    padding: var(--public-space-8) min(var(--space-5), 10%);
     border: var(--border-width) solid var(--public-border);
     border-radius: var(--radius-3);
     background:
@@ -204,6 +221,7 @@
   .buttons {
     display: flex;
     flex-wrap: wrap;
+    align-items: flex-start;
     justify-content: center;
     gap: var(--space-3);
 
