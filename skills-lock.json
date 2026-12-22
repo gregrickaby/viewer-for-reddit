@@ -9,15 +9,6 @@
       "source": "storybookjs/skills",
       "sourceType": "github"
     },
-    "storybook-setup": {
-      "commit": "2984d7950bfdb09e25b3a1389092d76b696d2511",
-      "computedHash": "220a3f72bc51ba17a5c8acafd007b0f7fe2595dce49554a8e1dc336810484159",
-      "installMode": "copy",
-      "ref": "v11.0.6",
-      "skillPath": "skills/storybook-setup/SKILL.md",
-      "source": "storybookjs/skills",
-      "sourceType": "github"
-    },
     "storybook-upgrade": {
       "commit": "2984d7950bfdb09e25b3a1389092d76b696d2511",
       "computedHash": "c3f1eaa43e85887e70e7c6bb1f5dd2697c322585663c0732a6dc408ad4af1b30",
