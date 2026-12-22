@@ -199,7 +199,12 @@ function Updates({
         </div>
       ) : null}
       {hasUpdates ? (
-        <ol className={styles.updates} ref={list} role="list">
+        <ol
+          className={styles.updates}
+          data-later-page={olderPages.length > 0 ? '' : undefined}
+          ref={list}
+          role="list"
+        >
           {batches
             .filter((batch) => batch.shown)
             .map((batch) => (

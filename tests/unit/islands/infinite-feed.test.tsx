@@ -132,6 +132,17 @@ describe('InfiniteFeed', () => {
     expect(observers.at(-1)!.options?.rootMargin).toBe('0px 0px 1000px 0px')
   })
 
+  it('marks the appended list, so an update never reloads over a reader in it', async () => {
+    loadMoreFeed.mockResolvedValue({
+      ok: true,
+      data: { items: <li>second page</li>, after: 't3_b' },
+    })
+    render(<Feed />)
+    expect(document.querySelector('[data-later-page]')).toBeNull()
+    await scrollToEnd()
+    expect(document.querySelector('[data-later-page]')).not.toBeNull()
+  })
+
   it('keeps the feed on screen while an appended page is still loading its parts', async () => {
     function StillLoading(): ReactNode {
       return use(new Promise<never>(() => {}))

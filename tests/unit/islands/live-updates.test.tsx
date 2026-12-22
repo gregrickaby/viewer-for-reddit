@@ -261,6 +261,7 @@ describe('LiveUpdates older updates', () => {
     await act(async () => {})
     expect(loadOlderLive).toHaveBeenCalledWith({ id: 'abc1234567', after: SECOND })
     expect(screen.getByText('older')).toBeTruthy()
+    expect(screen.getByText('older').closest('[data-later-page]')).not.toBeNull()
     expect(screen.queryByRole('button', { name: 'Load older updates' })).toBeNull()
     expect(screen.getByText("You've reached the end.")).toBeTruthy()
   })

@@ -18,9 +18,24 @@ export const RELOADED_KEY = 'app-reloaded-for'
 /** Events that mean the person has started using the page since they came back. */
 const USE_EVENTS = ['pointerdown', 'keydown', 'touchstart', 'wheel', 'scroll'] as const
 
+/**
+ * Whether the reader is past the first page of a list, where a reload would lose their place: the
+ * address starts further down, or a page loaded after the first has come into view or gone by.
+ */
+function isPastFirstPage(): boolean {
+  const query = new URLSearchParams(window.location.search)
+  if (query.has('after') || query.has('before')) return true
+  return [...document.querySelectorAll('[data-later-page]')].some(
+    // Next hides a page the reader has left with an inline `display: none`.
+    (page) =>
+      !page.closest('[style*="display: none"]') &&
+      page.getBoundingClientRect().top < window.innerHeight,
+  )
+}
+
 /** Whether something on the page would be interrupted by a reload. */
 function isBusy(): boolean {
-  if (holdsUnsentText() || hasWritesInFlight()) return true
+  if (holdsUnsentText() || hasWritesInFlight() || isPastFirstPage()) return true
   // An iframe is an embedded player someone pressed: only its own page knows where it is.
   if (
     document.querySelector('dialog[open], iframe, form[aria-busy="true"], form [aria-busy="true"]')
@@ -59,7 +74,8 @@ function rememberReload(id: string) {
  * its deployment id and it tells the page. A page on an older deployment reloads, but only
  * once that check has reached the server, within two seconds of the return, before the person
  * taps, types or scrolls, and never over unsent text, an open dialog or panel, a write still
- * being sent, an embedded player, or a playing video (muted loops aside). Otherwise it waits for the next return. A
+ * being sent, an embedded player, a playing video (muted loops aside), or a reader past the
+ * first page of a list. Otherwise it waits for the next return. A
  * tab reloads at most once for each deployment, unless session storage is blocked. With
  * `enabled` false it removes any worker the browser holds and registers none.
  *

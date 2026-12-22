@@ -106,7 +106,7 @@ beforeEach(() => {
   reload = vi.fn<() => void>()
   Object.defineProperty(window, 'location', {
     configurable: true,
-    value: { reload: () => reload() },
+    value: { reload: () => reload(), search: '' },
   })
   window.sessionStorage.clear()
   install()
@@ -213,6 +213,52 @@ describe('AppUpdater', () => {
       expect(reload).toHaveBeenCalledTimes(1)
     },
   )
+
+  describe('a reader past the first page of a list', () => {
+    /** A later page of a list, with its top this far down the window. */
+    function laterPage(top: number, within: HTMLElement = document.body) {
+      const list = document.createElement('ol')
+      list.dataset.laterPage = ''
+      vi.spyOn(list, 'getBoundingClientRect').mockReturnValue({ top } as DOMRect)
+      within.append(list)
+    }
+
+    async function reloads() {
+      mount()
+      await settle()
+      await comeBack()
+      return reload.mock.calls.length > 0
+    }
+
+    it.each([
+      ['in view', 300],
+      ['above the window', -4000],
+    ])('keeps the page when a later page is %s', async (_where, top) => {
+      laterPage(top)
+      expect(await reloads()).toBe(false)
+    })
+
+    it('updates when a later page is loaded but still below the window', async () => {
+      laterPage(window.innerHeight + 500)
+      expect(await reloads()).toBe(true)
+    })
+
+    it('updates on another page, past the list it left', async () => {
+      const kept = document.createElement('div')
+      kept.style.display = 'none'
+      document.body.append(kept)
+      laterPage(0, kept)
+      expect(await reloads()).toBe(true)
+    })
+
+    it.each(['?after=t3_abc', '?sort=new&before=t3_abc'])(
+      'keeps a page that starts further down (%s)',
+      async (search) => {
+        Object.assign(window.location, { search })
+        expect(await reloads()).toBe(false)
+      },
+    )
+  })
 
   describe('never reloads over', () => {
     it.each([

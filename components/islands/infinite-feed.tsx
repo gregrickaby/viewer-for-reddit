@@ -147,7 +147,7 @@ export function InfiniteFeed({ request, base, defaultSort, extra }: Props) {
   return (
     <>
       {pages.length === 0 ? null : kind === 'rows' ? (
-        <ul className={results.list} role="list">
+        <ul className={results.list} data-later-page="" role="list">
           {appended}
         </ul>
       ) : (
@@ -161,6 +161,7 @@ export function InfiniteFeed({ request, base, defaultSort, extra }: Props) {
                   ? styles.posts
                   : activity.list
           }
+          data-later-page=""
           ref={list}
           role="list"
         >
