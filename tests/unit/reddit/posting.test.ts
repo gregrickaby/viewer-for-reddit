@@ -107,6 +107,30 @@ describe('post flair', () => {
     })
   })
 
+  it.each([
+    [{ flair_text: ':redditgold: Workaround' }, [{ kind: 'text', text: 'Workaround' }]],
+    [{ flair_text: ':redditgold:' }, [{ kind: 'text', text: 'redditgold' }]],
+    [{ flair_text: 'Kickoff 12:30:45' }, [{ kind: 'text', text: 'Kickoff 12:30:45' }]],
+    [
+      {
+        flair_text: ':gold: Fix',
+        richtext: [
+          { e: 'emoji', a: ':gold:', u: 'https://emoji.redditmedia.com/a/gold' },
+          { e: 'text', t: ' Fix' },
+        ],
+      },
+      [
+        { kind: 'emoji', name: 'gold', src: 'https://emoji.redditmedia.com/a/gold' },
+        { kind: 'text', text: ' Fix' },
+      ],
+    ],
+  ])('shows %o without emoji codes, and keeps the text as Reddit has it', async (flair, parts) => {
+    answer({ choices: [{ flair_template_id: 'f1', ...flair }] })
+    await expect(getPostingCommunity('pics')).resolves.toMatchObject({
+      flair: { choices: [{ text: flair.flair_text, parts }] },
+    })
+  })
+
   it('asks a sign-in from before the flair permission to sign in again, without asking Reddit', async () => {
     signIn(['submit'])
     answer(choices, true)

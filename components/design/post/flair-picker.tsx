@@ -1,7 +1,9 @@
 'use client'
 
+import Image from 'next/image'
 import { useState } from 'react'
 
+import type { FlairProps } from '@/components/design/people/author-marks'
 import { Button, ButtonLink } from '@/components/design/ui/button'
 import { Choice } from '@/components/design/ui/choice'
 import { MenuPanel, MenuPanelFooter, MenuPanelText } from '@/components/design/ui/menu-panel'
@@ -13,7 +15,10 @@ import styles from './flair-picker.module.css'
 /** One flair the community offers for a new post. */
 export interface FlairChoice {
   id: string
+  /** Reddit's own words, emoji codes included: what the flair text field starts with. */
   text: string
+  /** The flair as it shows, with emoji as pictures. Without them `text` shows. */
+  parts?: FlairProps['parts']
   /** The reader may write their own words on it. */
   editable: boolean
 }
@@ -38,6 +43,27 @@ interface FlairPickerProps {
   error?: string
 }
 
+/** A flair's words and emoji. An emoji is named only when there are no words to name the flair. */
+function FlairName({ choice: { parts, text } }: { choice: FlairChoice }) {
+  if (!parts) return text
+  const worded = parts.some((part) => part.kind === 'text' && part.text.trim())
+  return parts.map((part, index) =>
+    part.kind === 'emoji' ? (
+      <Image
+        alt={worded ? '' : part.name}
+        className={styles.emoji}
+        height={16}
+        key={index}
+        src={part.src}
+        unoptimized
+        width={16}
+      />
+    ) : (
+      part.text
+    ),
+  )
+}
+
 /**
  * The flair button of the create-post form and its panel of radios. The radios are in the form's
  * page, so they are sent with it, and the panel opens without script. A flair that allows it gets
@@ -57,7 +83,15 @@ export function FlairPicker({
 }: FlairPickerProps) {
   const [picked, setPicked] = useState(defaultValue)
   const chosen = choices.find((choice) => choice.id === picked)
-  const label = chosen?.text ?? (required ? 'Add flair (required)' : 'Add flair')
+  const label = chosen ? (
+    <span>
+      <FlairName choice={chosen} />
+    </span>
+  ) : required ? (
+    'Add flair (required)'
+  ) : (
+    'Add flair'
+  )
   return (
     <div className={styles.flair} data-field="flair">
       <button className={styles.trigger} popoverTarget={id} type="button">
@@ -85,28 +119,30 @@ export function FlairPicker({
           </MenuPanelText>
         ) : (
           <>
-            <fieldset className={styles.choices}>
-              <legend className="visually-hidden">Flair</legend>
-              {required ? null : (
-                <Choice
-                  checked={picked === ''}
-                  label="No flair"
-                  name="flairId"
-                  onChange={() => setPicked('')}
-                  value=""
-                />
-              )}
-              {choices.map((choice) => (
-                <Choice
-                  checked={picked === choice.id}
-                  key={choice.id}
-                  label={choice.text}
-                  name="flairId"
-                  onChange={() => setPicked(choice.id)}
-                  value={choice.id}
-                />
-              ))}
-            </fieldset>
+            <div className={styles.scroll}>
+              <fieldset className={styles.choices}>
+                <legend className="visually-hidden">Flair</legend>
+                {required ? null : (
+                  <Choice
+                    checked={picked === ''}
+                    label="No flair"
+                    name="flairId"
+                    onChange={() => setPicked('')}
+                    value=""
+                  />
+                )}
+                {choices.map((choice) => (
+                  <Choice
+                    checked={picked === choice.id}
+                    key={choice.id}
+                    label={<FlairName choice={choice} />}
+                    name="flairId"
+                    onChange={() => setPicked(choice.id)}
+                    value={choice.id}
+                  />
+                ))}
+              </fieldset>
+            </div>
             {chosen?.editable ? (
               <div className={styles.words}>
                 <TextField

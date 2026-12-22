@@ -19,6 +19,7 @@ import { readFailure } from '@/components/feed/read-failure'
 import { CommentBox } from '@/components/islands/comment-box'
 import { LinkPendingHint } from '@/components/islands/link-pending-hint'
 import { LiveBody, LiveComments, LiveCount, LiveThread } from '@/components/islands/live-thread'
+import { PendingMedia } from '@/components/islands/pending-media'
 import { PostCardHost } from '@/components/islands/post-card-host'
 import { Pulled } from '@/components/islands/pulled'
 import { RememberPost } from '@/components/islands/remember-post'
@@ -49,6 +50,7 @@ import type { CommentNode, PostView, ThreadView } from '@/lib/view-models'
 import { AuthorAvatar } from './author-avatar'
 import { CommentTree, ThreadComment } from './comment-tree'
 import { bodyReveal, PostBodyText } from './post-body'
+import { pendingKind } from './post-media'
 import styles from './thread.module.css'
 
 const SORTS: Record<CommentSort, Pick<SortOption, 'label' | 'icon'>> = {
@@ -96,6 +98,7 @@ function PostPageCard({
     slots: slotsOf(post),
   })
   const props = card.kind === 'text' ? { ...card, preview: undefined } : card
+  const pending = pendingKind(post, now)
   const back = (
     <nav aria-label="Breadcrumb">
       <ThreadBackLink postId={post.id} subreddit={post.subreddit} />
@@ -115,9 +118,13 @@ function PostPageCard({
           // A watched post may gain text, so it keeps a place for it. Not a spoiler's, which
           // would draw its cover over nothing.
           post.removal ||
-          (!post.body && !post.liveUrl && (!watching || post.flags.spoiler)) ? undefined : (
+          (!post.body &&
+            !post.liveUrl &&
+            !pending &&
+            (!watching || post.flags.spoiler)) ? undefined : (
             <>
               {post.liveUrl ? <LiveVersionLink href={post.liveUrl} /> : null}
+              {pending ? <PendingMedia id={post.id} key={post.id} kind={pending} /> : null}
               <LiveBody>
                 {post.body ? <PostBodyText html={post.body} reveal={reveal} /> : null}
               </LiveBody>
@@ -305,6 +312,7 @@ export async function drawThread(thread: ThreadView, query: ThreadQuery) {
   // or grown old remounts nothing under it. A change of order starts afresh.
   return (
     <LiveThread
+      awaitsMedia={pendingKind(post, now) !== null}
       bodyHash={bodyHashOf(post.body)}
       cursor={cursorFromTree(comments)}
       id={post.id}

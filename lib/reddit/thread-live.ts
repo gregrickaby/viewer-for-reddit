@@ -200,6 +200,19 @@ async function load(id: string, token: string): Promise<Snapshot> {
   return { link: link.data, loaded: flatten(commentListing, path) }
 }
 
+/** One post on its own, read once, for media Reddit hadn't processed when the page drew it. */
+export async function readPost(id: string): Promise<PostView> {
+  if (!isThingId(id)) throw new RedditNotFoundError()
+  // A timer asks, as in `pollThread`.
+  if (!(await getUsername())) throw new RedditAuthError()
+  const { accessToken } = await requireAuth()
+  const path = '/api/info'
+  const json = await redditFetch(path, { token: accessToken, query: { id: `t3_${id}` } })
+  const link = parseListing(json, LinkThing, path).items[0]
+  if (!link) throw new RedditNotFoundError()
+  return mapPost(link.data)
+}
+
 /** What changed in a thread since `cursor`, reading the shared cache first. */
 export async function pollThread(id: string, cursor: WatchCursor): Promise<ThreadPoll> {
   if (!isThingId(id)) throw new RedditNotFoundError()

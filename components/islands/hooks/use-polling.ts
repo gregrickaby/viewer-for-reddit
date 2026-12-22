@@ -28,13 +28,15 @@ type PollOutcome = 'continue' | 'idle' | 'stop' | 'fail'
  * re-showing a page). Safari mobile can skip `visibilitychange` when the app comes
  * back, so `pageshow`, `focus`, and `online` count as returning too. A page under a
  * post opened over it rests too, and polls again once the post closes. `poll` gets its
- * 1-based count, so it can do extra work now and then.
+ * 1-based count, so it can do extra work now and then. `pace` sets each wait itself, in
+ * milliseconds, in place of the intervals above.
  * Returns whether the loop gave up. After it gives up, the listeners above still poll, and a
  * poll that succeeds clears it.
  */
 export function usePolling(
   poll: (count: number) => Promise<PollOutcome>,
   wanted: boolean,
+  pace?: () => number,
 ): boolean {
   const underPost = useUnderPost()
   const enabled = wanted && !underPost
@@ -47,8 +49,10 @@ export function usePolling(
   }
   const lastPoll = useRef<number | null>(null)
   const latest = useRef(poll)
+  const latestPace = useRef(pace)
   useEffect(() => {
     latest.current = poll
+    latestPace.current = pace
   })
 
   useEffect(() => {
@@ -63,7 +67,8 @@ export function usePolling(
 
     const schedule = () => {
       const slowdown = 2 ** Math.max(failures, idle)
-      timer = setTimeout(tick, Math.min(POLL_MS * slowdown, MAX_BACKOFF_MS))
+      const wait = latestPace.current?.() ?? Math.min(POLL_MS * slowdown, MAX_BACKOFF_MS)
+      timer = setTimeout(tick, wait)
     }
 
     async function tick() {

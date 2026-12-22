@@ -17,6 +17,7 @@ import { LiveStatus, type LiveState } from '@/components/design/live/live-status
 import { Button } from '@/components/design/ui/button'
 import { holdsInput, useHandover } from '@/components/islands/hooks/use-handover'
 import { POLL_MS, usePolling } from '@/components/islands/hooks/use-polling'
+import { MEDIA_WAITS } from '@/components/islands/media-tries'
 import { usePullCount } from '@/components/islands/pulled'
 import { ThreadMeProvider } from '@/components/islands/thread-me'
 import styles from '@/components/live/live.module.css'
@@ -82,12 +83,18 @@ interface Watch {
   signedOut: string | null
   /** False once the thread no longer takes new comments, such as when it locks. */
   watching: boolean
+  /** The thread's polls also ask for media Reddit was processing when the page was drawn. */
+  awaitsMedia: boolean
+  /** That media, once a poll finds it. */
+  media: ReactNode
+  /** The polls stopped asking for it, with nothing to show. */
+  mediaOver: boolean
 }
 
 /** The default for a thread that draws no comments: one value, so it never reads as a change. */
 const NOTHING_DRAWN: string[] = []
 
-const WatchContext = createContext<Watch | null>(null)
+export const WatchContext = createContext<Watch | null>(null)
 
 interface Props {
   id: string
@@ -97,6 +104,8 @@ interface Props {
   me?: string
   /** Whether to poll. The thread stays under this island either way, so nothing remounts. */
   watching?: boolean
+  /** The post's media is still processing. */
+  awaitsMedia?: boolean
   children: ReactNode
 }
 
@@ -105,13 +114,24 @@ interface Props {
  * (`pollThreadLive`); this island decides when to ask, and where the answer goes: new
  * comments into `LiveComments`, an edited post body into `LiveBody`.
  */
-export function LiveThread({ id, cursor, bodyHash, me = '', watching = true, children }: Props) {
+export function LiveThread({
+  id,
+  cursor,
+  bodyHash,
+  me = '',
+  watching = true,
+  awaitsMedia = false,
+  children,
+}: Props) {
   const [comments, setComments] = useState<LiveItem[]>([])
   const [body, setBody] = useState<Watch['body']>(null)
   const [paused, setPaused] = useState(false)
   const [numComments, setNumComments] = useState<number | null>(null)
   const [trimmed, setTrimmed] = useState(false)
   const [signedOut, setSignedOut] = useState<string | null>(null)
+  const [media, setMedia] = useState<ReactNode>(null)
+  const [mediaOver, setMediaOver] = useState(false)
+  const mediaTries = useRef(0)
   const shown = useRef(0)
   const cursorRef = useRef(cursor)
   const hashRef = useRef(bodyHash)
@@ -177,10 +197,13 @@ export function LiveThread({ id, cursor, bodyHash, me = '', watching = true, chi
   }
 
   const gaveUp = usePolling(async () => {
+    const wantsMedia = awaitsMedia && media === null && !mediaOver
+    if (wantsMedia) mediaTries.current += 1
     const result = await pollThreadLive({
       id,
       cursor: cursorRef.current,
       bodyHash: hashRef.current,
+      ...(wantsMedia ? { media: true } : {}),
     })
     if (!result.ok) {
       if (result.error.code !== 'SIGNED_OUT') return 'fail'
@@ -197,6 +220,11 @@ export function LiveThread({ id, cursor, bodyHash, me = '', watching = true, chi
       numComments: total,
     } = result.data
     setNumComments(total)
+    if (wantsMedia) {
+      const found = result.data.media
+      if (found?.node) setMedia(found.node)
+      else if (!found?.pending || mediaTries.current >= MEDIA_WAITS.length) setMediaOver(true)
+    }
     cursorRef.current = next
     hashRef.current = nextHash
     if (changed) setBody(changed)
@@ -220,6 +248,9 @@ export function LiveThread({ id, cursor, bodyHash, me = '', watching = true, chi
     },
     gaveUp,
     signedOut,
+    awaitsMedia,
+    media,
+    mediaOver,
   }
 
   return (

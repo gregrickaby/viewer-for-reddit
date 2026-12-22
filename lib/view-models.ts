@@ -165,6 +165,8 @@ export interface PostView {
   /** The reddit.com address of a post that runs only there, such as an interactive game thread. */
   liveUrl?: string | null
   media: PostMedia
+  /** The media is a bare link for now, because Reddit is still processing the upload. */
+  processing?: 'gallery' | 'video'
   crosspostFrom: {
     subreddit: string
     author: string | null

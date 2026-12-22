@@ -29,6 +29,14 @@
     }
   }
 
+  .emoji {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    object-fit: contain;
+    vertical-align: middle;
+  }
+
   .error {
     margin: 0;
     color: var(--danger);
@@ -37,16 +45,22 @@
   }
 
   /* The choices scroll when there are many; the words field and Done stay in reach. */
-  .choices {
+
+  /* A box of its own scrolls: a fieldset lets its rows spill out below it, under Done. */
+  .scroll {
     flex: 1 1 auto;
-    min-inline-size: 0;
     min-block-size: 0;
-    margin: 0;
     padding: var(--space-2) var(--space-6);
     overflow-y: auto;
     overscroll-behavior: contain;
-    border: 0;
     touch-action: pan-y;
+  }
+
+  .choices {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
   }
 
   .words {

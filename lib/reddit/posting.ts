@@ -1,12 +1,13 @@
 import 'server-only'
 
 import { requireAuth } from '@/lib/auth/session'
-import type { SafeHtml } from '@/lib/view-models'
+import type { FlairPart, SafeHtml } from '@/lib/view-models'
 
 import { redditFetch } from './client'
 import { RedditForbiddenError, RedditNotFoundError } from './errors'
 import { parseResponse } from './listing'
 import { mapSubreddit } from './mappers/community'
+import { flairChoiceParts } from './mappers/shared'
 import { isSubredditName } from './names'
 import { optionalRead } from './optional-read'
 import { readSubreddit } from './reads'
@@ -36,7 +37,7 @@ export interface PostingFlair {
   /** `sign-in` is a sign-in from before the flair permission; `unavailable` is a failed read. */
   status: 'ready' | 'sign-in' | 'unavailable'
   required: boolean
-  choices: { id: string; text: string; editable: boolean }[]
+  choices: { id: string; text: string; parts: FlairPart[]; editable: boolean }[]
 }
 
 /**
@@ -56,11 +57,15 @@ async function getFlair(name: string, required: boolean): Promise<PostingFlair |
           method: 'POST',
           form: { is_newlink: true },
         })
-        const choices = (parseResponse(json, FlairSelector, path).choices ?? []).map((choice) => ({
-          id: choice.flair_template_id,
-          text: choice.flair_text || 'Flair',
-          editable: choice.flair_text_editable === true,
-        }))
+        const choices = (parseResponse(json, FlairSelector, path).choices ?? []).map((choice) => {
+          const text = choice.flair_text || 'Flair'
+          return {
+            id: choice.flair_template_id,
+            text,
+            parts: flairChoiceParts(text, choice.richtext),
+            editable: choice.flair_text_editable === true,
+          }
+        })
         return { status: 'ready', choices }
       } catch (error) {
         if (error instanceof RedditForbiddenError) return { status: 'unavailable', choices: [] }

@@ -1,4 +1,4 @@
-import type { InputHTMLAttributes } from 'react'
+import type { InputHTMLAttributes, ReactNode } from 'react'
 
 import styles from './choice.module.css'
 
@@ -7,7 +7,7 @@ interface ChoiceProps extends Omit<
   'children' | 'className' | 'type'
 > {
   /** The option's name, as the reader sees it. It wraps when long. */
-  label: string
+  label: ReactNode
 }
 
 /**

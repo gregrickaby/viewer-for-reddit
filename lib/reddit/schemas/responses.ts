@@ -2,6 +2,7 @@ import 'server-only'
 
 import * as z from 'zod'
 
+import { FlairRichtextSchema } from './generated'
 import { ListingEnvelope } from './things'
 
 /*
@@ -80,6 +81,7 @@ export const FlairSelector = z.object({
         flair_template_id: z.string(),
         flair_text: z.string().nullish(),
         flair_text_editable: z.boolean().nullish(),
+        richtext: z.array(FlairRichtextSchema).nullish().catch(null),
       }),
     )
     .nullish(),

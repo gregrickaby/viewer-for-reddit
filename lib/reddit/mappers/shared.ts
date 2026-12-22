@@ -86,6 +86,30 @@ export function flairFrom(
   }
 }
 
+/** An emoji code, which has a letter, so a time such as 12:30:45 isn't one. */
+const EMOJI_CODE = /:(?=[\w-]*[a-z])[\w-]+:/gi
+
+/**
+ * A flair to pick, as its parts: emoji with a picture are drawn, and codes without one are left
+ * out. A flair that is nothing but codes keeps their names.
+ */
+export function flairChoiceParts(
+  text: string,
+  richtext?: readonly FlairRichtext[] | null,
+): FlairPart[] {
+  const source = flairFrom(text, null, null, richtext)?.parts ?? []
+  const parts = trimParts(
+    source.map((part) =>
+      part.kind === 'text'
+        ? { ...part, text: part.text.replace(EMOJI_CODE, '').replace(/\s{2,}/g, ' ') }
+        : part,
+    ),
+  )
+  if (parts.length > 0) return parts
+  const names = text.match(EMOJI_CODE)?.map((code) => code.slice(1, -1)) ?? []
+  return [{ kind: 'text', text: names.join(' ') || text }]
+}
+
 /** Reddit's permalink as an app route, or `fallback` when it isn't one we render. */
 export function appPath(permalink: string | undefined, fallback: string): string {
   const resolved = permalink ? resolveRedditLink(permalink) : null

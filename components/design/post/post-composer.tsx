@@ -232,11 +232,6 @@ export function PostComposer({
           </details>
           {flair}
         </div>
-        {media && !hydrated ? (
-          <noscript>
-            <p className={styles.note}>Posting images or video needs JavaScript.</p>
-          </noscript>
-        ) : null}
         {tabbed && tabs.includes('media') ? <div {...panel('media')}>{media}</div> : null}
         {links ? (
           <div {...panel('link')}>

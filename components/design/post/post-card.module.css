@@ -765,6 +765,20 @@
     min-width: 0;
   }
 
+  /*
+   * A stand-in for the media (`MediaProcessing`) replaces the bare address and its thumbnail.
+   * Without script nothing can swap the media in, so the address stays.
+   */
+  @media (scripting: enabled) {
+    .card:has([data-replaces-link]) .linkRow {
+      grid-template-columns: minmax(0, 1fr);
+
+      & :is(.url, .thumbnail) {
+        display: none;
+      }
+    }
+  }
+
   .url {
     margin: 0;
     font: var(--type-action);

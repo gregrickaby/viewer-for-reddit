@@ -72,12 +72,6 @@
     }
   }
 
-  .note {
-    margin: 0;
-    color: var(--text-2);
-    font: var(--type-label);
-  }
-
   .summary {
     display: inline-flex;
     align-items: center;

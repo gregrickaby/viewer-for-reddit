@@ -94,7 +94,6 @@ describe('the tabs', () => {
     expect(html).not.toContain('role="tab"')
     expect(html).toContain('name="url"')
     expect(html).toContain('name="text"')
-    expect(html).toContain('<noscript>')
   })
 })
 

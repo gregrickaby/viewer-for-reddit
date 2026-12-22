@@ -1,6 +1,7 @@
 import 'server-only'
 
 import { resolveMedia } from '@/lib/media/detect'
+import { processingMedia } from '@/lib/media/processing'
 import { safeMediaUrl } from '@/lib/media/url'
 import { splitLiveVersion } from '@/lib/reddit/live-version'
 import { sanitizeRedditHtml } from '@/lib/reddit/sanitize'
@@ -28,6 +29,9 @@ function suggestedSort(value: string | null | undefined): CommentSort | null {
 export function mapPost(link: RedditLink, viewer: string | null = null): PostView {
   const parent = crosspostParent(link)
   const removal = removalFrom(link.removed_by_category)
+  const media = resolveMedia(link)
+  // Only in place of a bare link: media that resolved is shown as it is.
+  const processing = media.type === 'link' && !parent ? processingMedia(link) : null
 
   const text = removal ? { body: null, liveUrl: null } : postText(link, parent)
 
@@ -73,7 +77,8 @@ export function mapPost(link: RedditLink, viewer: string | null = null): PostVie
       : null,
     body: text.body,
     liveUrl: text.liveUrl,
-    media: resolveMedia(link),
+    media,
+    ...(processing ? { processing } : {}),
     suggestedSort: suggestedSort(link.suggested_sort),
     crosspostFrom: parent
       ? {

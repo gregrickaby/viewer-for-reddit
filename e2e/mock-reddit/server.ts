@@ -69,6 +69,39 @@ function galleryMetadata(link: Json): Json {
   )
 }
 
+/** A gallery just posted: its pictures' data arrives only after `/api/info` has been asked twice. */
+function processingGallery(id: string, sr: string, title: string): Json {
+  return {
+    ...LINKS.find((link) => link.is_gallery && link.gallery_data)!,
+    id,
+    name: `t3_${id}`,
+    title,
+    author: VIEWER,
+    subreddit: sr,
+    subreddit_name_prefixed: `r/${sr}`,
+    permalink: `/r/${sr}/comments/${id}/new_post/`,
+    url: `https://www.reddit.com/gallery/${id}`,
+    url_overridden_by_dest: `https://www.reddit.com/gallery/${id}`,
+    domain: 'reddit.com',
+    preview: undefined,
+    post_hint: undefined,
+    media_metadata: undefined,
+    over_18: false,
+    spoiler: false,
+    removed_by_category: null,
+    suggested_sort: null,
+    created_utc: isoNow(),
+    num_comments: 0,
+    infoReads: 0,
+  }
+}
+
+/** Counts a read of a processing gallery; from the second, its pictures are ready. */
+function processMore(link: Json): void {
+  link.infoReads = Number(link.infoReads) + 1
+  if (Number(link.infoReads) >= 2) link.media_metadata = galleryMetadata(link)
+}
+
 /** `MOCK_FEED_COPIES=6` repeats the samples so a feed can scroll through 200 posts. */
 const COPIES = Math.max(1, Math.floor(Number(process.env.MOCK_FEED_COPIES)) || 1)
 const LINK_SAMPLES = samples('Link')
@@ -792,7 +825,9 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
   // as Reddit's doesn't, so a community's look comes from its own `t5`.
   if (p === '/api/info') {
     const wanted = new Set((q.get('id') ?? '').split(','))
-    const posts: Json[] = [...state.frontPage, ...LINKS, liveLink()]
+    const posts: Json[] = [...state.frontPage, ...LINKS, liveLink(), ...state.posts]
+    for (const post of state.posts)
+      if ('infoReads' in post && wanted.has(String(post.name))) processMore(post)
     const things: Array<{ kind: string; data: Json }> = [
       ...posts.map((data) => ({ kind: 't3', data: { ...withViewerState(data), sr_detail: null } })),
       ...[...LINKS.flatMap(threadComments), ...liveComments()].map((data) => ({
@@ -997,6 +1032,16 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
   }
   if (p === '/api/submit_gallery_post.json') {
     const sr = String(form.sr)
+    if (String(form.title).includes('processing')) {
+      const id = `post${state.posts.length + 1}`
+      state.posts.push(processingGallery(id, sr, String(form.title)))
+      return send(response, 200, {
+        json: {
+          errors: [],
+          data: { url: `http://localhost:${PORT}/r/${sr}/comments/${id}/gallery/` },
+        },
+      })
+    }
     return send(response, 200, {
       json: {
         errors: [],

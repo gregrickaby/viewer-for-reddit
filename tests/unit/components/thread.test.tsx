@@ -26,7 +26,7 @@ vi.mock('@/components/islands/translate-button', () => ({
     <i data-icon-only={iconOnly ? '' : undefined} data-translate-for={fullname} />
   ),
 }))
-vi.mock('@/app/actions/thread-live', () => ({ pollThreadLive: vi.fn() }))
+vi.mock('@/app/actions/thread-live', () => ({ pollThreadLive: vi.fn(), pollPostMedia: vi.fn() }))
 vi.mock('@/components/islands/thread-summary', () => ({
   ThreadSummary: ({ commentCount, title }: { commentCount: number; title: string }) => (
     <i data-summary-count={commentCount} data-summary-title={title} />
@@ -617,5 +617,44 @@ describe('comment search', () => {
     const out = await section({ q: 'cactus' })
     expect(out).toContain('No comments match &quot;cactus&quot;')
     expect(out).toContain('Searched the 2 comments loaded here')
+  })
+})
+
+describe('a post Reddit is still processing', () => {
+  const page = async (createdUtc: number) => {
+    state.thread = {
+      post: postView({
+        createdUtc,
+        media: {
+          type: 'link',
+          url: 'https://v.redd.it/abc',
+          domain: 'v.redd.it',
+          thumbnail: null,
+        },
+        processing: 'video',
+      }),
+      sort: 'confidence',
+      comments: [],
+      focusCommentId: null,
+    }
+    return renderServer(
+      await ThreadSection({
+        params: Promise.resolve({ subreddit: 'pics', id: 'abc' }),
+        searchParams: Promise.resolve({}),
+      }),
+    )
+  }
+
+  it('says so under a young post, and keeps the address for a reader without script', async () => {
+    const markup = await page(1_700_003_500)
+    expect(markup).toContain('Reddit is processing the video.')
+    expect(markup).toContain('data-replaces-link')
+    expect(markup).toContain('href="https://v.redd.it/abc"')
+  })
+
+  it('shows the link alone once the post is 10 minutes old', async () => {
+    const markup = await page(1_700_003_000)
+    expect(markup).not.toContain('Reddit is processing')
+    expect(markup).toContain('href="https://v.redd.it/abc"')
   })
 })

@@ -84,7 +84,6 @@ describe('the create-post pages', () => {
     expect(html).toContain('name="title"')
     expect(html).toContain('Add flair (required)')
     expect(html).toContain('value="f1"')
-    expect(html).toContain('needs JavaScript')
     expect(html).not.toContain('reddit.com/r/pics/submit')
   })
 

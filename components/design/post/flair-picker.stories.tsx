@@ -3,6 +3,7 @@ import { expect, waitFor } from 'storybook/test'
 import preview from '@/.storybook/preview'
 import { FlairPicker } from '@/components/design/post/flair-picker'
 import { openMenu } from '@/components/design/story/menu-play'
+import { TEST_PICTURE } from '@/components/design/story/test-picture'
 
 const meta = preview.meta({
   title: 'Molecules/Flair picker',
@@ -54,5 +55,54 @@ export const SignInAgain = meta.story({
   play: async ({ canvas, canvasElement }) => {
     await openMenu(canvasElement)
     await waitFor(() => expect(canvas.getByRole('link', { name: 'Sign in again' })).toBeVisible())
+  },
+})
+
+const MANY = Array.from({ length: 16 }, (_, index) => ({
+  id: `flair-${index}`,
+  text: `Flair ${index + 1}`,
+  editable: false,
+}))
+
+/** @summary more flair than fits: the list scrolls above the Done button */
+export const Long = meta.story({
+  tags: ['!dev', '!autodocs', '!manifest'],
+  args: { choices: MANY },
+  play: async ({ canvas, canvasElement }) => {
+    await openMenu(canvasElement)
+    const done = canvas.getByRole('button', { name: 'Done' })
+    const list = canvas.getByRole('group', { name: 'Flair' }).parentElement!
+    await waitFor(() => expect(done).toBeVisible())
+    const last = canvas.getByRole('radio', { name: 'Flair 16' })
+    last.scrollIntoView({ block: 'end' })
+    const footer = done.parentElement!.getBoundingClientRect()
+    await expect(list.scrollHeight).toBeGreaterThan(list.clientHeight)
+    await expect(list.getBoundingClientRect().bottom).toBeLessThanOrEqual(footer.top + 1)
+    await expect(last.getBoundingClientRect().bottom).toBeLessThanOrEqual(footer.top + 1)
+    // A press just above the button lands on the list, and one on the footer never does.
+    const covered = document.elementFromPoint(footer.left + 8, footer.top + 4)
+    await expect(list.contains(covered)).toBe(false)
+  },
+})
+
+/** @summary flair with the community's emoji */
+export const Emoji = meta.story({
+  args: {
+    choices: [
+      {
+        id: 'fix',
+        text: ':gold: Workaround',
+        editable: false,
+        parts: [
+          { kind: 'emoji', name: 'gold', src: TEST_PICTURE },
+          { kind: 'text', text: ' Workaround' },
+        ],
+      },
+    ],
+    defaultValue: 'fix',
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await openMenu(canvasElement)
+    await waitFor(() => expect(canvas.getByRole('radio', { name: 'Workaround' })).toBeVisible())
   },
 })

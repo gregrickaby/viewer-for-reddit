@@ -6,11 +6,12 @@ import * as z from 'zod'
 import { AuthorAvatar } from '@/components/thread/author-avatar'
 import { ThreadComment } from '@/components/thread/comment-tree'
 import { bodyReveal, PostBodyText } from '@/components/thread/post-body'
+import { drawPendingMedia, type PendingMediaResult } from '@/components/thread/post-media'
 import type { ActionResult } from '@/lib/actions/result'
 import { invalid, runAction } from '@/lib/actions/run-action'
 import { loadAvatars } from '@/lib/reddit/avatars'
 import { THING_ID_PATTERN } from '@/lib/reddit/names'
-import { pollThread } from '@/lib/reddit/thread-live'
+import { pollThread, readPost } from '@/lib/reddit/thread-live'
 import { getSettings } from '@/lib/settings'
 
 const Request = z.object({
@@ -21,7 +22,11 @@ const Request = z.object({
     seen: z.array(z.string().regex(THING_ID_PATTERN)).max(100),
   }),
   bodyHash: z.string().max(32),
+  // The post's media is still processing, so send it along.
+  media: z.boolean().optional(),
 })
+
+const MediaRequest = z.object({ id: z.string().regex(THING_ID_PATTERN) })
 
 /** One new comment, rendered, with when it was posted so the island can pace it. */
 export interface LiveItem {
@@ -38,6 +43,8 @@ interface ThreadPollResult {
   /** Set only when the post's body changed since `bodyHash`. */
   body: { node: ReactNode } | null
   numComments: number
+  /** Only when the request asked for it. */
+  media?: PendingMediaResult
 }
 
 /**
@@ -47,7 +54,7 @@ interface ThreadPollResult {
 export async function pollThreadLive(input: unknown): Promise<ActionResult<ThreadPollResult>> {
   const parsed = Request.safeParse(input)
   if (!parsed.success) return invalid()
-  const { id, cursor, bodyHash } = parsed.data
+  const { id, cursor, bodyHash, media } = parsed.data
 
   return runAction(
     async () => {
@@ -88,7 +95,22 @@ export async function pollThreadLive(input: unknown): Promise<ActionResult<Threa
             }
           : null,
         numComments: poll.post.numComments,
+        ...(media ? { media: drawPendingMedia(poll.post, blurNsfw, now) } : {}),
       }
+    },
+    { keepPage: true },
+  )
+}
+
+/** A post's media, for one Reddit still processes on a thread that isn't watched. One Reddit call. */
+export async function pollPostMedia(input: unknown): Promise<ActionResult<PendingMediaResult>> {
+  const parsed = MediaRequest.safeParse(input)
+  if (!parsed.success) return invalid()
+
+  return runAction(
+    async () => {
+      const [post, { blurNsfw }] = await Promise.all([readPost(parsed.data.id), getSettings()])
+      return drawPendingMedia(post, blurNsfw, Date.now())
     },
     { keepPage: true },
   )

@@ -61,6 +61,21 @@ test('posts a gallery in the order shown, with its captions', async ({ signedIn:
   expect(gallery?.form).toMatchObject({ items: [{ caption: '' }, { caption: 'First' }] })
 })
 
+test('says a new gallery is processing, then shows its pictures', async ({ signedIn: page }) => {
+  await page.goto('/r/pics/submit')
+  const form = page.getByRole('form', { name: 'Create post' })
+  await form.getByRole('tab', { name: 'Images & Video' }).click()
+  await form.getByRole('textbox', { name: /^Title/ }).fill('Still processing')
+  await form.locator('input[type="file"]').setInputFiles([file('one.png'), file('two.png')])
+  await expect(form.getByRole('progressbar')).toHaveCount(0)
+  await form.getByRole('button', { name: 'Post' }).click()
+  const post = page.getByRole('article', { name: 'Still processing' })
+  await expect(post.getByText('Reddit is processing the pictures.')).toBeVisible()
+  await expect(post.getByRole('link', { name: /reddit\.com\/gallery/ })).toBeHidden()
+  await expect(post.getByRole('link', { name: /image 1 of 2/ })).toBeVisible({ timeout: 20_000 })
+  await expect(post.getByText('Reddit is processing the pictures.')).toHaveCount(0)
+})
+
 test('requires flair where the community does', async ({ signedIn: page, mock }) => {
   await page.goto('/r/flairfern/submit')
   const form = page.getByRole('form', { name: 'Create post' })
