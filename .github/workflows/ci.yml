@@ -27,6 +27,7 @@ jobs:
       - run: npm ci
       - run: npm run format:check
       - run: npm run check
+      - run: npm run typecheck:clean
 
   changes:
     name: Changes
@@ -150,6 +151,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - run: echo "FONTCONFIG_FILE=$GITHUB_WORKSPACE/.github/fonts.conf" >> "$GITHUB_ENV"
       - run: npm run test:storybook
       - run: npm run storybook:build
 

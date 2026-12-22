@@ -84,6 +84,20 @@ describe('repository configuration', () => {
     )
   })
 
+  // `npm run check` generates the CSS module types; `next build` type-checks without them.
+  it('type-checks a clean checkout in the check job, as next build does', () => {
+    expect(job('check')).toMatch(/- run: npm run typecheck:clean\n/)
+  })
+
+  // Playwright's image resolves `system-ui` to a narrower font, which breaks text-width stories.
+  it('gives the Storybook tests their fonts before they run', () => {
+    const text = job('storybook-tests')
+    const fonts = text.indexOf('FONTCONFIG_FILE=$GITHUB_WORKSPACE/.github/fonts.conf')
+    expect(fonts).toBeGreaterThan(-1)
+    expect(fonts).toBeLessThan(text.indexOf('- run: npm run test:storybook'))
+    expect(read('.github/fonts.conf')).toContain('<string>system-ui</string>')
+  })
+
   it('lets no job or step hide a failure', () => {
     expect(read('.github/workflows/ci.yml')).not.toContain('continue-on-error')
     expect(job('e2e-tests')).toMatch(

@@ -69,6 +69,7 @@ describe('inputs-hash.sh', () => {
     'package-lock.json',
     '.github/workflows/ci.yml',
     '.github/scripts/inputs-hash.sh',
+    '.github/fonts.conf',
     'a-new-kind-of.file',
     'tests/a-new-folder/thing.ts',
   ])('runs both jobs for %s', (file) => {
