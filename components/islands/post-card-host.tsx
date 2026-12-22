@@ -107,6 +107,12 @@ export function PostCardHost({
   const [panel, setPanel] = useState<Panel | null>(null)
   /** The card's vote and save, so Undo brings them back with the card. */
   const kept = useState<Record<string, unknown>>({})
+  const [drawn, setDrawn] = useState(children)
+  // Only a new server render brings new children (Undo doesn't), and its values win.
+  if (drawn !== children) {
+    setDrawn(children)
+    kept[1]({})
+  }
   const gone = useSyncExternalStore(
     subscribeDeletedPosts,
     () => isPostDeleted(fullname),
