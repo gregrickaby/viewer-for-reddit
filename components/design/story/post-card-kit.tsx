@@ -19,7 +19,6 @@ import {
 import columns from '@/components/design/story/post-card-column.module.css'
 import { Remountable } from '@/components/design/story/remount'
 import {
-  SAMPLE_CAPTIONS,
   sampleAvatar,
   sampleBigBuckBunny,
   ratioOf,
@@ -359,7 +358,6 @@ export function CardPlayer({
   const { poster, src } = sampleVideo(ratio)
   return (
     <VideoPlayer
-      captions={SAMPLE_CAPTIONS}
       initialMuted
       label={label}
       poster={lazy ? undefined : poster}

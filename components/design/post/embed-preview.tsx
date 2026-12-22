@@ -28,12 +28,10 @@ interface EmbedPreviewProps {
    * hover; only YouTube's own embed uses it.
    */
   badge?: 'play' | 'youtube'
-  /** Width over height of the box. 16 / 9 for YouTube; a portrait clip passes a number below 1. Ignored when `height` is set. */
+  /** Width over height of the box. 16 / 9 for YouTube; a portrait clip passes a number below 1. */
   aspectRatio?: number
   /** Reddit's preview picture, shown as a cover. Null leaves the black box with only the badge. It must already be validated. */
   cover: string | null
-  /** A fixed height in pixels, for an audio embed such as Spotify's 152. It replaces `aspectRatio` and the 220px minimum. */
-  height?: number
   /** The original page, which opens on a modifier click, a middle click or without JavaScript. It must already be validated. */
   href: string
   /** The post's title, used in the accessible name "Play video: <title>". */
@@ -58,7 +56,6 @@ export function EmbedPreview({
   aspectRatio = 16 / 9,
   badge = 'play',
   cover,
-  height,
   href,
   label,
   player,
@@ -69,9 +66,7 @@ export function EmbedPreview({
   const frameRef = useRef<HTMLIFrameElement>(null)
   const linkRef = useRef<HTMLAnchorElement>(null)
   const restoreFocus = useRef(false)
-  const box = height
-    ? { height, maxHeight: 'none', minHeight: 0 }
-    : { aspectRatio: String(aspectRatio) }
+  const box = { aspectRatio: String(aspectRatio) }
 
   // Keyboard users land in the player they asked for, and come back to the link if it is dropped.
   useEffect(() => {

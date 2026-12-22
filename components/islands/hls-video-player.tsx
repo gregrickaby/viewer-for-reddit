@@ -1,19 +1,18 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { datadogLogs } from '@datadog/browser-logs'
-import type HlsType from 'hls.js'
 
+import { lazyPart, useLazyPart } from '@/components/design/media/lazy-part'
 import { VideoPlayer } from '@/components/design/media/video-player'
 
-import { claimAudio, registerPlayer } from './player-registry'
-
-/** A dropped connection gets this many `startLoad()` calls, and each good segment starts the count over. */
-const MAX_NETWORK_RETRIES = 3
-/** A decoder error gets this many `recoverMediaError()` calls. */
-const MAX_MEDIA_RECOVERIES = 2
+import type { Stream } from './hls-stream'
 
 const NATIVE_HLS = 'application/vnd.apple.mpegurl'
+
+const engine = lazyPart(async () => (await import('./hls-engine')).HlsEngine)
+
+/** Loads the half that plays the stream. */
+export const loadHlsEngine = engine.load
 
 interface HlsVideoPlayerProps {
   /** A cover is over the video: nothing loads until Play. */
@@ -31,8 +30,8 @@ interface HlsVideoPlayerProps {
  * A v.redd.it video with sound. The design player holds no source until the video nears the
  * viewport (or Play is pressed), because Chrome answers "maybe" for native HLS and then plays
  * Reddit's video-only MP4. Then hls.js, loaded on demand, plays the stream, or the browser plays
- * it natively where hls.js can't run. hls.js owns recovery: a fatal network or media error is
- * retried a few times, and then the MP4 plays.
+ * it natively where hls.js can't run. A dropped connection is retried, then the MP4 plays from
+ * the same place, and the stream comes back once the connection does.
  */
 export function HlsVideoPlayer({
   gate,
@@ -43,168 +42,100 @@ export function HlsVideoPlayer({
   preload,
 }: HlsVideoPlayerProps) {
   const videoRef = useRef<HTMLVideoElement>(null)
-  const [attached, setAttached] = useState(false)
   /** The address the element plays on its own, once hls.js can't: the native stream or the MP4. */
   const [fallback, setFallback] = useState<string>()
-  /** A source is set, or hls.js is attached. */
-  const loaded = useRef(false)
-  /** Play was pressed before a source was set, and the source's load cancelled it. */
-  const wantPlay = useRef(false)
-  const logged = useRef(false)
+  const [retry, setRetry] = useState<() => void>()
+  const [qualities, setQualities] = useState<string[]>([])
+  const [quality, setQuality] = useState<string | null>(null)
+  const chosen = useRef<string | null>(null)
+  const stream = useRef<Stream>(null)
+  const [Engine, failed] = useLazyPart(engine, videoRef)
+  // Without the engine there is no stream: the MP4 plays, or the player says it can't. An engine
+  // fetched later takes the stream back.
+  const stranded = failed && !Engine
+  if (stranded && mp4Fallback && fallback === undefined) setFallback(mp4Fallback)
 
-  // The design player's root is the element to watch: iOS stops reporting a playing <video>.
-  useEffect(() => {
-    const video = videoRef.current
-    const frame = video?.parentElement
-    if (!video || !frame) return
-    return registerPlayer(frame, {
-      attach: () => {
-        if (!gate) setAttached(true)
-      },
-      detach: () => setAttached(false),
-      yieldAudio: () => video.pause(),
-    })
-  }, [gate])
-
-  // Pressing Play before a source is set starts the load, and starts playing once it is there.
-  useEffect(() => {
-    const video = videoRef.current
-    const frame = video?.parentElement
-    if (!video || !frame) return
-    const played = () => {
-      claimAudio(frame)
-      if (loaded.current) return
-      wantPlay.current = true
-      setAttached(true)
-    }
-    const paused = () => {
-      wantPlay.current = false
-    }
-    video.addEventListener('play', played)
-    video.addEventListener('pause', paused)
-    return () => {
-      video.removeEventListener('play', played)
-      video.removeEventListener('pause', paused)
-    }
-  }, [])
-
-  // Setting a source runs the element's load algorithm, which cancels a play that came first.
-  function resume(video: HTMLVideoElement) {
-    if (!wantPlay.current) return
-    wantPlay.current = false
-    void Promise.resolve(video.play()).catch(() => {})
-  }
-
+  // A press made while the engine was still being fetched waits for the MP4.
+  const pressed = useRef(false)
   useEffect(() => {
     const video = videoRef.current
     if (!video) return
-
-    const logOnce = (reason: string) => {
-      if (logged.current) return
-      logged.current = true
-      // Never the address: it says which video this reader was watching.
-      datadogLogs.logger.warn('[media:video_error]', { reason })
+    const note = (event: Event) => {
+      // Once there is a source, the element holds the press itself.
+      pressed.current = event.type === 'play' && !video.getAttribute('src')
     }
-
-    if (fallback !== undefined) {
-      loaded.current = true
-      resume(video)
-      if (fallback !== hls || !mp4Fallback) return
-      const nativeFailed = () => {
-        logOnce('native HLS failed')
-        setFallback(mp4Fallback)
+    // A row or gate that closes around the video sends it no `pause`.
+    const closed = ({ target }: Event) => {
+      if (target instanceof HTMLDetailsElement && !target.open && target.contains(video)) {
+        pressed.current = false
       }
-      video.addEventListener('error', nativeFailed, { once: true })
-      return () => video.removeEventListener('error', nativeFailed)
     }
-
-    if (!attached) return
-    let player: HlsType | null = null
-    let cancelled = false
-
-    const giveUp = (reason: string) => {
-      if (cancelled) return
-      player?.destroy()
-      player = null
-      logOnce(reason)
-      setFallback(mp4Fallback ?? hls)
-    }
-
-    import('hls.js')
-      .then(({ default: Hls }) => {
-        if (cancelled) return
-        if (!Hls.isSupported()) {
-          if (video.canPlayType(NATIVE_HLS)) setFallback(hls)
-          else giveUp('no HLS support')
-          return
-        }
-        const instance = new Hls({ capLevelToPlayerSize: true })
-        player = instance
-        let network = 0
-        let media = 0
-        instance.on(Hls.Events.ERROR, (_event, data) => {
-          if (!data.fatal) return
-          // startLoad() resumes a stream; with no manifest there is nothing to resume.
-          const resumable = !data.details.startsWith('manifest')
-          if (
-            data.type === Hls.ErrorTypes.NETWORK_ERROR &&
-            resumable &&
-            network < MAX_NETWORK_RETRIES
-          ) {
-            network += 1
-            instance.startLoad()
-          } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR && media < MAX_MEDIA_RECOVERIES) {
-            media += 1
-            instance.recoverMediaError()
-          } else {
-            giveUp(data.details)
-          }
-        })
-        instance.on(Hls.Events.FRAG_LOADED, () => {
-          network = 0
-        })
-        instance.on(Hls.Events.MANIFEST_PARSED, () => {
-          // The size cap is set before this runs and the first segment is chosen after it, so the
-          // stream starts at the top level the player fits. Without a cap, hls.js picks.
-          if (instance.autoLevelCapping >= 0) instance.startLevel = instance.maxAutoLevel
-          resume(video)
-        })
-        instance.loadSource(hls)
-        instance.attachMedia(video)
-        loaded.current = true
-      })
-      // An error's text can hold an address, so only the kind of failure is kept.
-      .catch(() => giveUp('hls.js failed to start'))
-
-    // Cache Components hides a page the reader leaves and runs its effects again on return:
-    // each run owns one Hls instance, and the cleanup frees it.
+    video.addEventListener('play', note)
+    video.addEventListener('pause', note)
+    document.addEventListener('toggle', closed, true)
     return () => {
-      cancelled = true
-      loaded.current = false
-      if (player) {
-        player.destroy()
-        video.pause()
-        video.removeAttribute('src')
-        video.load()
-      }
+      pressed.current = false
+      document.removeEventListener('toggle', closed, true)
+      video.removeEventListener('play', note)
+      video.removeEventListener('pause', note)
     }
-  }, [attached, fallback, hls, mp4Fallback])
+  }, [])
+  useEffect(() => {
+    if (!stranded || fallback === undefined || !pressed.current) return
+    pressed.current = false
+    void Promise.resolve(videoRef.current?.play()).catch(() => {})
+  }, [stranded, fallback])
+
+  function chooseQuality(next: string | null) {
+    chosen.current = next
+    setQuality(next)
+    stream.current?.setQuality(next)
+  }
+
+  // The reader asked, so it plays: the engine picks up a play that came before it.
+  function fetchAgain() {
+    void Promise.resolve(videoRef.current?.play()).catch(() => {})
+    void engine.load().catch(() => {})
+  }
 
   return (
-    <VideoPlayer
-      label={label}
-      noScript={
-        // oxlint-disable-next-line jsx-a11y/media-has-caption -- Reddit gives its videos no captions file
-        <video aria-label={label} controls playsInline poster={poster} preload="none">
-          <source src={hls} type={NATIVE_HLS} />
-          {mp4Fallback ? <source src={mp4Fallback} type="video/mp4" /> : null}
-        </video>
-      }
-      ownsReload={fallback === undefined}
-      poster={poster}
-      preload={preload}
-      src={fallback}
-      videoRef={videoRef}
-    />
+    <>
+      <VideoPlayer
+        label={label}
+        noScript={
+          // oxlint-disable-next-line jsx-a11y/media-has-caption -- Reddit gives its videos no captions file
+          <video aria-label={label} controls playsInline poster={poster} preload="none">
+            <source src={hls} type={NATIVE_HLS} />
+            {mp4Fallback ? <source src={mp4Fallback} type="video/mp4" /> : null}
+          </video>
+        }
+        onQualityChange={chooseQuality}
+        onRetry={stranded && !mp4Fallback ? fetchAgain : retry}
+        ownsReload={fallback === undefined}
+        poster={poster}
+        preload={preload}
+        qualities={qualities.length > 1 ? qualities : undefined}
+        quality={quality}
+        src={fallback}
+        unavailable={stranded && !mp4Fallback}
+        videoRef={videoRef}
+      />
+      {Engine ? (
+        // oxlint-disable-next-line react/static-components -- a module's export, the same on every render
+        <Engine
+          chosenRef={chosen}
+          fallback={fallback}
+          gate={gate}
+          hls={hls}
+          mp4Fallback={mp4Fallback}
+          onQualities={setQualities}
+          onRetryChange={setRetry}
+          setFallback={setFallback}
+          silent={failed && fallback !== undefined}
+          streamRef={stream}
+          videoRef={videoRef}
+        />
+      ) : null}
+    </>
   )
 }

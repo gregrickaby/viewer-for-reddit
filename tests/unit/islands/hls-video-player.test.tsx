@@ -2,7 +2,12 @@
 import { Activity } from 'react'
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import { renderToString } from 'react-dom/server'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+
+beforeAll(async () => {
+  await (await import('@/components/design/media/video-player')).loadVideoControls()
+  await (await import('@/components/islands/hls-video-player')).loadHlsEngine()
+})
 
 const warnLog = vi.fn()
 vi.mock('@datadog/browser-logs', () => ({ datadogLogs: { logger: { warn: warnLog } } }))
@@ -49,10 +54,12 @@ interface FakeHls {
   startLoad: ReturnType<typeof vi.fn>
   recoverMediaError: ReturnType<typeof vi.fn>
   startLevel: number
+  levels: { height: number }[]
   /** The index the player-size cap allows, or -1 while the player has no size. */
   autoLevelCapping: number
   maxAutoLevel: number
   manual: string[]
+  picked: number[]
 }
 const instances: FakeHls[] = []
 const hlsState = { supported: true, throws: false }
@@ -69,20 +76,25 @@ vi.mock('hls.js', () => {
     handlers: Record<string, Handler> = {}
     destroy = vi.fn()
     loadSource = vi.fn()
-    attachMedia = vi.fn()
+    // A new load starts the element from the beginning.
+    attachMedia = vi.fn((video: HTMLVideoElement) => {
+      video.currentTime = 0
+    })
     startLoad = vi.fn()
     recoverMediaError = vi.fn()
     startLevel = -1
     autoLevelCapping = -1
     levels = [{ height: 480 }, { height: 720 }]
     manual: string[] = []
+    picked: number[] = []
     get maxAutoLevel() {
       return this.autoLevelCapping === -1 ? this.levels.length - 1 : this.autoLevelCapping
     }
     set currentLevel(_level: number) {
       this.manual.push('currentLevel')
     }
-    set nextLevel(_level: number) {
+    set nextLevel(level: number) {
+      this.picked.push(level)
       this.manual.push('nextLevel')
     }
     set loadLevel(_level: number) {
@@ -113,6 +125,17 @@ beforeEach(() => {
     vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
   )
   play.mockReset()
+  // A new source starts the element from the beginning, as a browser does.
+  for (const name of ['setAttribute', 'removeAttribute'] as const) {
+    const real = Element.prototype[name] as (this: Element, ...args: string[]) => void
+    vi.spyOn(HTMLVideoElement.prototype, name).mockImplementation(function (
+      this: HTMLVideoElement,
+      ...args: string[]
+    ) {
+      real.apply(this, args)
+      if (args[0] === 'src') this.currentTime = 0
+    })
+  }
   vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(function (
     this: HTMLMediaElement,
   ) {
@@ -129,6 +152,8 @@ afterEach(() => {
 })
 
 const { HlsVideoPlayer } = await import('@/components/islands/hls-video-player')
+const { MAX_ATTACHED, registerPlayer } = await import('@/components/islands/player-registry')
+const { InPost, useMarkPostOpen } = await import('@/components/islands/post-open')
 
 const HLS = 'https://v.redd.it/x/HLSPlaylist.m3u8'
 const MP4 = 'https://v.redd.it/x/CMAF_720.mp4'
@@ -164,7 +189,7 @@ describe('HlsVideoPlayer', () => {
 
     approach(frame)
     const hls = await attached()
-    expect(hls.config).toEqual({ capLevelToPlayerSize: true })
+    expect(hls.config).toEqual({ autoStartLoad: false, capLevelToPlayerSize: true })
     expect(hls.loadSource).toHaveBeenCalledWith(HLS)
     expect(hls.attachMedia).toHaveBeenCalledWith(video)
     expect(container.querySelector('video source')).toBeNull()
@@ -219,7 +244,7 @@ describe('HlsVideoPlayer', () => {
     act(() => hls.handlers.hlsManifestParsed!('hlsManifestParsed'))
     expect(hls.startLevel).toBe(1)
     expect(hls.manual).toEqual([])
-    expect(hls.config).toEqual({ capLevelToPlayerSize: true })
+    expect(hls.config).toEqual({ autoStartLoad: false, capLevelToPlayerSize: true })
   })
 
   it('leaves startLevel unset and forces no level while autoLevelCapping is -1', async () => {
@@ -304,7 +329,11 @@ describe('HlsVideoPlayer', () => {
     const { video, frame } = setup()
     approach(frame)
     const hls = await attached()
-    const error = hls.handlers.hlsError!
+    vi.useFakeTimers()
+    const error = (event: string, data: Record<string, unknown>) => {
+      hls.handlers.hlsError!(event, data)
+      vi.advanceTimersByTime(10_000)
+    }
     for (let index = 0; index < 3; index++) {
       act(() => error('hlsError', fatal('networkError', 'fragLoadError')))
     }
@@ -323,6 +352,7 @@ describe('HlsVideoPlayer', () => {
     expect(warnLog).toHaveBeenCalledWith('[media:video_error]', {
       reason: 'fragLoadError',
     })
+    vi.useRealTimers()
   })
 
   it('goes straight to the MP4 when the playlist itself fails, which startLoad cannot resume', async () => {
@@ -379,12 +409,21 @@ describe('HlsVideoPlayer', () => {
     expect(video.parentElement!.querySelector('[data-error]')).toBeNull()
   })
 
-  it('frees the instance on unmount, and when it is detached', async () => {
+  it('frees the instance when it is unloaded to make room, and on unmount', async () => {
     const view = setup()
     approach(view.frame)
     const hls = await attached()
-    approach(view.frame, false)
-    // leaving the margin only releases players set to release; unmount always frees
+    const others = Array.from({ length: MAX_ATTACHED }, () => document.createElement('div'))
+    const cleanups = others.map((element) => registerPlayer(element, { attach: () => {} }))
+    await act(async () => others.forEach((element) => approach(element)))
+    expect(hls.destroy).toHaveBeenCalledTimes(1)
+    cleanups.forEach((done) => done())
+  })
+
+  it('frees the instance on unmount', async () => {
+    const view = setup()
+    approach(view.frame)
+    const hls = await attached()
     view.unmount()
     expect(hls.destroy).toHaveBeenCalled()
   })
@@ -430,8 +469,7 @@ describe('HlsVideoPlayer', () => {
     act(() => {
       second.video.dispatchEvent(new Event('play'))
     })
-    expect(pause).toHaveBeenCalled()
-    expect(first.video).not.toBe(second.video)
+    expect(pause.mock.contexts).toEqual([first.video])
   })
 })
 
@@ -455,11 +493,359 @@ describe('without JavaScript', () => {
     expect(video?.[1]).toMatch(/ controls=""/)
     expect(video?.[1]).toMatch(/ poster="https:\/\/preview\.redd\.it\/abc\.jpg"/)
     expect(video?.[2]).toMatch(/HLSPlaylist\.m3u8.*CMAF_480\.mp4/)
+    expect(video?.[2]).toMatch(
+      /<source [^>]*HLSPlaylist\.m3u8" type="application\/vnd\.apple\.mpegurl"/,
+    )
   })
 
   it('offers the stream alone when there is no MP4', () => {
     const html = server(null)
     expect(html).toMatch(/<source [^>]*HLSPlaylist\.m3u8/)
     expect(html).not.toContain('video/mp4')
+  })
+})
+
+/** Reports how much of `target` shows. */
+function visible(target: Element, ratio: number) {
+  for (const observer of observers) {
+    if (!observer.targets.has(target) || observer.options?.threshold === undefined) continue
+    const entry = { target, isIntersecting: ratio > 0, intersectionRatio: ratio }
+    act(() => observer.callback([entry as IntersectionObserverEntry], {} as IntersectionObserver))
+  }
+}
+
+function OpenPost() {
+  useMarkPostOpen()
+  return null
+}
+
+describe('a player out of reach', () => {
+  const pause = () => vi.mocked(HTMLMediaElement.prototype.pause)
+
+  it('keeps playing while part of it shows, and pauses once nothing does', () => {
+    const { video, frame } = setup()
+    pause().mockClear()
+    visible(frame, 0.2)
+    expect(pause()).not.toHaveBeenCalled()
+    visible(frame, 0)
+    expect(pause().mock.contexts).toEqual([video])
+  })
+
+  it('pauses when a post opens over its page, but not inside that post', () => {
+    const tree = (open: boolean) => (
+      <>
+        <HlsVideoPlayer gate={false} hls={HLS} label="Under" mp4Fallback={MP4} preload="none" />
+        <InPost value>
+          <HlsVideoPlayer gate={false} hls={HLS} label="Inside" mp4Fallback={MP4} preload="none" />
+          {open ? <OpenPost /> : null}
+        </InPost>
+      </>
+    )
+    const view = render(tree(false))
+    pause().mockClear()
+    view.rerender(tree(true))
+    expect(pause().mock.contexts).toEqual([view.container.querySelector('video')])
+  })
+})
+
+describe('the download before Play', () => {
+  it('starts only once Play is pressed', async () => {
+    const { video, frame } = setup()
+    approach(frame)
+    const hls = await attached()
+    act(() => hls.handlers.hlsManifestParsed!('hlsManifestParsed'))
+    expect(hls.startLoad).not.toHaveBeenCalled()
+    act(() => {
+      video.dispatchEvent(new Event('play'))
+    })
+    expect(hls.startLoad).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('the quality menu', () => {
+  async function parsed(levels: { height: number }[]) {
+    const view = setup()
+    approach(view.frame)
+    const hls = await attached()
+    hls.levels = levels
+    act(() => hls.handlers.hlsManifestParsed!('hlsManifestParsed'))
+    act(() => {
+      view.video.dispatchEvent(new Event('play'))
+    })
+    fireEvent.click(view.getByRole('button', { name: 'Settings' }))
+    return { ...view, hls }
+  }
+
+  it('offers Auto and the stream heights, and switches to the one chosen', async () => {
+    const view = await parsed([{ height: 480 }, { height: 720 }])
+    fireEvent.click(view.getByRole('menuitem', { name: /Video quality.*Auto/ }))
+    const options = view.getAllByRole('menuitemradio').map((item) => item.textContent)
+    expect(options).toEqual(['Auto', '720p', '480p'])
+    fireEvent.click(view.getByRole('menuitemradio', { name: '480p' }))
+    expect(view.hls.manual).toEqual(['nextLevel'])
+    expect(view.hls.picked).toEqual([0])
+  })
+
+  it('has no quality row when there is one height', async () => {
+    const view = await parsed([{ height: 720 }])
+    expect(view.queryByRole('menuitem', { name: /Video quality/ })).toBeNull()
+  })
+})
+
+describe('a lost connection', () => {
+  const online = (value: boolean) => vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(value)
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+
+  it('waits for the connection while offline, without giving up', async () => {
+    const { video, frame } = setup()
+    approach(frame)
+    const hls = await attached()
+    online(false)
+    act(() => hls.handlers.hlsError!('hlsError', fatal('networkError')))
+    expect(hls.startLoad).not.toHaveBeenCalled()
+    expect(video.getAttribute('src')).toBeNull()
+    act(() => {
+      window.dispatchEvent(new Event('online'))
+    })
+    expect(hls.startLoad).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the place in the MP4, and rebuilds the stream when the connection returns', async () => {
+    const { video, frame } = setup()
+    approach(frame)
+    const hls = await attached()
+    act(() => {
+      video.dispatchEvent(new Event('play'))
+    })
+    video.currentTime = 42
+    Object.defineProperty(video, 'paused', { value: false, configurable: true })
+    play.mockClear()
+    act(() => hls.handlers.hlsError!('hlsError', fatal('networkError', 'manifestLoadError')))
+    expect(video.getAttribute('src')).toBe(MP4)
+    expect(video.currentTime).toBe(42)
+    expect(play).toHaveBeenCalled()
+
+    await act(async () => {
+      window.dispatchEvent(new Event('online'))
+    })
+    await vi.waitFor(() => expect(instances).toHaveLength(2))
+    expect(instances[1]!.loadSource).toHaveBeenCalledWith(HLS)
+    act(() => instances[1]!.handlers.hlsManifestParsed!('hlsManifestParsed'))
+    expect(instances[1]!.startLoad).toHaveBeenCalledWith(42)
+  })
+})
+
+describe('after a rebuild or while offline', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('loads the playlist again once back online, when it was never read', async () => {
+    const { frame } = setup()
+    approach(frame)
+    const hls = await attached()
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    act(() => hls.handlers.hlsError!('hlsError', fatal('networkError', 'manifestLoadError')))
+    act(() => {
+      window.dispatchEvent(new Event('online'))
+    })
+    expect(hls.loadSource).toHaveBeenCalledTimes(2)
+  })
+
+  it('keeps the chosen quality, can go back to Auto, and tries again on a later press', async () => {
+    const view = setup()
+    approach(view.frame)
+    const first = await attached()
+    act(() => first.handlers.hlsManifestParsed!('hlsManifestParsed'))
+    act(() => {
+      view.video.dispatchEvent(new Event('play'))
+    })
+    const choose = (name: string) => {
+      fireEvent.click(view.getByRole('button', { name: 'Settings' }))
+      fireEvent.click(view.getByRole('menuitem', { name: /Video quality/ }))
+      fireEvent.click(view.getByRole('menuitemradio', { name }))
+    }
+    choose('480p')
+    const now = Date.now()
+    act(() => first.handlers.hlsError!('hlsError', fatal('networkError', 'manifestLoadError')))
+    vi.spyOn(Date, 'now').mockReturnValue(now + 60_000)
+    await act(async () => {
+      view.video.dispatchEvent(new Event('play'))
+    })
+    await vi.waitFor(() => expect(instances).toHaveLength(2))
+    act(() => instances[1]!.handlers.hlsManifestParsed!('hlsManifestParsed'))
+    expect(instances[1]!.startLevel).toBe(0)
+    choose('Auto')
+    // The rebuilt stream gets the choice again, then Auto.
+    expect(instances[1]!.picked).toEqual([0, -1])
+  })
+})
+
+describe('a burst of errors', () => {
+  it('counts as one try while a retry is waiting', async () => {
+    const { video, frame } = setup()
+    approach(frame)
+    const hls = await attached()
+    vi.useFakeTimers()
+    for (let index = 0; index < 5; index++) {
+      act(() => hls.handlers.hlsError!('hlsError', fatal('networkError')))
+    }
+    act(() => {
+      vi.advanceTimersByTime(10_000)
+    })
+    expect(hls.startLoad).toHaveBeenCalledTimes(1)
+    expect(video.getAttribute('src')).toBeNull()
+    vi.useRealTimers()
+  })
+})
+
+describe('a press soon after the stream was lost', () => {
+  it('plays the MP4 and does not try the stream again yet', async () => {
+    const { video, frame } = setup()
+    approach(frame)
+    const hls = await attached()
+    act(() => hls.handlers.hlsError!('hlsError', fatal('networkError', 'manifestLoadError')))
+    await act(async () => {
+      video.dispatchEvent(new Event('play'))
+    })
+    expect(video.getAttribute('src')).toBe(MP4)
+    expect(instances).toHaveLength(1)
+  })
+})
+
+describe('a player unloaded to make room', () => {
+  it('comes back at the same time, paused', async () => {
+    const { video, frame } = setup()
+    approach(frame)
+    const first = await attached()
+    video.currentTime = 80
+    const others = Array.from({ length: MAX_ATTACHED }, () => document.createElement('div'))
+    const cleanups = others.map((element) => registerPlayer(element, { attach: () => {} }))
+    await act(async () => others.forEach((element) => approach(element)))
+    expect(first.destroy).toHaveBeenCalled()
+    // The real element forgets its position with its source.
+    video.currentTime = 0
+    cleanups.forEach((done) => done())
+    await act(async () => visible(frame, 1))
+    await vi.waitFor(() => expect(instances).toHaveLength(2))
+    play.mockClear()
+    act(() => instances[1]!.handlers.hlsManifestParsed!('hlsManifestParsed'))
+    expect(video.currentTime).toBe(80)
+    expect(play).not.toHaveBeenCalled()
+    act(() => {
+      video.dispatchEvent(new Event('play'))
+    })
+    expect(instances[1]!.startLoad).toHaveBeenCalledWith(80)
+  })
+})
+
+describe('a dead zone the browser does not report', () => {
+  /** The MP4 fails too, for good. */
+  function mp4Fails(video: HTMLVideoElement) {
+    Object.defineProperty(video, 'error', { value: { code: 4 }, configurable: true })
+    act(() => {
+      video.dispatchEvent(new Event('error'))
+    })
+  }
+
+  it('offers Try again on the message, which brings the stream back where it was', async () => {
+    const view = setup()
+    approach(view.frame)
+    const first = await attached()
+    view.video.currentTime = 42
+    act(() => first.handlers.hlsError!('hlsError', fatal('networkError', 'manifestLoadError')))
+    mp4Fails(view.video)
+    await act(async () => {
+      fireEvent.click(view.getByRole('button', { name: 'Try again' }))
+    })
+    await vi.waitFor(() => expect(instances).toHaveLength(2))
+    play.mockClear()
+    act(() => instances[1]!.handlers.hlsManifestParsed!('hlsManifestParsed'))
+    expect(view.video.currentTime).toBe(42)
+    expect(play).toHaveBeenCalled()
+    expect(view.queryByRole('alert')).toBeNull()
+  })
+
+  it('keeps the place when the browser own HLS gives way to the MP4', async () => {
+    hlsState.supported = false
+    vi.spyOn(HTMLMediaElement.prototype, 'canPlayType').mockReturnValue('maybe')
+    const { video, frame } = setup()
+    approach(frame)
+    await vi.waitFor(() => expect(video.getAttribute('src')).toBe(HLS))
+    video.currentTime = 17
+    act(() => {
+      video.dispatchEvent(new Event('error'))
+    })
+    expect(video.getAttribute('src')).toBe(MP4)
+    expect(video.currentTime).toBe(17)
+  })
+})
+
+describe('a stream that fails while still coming back to its place', () => {
+  it('resumes there, not at the start', async () => {
+    const { video, frame } = setup()
+    approach(frame)
+    const first = await attached()
+    video.currentTime = 80
+    const others = Array.from({ length: MAX_ATTACHED }, () => document.createElement('div'))
+    const cleanups = others.map((element) => registerPlayer(element, { attach: () => {} }))
+    await act(async () => others.forEach((element) => approach(element)))
+    expect(first.destroy).toHaveBeenCalled()
+    cleanups.forEach((done) => done())
+    await act(async () => visible(frame, 1))
+    await vi.waitFor(() => expect(instances).toHaveLength(2))
+    // It fails before the playlist is read, so the place was never put back.
+    act(() =>
+      instances[1]!.handlers.hlsError!('hlsError', fatal('networkError', 'manifestLoadError')),
+    )
+    expect(video.getAttribute('src')).toBe(MP4)
+    expect(video.currentTime).toBe(80)
+  })
+})
+
+describe('a rebuilt stream that fails before it is ready', () => {
+  async function rebuilding() {
+    const view = setup()
+    approach(view.frame)
+    const first = await attached()
+    act(() => {
+      view.video.dispatchEvent(new Event('play'))
+    })
+    let paused = false
+    Object.defineProperty(view.video, 'paused', { get: () => paused, configurable: true })
+    act(() => first.handlers.hlsError!('hlsError', fatal('networkError', 'manifestLoadError')))
+    // The stream comes back, and its new element has not started to play.
+    act(() => {
+      window.dispatchEvent(new Event('online'))
+    })
+    paused = true
+    return view
+  }
+  const failAgain = () =>
+    act(() =>
+      instances[1]!.handlers.hlsError!('hlsError', fatal('networkError', 'manifestLoadError')),
+    )
+
+  it('still plays the MP4', async () => {
+    await rebuilding()
+    await vi.waitFor(() => expect(instances).toHaveLength(2))
+    play.mockClear()
+    failAgain()
+    expect(play).toHaveBeenCalled()
+  })
+
+  it('stays paused when the reader paused while it was coming back', async () => {
+    const { video } = await rebuilding()
+    act(() => {
+      video.dispatchEvent(new Event('play'))
+      video.dispatchEvent(new Event('pause'))
+    })
+    await vi.waitFor(() => expect(instances).toHaveLength(2))
+    play.mockClear()
+    failAgain()
+    expect(play).not.toHaveBeenCalled()
   })
 })

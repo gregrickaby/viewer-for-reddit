@@ -55,6 +55,6 @@ describe('the reveal label', () => {
     const out = await renderServer(
       <PostBodyText html={html('<p><span data-inline-media></span></p>')} reveal={reveal} />,
     )
-    expect(out).toContain(`>${label}</span>Show`)
+    expect(out).toMatch(new RegExp(`>${label}</span><span[^>]*>Show</span><span[^>]*>Hide</span>`))
   })
 })

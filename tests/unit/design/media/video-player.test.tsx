@@ -2,15 +2,19 @@
 
 import { Activity, createRef } from 'react'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   IDLE_MS,
   soundFromVolume,
   statusOf,
   toggleSound,
-  VideoPlayer,
-} from '@/components/design/media/video-player'
+} from '@/components/design/media/video-chrome'
+import { VideoPlayer } from '@/components/design/media/video-player'
+
+beforeAll(async () => {
+  await (await import('@/components/design/media/video-player')).loadVideoControls()
+})
 
 const media = {
   currentTime: 0,
@@ -265,14 +269,13 @@ describe('video player', () => {
   })
 
   it('mutes and unmutes with the speaker, and restores a quarter volume from silence', async () => {
-    const onVolumeChange = vi.fn()
-    const { video } = setup({ initialVolume: 0.6, onVolumeChange })
-    expect(media.volume).toBe(0.6)
+    const { video } = setup()
+    expect(media.volume).toBe(0.25)
+    media.volume = 0.6
+    emit(video, 'volumechange')
     startPlaying(video)
     fireEvent.click(screen.getByRole('button', { name: 'Mute' }))
     expect(media.muted).toBe(true)
-    await act(async () => {})
-    expect(onVolumeChange).toHaveBeenLastCalledWith({ muted: true, volume: 0.6 })
     fireEvent.click(screen.getByRole('button', { name: 'Unmute' }))
     expect(media.muted).toBe(false)
     fireEvent.change(screen.getByRole('slider', { name: 'Volume' }), { target: { value: '0' } })
@@ -283,15 +286,13 @@ describe('video player', () => {
     expect(media.volume).toBe(0.25)
   })
 
-  it('starts muted when asked, without telling its owner', async () => {
-    const onVolumeChange = vi.fn()
-    const { video } = setup({ initialMuted: true, onVolumeChange })
+  it('starts muted when asked', async () => {
+    const { video } = setup({ initialMuted: true })
     await act(async () => {})
     emit(video, 'volumechange')
     expect(media.muted).toBe(true)
     startPlaying(video)
     expect(screen.getByRole('button', { name: 'Unmute' })).toBeTruthy()
-    expect(onVolumeChange).not.toHaveBeenCalled()
   })
 
   it('gives its owner the video element', () => {
@@ -360,15 +361,9 @@ describe('video player', () => {
   })
 
   it('pauses when the page is hidden, and keeps the sound and position when it returns', async () => {
-    const onVolumeChange = vi.fn()
     const view = render(
       <Activity mode="visible">
-        <VideoPlayer
-          initialMuted
-          label="Waterfall"
-          onVolumeChange={onVolumeChange}
-          src="clip.webm"
-        />
+        <VideoPlayer initialMuted label="Waterfall" src="clip.webm" />
       </Activity>,
     )
     const video = view.container.querySelector('video')!
@@ -378,33 +373,21 @@ describe('video player', () => {
     media.currentTime = 2
     emit(video, 'timeupdate')
     await act(async () => {})
-    onVolumeChange.mockClear()
     view.rerender(
       <Activity mode="hidden">
-        <VideoPlayer
-          initialMuted
-          label="Waterfall"
-          onVolumeChange={onVolumeChange}
-          src="clip.webm"
-        />
+        <VideoPlayer initialMuted label="Waterfall" src="clip.webm" />
       </Activity>,
     )
     expect(media.paused).toBe(true)
     view.rerender(
       <Activity mode="visible">
-        <VideoPlayer
-          initialMuted
-          label="Waterfall"
-          onVolumeChange={onVolumeChange}
-          src="clip.webm"
-        />
+        <VideoPlayer initialMuted label="Waterfall" src="clip.webm" />
       </Activity>,
     )
     await act(async () => {})
     expect(media.muted).toBe(false)
     expect(media.currentTime).toBe(2)
     expect(media.paused).toBe(true)
-    expect(onVolumeChange).not.toHaveBeenCalled()
     expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy()
   })
 
@@ -480,55 +463,12 @@ describe('video player', () => {
     expect(load).not.toHaveBeenCalled()
   })
 
-  it('does not report the starting sound when the browser reverts it after reading it back', async () => {
-    vi.spyOn(HTMLMediaElement.prototype, 'volume', 'set').mockImplementation(function (
-      this: HTMLMediaElement,
-      value,
-    ) {
-      media.volume = value
-      queueMicrotask(() => {
-        media.volume = 1
-      })
-      queueMicrotask(() => this.dispatchEvent(new Event('volumechange')))
-    })
-    const onVolumeChange = vi.fn()
-    setup({ initialMuted: true, initialVolume: 0.25, onVolumeChange })
-    await act(async () => {})
-    act(() => {
-      vi.advanceTimersByTime(1000)
-    })
-    expect(onVolumeChange).not.toHaveBeenCalled()
-  })
-
-  it('reports a sound the reader changed during the first moments', async () => {
-    const onVolumeChange = vi.fn()
-    const { video } = setup({ initialVolume: 0.25, onVolumeChange })
-    startPlaying(video)
-    fireEvent.click(screen.getByRole('button', { name: 'Mute' }))
-    await act(async () => {})
-    expect(onVolumeChange).toHaveBeenCalledWith({ muted: true, volume: 0.25 })
-  })
-
-  it('reports a volume change made outside the player', () => {
-    const onVolumeChange = vi.fn()
-    const { video } = setup({ onVolumeChange })
-    act(() => {
-      vi.advanceTimersByTime(1000)
-    })
-    media.volume = 0.4
-    emit(video, 'volumechange')
-    expect(onVolumeChange).toHaveBeenCalledWith({ muted: false, volume: 0.4 })
-    emit(video, 'volumechange')
-    expect(onVolumeChange).toHaveBeenCalledTimes(1)
-  })
-
-  it('ignores an error from a caption track or from a source that has a fallback after it', () => {
+  it('ignores an error from a source that has a fallback after it', () => {
     const { video } = setup({
       children: (
         <>
           <source src="first.webm" type="video/webm" />
           <source src="second.mp4" type="video/mp4" />
-          <track kind="captions" src="captions.vtt" />
         </>
       ),
       src: undefined,
@@ -536,7 +476,6 @@ describe('video player', () => {
     startPlaying(video)
     const [first] = video.querySelectorAll('source')
     act(() => {
-      video.querySelector('track')!.dispatchEvent(new Event('error'))
       first!.dispatchEvent(new Event('error'))
     })
     expect(media.paused).toBe(false)
@@ -604,15 +543,6 @@ describe('video player', () => {
     Reflect.deleteProperty(document, 'fullscreenElement')
     view.rerender(tree('visible'))
     expect(screen.getByRole('button', { name: 'Enter fullscreen' })).toBeTruthy()
-  })
-
-  it('does not report a starting sound the browser would not keep', async () => {
-    vi.spyOn(HTMLMediaElement.prototype, 'volume', 'set').mockImplementation(() => {})
-    const onVolumeChange = vi.fn()
-    const { video } = setup({ initialVolume: 0.5, onVolumeChange })
-    await act(async () => {})
-    emit(video, 'volumechange')
-    expect(onVolumeChange).not.toHaveBeenCalled()
   })
 
   it('moves focus to Pause when the owner starts the clip while the big button has focus', () => {
@@ -1344,8 +1274,8 @@ describe('error message', () => {
     expect(screen.getByRole('alert').textContent).toBe('This video cannot be played.')
   })
 
-  it('covers the player and takes the controls, the big button, the menu and the captions away', () => {
-    const { video } = setup({ qualities: ['720p'], captions: 'c.vtt' })
+  it('covers the player and takes the controls, the big button and the menu away', () => {
+    const { video } = setup({ qualities: ['720p'] })
     startPlaying(video)
     fireEvent.click(screen.getByRole('button', { name: 'Settings' }), { detail: 1 })
     expect(screen.getByRole('menu')).toBeTruthy()
@@ -1442,7 +1372,7 @@ describe('error message', () => {
     expect(container.querySelector('[data-faded]')!.getAttribute('data-faded')).toBe('true')
   })
 
-  it('never comes from a captions track or from a source with a fallback after it', () => {
+  it('never comes from a source with a fallback after it', () => {
     const { video } = setup({
       children: (
         <>
@@ -1450,23 +1380,11 @@ describe('error message', () => {
           <source src="second.mp4" type="video/mp4" />
         </>
       ),
-      captions: 'c.vtt',
       src: undefined,
     })
     startPlaying(video)
     act(() => {
-      video.querySelector('track')!.dispatchEvent(new Event('error'))
       video.querySelector('source')!.dispatchEvent(new Event('error'))
-    })
-    expect(screen.queryByRole('alert')).toBeNull()
-  })
-
-  it('never comes from a preview file that failed', () => {
-    const { container, video } = setup({ preview: 'preview.webm' })
-    startPlaying(video)
-    const preview = container.querySelector('[data-preview] video')!
-    act(() => {
-      preview.dispatchEvent(new Event('error'))
     })
     expect(screen.queryByRole('alert')).toBeNull()
   })
@@ -1594,11 +1512,6 @@ describe('keyboard', () => {
     expect(media.muted).toBe(true)
     press(group, 'm')
     expect(media.muted).toBe(false)
-  })
-
-  it('leaves C alone when the clip has no captions', () => {
-    const { group } = playing()
-    expect(press(group, 'c')).toBe(false)
   })
 
   it('does nothing for a key with Ctrl, Meta or Alt, or one already handled', () => {
@@ -2879,5 +2792,89 @@ describe('loading spinner', () => {
       expect(container.querySelector('[data-error]')).toBeTruthy()
       expect(spinner(container)).toBeNull()
     })
+  })
+})
+
+describe('before the controls have loaded', () => {
+  async function fresh() {
+    vi.resetModules()
+    return import('@/components/design/media/video-player')
+  }
+  const video = (view: ReturnType<typeof render>) => view.container.querySelector('video')!
+
+  it('has a Play button that plays, and hands its focus to the one that replaces it', async () => {
+    const player = await fresh()
+    const view = render(<player.VideoPlayer label="Waterfall" src="clip.webm" />)
+    const button = view.getByRole('button', { name: 'Play' })
+    button.focus()
+    fireEvent.click(button)
+    expect(media.paused).toBe(false)
+    await act(async () => {
+      await player.loadVideoControls()
+    })
+    expect(document.activeElement).toBe(view.getByRole('button', { name: 'Pause' }))
+  })
+
+  it('leaves focus where the reader moved it', async () => {
+    const player = await fresh()
+    const view = render(
+      <>
+        <player.VideoPlayer label="Waterfall" src="clip.webm" />
+        <button type="button">Elsewhere</button>
+      </>,
+    )
+    const button = view.getByRole('button', { name: 'Play' })
+    button.focus()
+    fireEvent.click(button)
+    const elsewhere = view.getByRole('button', { name: 'Elsewhere' })
+    elsewhere.focus()
+    await act(async () => {
+      await player.loadVideoControls()
+    })
+    expect(document.activeElement).toBe(elsewhere)
+  })
+
+  it('plays and pauses from a click on the picture', async () => {
+    vi.doMock('@/components/design/media/video-chrome', () => new Promise(() => {}))
+    const player = await fresh()
+    const view = render(<player.VideoPlayer label="Waterfall" src="clip.webm" />)
+    fireEvent.click(video(view))
+    expect(media.paused).toBe(false)
+    fireEvent.click(video(view))
+    expect(media.paused).toBe(true)
+    vi.doUnmock('@/components/design/media/video-chrome')
+  })
+
+  it('starts at a quarter volume, and keeps what the reader sets before the controls load', async () => {
+    const player = await fresh()
+    render(<player.VideoPlayer label="Waterfall" src="clip.webm" />)
+    expect(media.volume).toBe(0.25)
+    media.volume = 0.8
+    media.muted = true
+    await act(async () => {
+      await player.loadVideoControls()
+    })
+    expect(media.volume).toBe(0.8)
+    expect(media.muted).toBe(true)
+  })
+
+  it('has no Play button over a playing clip', async () => {
+    vi.doMock('@/components/design/media/video-chrome', () => new Promise(() => {}))
+    const player = await fresh()
+    const view = render(<player.VideoPlayer label="Waterfall" src="clip.webm" />)
+    startPlaying(video(view))
+    expect(view.queryByRole('button', { name: 'Play' })).toBeNull()
+    vi.doUnmock('@/components/design/media/video-chrome')
+  })
+
+  it('leaves the browser controls when they cannot be fetched', async () => {
+    vi.doMock('@/components/design/media/video-chrome', () => {
+      throw new Error('offline')
+    })
+    const player = await fresh()
+    const view = render(<player.VideoPlayer label="Waterfall" src="clip.webm" />)
+    await vi.waitFor(() => expect(video(view).controls).toBe(true))
+    expect(view.queryByRole('button', { name: 'Play' })).toBeNull()
+    vi.doUnmock('@/components/design/media/video-chrome')
   })
 })

@@ -80,7 +80,7 @@ Seen in the orange avatar in Comment Thread (about 150 pixels) and Single commen
 - **Replaced**: One `<video>` with two `<source>`s, the HLS stream first and the MP4 after it.
   - Result: Silent in Chrome. Reddit's MP4 has no sound track; only the HLS stream carries it.
   - Judged by: the owner, on a real post.
-- **Adopted**: The `HlsVideoPlayer` island plays the HLS stream through hls.js, and falls back to the MP4 when the stream fails. The player leaves loading and errors to the island (`ownsReload`).
+- **Adopted**: The `HlsVideoPlayer` island plays the HLS stream through hls.js. It retries a dropped connection, falls back to the MP4 from the same place when the stream fails, and goes back to the stream once the connection does. The player leaves loading and errors to the island (`ownsReload`).
   - Result: On the same post, Chrome plays a `blob:` source, unmuted, with 101,774 bytes of audio decoded after 6 seconds. WebKit plays it too, but doesn't report audio bytes, so sound there is not proven.
   - Where: `components/islands/hls-video-player.tsx`. Judged by: Claude, in Chrome and scripted.
 

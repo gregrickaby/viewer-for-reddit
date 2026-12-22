@@ -21,10 +21,6 @@
     }
   }
 
-  .reveal[open] > .revealSummary {
-    display: none;
-  }
-
   .placeholder {
     display: block;
     inline-size: 100%;
@@ -59,5 +55,28 @@
 
   .spoiler {
     background: var(--badge-spoiler);
+  }
+
+  /* Open, the summary shrinks to a "Hide" pill above the content, so keyboard focus stays on it. */
+  .reveal[open] {
+    /* Room for the focus ring around the pill. */
+    overflow: visible;
+  }
+
+  .reveal[open] > .revealSummary {
+    display: inline-block;
+    margin-block-end: var(--space-2);
+    padding: var(--space-1);
+    background: none;
+  }
+
+  .reveal[open] .revealLabel {
+    position: static;
+  }
+
+  .reveal[open] .placeholder,
+  .reveal[open] .showLabel,
+  .reveal:not([open]) .hideLabel {
+    display: none;
   }
 }

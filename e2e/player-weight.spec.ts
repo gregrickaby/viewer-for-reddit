@@ -6,14 +6,21 @@ import { expect, test } from './fixtures'
  * The video player is downloaded only where a video is drawn.
  */
 
-/** A string every HLS player's code carries. It survives minification. */
-const PLAYER_MARK = 'application/vnd.apple.mpegurl'
+/** Strings that survive minification, each in one part of the player and in no page's own scripts. */
+const MARKS = {
+  /** The half that attaches the stream. */
+  engine: '[media:video_error]',
+  /** The controls and the error message. */
+  chrome: 'This video cannot be played.',
+  /** The hls.js library. */
+  hlsjs: 'hlsManifestParsed',
+}
 
 /**
- * The addresses of the scripts, among those `page` loads, that carry the player, and of those
- * whose code couldn't be read, which could be hiding it.
+ * For each mark, the addresses of the scripts `page` loads that carry it, and the addresses of
+ * those whose code couldn't be read, which could be hiding one. `after` runs once the page is up.
  */
-async function playerScripts(page: Page, path: string) {
+async function playerScripts(page: Page, path: string, after?: () => Promise<void>) {
   const bodies: Promise<{ url: string; text: string | null }>[] = []
   page.on('response', (response) => {
     if (response.request().resourceType() !== 'script') return
@@ -27,23 +34,47 @@ async function playerScripts(page: Page, path: string) {
   })
   await page.goto(path)
   await page.waitForLoadState('networkidle')
+  await after?.()
   const scripts = await Promise.all(bodies)
+  const carrying = (mark: string) =>
+    scripts.filter(({ text }) => text?.includes(mark)).map(({ url }) => url)
   return {
-    player: scripts.filter(({ text }) => text?.includes(PLAYER_MARK)).map(({ url }) => url),
+    engine: carrying(MARKS.engine),
+    chrome: carrying(MARKS.chrome),
+    hlsjs: carrying(MARKS.hlsjs),
     unread: scripts.filter(({ text }) => text === null).map(({ url }) => url),
   }
 }
 
 // Without this, a mark that no longer matches would pass the tests below forever.
 test('a feed page downloads the video player', async ({ signedIn: page }) => {
-  const { player, unread } = await playerScripts(page, '/home')
-  expect(unread).toEqual([])
-  expect(player.length).toBeGreaterThan(0)
+  // hls.js is fetched only as a video nears the screen, so wait for that script itself.
+  const hlsjs = page.waitForResponse(
+    async (response) =>
+      response.request().resourceType() === 'script' &&
+      (await response.text().catch(() => '')).includes(MARKS.hlsjs),
+  )
+  const found = await playerScripts(page, '/home', async () => {
+    await page
+      .locator('main article [role="group"] > video[preload="metadata"]')
+      .first()
+      .scrollIntoViewIfNeeded()
+    await hlsjs
+  })
+  expect(found.unread).toEqual([])
+  expect(found.engine).not.toEqual([])
+  expect(found.chrome).not.toEqual([])
+  expect(found.hlsjs).not.toEqual([])
 })
 
 for (const path of ['/multis', '/subreddits']) {
   test(`${path} downloads no video player`, async ({ signedIn: page }) => {
-    expect(await playerScripts(page, path)).toEqual({ player: [], unread: [] })
+    expect(await playerScripts(page, path)).toEqual({
+      engine: [],
+      chrome: [],
+      hlsjs: [],
+      unread: [],
+    })
   })
 }
 

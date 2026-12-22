@@ -599,109 +599,18 @@ describe('placement in the player', () => {
   })
 })
 
-describe('captions row', () => {
-  const base = { onOpenChange: vi.fn(), onSpeedChange: vi.fn(), open: true }
-  const rows = { onQualityChange: vi.fn(), qualities: ['720p'] }
-
-  it('goes back to the main list, with focus on its first row, when the row goes while its choices are open', () => {
-    const { rerender } = render(
-      <VideoSettings {...base} captions={false} onCaptionsChange={vi.fn()} />,
-    )
-    fireEvent.click(screen.getByRole('menuitem', { name: /Captions/ }))
-    expect(document.activeElement).toBe(screen.getByRole('menuitemradio', { name: 'Off' }))
-    rerender(<VideoSettings {...base} />)
-    const first = screen.getAllByRole('menuitem')[0]
-    expect(screen.getByRole('menu', { name: 'Settings' })).toBeTruthy()
-    expect(first?.textContent).toContain('Playback speed')
-    expect(document.activeElement).toBe(first)
-  })
-
-  it('does not jump into the Captions list when the row comes back', () => {
-    const { rerender } = render(
-      <VideoSettings {...base} captions={false} onCaptionsChange={vi.fn()} />,
-    )
-    fireEvent.click(screen.getByRole('menuitem', { name: /Captions/ }))
-    rerender(<VideoSettings {...base} />)
-    rerender(<VideoSettings {...base} captions={false} onCaptionsChange={vi.fn()} />)
-    expect(screen.getByRole('menu', { name: 'Settings' })).toBeTruthy()
-    expect(screen.queryByRole('menuitemradio')).toBeNull()
-    expect(screen.getByRole('menuitem', { name: /Captions/ })).toBeTruthy()
-  })
-
-  it('leaves focus on the gear when the row goes and focus was never in the list', () => {
-    const { rerender } = render(
-      <VideoSettings {...base} captions={false} onCaptionsChange={vi.fn()} />,
-    )
-    const gear = screen.getByRole('button', { name: 'Settings' })
-    gear.focus()
-    rerender(<VideoSettings {...base} />)
-    expect(document.activeElement).toBe(gear)
-  })
-
-  it('keeps focus in the list when the focused row itself goes', () => {
-    const { rerender } = render(
-      <VideoSettings {...base} captions={false} onCaptionsChange={vi.fn()} />,
-    )
-    screen.getByRole('menuitem', { name: /Captions/ }).focus()
-    rerender(<VideoSettings {...base} />)
-    expect(document.activeElement).toBe(screen.getAllByRole('menuitem')[0])
-  })
-
-  it('closes, and hands focus to the next control, when no row is left', () => {
-    const onOpenChange = vi.fn()
-    function Bar({ captions }: { captions: boolean }) {
-      return (
-        <div>
-          <VideoSettings
-            captions={captions ? false : undefined}
-            onCaptionsChange={captions ? vi.fn() : undefined}
-            onOpenChange={onOpenChange}
-            open
-          />
-          <button type="button">Fullscreen</button>
-        </div>
-      )
+describe('a quality list that goes while it is open', () => {
+  it('returns to the main list and keeps focus in the menu', () => {
+    const props = {
+      onOpenChange: vi.fn(),
+      onQualityChange: vi.fn(),
+      onSpeedChange: vi.fn(),
+      open: true,
     }
-    const { rerender } = render(<Bar captions />)
-    screen.getByRole('menuitem', { name: /Captions/ }).focus()
-    rerender(<Bar captions={false} />)
-    expect(onOpenChange).toHaveBeenCalledWith(false)
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Fullscreen' }))
-  })
-
-  it('places the menu again when the row appears or goes', () => {
-    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      return this.querySelectorAll('[role="menuitem"]').length * 35
-    })
-    const rect = (top: number) => () =>
-      ({ bottom: top + 42, height: 42, left: 0, right: 600, top, width: 600 }) as DOMRect
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      return this.matches('[data-controls]') ? rect(0)() : rect(100)()
-    })
-    const { container, rerender } = render(
-      <div data-controls>
-        <VideoSettings {...base} {...rows} />
-      </div>,
-    )
-    const panel = () => container.querySelector<HTMLElement>('[role="menu"]')!
-    expect(panel().style.getPropertyValue('--menu-bottom')).toBe('42px')
-    rerender(
-      <div data-controls>
-        <VideoSettings {...base} {...rows} captions={false} onCaptionsChange={vi.fn()} />
-      </div>,
-    )
-    // Two rows are 70px of the 100 above the gear; three are 105 and sink into its box.
-    expect(panel().style.getPropertyValue('--menu-max-height')).toBe('105px')
-    expect(panel().style.getPropertyValue('--menu-bottom')).toBe('37px')
-    rerender(
-      <div data-controls>
-        <VideoSettings {...base} {...rows} />
-      </div>,
-    )
-    expect(panel().style.getPropertyValue('--menu-bottom')).toBe('42px')
+    const view = render(<VideoSettings {...props} qualities={['720p', '480p']} />)
+    fireEvent.click(view.getByRole('menuitem', { name: /Video quality/ }))
+    view.rerender(<VideoSettings {...props} />)
+    expect(view.queryByRole('menuitemradio', { name: 'Auto' })).toBeNull()
+    expect(document.activeElement).toBe(view.getByRole('menuitem', { name: /Playback speed/ }))
   })
 })

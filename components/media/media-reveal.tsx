@@ -5,8 +5,9 @@ import styles from './media-reveal.module.css'
 export type RevealReason = 'nsfw' | 'spoiler' | null
 
 /**
- * NSFW and spoiler reveal: a native <details>. Closed content
- * isn't rendered, so the real media isn't requested until the user reveals it.
+ * NSFW and spoiler reveal: a native <details>. Open, the same summary stays as "Hide".
+ * A closed <details> doesn't stop a video from loading, so put only lazy pictures and
+ * covered loops (`coverLoops`) inside.
  */
 export function MediaReveal({
   reason,
@@ -23,7 +24,9 @@ export function MediaReveal({
           <span className={reason === 'nsfw' ? styles.nsfw : styles.spoiler}>
             {reason === 'nsfw' ? 'NSFW' : 'Spoiler'}
           </span>
-          Show
+          {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label -- the summary's text is these spans */}
+          <span className={styles.showLabel}>Show</span>
+          <span className={styles.hideLabel}>Hide</span>
         </span>
       </summary>
       {children}

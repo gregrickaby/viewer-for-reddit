@@ -1,6 +1,6 @@
 import 'server-only'
 
-import type { GalleryItem, ImageSet } from '@/lib/view-models'
+import type { GalleryItem, ImageSet, SafeHtml } from '@/lib/view-models'
 
 import { giphy } from './providers/animated-hosts'
 import { metadataMedia } from './resolvers/gallery'
@@ -144,6 +144,20 @@ function size(inline: Inline, limit: number | null): string {
 const PICTURE_ALT = 'Picture in the text'
 const LOOP_LABEL = 'Animated picture in the text'
 
+/** A loop starts by itself. Its controls are how a reader pauses it. */
+const LOOP_STARTS = 'autoplay controls preload="metadata"'
+
+/**
+ * The same HTML with each loop waiting to be played, for a body behind a cover: a closed
+ * `<details>` doesn't stop a video from loading its source or its poster.
+ */
+export function coverLoops(html: SafeHtml): SafeHtml {
+  // Only attributes this module wrote are taken out, so the HTML stays safe.
+  return html.replace(/<span data-inline-media><video [^>]*>/g, (tag) =>
+    tag.replace(/ poster="[^"]*"/, '').replace(LOOP_STARTS, 'controls preload="none"'),
+  ) as SafeHtml
+}
+
 function render(inline: Inline, limit: number | null): string {
   if (inline.kind === 'image') {
     const srcSet = inline.srcSet
@@ -164,7 +178,7 @@ function render(inline: Inline, limit: number | null): string {
   const poster = inline.poster ? ` poster="${escape(inline.poster)}"` : ''
   return (
     `<span data-inline-media><video src="${escape(inline.mp4)}"${poster}${size(inline, limit)} ` +
-    `aria-label="${LOOP_LABEL}" muted loop playsinline autoplay preload="metadata"></video></span>`
+    `aria-label="${LOOP_LABEL}" muted loop playsinline ${LOOP_STARTS}></video></span>`
   )
 }
 

@@ -76,7 +76,7 @@ describe('inlineMedia', () => {
   it('replaces bare media links with inline media', () => {
     const html = `<p>${bare('https://i.imgur.com/zNdTy3j.gifv')}</p>`
     expect(inlineMedia(html, null)).toBe(
-      '<p><span data-inline-media><video src="https://i.imgur.com/zNdTy3j.mp4" aria-label="Animated picture in the text" muted loop playsinline autoplay preload="metadata"></video></span></p>',
+      '<p><span data-inline-media><video src="https://i.imgur.com/zNdTy3j.mp4" aria-label="Animated picture in the text" muted loop playsinline autoplay controls preload="metadata"></video></span></p>',
     )
   })
 

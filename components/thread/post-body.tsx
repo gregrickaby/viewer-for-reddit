@@ -1,7 +1,7 @@
 import { FormattedText } from '@/components/design/ui/formatted-text'
 import { MediaReveal, type RevealReason } from '@/components/media/media-reveal'
 import { RedditHtml } from '@/components/reddit-html'
-import { hasInlineMedia } from '@/lib/media/inline'
+import { coverLoops, hasInlineMedia } from '@/lib/media/inline'
 import type { PostView, SafeHtml } from '@/lib/view-models'
 
 /** Why a post's inline media waits behind a "Show", if it does. */
@@ -22,10 +22,11 @@ export function bodyReveal(post: PostView, blurNsfw: boolean): RevealReason {
  * its other media.
  */
 export function PostBodyText({ html, reveal }: { html: SafeHtml; reveal: RevealReason }) {
+  const covered = reveal !== null && hasInlineMedia(html)
   const text = (
     <FormattedText place="post">
-      <RedditHtml html={html} translatable />
+      <RedditHtml html={covered ? coverLoops(html) : html} translatable />
     </FormattedText>
   )
-  return reveal && hasInlineMedia(html) ? <MediaReveal reason={reveal}>{text}</MediaReveal> : text
+  return covered ? <MediaReveal reason={reveal}>{text}</MediaReveal> : text
 }

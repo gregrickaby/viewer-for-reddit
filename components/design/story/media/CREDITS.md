@@ -25,5 +25,3 @@ CC BY 3.0, by the Blender Foundation (<https://peach.blender.org>, <https://crea
 The Redgifs stories show a real clip's poster, loaded from Redgifs only after the cover opens (<https://www.redgifs.com/watch/secondhandbrokengar>); `blurred-embed-redgifs.jpg` is a 64px-wide blurred copy of it, the NSFW cover.
 
 The posters, the blurred copies (`blurred-*.jpg`, 64px wide, used as the NSFW covers), the community pictures (`avatar-*.jpg`) and the link thumbnail (`thumb-1.jpg`) are made from the files above: stills from the videos and crops of the photos.
-
-`captions.vtt` is a one-line captions file written for these stories.

@@ -41,7 +41,7 @@
     }
   }
 
-  /* Over everything: the picture, the controls and the captions. */
+  /* Over everything: the picture and the controls. */
   .error {
     position: absolute;
     inset: 0;
@@ -59,7 +59,7 @@
     }
   }
 
-  /* Over the picture and the captions, under the controls. It never takes a click. */
+  /* Over the picture, under the controls. It never takes a click. */
   .loading {
     position: absolute;
     inset: 0;

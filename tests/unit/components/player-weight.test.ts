@@ -41,6 +41,20 @@ const PLAYER = [
   'components/design/media/video-player.module.css',
 ]
 
+/** All but the light shell: a page's scripts hold these only once a video is drawn. */
+const LAZY = [
+  'components/islands/hls-engine.tsx',
+  'components/islands/hls-stream.ts',
+  'components/islands/player-registry.ts',
+  'components/design/media/video-chrome.tsx',
+  'components/design/media/use-video-recovery.ts',
+  'components/design/media/video-volume.ts',
+  'components/design/media/video-controls.tsx',
+  'components/design/media/video-controls.module.css',
+  'components/design/media/video-settings.tsx',
+  'components/design/media/video-settings.module.css',
+]
+
 describe('the video player is not part of a page that has no video', () => {
   it.each([
     'app/(app)/layout.tsx',
@@ -51,6 +65,28 @@ describe('the video player is not part of a page that has no video', () => {
     'app/(app)/live/[id]/page.tsx',
   ])('%s', (entry) => {
     expect(reached(entry).filter((file) => PLAYER.includes(file))).toEqual([])
+  })
+
+  // Next prefetches every script of a linked route, so the player a page imports is a shell.
+  it('imports only a light shell, and the rest by import()', () => {
+    const shell = reached('components/islands/hls-video-player.tsx')
+    expect(shell).toEqual(expect.arrayContaining(PLAYER))
+    expect(shell.filter((file) => LAZY.includes(file))).toEqual([])
+    const source = (file: string) => readFileSync(path.join(root, file), 'utf8')
+    // The strings e2e/player-weight.spec.ts looks for in a page's scripts.
+    for (const file of shell.filter((name) => /\.tsx?$/.test(name))) {
+      expect(source(file)).not.toContain('[media:video_error]')
+      expect(source(file)).not.toContain('This video cannot be played.')
+    }
+    expect(source('components/islands/hls-engine.tsx')).toContain('[media:video_error]')
+    expect(source('components/design/media/video-chrome.tsx')).toContain(
+      'This video cannot be played.',
+    )
+    expect(source('components/design/media/video-player.tsx')).toContain(
+      "await import('@/components/design/media/video-chrome')",
+    )
+    expect(source('components/islands/hls-video-player.tsx')).toContain("import('./hls-engine')")
+    expect(source('components/islands/hls-engine.tsx')).toContain("import('./hls-stream')")
   })
 
   // Without this, a walk that finds nothing would pass every page above.

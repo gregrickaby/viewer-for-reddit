@@ -189,21 +189,4 @@ describe('EmbedPreview', () => {
     expect(container.querySelector('img')).toBeNull()
     expect((container.firstElementChild as HTMLElement).style.aspectRatio).toMatch(/^0.5625/)
   })
-
-  it('takes a fixed height for an audio embed and ignores the aspect ratio', () => {
-    const { container } = render(
-      <EmbedPreview
-        aspectRatio={9 / 16}
-        cover={null}
-        height={152}
-        href="https://v.example/"
-        label="Song"
-        player={player}
-      />,
-    )
-    const box = container.firstElementChild as HTMLElement
-    expect(box.style.height).toBe('152px')
-    expect(box.style.minHeight).toMatch(/^0(px)?$/)
-    expect(box.style.aspectRatio).toBe('')
-  })
 })

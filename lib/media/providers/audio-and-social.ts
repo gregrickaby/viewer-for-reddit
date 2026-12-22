@@ -31,7 +31,8 @@ export const spotify: Provider = {
       allow: 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture',
     })
   },
-  csp: { frameSrc: ['https://open.spotify.com'] },
+  // No frame-src: a fixed-height audio player is shown as a link, never framed.
+  csp: {},
 }
 
 const SOUNDCLOUD_PATH = /^\/[A-Za-z0-9_-]{1,64}(?:\/[A-Za-z0-9_-]{1,120}){1,2}\/?$/
@@ -61,7 +62,7 @@ export const soundcloud: Provider = {
       allow: 'autoplay',
     })
   },
-  csp: { frameSrc: ['https://w.soundcloud.com'] },
+  csp: {},
 }
 
 export const social: Provider = {

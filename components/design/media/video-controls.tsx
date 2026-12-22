@@ -9,6 +9,11 @@ import {
 } from 'react'
 
 import { VideoSettings } from '@/components/design/media/video-settings'
+import {
+  sliderFromVolume,
+  volumeFromSlider,
+  volumeKeyTarget,
+} from '@/components/design/media/video-volume'
 import { Icon, type IconName } from '@/components/design/ui/icon'
 
 import playButton from './play-button.module.css'
@@ -16,16 +21,8 @@ import styles from './video-controls.module.css'
 
 export type VideoStatus = 'playing' | 'paused' | 'ended'
 
-/** The volume the speaker restores when someone unmutes a video whose volume was dragged to 0. */
-export const RESTORED_VOLUME = 0.25
-
-const KEY_STEP = 0.1
-
 /** The thumb's width: the track starts and ends half a thumb in from the bar's edges. */
 const THUMB = 18
-
-/** A player this wide or narrower keeps captions in the settings menu, not in the bar. */
-export const NARROW_WIDTH = 400
 
 /** A time as `m:ss`, or `h:mm:ss` from an hour up: 4 gives `0:04`, 77 gives `1:17`. */
 export function formatClock(seconds: number): string {
@@ -62,24 +59,6 @@ export function isSilent(muted: boolean, volume: number): boolean {
   return muted || volume === 0
 }
 
-/** The slider's position for a volume. The slider is quadratic: finer at the quiet end. */
-export function sliderFromVolume(volume: number): number {
-  return Math.sqrt(Math.min(1, Math.max(0, volume)))
-}
-
-/** The volume for a slider position. */
-export function volumeFromSlider(position: number): number {
-  const clamped = Math.min(1, Math.max(0, position))
-  return Math.round(clamped * clamped * 10000) / 10000
-}
-
-/** The slider position after an arrow key, or `null` for any other key. */
-export function volumeKeyTarget(key: string, position: number): number | null {
-  const step = key === 'ArrowUp' || key === 'ArrowRight' ? KEY_STEP : -KEY_STEP
-  if (!['ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowLeft'].includes(key)) return null
-  return Math.min(1, Math.max(0, Math.round((position + step) * 100) / 100))
-}
-
 /** The button that drags a slider. A right or control click opens a menu and never releases. */
 function isPrimary(event: PointerEvent): boolean {
   return event.button === 0 && !event.ctrlKey
@@ -98,10 +77,6 @@ interface Aim {
 }
 
 interface VideoControlsProps {
-  /** Captions are showing. With `onCaptionsChange` it adds the CC button, or the menu row on a narrow player. */
-  captions?: boolean
-  /** The new choice, from the CC button or the menu row. */
-  onCaptionsChange?: (on: boolean) => void
   /** Playing, paused, or ended. An ended video shows the replay button. */
   status: VideoStatus
   /** The sound is switched off. */
@@ -151,32 +126,24 @@ interface VideoControlsProps {
   onVolumeDrag?: (active: boolean) => void
   /** The pointer or keyboard focus asks for the volume pop-up to open or close. */
   onVolumeOpenChange?: (open: boolean) => void
-  /**
-   * A small, low-resolution copy of the clip. A mouse over the progress bar, or a drag on it, shows
-   * its frame at that time above the bar, with the time under it. It loads on the first hover, and
-   * stays out of the way on a touch screen. Without it, or when it fails to load, only the time shows.
-   */
-  preview?: string
 }
 
 /**
- * The controls drawn over a video: the play button, progress bar, time, the captions button, the settings gear and its
+ * The controls drawn over a video: the play button, progress bar, time, the settings gear and its
  * menu, the fullscreen button and volume. It touches no video: everything comes in as props and
  * goes out through handlers, and whether the menu is open is a prop too. The only state it holds
- * is which list the open menu is showing, and whether the player is narrow. It fills its positioned parent.
+ * is which list the open menu is showing. It fills its positioned parent.
  *
  * @summary the controls bar over a video, with its big play button
  */
 export function VideoControls({
   bigPlay,
-  captions = false,
   currentTime,
   duration,
   fullscreen,
   idle,
   muted,
   onBarHoverChange,
-  onCaptionsChange,
   onFullscreenToggle,
   onMuteToggle,
   onPlayToggle,
@@ -189,7 +156,6 @@ export function VideoControls({
   onVolumeChange,
   onVolumeDrag,
   onVolumeOpenChange,
-  preview,
   qualities,
   quality,
   settingsOpen = false,
@@ -199,56 +165,15 @@ export function VideoControls({
   volumeOpen,
 }: VideoControlsProps) {
   const root = useRef<HTMLDivElement>(null)
-  const [narrow, setNarrow] = useState(false)
-  const captionFocus = useRef(false)
   const progress = useRef<HTMLInputElement>(null)
   const previewBox = useRef<HTMLDivElement>(null)
-  const previewVideo = useRef<HTMLVideoElement>(null)
-  const seeking = useRef(false)
-  const pending = useRef<number | null>(null)
   const [aim, setAim] = useState<Aim | null>(null)
   const [dragging, setDragging] = useState(false)
-  const [armed, setArmed] = useState(false)
-  const [clip, setClip] = useState({ failed: false, ready: false, src: preview })
-  if (clip.src !== preview) setClip({ failed: false, ready: false, src: preview })
   const silent = isSilent(muted, volume)
   const faded = idle && status === 'playing' && !settingsOpen
   const known = Number.isFinite(duration) && duration > 0
   const played = known ? Math.min(1, Math.max(0, currentTime / duration)) : 0
   const position = silent ? 0 : sliderFromVolume(volume)
-
-  // The CC button and the menu row never show together, so the width decides in script, not CSS.
-  useLayoutEffect(() => {
-    const element = root.current
-    if (!element) return
-    const measure = () => {
-      const width = element.getBoundingClientRect().width
-      setNarrow(width > 0 && width <= NARROW_WIDTH)
-    }
-    measure()
-    if (typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(measure)
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [])
-
-  // The CC button goes when the player turns narrow or the captions go. If it had focus, the gear,
-  // which then holds the row, takes it, so focus doesn't fall to the page.
-  useLayoutEffect(() => {
-    if (!captionFocus.current) return
-    captionFocus.current = false
-    if (document.activeElement && document.activeElement !== document.body) return
-    root.current?.querySelector<HTMLElement>('[data-settings]')?.focus()
-  })
-
-  // A hidden Activity drops the button without detaching its ref, which would leave the flag set
-  // for the next show. A passive cleanup runs after the ref's own and clears it.
-  useEffect(
-    () => () => {
-      captionFocus.current = false
-    },
-    [],
-  )
 
   function aimAt(clientX: number) {
     const input = progress.current
@@ -257,14 +182,13 @@ export function VideoControls({
     const bar = input.getBoundingClientRect()
     const track = bar.width - THUMB
     const share = track > 0 ? (clientX - bar.left - THUMB / 2) / track : 0
-    setArmed(true)
     setAim({
       time: Math.min(1, Math.max(0, share)) * duration,
       x: clientX - box.getBoundingClientRect().left,
     })
   }
 
-  // A hidden page keeps its state: it comes back with no preview and no drag.
+  // A hidden page keeps its state: it comes back with no time shown and no drag.
   useLayoutEffect(
     () => () => {
       setAim(null)
@@ -272,12 +196,6 @@ export function VideoControls({
     },
     [],
   )
-
-  // The preview video is a new one, or none: no seek of the old one is still waiting.
-  useEffect(() => {
-    seeking.current = false
-    pending.current = null
-  }, [preview])
 
   // The drag goes on past the ends of the bar, and past the bar itself, until the button is let go.
   useEffect(() => {
@@ -317,31 +235,7 @@ export function VideoControls({
     const half = element.offsetWidth / 2
     const width = box.getBoundingClientRect().width
     element.style.left = `${Math.min(Math.max(aimX, half), Math.max(half, width - half))}px`
-  }, [aimX, aimTime, clip.ready, clip.failed])
-
-  // One seek at a time: while the video is still seeking, only the latest time is kept.
-  useEffect(() => {
-    const element = previewVideo.current
-    if (!element || aimTime === undefined) return
-    if (seeking.current || element.readyState < 1) {
-      pending.current = aimTime
-      return
-    }
-    seeking.current = true
-    element.currentTime = aimTime
-  }, [aimTime])
-
-  function continueSeeking() {
-    const element = previewVideo.current
-    const next = pending.current
-    pending.current = null
-    if (!element || next === null) {
-      seeking.current = false
-      return
-    }
-    seeking.current = true
-    element.currentTime = next
-  }
+  }, [aimX, aimTime])
 
   function volumeKey(event: KeyboardEvent<HTMLInputElement>) {
     const target = volumeKeyTarget(event.key, position)
@@ -425,28 +319,7 @@ export function VideoControls({
                 {formatClock(currentTime)}
                 <span className={styles.duration}> / {formatClock(duration)}</span>
               </span>
-              {onCaptionsChange && !narrow ? (
-                <button
-                  aria-keyshortcuts="C"
-                  aria-label="Captions"
-                  aria-pressed={captions}
-                  className={styles.button}
-                  onClick={() => onCaptionsChange(!captions)}
-                  ref={(node) => {
-                    captionFocus.current = false
-                    // Runs as the button leaves the page, while it still has focus to report.
-                    return () => {
-                      captionFocus.current = !!node && document.activeElement === node
-                    }
-                  }}
-                  type="button"
-                >
-                  <Icon name={captions ? 'captions-filled' : 'captions'} size={20} />
-                </button>
-              ) : null}
               <VideoSettings
-                captions={onCaptionsChange && narrow ? captions : undefined}
-                onCaptionsChange={onCaptionsChange}
                 onDismiss={onSettingsDismiss}
                 onOpenChange={(open) => onSettingsOpenChange?.(open)}
                 onQualityChange={onQualityChange}
@@ -519,32 +392,6 @@ export function VideoControls({
             hidden={!aim || !known}
             ref={previewBox}
           >
-            {preview && !clip.failed ? (
-              <video
-                className={styles.previewVideo}
-                disablePictureInPicture
-                hidden={!clip.ready}
-                muted
-                onCanPlay={() => setClip({ ...clip, ready: true })}
-                onEmptied={() => {
-                  seeking.current = false
-                }}
-                onError={() => {
-                  seeking.current = false
-                  pending.current = null
-                  setClip({ ...clip, failed: true })
-                }}
-                onLoadedMetadata={() => {
-                  if (!seeking.current) continueSeeking()
-                }}
-                onSeeked={continueSeeking}
-                playsInline
-                preload={armed ? 'auto' : 'none'}
-                ref={previewVideo}
-                src={preview}
-                tabIndex={-1}
-              />
-            ) : null}
             <span className={styles.previewTime} data-preview-time>
               {formatClock(aim?.time ?? 0)}
             </span>

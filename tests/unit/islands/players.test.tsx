@@ -3,6 +3,8 @@ import { Activity } from 'react'
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type { SafeHtml } from '@/lib/view-models'
+
 const warnLog = vi.fn()
 vi.mock('@datadog/browser-logs', () => ({ datadogLogs: { logger: { warn: warnLog } } }))
 
@@ -159,7 +161,7 @@ describe('InlineLoopMotion', () => {
     const { container } = render(block())
     const video = container.querySelector('video')!
     expect(HTMLMediaElement.prototype.pause).not.toHaveBeenCalled()
-    expect(video.controls).toBe(false)
+    expect(video.controls).toBe(true)
     show(video.parentElement!, { ratio: 1 })
     expect(video.play).toHaveBeenCalled()
     expect(video.getAttribute('src')).toBe(loop.mp4)
@@ -298,5 +300,81 @@ describe('player registry', () => {
       attach!.callback([entry], {} as IntersectionObserver)
       visibility!.callback([entry], {} as IntersectionObserver)
     }).not.toThrow()
+  })
+})
+
+describe('a player unloaded to make room', () => {
+  const made = () => {
+    const attached: number[] = []
+    const detached: number[] = []
+    const elements = Array.from({ length: MAX_ATTACHED + 1 }, () => document.createElement('div'))
+    return { attached, detached, elements }
+  }
+
+  it('loads again when it comes into view', () => {
+    const { attached, detached, elements } = made()
+    const cleanups = elements.map((element, index) =>
+      registerPlayer(element, {
+        attach: () => attached.push(index),
+        detach: () => detached.push(index),
+      }),
+    )
+    elements.slice(0, MAX_ATTACHED).forEach((element) => show(element, { ratio: 0 }))
+    show(elements[MAX_ATTACHED]!)
+    expect(detached).toEqual([0])
+    // It shows without the attach observer saying anything: it never left the margin.
+    show(elements[0]!, { near: false })
+    expect(attached.at(-1)).toBe(0)
+    cleanups.forEach((cleanup) => cleanup())
+  })
+
+  it('leaves a playing one alone, and loads the waiting one once there is room', () => {
+    const { attached, detached, elements } = made()
+    const cleanups = elements.map((element, index) =>
+      registerPlayer(element, {
+        attach: () => attached.push(index),
+        detach: () => detached.push(index),
+        playing: () => true,
+      }),
+    )
+    elements.forEach((element) => show(element, { ratio: 0 }))
+    expect(detached).toEqual([])
+    expect(attached).not.toContain(MAX_ATTACHED)
+    cleanups[0]!()
+    expect(attached).toContain(MAX_ATTACHED)
+    cleanups.slice(1).forEach((cleanup) => cleanup())
+  })
+})
+
+describe('a loop the reader paused', () => {
+  const page = (html: string, key?: number) => (
+    <>
+      {/* oxlint-disable-next-line react/no-danger -- the markup is the test's own */}
+      <div dangerouslySetInnerHTML={{ __html: html }} />
+      <InlineLoopMotion key={key} />
+    </>
+  )
+  const markup = '<span><video autoplay loop muted src="https://i.redd.it/a.mp4"></video></span>'
+
+  it('stays paused when it scrolls back into view', () => {
+    const { container } = render(page(markup))
+    const video = container.querySelector('video')!
+    show(video.parentElement!)
+    video.pause()
+    show(video.parentElement!, { ratio: 0 })
+    vi.mocked(video.play).mockClear()
+    show(video.parentElement!)
+    expect(video.play).not.toHaveBeenCalled()
+  })
+})
+
+describe('edited HTML', () => {
+  it('has its new loops picked up', async () => {
+    const { RedditHtml } = await import('@/components/reddit-html')
+    const loop = (name: string) =>
+      `<span><video autoplay loop muted src="https://i.redd.it/${name}.mp4"></video></span>` as SafeHtml
+    const view = render(<RedditHtml html={loop('a')} />)
+    view.rerender(<RedditHtml html={loop('b')} />)
+    expect(view.container.querySelector('video')!.controls).toBe(true)
   })
 })

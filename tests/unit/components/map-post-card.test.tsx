@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { cleanup, render, screen, within } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { CompactPostCard } from '@/components/design/post/compact-post-card'
 import { PostCard } from '@/components/design/post/post-card'
@@ -13,6 +13,11 @@ import { previewText } from '@/components/feed/preview-text'
 import { SearchPostRows } from '@/components/search/search-rows'
 import type { EmbedView, PostMedia, PostView } from '@/lib/view-models'
 import { blurred, html, imageSet, postView } from '@/tests/helpers/views'
+
+beforeAll(async () => {
+  await (await import('@/components/design/media/video-player')).loadVideoControls()
+  await (await import('@/components/islands/hls-video-player')).loadHlsEngine()
+})
 
 beforeEach(() => {
   vi.stubGlobal(

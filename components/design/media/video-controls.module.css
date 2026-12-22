@@ -240,21 +240,6 @@
     }
   }
 
-  .previewVideo {
-    display: block;
-    width: 130px;
-    max-height: 130px;
-    margin-block-end: 4px;
-    border: 0;
-    border-radius: var(--radius-2);
-    background: var(--video-fill);
-    object-fit: contain;
-
-    &[hidden] {
-      display: none;
-    }
-  }
-
   .previewTime {
     padding-inline: 4px;
     border-radius: var(--radius-1);

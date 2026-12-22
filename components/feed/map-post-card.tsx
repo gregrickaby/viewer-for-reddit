@@ -3,10 +3,10 @@ import type { ComponentProps, ReactNode } from 'react'
 import type { CommunityHighlight } from '@/components/design/community/community-highlights'
 import { Gallery, type GalleryItem as DesignGalleryItem } from '@/components/design/media/gallery'
 import { GifMedia } from '@/components/design/media/gif-media'
-import { EmbedPreview } from '@/components/design/post/embed-preview'
 import type { PostCard } from '@/components/design/post/post-card'
 import { VotePost } from '@/components/design/post/vote'
 import { previewText } from '@/components/feed/preview-text'
+import { FeedEmbed } from '@/components/islands/feed-embed'
 import { HlsVideoPlayer } from '@/components/islands/hls-video-player'
 import { compactNumber, duration, isoTime, plural, timeAgo } from '@/lib/format'
 import { HOVER_CARD_ID } from '@/lib/hover-card'
@@ -54,7 +54,10 @@ export interface MapPostCardOptions {
    * own page. An author has no picture, so no avatar is requested.
    */
   byline?: 'community' | 'author'
-  /** Loads a gallery's first picture at once and with high priority: the post at the top of a page. */
+  /**
+   * Loads the picture (a gallery's first one) at once and with high priority: the post at the top
+   * of a page. A covered post ignores it.
+   */
   priority?: boolean
   /**
    * `post` is the post on its own page: a gallery's pictures link to their full-size files, since
@@ -178,6 +181,8 @@ function contentOf(
   layout: 'feed' | 'post',
 ): Content {
   const media: PostMedia = post.media
+  // A covered picture is never fetched early: its file would arrive before the reader asks for it.
+  const eager = priority && !gate
   const text = { kind: 'text', preview: previewText(post.body) } as const
 
   switch (media.type) {
@@ -189,6 +194,7 @@ function contentOf(
           alt: post.title,
           blurred: blurredOf(media.image),
           height,
+          priority: eager,
           src: media.image.src,
           width,
         },
@@ -222,7 +228,7 @@ function contentOf(
                 slideOf(item, index, media.items.length, post, gate, layout),
               )}
               label={post.title}
-              priority={priority}
+              priority={eager}
             />
           ),
         },
@@ -245,7 +251,7 @@ function contentOf(
           aspectRatio: embed.aspectRatio > 0 ? embed.aspectRatio : 16 / 9,
           blurred: blurredOf(media.poster),
           view: (
-            <EmbedPreview
+            <FeedEmbed
               aspectRatio={embed.aspectRatio > 0 ? embed.aspectRatio : 16 / 9}
               badge={embed.provider === 'youtube' ? 'youtube' : 'play'}
               cover={media.poster?.src ?? null}

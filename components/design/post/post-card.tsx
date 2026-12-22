@@ -196,7 +196,15 @@ type PostCardContentProps =
        * The picture. `width` and `height` set the box's shape. `blurred` is a small, already
        * blurred copy for the NSFW cover.
        */
-      image: { src: string; alt: string; width: number; height: number; blurred?: string }
+      image: {
+        src: string
+        alt: string
+        width: number
+        height: number
+        blurred?: string
+        /** Loads at once and with high priority: the first picture on a page. Never set it on a covered post. */
+        priority?: boolean
+      }
     }
   | {
       kind: 'video'
@@ -501,7 +509,9 @@ export function PostMedia(
               <Image
                 alt={props.image.alt}
                 className={styles.picture}
+                fetchPriority={props.image.priority ? 'high' : undefined}
                 fill
+                loading={props.image.priority ? 'eager' : undefined}
                 sizes="620px"
                 src={props.image.src}
                 unoptimized
