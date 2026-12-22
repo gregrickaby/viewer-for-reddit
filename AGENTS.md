@@ -41,8 +41,8 @@ npm run build         # Production build
 
 ## Architecture
 
-- **Server-first.** The browser never fetches Reddit or JSON: reads run in Server Components, writes in Server Actions (`app/actions/`). Client components are small islands (`components/islands/`).
-- **One Reddit client** ([ADR 0001](docs/adr/0001-one-reddit-client.md)). Only `redditFetch()` (`lib/reddit/client.ts`) calls Reddit, except sign-in (`lib/auth/oauth.ts`) and uploads (`lib/reddit/uploads.ts`); callers validate with Zod and map to view models. Every read and write calls `requireAuth()`. Requests a page makes by itself run in `runInPlace`, which keeps the page when the session has ended ([ADR 0006](docs/adr/0006-pull-to-refresh.md)). Validate every name or id with `lib/reddit/names.ts` before it reaches an API path.
+- **Server-first.** The browser never fetches Reddit, and the app's own client code fetches only to upload a file: reads run in Server Components, writes in Server Actions (`app/actions/`). Client components are small islands (`components/islands/`).
+- **One Reddit client** ([ADR 0001](docs/adr/0001-one-reddit-client.md)). Only `redditFetch()` (`lib/reddit/client.ts`) calls Reddit, except sign-in (`lib/auth/oauth.ts`), uploads (`lib/reddit/uploads.ts`), and the WebSocket that waits for a new media post (`lib/reddit/processing.ts`); callers validate with Zod and map to view models. Every read and write calls `requireAuth()`. Requests a page makes by itself run in `runInPlace`, which keeps the page when the session has ended ([ADR 0006](docs/adr/0006-pull-to-refresh.md)). Validate every name or id with `lib/reddit/names.ts` before it reaches an API path.
 - **Design components only display.** Files in `components/design/` never read Reddit, fetch, or call an action: they take data and slots (`ReactNode`) as props. Lint enforces it. A new one goes in `components/design/<area>/`; the areas are listed in `docs/design-components.md`.
 - **Failed reads** go through `handleReadError()` (`lib/reddit/read-errors.ts`).
 - **Server Actions** validate input, run their work in `runAction()`, and return an `ActionResult`; nothing raw reaches the client. `docs/code-standards.md` (Errors) says which form helper to use.
@@ -62,7 +62,7 @@ Read `docs/code-standards.md` before writing or reviewing code. It covers TypeSc
 
 Never:
 
-- Fetch from the client, or call Reddit anywhere but `redditFetch()`, except sign-in (`lib/auth/oauth.ts`) and uploads (`lib/reddit/uploads.ts`).
+- Fetch from the client, except to upload a file, or call Reddit outside the one client and its exceptions (Architecture).
 - Use the `NEXT_PUBLIC_` env prefix.
 - Render HTML with `dangerouslySetInnerHTML` outside `RedditHtml` and the root layout's theme script.
 - Commit plans. Keep them in the scratchpad or `.plans/` (gitignored).
@@ -76,7 +76,7 @@ Ask before changing the auth flow or adding dependencies.
 
 ## Design
 
-The design follows [reddit.com](https://www.reddit.com) first, then Reddit's [brand guidelines](https://reddit.lingoapp.com/k/Brand-foundation-oYYL4W) for anything reddit.com doesn't answer. Approved values live in `app/styles/design-tokens.css` and Storybook ([ADR 0007](docs/adr/0007-design-rules.md)).
+The design follows [reddit.com](https://www.reddit.com) first, then Reddit's [brand guidelines](https://reddit.lingoapp.com/k/Brand-foundation-oYYL4W) for anything reddit.com doesn't answer. Approved values live in `app/styles/design-tokens.css` (space and radius tokens in `app/styles/tokens.css`, shown in Storybook under Foundations/Spacing and Foundations/Corners) and Storybook ([ADR 0007](docs/adr/0007-design-rules.md)).
 
 - Don't guess. Build from the approved values. For anything they don't cover, do what reddit.com does, then check the guidelines. If neither answers it, stop and ask. Using an approved token for a new purpose, or choosing a size, is your pick: list it, and ask before the PR is ready.
 - When you show the owner a look or ask about one, mark each value as measured (name the page or file) or as your pick. Never say it matches reddit.com without a measurement. Show it with Storybook links, never a page built to preview it.

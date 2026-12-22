@@ -18,15 +18,6 @@
       "source": "storybookjs/skills",
       "sourceType": "github"
     },
-    "test-stories": {
-      "commit": "2984d7950bfdb09e25b3a1389092d76b696d2511",
-      "computedHash": "eaef98166ba3cc644e5bc6c90a9ab0dfd2c3490c339dee992789123aa50ad203",
-      "installMode": "copy",
-      "ref": "v11.0.6",
-      "skillPath": "skills/test-stories/SKILL.md",
-      "source": "storybookjs/skills",
-      "sourceType": "github"
-    },
     "ui-review": {
       "commit": "2984d7950bfdb09e25b3a1389092d76b696d2511",
       "computedHash": "815d054e688fa19e6b4b77421a8d9a0f74aabd55b7ca835c14379912bb82b2a4",

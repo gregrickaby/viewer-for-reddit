@@ -11,7 +11,7 @@ The browser never calls Reddit (ADR 0001), and a Server Action's body limit is 1
 
 ## Decision
 
-The browser sends one file as the body of `POST /api/upload`. The route asks for the lease through `redditFetch()`, then streams the file to the bucket with its own `fetch` (`lib/reddit/uploads.ts`). This is the one exception to "only `redditFetch()` calls Reddit", besides sign-in.
+The browser sends one file as the body of `POST /api/upload`. The route asks for the lease through `redditFetch()`, then streams the file to the bucket with its own `fetch` (`lib/reddit/uploads.ts`). This is the one exception to "only `redditFetch()` calls Reddit", besides sign-in and the WebSocket in `lib/reddit/processing.ts`.
 
 The proxy's matcher skips `/api/upload`, so the route checks for itself what it needs: the same-site check Server Actions make, the session, the content type and the file's first bytes, the size while streaming (20 MB for images, 95 MB for video), and three uploads at once per reader. It uploads only over https to the two bucket hosts it names. A `REDDIT_API_BASE` other than Reddit's (a test's mock) may also name itself.
 

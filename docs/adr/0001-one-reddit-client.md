@@ -17,7 +17,8 @@ The session derives the token. Reads and writes call `requireAuth()` themselves,
 
 ## Consequences
 
-- Never call Reddit anywhere but `redditFetch()`, sign-in and uploads aside, and never fetch from the client.
+- Never call Reddit anywhere but `redditFetch()`, sign-in, uploads and the WebSocket in `lib/reddit/processing.ts` (it waits for a new media post) aside.
+- Never fetch from the client, except to send a file to `/api/upload` ([ADR 0008](0008-uploads-go-through-this-server.md)).
 - Every read and write calls `requireAuth()`.
 - Validate every name or id with `lib/reddit/names.ts` first.
 - Parse every response with a Zod schema, then map it to a view model.

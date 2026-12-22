@@ -46,6 +46,7 @@ How code in this repo is written. `AGENTS.md` covers the architecture: the singl
 
 - CSS Modules, with every rule inside `@layer components` (lint).
 - Colors come from the tokens in `app/styles/tokens.css` and `app/styles/design-tokens.css` (lint). `light-dark()` handles the themes.
+- Space and radius tokens (`--space-*`, `--radius-*`) are in `app/styles/tokens.css`, shown in Storybook under Foundations/Spacing and Foundations/Corners. `app/styles/base.css` gives `code`, `pre` and `kbd` the mono font, and a `font` shorthand on one of them replaces it.
 - Inline `style` only for values computed from data, such as an aspect ratio or a flair color.
 
 ## Errors
