@@ -71,6 +71,7 @@ export const LEVEL_ORDER: Record<string, Order> = {
     'Person row',
     'List row',
     'Filter box',
+    'Community filter',
     'Add to feed menu',
     'Confirm panel',
     'Toast',

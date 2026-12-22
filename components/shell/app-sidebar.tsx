@@ -17,17 +17,28 @@ const TOP_ROWS: NavRow[] = [
   { href: '/home', icon: 'home', label: 'Home' },
   { href: '/r/popular', icon: 'popular', label: 'Popular' },
   { href: '/r/all', icon: 'all', label: 'All' },
+  { href: '/saved', icon: 'saved', label: 'Saved' },
 ]
 
 const TOP_HREFS = TOP_ROWS.map((row) => row.href)
 
+const MANAGE_FEEDS: NavRow = { href: '/multis', icon: 'settings', label: 'Manage custom feeds' }
+const MANAGE_COMMUNITIES: NavRow = {
+  href: '/subreddits',
+  icon: 'settings',
+  label: 'Manage communities',
+}
+
+/** Rows never marked here: the top rows' own list marks them, and a Manage row isn't a place. */
+const NOT_CURRENT = [...TOP_HREFS, MANAGE_FEEDS.href, MANAGE_COMMUNITIES.href]
+
 const NO_SECTIONS: NavSection[] = []
 
 /**
- * The sidebar. The top rows render at once; the viewer's custom feeds and communities stream in
- * behind their own boundary. The row for the page being shown follows the address, in the browser.
+ * The sidebar. The top rows render at once; the viewer's custom feeds, communities and followed
+ * people stream in behind their own boundary. The row for the page being shown follows the address, in the browser.
  *
- * @summary the sidebar's rows, custom feeds and communities
+ * @summary the sidebar's rows, custom feeds, communities and people
  */
 export function AppSidebar({
   footer,
@@ -55,7 +66,7 @@ export function AppSidebar({
   )
 }
 
-/** Custom Feeds and Communities, or nothing signed out. A failed read reaches the `FeedError`. */
+/** Custom Feeds, Communities and People, or nothing signed out. A failed read reaches the `FeedError`. */
 async function SidebarLists({ path }: { path?: string }) {
   const username = await getUsername()
   if (!username) return null
@@ -74,32 +85,58 @@ async function SidebarLists({ path }: { path?: string }) {
   const sections: NavSection[] = [
     {
       open: true,
-      rows: multis.map((multi) => ({
-        href: multi.href,
-        label: multi.displayName,
-        src: multi.icon,
-        blurred: blurNsfw && multi.nsfw,
-      })),
+      rows: [
+        MANAGE_FEEDS,
+        ...multis.map((multi) => ({
+          href: multi.href,
+          label: multi.displayName,
+          src: multi.icon,
+          blurred: blurNsfw && multi.nsfw,
+        })),
+      ],
       title: 'Custom Feeds',
     },
     {
       open: true,
-      rows: subscriptions
-        .filter((entry) => entry.kind === 'community')
-        .map((community) => ({
-          color: community.color,
-          href: community.href,
-          label: `r/${community.name}`,
-          src: community.icon,
-          blurred: blurNsfw && community.nsfw,
-        })),
+      rows: [
+        MANAGE_COMMUNITIES,
+        ...subscriptions
+          .filter((entry) => entry.kind === 'community')
+          .map((community) => ({
+            color: community.color,
+            href: community.href,
+            label: `r/${community.name}`,
+            src: community.icon,
+            blurred: blurNsfw && community.nsfw,
+          })),
+      ],
       title: 'Communities',
+    },
+    {
+      open: true,
+      rows: subscriptions
+        .filter((entry) => entry.kind === 'user')
+        .map((person) => ({
+          href: person.href,
+          icon: 'you' as const,
+          label: `u/${person.name}`,
+          src: person.icon,
+          blurred: blurNsfw && person.nsfw,
+        })),
+      title: 'People',
     },
   ]
 
   return (
     <Suspense fallback={<NavList leadingDivider rows={[]} sections={sections} />}>
-      <SidebarNav ignore={TOP_HREFS} leadingDivider path={path} rows={[]} sections={sections} />
+      <SidebarNav
+        filter={{ keep: MANAGE_COMMUNITIES.href, section: 'Communities' }}
+        ignore={NOT_CURRENT}
+        leadingDivider
+        path={path}
+        rows={[]}
+        sections={sections}
+      />
     </Suspense>
   )
 }

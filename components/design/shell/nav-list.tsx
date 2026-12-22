@@ -1,6 +1,6 @@
 import type { Route } from 'next'
 import Link from 'next/link'
-import { Fragment } from 'react'
+import { Fragment, type ReactNode } from 'react'
 
 import { Avatar } from '@/components/design/people/avatar'
 import { Icon, type IconName } from '@/components/design/ui/icon'
@@ -37,6 +37,8 @@ export interface NavSection {
   rows: NavRow[]
   /** Whether the section starts open. */
   open?: boolean
+  /** Shown above the heading, outside the fold, such as a filter box. */
+  lead?: ReactNode
 }
 
 function RowMedia({ blurred, color, icon, src }: Omit<NavRow, 'href' | 'label'>) {
@@ -129,6 +131,7 @@ export function NavList({
           {rows.length > 0 || index > 0 || leadingDivider ? (
             <hr className={styles.divider} />
           ) : null}
+          {section.lead}
           <details className={styles.section} open={section.open}>
             <summary className={styles.summary}>
               <span className={styles.heading}>{section.title}</span>

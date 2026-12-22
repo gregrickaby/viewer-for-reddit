@@ -7,7 +7,7 @@ import styles from './filter-box.module.css'
 
 interface FilterBoxProps {
   /** Where the form goes on submit. */
-  action: string
+  action?: string
   /** The field's accessible name. */
   label: string
   /** Shown while the field is empty. */
@@ -20,12 +20,17 @@ interface FilterBoxProps {
   fields?: Record<string, string>
   /** Where "Clear filter" goes, usually the page without the filter. */
   clearHref?: string
+  /**
+   * Makes the box filter in the browser: there is no form, `value` is the field's text, typing
+   * and Escape report here, and "Clear filter" is a button. It hides without JavaScript.
+   */
+  onValueChange?: (value: string) => void
 }
 
 /**
  * A bordered 8px box with a search icon, for filtering a list on the page. It is a plain GET form
- * in a `search` landmark, so Enter submits it without script. The page owns the address and what
- * the text filters.
+ * in a `search` landmark, so Enter submits it without script, unless `onValueChange` takes the
+ * text instead. The caller owns what the text filters.
  *
  * @summary a bordered filter field with a search icon and a Clear filter link
  */
@@ -35,39 +40,75 @@ export function FilterBox({
   fields,
   label,
   name = 'q',
+  onValueChange,
   placeholder,
   value,
 }: FilterBoxProps) {
+  let clear = null
+  if (value && onValueChange) {
+    clear = (
+      <button
+        aria-label="Clear filter"
+        className={styles.clear}
+        onClick={(event) => {
+          event.currentTarget.parentElement?.querySelector('input')?.focus()
+          onValueChange('')
+        }}
+        type="button"
+      >
+        <Icon name="close" size={20} />
+      </button>
+    )
+  } else if (value && clearHref) {
+    clear = (
+      <Link className={styles.clear} href={clearHref as Route}>
+        <Icon name="close" size={20} />
+        <span className="visually-hidden">Clear filter</span>
+      </Link>
+    )
+  }
+  const box = (
+    <label className={styles.box}>
+      <span aria-hidden="true" className={styles.icon}>
+        <Icon name="search" size={16} />
+      </span>
+      <input
+        aria-label={label}
+        autoCapitalize="none"
+        autoComplete="off"
+        autoCorrect="off"
+        className={styles.input}
+        enterKeyHint="search"
+        name={onValueChange ? undefined : name}
+        placeholder={placeholder}
+        spellCheck={false}
+        type="search"
+        {...(onValueChange
+          ? {
+              onChange: (event) => onValueChange(event.target.value),
+              // With text, Escape clears it and goes no further, so a panel around the box stays.
+              onKeyDown: (event) => {
+                if (event.key !== 'Escape' || !value || event.nativeEvent.isComposing) return
+                event.preventDefault()
+                onValueChange('')
+              },
+              value: value ?? '',
+            }
+          : { defaultValue: value })}
+      />
+      {clear}
+    </label>
+  )
+
+  if (onValueChange) return <search className={`${styles.root} ${styles.live}`}>{box}</search>
+
   return (
     <search className={styles.root}>
       <form action={action} method="get">
         {Object.entries(fields ?? {}).map(([key, text]) => (
           <input key={key} name={key} type="hidden" value={text} />
         ))}
-        <label className={styles.box}>
-          <span aria-hidden="true" className={styles.icon}>
-            <Icon name="search" size={16} />
-          </span>
-          <input
-            aria-label={label}
-            autoCapitalize="none"
-            autoComplete="off"
-            autoCorrect="off"
-            className={styles.input}
-            defaultValue={value}
-            enterKeyHint="search"
-            name={name}
-            placeholder={placeholder}
-            spellCheck={false}
-            type="search"
-          />
-          {value && clearHref ? (
-            <Link className={styles.clear} href={clearHref as Route}>
-              <Icon name="close" size={20} />
-              <span className="visually-hidden">Clear filter</span>
-            </Link>
-          ) : null}
-        </label>
+        {box}
       </form>
     </search>
   )

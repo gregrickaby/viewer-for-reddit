@@ -84,8 +84,13 @@
     box-sizing: border-box;
     inline-size: 28px;
     block-size: 28px;
+    margin: 0;
+    padding: 0;
+    border: 0;
     border-radius: 50%;
+    background: none;
     color: var(--text-2);
+    cursor: pointer;
 
     /* The tap area: 44px square around the 28px link. */
     &::after {
@@ -97,6 +102,15 @@
     &:focus-visible {
       outline: 2px solid var(--focus-ring);
       outline-offset: 0;
+    }
+  }
+
+  /* The box that filters in the browser: no zoom on focus on iOS. */
+  .live {
+    @media (pointer: coarse) {
+      .input {
+        font-size: 16px;
+      }
     }
   }
 

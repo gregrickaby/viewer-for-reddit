@@ -1,0 +1,18 @@
+@layer components {
+  .filter {
+    margin-block-end: 8px;
+
+    @media (scripting: none) {
+      display: none;
+    }
+  }
+
+  .empty {
+    margin-block: 8px 0;
+    margin-inline: 0;
+    padding-inline: 16px;
+    color: var(--text-2);
+    font: var(--type-label);
+    overflow-wrap: anywhere;
+  }
+}

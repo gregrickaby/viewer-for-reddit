@@ -157,15 +157,19 @@ describe('the current row and tab', () => {
     ['/m/news', 'News', null],
     ['/subreddits', null, 'Communities'],
     ['/search', null, 'Search'],
-    ['/saved', null, 'Saved'],
+    ['/saved', 'Saved', 'Saved'],
     ['/user/fern_fan', null, 'You'],
     ['/user/Fern_Fan/m/news', null, 'You'],
+    ['/user/spez', 'u/spez', null],
     ['/settings', null, null],
     ['/about', null, null],
   ])('on %s the row is %s and the tab is %s', async (pathname, row, tab) => {
     nav.pathname = pathname
     state.multis = [multiView({ displayName: 'News', href: '/m/news' })]
-    state.subscriptions = [subredditView({ name: 'pics', href: '/r/pics' })]
+    state.subscriptions = [
+      subredditView({ name: 'pics', href: '/r/pics' }),
+      subredditView({ color: null, href: '/user/spez', icon: null, kind: 'user', name: 'spez' }),
+    ]
     const out = await layout()
     const rows = current(sidebar(out)).map((text) => text.replace(/^r\/(?=pics)/, 'r/'))
     const expectedRow = row === null ? [] : [row]
@@ -244,18 +248,25 @@ describe('the sidebar lists', () => {
     ['Home', '/home'],
     ['Popular', '/r/popular'],
     ['All', '/r/all'],
+    ['Saved', '/saved'],
   ]
+  const manageFeeds = ['Manage custom feeds', '/multis']
+  const manage = ['Manage communities', '/subreddits']
   const lists = (nav: string) =>
-    rows(nav).filter(([, href]) => !/^(\/active|\/multis|\/about|\/donate|https:)/.test(href!))
+    rows(nav).filter(
+      ([text, href]) =>
+        !/^(\/active|\/about|\/donate|https:)/.test(href!) &&
+        !(text === 'Custom feeds' && href === '/multis'),
+    )
 
-  it('shows Home, Popular and All at once, and leaves out Explore and Recent', async () => {
+  it('shows Home, Popular, All and Saved at once, and leaves out Explore and Recent', async () => {
     const nav = sidebar(await layout())
-    expect(lists(nav)).toEqual(top)
+    expect(lists(nav)).toEqual([...top, manageFeeds, manage])
     expect(nav).not.toContain('Explore')
     expect(nav).not.toContain('Recent')
   })
 
-  it('lists communities in order and leaves followed people out', async () => {
+  it('lists communities in order, then followed people in their own section', async () => {
     state.subscriptions = [
       subredditView({ name: 'houseplants', href: '/r/houseplants', icon: 'plants.png' }),
       subredditView({ color: null, href: '/user/spez', icon: null, kind: 'user', name: 'spez' }),
@@ -264,12 +275,34 @@ describe('the sidebar lists', () => {
     const nav = sidebar(await layout())
     expect(lists(nav)).toEqual([
       ...top,
+      manageFeeds,
+      manage,
       ['r/houseplants', '/r/houseplants'],
       ['r/Baking', '/r/Baking'],
+      ['u/spez', '/user/spez'],
     ])
-    expect(nav).not.toContain('/user/spez')
+    expect(nav.indexOf('Communities')).toBeLessThan(nav.indexOf('People'))
     expect(nav).toContain('plants.png')
     expect(nav).toContain('#ff4500')
+  })
+
+  it('has no People section when nobody is followed', async () => {
+    state.subscriptions = [subredditView({ name: 'pics', href: '/r/pics' })]
+    expect(sidebar(await layout())).not.toContain('People')
+  })
+
+  it('links to the pages that manage custom feeds and communities', async () => {
+    const nav = sidebar(await layout())
+    expect(rows(nav)).toContainEqual(['Manage custom feeds', '/multis'])
+    expect(rows(nav)).toContainEqual(manage)
+  })
+
+  it('offers the community filter only when there are communities', async () => {
+    expect(sidebar(await layout())).not.toContain('type="search"')
+    state.subscriptions = [subredditView({ name: 'pics', href: '/r/pics' })]
+    const nav = sidebar(await layout())
+    expect(nav).toMatch(/<input [^>]*aria-label="Filter sidebar communities"/)
+    expect(nav).toMatch(/<input [^>]*placeholder="Filter communities"/)
   })
 
   it('lists multis by display name, before the communities, with a line between the sections', async () => {
@@ -285,9 +318,12 @@ describe('the sidebar lists', () => {
     const nav = sidebar(await layout())
     expect(lists(nav)).toEqual([
       ...top,
+      manageFeeds,
       ['Weekend projects', '/m/weekend-projects'],
+      manage,
       ['r/houseplants', '/r/houseplants'],
     ])
+    expect(lists(nav).slice(top.length)[0]).toEqual(manageFeeds)
     expect(nav).toContain('multi.png')
     expect(nav.indexOf('Custom Feeds')).toBeLessThan(nav.indexOf('Weekend projects'))
     expect(nav.indexOf('Weekend projects')).toBeLessThan(nav.indexOf('Communities'))

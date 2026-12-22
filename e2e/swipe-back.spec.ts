@@ -159,7 +159,7 @@ test.describe('an opened post beside the header and the bottom tabs, at 390px', 
       .poll(() => root.evaluate((el) => el.scrollTop + el.clientHeight >= el.scrollHeight - 1))
       .toBe(true)
     const tabs = await page
-      .locator('nav[aria-label="Main"]')
+      .locator('nav[aria-label="Main"]:not([popover])')
       .filter({ has: page.locator('a[href="/saved"]') })
       .boundingBox()
     const last = await root.evaluate((el) => {
