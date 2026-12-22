@@ -50,10 +50,12 @@ test.describe('subscriptions', () => {
     await expect(nav.getByRole('link', { name: 'r/pics', exact: true })).toBeVisible()
     await expect(joined).toHaveCount(0)
 
-    await page.getByRole('button', { name: 'Join r/typescript' }).click()
+    // The header's button: the community sidebar has a Join of its own.
+    const header = page.locator('[data-page-columns] > :first-child')
+    await header.getByRole('button', { name: 'Join r/typescript' }).click()
     await expect(joined).toBeVisible()
 
-    await page.getByRole('button', { name: 'Joined r/typescript' }).click()
+    await header.getByRole('button', { name: 'Joined r/typescript' }).click()
     await expect(joined).toHaveCount(0)
   })
 })
