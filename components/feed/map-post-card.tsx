@@ -435,6 +435,12 @@ export function mapCompactCard(post: PostView, options: MapPostCardOptions) {
   }
 }
 
+/** A post's small picture outside a card, a link's own thumbnail included, or null for none. */
+export function thumbnailOf(post: PostView) {
+  const { media } = post
+  return thumbOf(media.type === 'link' ? media.thumbnail : stillOf(media))
+}
+
 /** The picture a row's thumbnail comes from: a still, never an animated file, which would load whole. */
 function stillOf(media: PostMedia): ImageSet | null {
   switch (media.type) {

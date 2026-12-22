@@ -108,3 +108,15 @@ describe('signOut', () => {
     info.mockRestore()
   })
 })
+
+describe('signOut and recent posts', () => {
+  it('forgets the posts this browser opened', async () => {
+    jar.current = fakeCookieJar({ rv_recent: 'tag.abc' })
+    await expect(signOut()).rejects.toBeDefined()
+    expect(jar.current.delete).toHaveBeenCalledWith({
+      name: 'rv_recent',
+      path: '/',
+      secure: true,
+    })
+  })
+})

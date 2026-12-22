@@ -15,12 +15,14 @@ import { LinkPendingHint } from '@/components/islands/link-pending-hint'
 import { LiveBody, LiveComments, LiveCount, LiveThread } from '@/components/islands/live-thread'
 import { PostCardHost } from '@/components/islands/post-card-host'
 import { Pulled } from '@/components/islands/pulled'
+import { RememberPost } from '@/components/islands/remember-post'
 import { ThreadBackLink } from '@/components/islands/thread-back-link'
 import { ThreadSummary } from '@/components/islands/thread-summary'
 import { TranslateButton } from '@/components/islands/translate-button'
 import type { RevealReason } from '@/components/media/media-reveal'
 import { ContentReveal } from '@/components/motion/transitions'
 import { getUsername } from '@/lib/auth/session'
+import { readerTag } from '@/lib/reddit/recent'
 import { getThread } from '@/lib/reddit/thread'
 import { bodyHashOf, cursorFromTree, WATCH_WINDOW_SECONDS } from '@/lib/reddit/thread-live'
 import { requestTime } from '@/lib/request-time'
@@ -139,7 +141,13 @@ export async function ThreadSection({ params, searchParams }: ThreadSectionProps
     focus: thread.focusCommentId,
     search: { sort: query.sort ?? undefined, more: query.more.join(',') },
   } as const
-  return <Pulled request={request}>{await drawThread(thread, query)}</Pulled>
+  const me = await getUsername()
+  return (
+    <>
+      {me ? <RememberPost id={thread.post.id} reader={readerTag(me)} /> : null}
+      <Pulled request={request}>{await drawThread(thread, query)}</Pulled>
+    </>
+  )
 }
 
 /** The post and comments from one read: the page draws them, and so does a pull to refresh. */

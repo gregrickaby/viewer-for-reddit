@@ -12,6 +12,7 @@ import {
 } from '@/lib/auth/cookies'
 import { revokeToken } from '@/lib/auth/oauth'
 import { logger } from '@/lib/logger'
+import { RECENT_COOKIE } from '@/lib/recent-posts'
 
 /**
  * User-initiated sign-out: revoke at Reddit (best-effort),
@@ -32,6 +33,7 @@ export async function signOut(): Promise<void> {
   jar.delete(sessionCookie(REFRESH_COOKIE))
   // Signing out is the reader's own doing: no "session ended" on the next page.
   jar.delete(ENDED_COOKIE)
+  jar.delete({ name: RECENT_COOKIE, path: '/', secure: true })
   if (refresh) logger.info('[auth] signed out')
   redirect(revoked ? '/' : '/?error=revoke_failed')
 }

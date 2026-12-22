@@ -674,6 +674,12 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
   }
 
   if (p === '/api/v1/me') return send(response, 200, ME)
+  // Posts by fullname, such as Home's recent posts.
+  if (p === '/api/info') {
+    const wanted = new Set((q.get('id') ?? '').split(','))
+    const found = [...state.frontPage, ...LINKS].filter((link) => wanted.delete(String(link.name)))
+    return send(response, 200, listing('t3', found.map(withViewerState)))
+  }
   // A banned community: every read of it is a 404 whose body says why.
   if (/^\/r\/bannedfern\//.test(p))
     return send(response, 404, { reason: 'banned', message: 'Not Found', error: 404 })
