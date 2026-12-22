@@ -7,9 +7,9 @@ import { PostCard } from '@/components/design/post-card'
 import {
   mapCompactCard,
   mapPostCard,
-  previewText,
   type MapPostCardOptions,
 } from '@/components/feed/map-post-card'
+import { previewText } from '@/components/feed/preview-text'
 import type { EmbedView, PostMedia, PostView } from '@/lib/view-models'
 import { blurred, html, imageSet, postView } from '@/tests/helpers/views'
 

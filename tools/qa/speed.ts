@@ -1,7 +1,7 @@
 /*
  * Is the new design as fast as 10.0.0? Measures a production server that is already running
  * against the mock Reddit: LCP, CLS, JavaScript and HTML bytes for six pages, each loaded
- * cold 5 times (the median is kept), with Lighthouse's mobile throttling (562.5ms latency,
+ * cold 5 times (the median is kept, and every LCP, to tell a gap from noise), with Lighthouse's mobile throttling (562.5ms latency,
  * 1.47Mbps down, 675Kbps up, a 4x slower CPU, a 412x823 screen). It also says whether /multis
  * and /subreddits download the video player or hls.js, and how many bytes the launch picture
  * links add to the HTML. Pictures from other hosts are all answered with one local file, at
@@ -80,7 +80,7 @@ interface Measure {
 interface Result {
   label: string
   runs: number
-  pages: Record<string, Measure & { path: string }>
+  pages: Record<string, Measure & { path: string; lcps?: number[] }>
 }
 
 /** Collects LCP and the worst window of layout shifts, as web-vitals counts them. */
@@ -211,13 +211,24 @@ function yes(value: boolean): string {
   return value ? 'yes' : 'no'
 }
 
+/** The lowest and highest of the runs. A result saved before they were kept has none. */
+function range(lcps: number[] | undefined): string {
+  return lcps?.length ? `${Math.min(...lcps)}-${Math.max(...lcps)}ms` : ''
+}
+
 function print(result: Result) {
   console.log(`\n${result.label}, median of ${result.runs}`)
   console.table(
     Object.fromEntries(
       Object.entries(result.pages).map(([name, page]) => [
         name,
-        { LCP: `${page.lcp}ms`, CLS: page.cls, JS: kb(page.js), HTML: kb(page.html) },
+        {
+          LCP: `${page.lcp}ms`,
+          'LCP range': range(page.lcps),
+          CLS: page.cls,
+          JS: kb(page.js),
+          HTML: kb(page.html),
+        },
       ]),
     ),
   )
@@ -244,6 +255,7 @@ function compare(files: string[]) {
           name,
           {
             LCP: change(from.lcp, to.lcp, (v) => `${v}ms`),
+            'LCP ranges': `${range(from.lcps)} -> ${range(to.lcps)}`,
             CLS: change(from.cls, to.cls, (v) => String(Number(v.toFixed(3)))),
             JS: change(from.js, to.js, kb),
             HTML: change(from.html, to.html, kb),
@@ -286,7 +298,8 @@ async function measure(label: string, app: string, out: string) {
       for (let run = 0; run < RUNS; run++) {
         runs.push(await load(browser, new URL(where, app).href, state, picture))
       }
-      result.pages[name] = { path: where, ...summarize(runs) }
+      const lcps = runs.map((run) => Math.round(run.lcp))
+      result.pages[name] = { path: where, ...summarize(runs), lcps }
       console.log(`measured ${name} (${where})`)
     }
     mkdirSync(path.dirname(out), { recursive: true })

@@ -6,6 +6,7 @@ import { Gallery, type GalleryItem as DesignGalleryItem } from '@/components/des
 import { GifMedia } from '@/components/design/gif-media'
 import type { PostCard } from '@/components/design/post-card'
 import { VotePost } from '@/components/design/vote'
+import { previewText } from '@/components/feed/preview-text'
 import { HlsVideoPlayer } from '@/components/islands/hls-video-player'
 import { designDuration, designTimeAgo } from '@/lib/design-format'
 import { compactNumber, isoTime, plural } from '@/lib/format'
@@ -28,9 +29,6 @@ type Content = DistributiveOmit<DesignCardProps, Exclude<keyof DesignCardProps, 
 
 /** What the card shows when Reddit sends no size, or a size of zero: a 16 by 9 box. */
 const FALLBACK_SIZE = { width: 16, height: 9 }
-
-/** The longest text preview handed to the card, which clamps it to a few lines. */
-const PREVIEW_CHARS = 1000
 
 /** Controls the card takes as slots. A slot left out is left out of the card. */
 export interface PostCardSlots {
@@ -64,37 +62,6 @@ export interface MapPostCardOptions {
    * the post is already open. `feed` (the default) links them to the post.
    */
   layout?: 'feed' | 'post'
-}
-
-const ENTITIES: Record<string, string> = {
-  amp: '&',
-  lt: '<',
-  gt: '>',
-  quot: '"',
-  apos: "'",
-  nbsp: ' ',
-}
-
-/** Self text as plain text for the card's preview: inline spoilers left out, tags dropped, entities read, spaces folded. */
-export function previewText(html: string | null): string | undefined {
-  if (!html) return undefined
-  const text = html
-    .replace(/<label\b[^>]*\bdata-spoiler\b[^>]*>.*?<\/label>/gis, ' ')
-    .replace(/<(br|\/p|\/li|\/h[1-6]|\/blockquote|\/pre|\/tr)\b[^>]*>/gi, ' ')
-    .replace(/<[^>]*>/g, '')
-    .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (match, entity: string) => {
-      if (entity.startsWith('#')) {
-        const hex = entity[1]?.toLowerCase() === 'x'
-        const code = Number.parseInt(entity.slice(hex ? 2 : 1), hex ? 16 : 10)
-        return Number.isInteger(code) && code > 0 && code <= 0x10ffff
-          ? String.fromCodePoint(code)
-          : match
-      }
-      return ENTITIES[entity.toLowerCase()] ?? match
-    })
-    .replace(/\s+/g, ' ')
-    .trim()
-  return text ? text.slice(0, PREVIEW_CHARS) : undefined
 }
 
 /** A shape for the card's box: the media's own size, or 16 by 9 when it has none. */
