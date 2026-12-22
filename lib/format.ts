@@ -74,6 +74,15 @@ export function communityParts(name: string): [prefix: string, bare: string] {
   return PROFILE_COMMUNITY.test(name) ? ['u/', name.slice(2)] : ['r/', name]
 }
 
+/** A path segment as written: `pics%2Baww` reads as `pics+aww`. A broken escape stays as it is. */
+export function addressName(segment: string): string {
+  try {
+    return decodeURIComponent(segment)
+  } catch {
+    return segment
+  }
+}
+
 /** How a community reads: `r/pics`, or `u/spez` for a profile's community. */
 export function communityName(name: string): string {
   return communityParts(name).join('')

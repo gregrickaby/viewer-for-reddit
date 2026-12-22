@@ -25,7 +25,7 @@ import styles from './search-box.module.css'
 export type { SearchSuggestion }
 
 /** The community a search is limited to. */
-export interface SearchScope {
+interface SearchScope {
   /** The community name without the `r/` prefix. */
   name: string
   /** The community's picture. Without one, Reddit's round "r/" icon shows. */

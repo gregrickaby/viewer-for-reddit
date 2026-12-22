@@ -1,5 +1,5 @@
 @layer components {
-  /* The loading shape of a post: votes beside the meta, title and media rows. */
+  /* The loading shape of a post: meta, title and media rows, with the votes under them. */
   .card {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);

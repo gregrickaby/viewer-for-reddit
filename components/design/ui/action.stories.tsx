@@ -10,8 +10,8 @@ import { Action } from '@/components/design/ui/action'
 const argTypes = {
   place: {
     description:
-      'Filled gray on a post, plain on a comment, a round 40px button in the site header.',
-    table: { type: { summary: "'post' | 'comment' | 'header'" } },
+      "Filled gray on a post, plain on a comment, a round 40px button in the site header, and a round bordered 32px one on the sidebar's edge.",
+    table: { type: { summary: "'post' | 'comment' | 'header' | 'edge'" } },
   },
   icon: {
     description: 'Which icon to draw. Leave it out for a text-only action, such as Translate.',

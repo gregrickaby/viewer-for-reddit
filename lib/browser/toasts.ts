@@ -1,3 +1,5 @@
+import { createListeners } from './listeners'
+
 type ToastTone = 'success' | 'error'
 
 export interface Toast {
@@ -22,11 +24,7 @@ const EMPTY: readonly Toast[] = []
 let toasts: readonly Toast[] = EMPTY
 let nextId = 1
 const clocks = new Map<number, Clock>()
-const listeners = new Set<() => void>()
-
-function emit() {
-  for (const listener of listeners) listener()
-}
+const listeners = createListeners()
 
 function start(id: number, clock: Clock) {
   clearTimeout(clock.timer)
@@ -51,7 +49,7 @@ export function toast({ message, tone }: { message: string; tone: ToastTone }): 
     if (clock.startedAt !== null) start(existing.id, clock)
     // Moves to the newest slot, which also tells the toaster to come to the front.
     toasts = [...toasts.filter((item) => item.id !== existing.id), existing]
-    emit()
+    listeners.notify()
     return existing.id
   }
 
@@ -66,7 +64,7 @@ export function toast({ message, tone }: { message: string; tone: ToastTone }): 
   const dropped = [...loose, ...older].slice(0, Math.max(0, next.length - MAX_TOASTS))
   for (const item of dropped) stop(item.id)
   toasts = next.filter((item) => !dropped.includes(item))
-  emit()
+  listeners.notify()
   return id
 }
 
@@ -74,13 +72,13 @@ export function dismiss(id: number) {
   if (!toasts.some((item) => item.id === id)) return
   stop(id)
   toasts = toasts.filter((item) => item.id !== id)
-  emit()
+  listeners.notify()
 }
 
 export function dismissAll() {
   for (const id of clocks.keys()) stop(id)
   toasts = EMPTY
-  emit()
+  listeners.notify()
 }
 
 /** Holds the timer, keeping the time left. */
@@ -98,12 +96,7 @@ export function resume(id: number) {
   if (clock && clock.startedAt === null) start(id, clock)
 }
 
-export function subscribe(listener: () => void) {
-  listeners.add(listener)
-  return () => {
-    listeners.delete(listener)
-  }
-}
+export const { subscribe } = listeners
 
 export function getSnapshot() {
   return toasts

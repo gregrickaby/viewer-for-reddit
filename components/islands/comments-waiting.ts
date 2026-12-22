@@ -2,24 +2,19 @@
 
 import { useSyncExternalStore } from 'react'
 
+import { createListeners } from '@/lib/browser/listeners'
+
 /*
  * Comments and edits sent and not yet answered. Offline, Next holds them until the connection
  * returns, and closing the page would lose them. The count follows the send, not the box that
  * sent it, which can go while it waits.
  */
 let waiting = 0
-const listeners = new Set<() => void>()
+const listeners = createListeners()
 
 function add(count: number) {
   waiting += count
-  for (const listener of listeners) listener()
-}
-
-function subscribe(listener: () => void) {
-  listeners.add(listener)
-  return () => {
-    listeners.delete(listener)
-  }
+  listeners.notify()
 }
 
 /** A comment is on its way. Pair each call with `commentAnswered`. */
@@ -34,7 +29,7 @@ export function commentAnswered() {
 /** Whether any comment or edit is still waiting for its answer. */
 export function useCommentWaiting(): boolean {
   return useSyncExternalStore(
-    subscribe,
+    listeners.subscribe,
     () => waiting > 0,
     () => false,
   )

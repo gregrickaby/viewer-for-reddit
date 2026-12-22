@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from 'react'
 
 import { RedditHtml } from '@/components/reddit-html'
+import { createListeners } from '@/lib/browser/listeners'
 import type { SafeHtml } from '@/lib/view-models'
 
 interface SavedText {
@@ -13,17 +14,12 @@ interface SavedText {
 
 /** By comment fullname, outside React, so every copy of a comment on the page reads it. */
 const saved = new Map<string, SavedText>()
-const listeners = new Set<() => void>()
-
-function subscribe(listener: () => void) {
-  listeners.add(listener)
-  return () => void listeners.delete(listener)
-}
+const listeners = createListeners()
 
 /** Shows `html`, which Reddit returned for an edit, for as long as the page still reads `over`. */
 export function saveCommentText(thing: string, over: SafeHtml, html: SafeHtml) {
   saved.set(thing, { over, html })
-  for (const listener of listeners) listener()
+  listeners.notify()
 }
 
 /**
@@ -32,7 +28,7 @@ export function saveCommentText(thing: string, over: SafeHtml, html: SafeHtml) {
  */
 export function CommentText({ thing, html }: { thing: string; html: SafeHtml }) {
   const edit = useSyncExternalStore(
-    subscribe,
+    listeners.subscribe,
     () => saved.get(thing),
     () => undefined,
   )

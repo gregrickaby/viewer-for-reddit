@@ -1,4 +1,4 @@
-import { communityName } from './format'
+import { addressName, communityName } from './format'
 
 /** Pages with a fixed name, by path. */
 const PAGES: Record<string, string> = {
@@ -11,16 +11,8 @@ const PAGES: Record<string, string> = {
   '/settings': 'Settings',
 }
 
-function decode(segment: string): string {
-  try {
-    return decodeURIComponent(segment)
-  } catch {
-    return segment
-  }
-}
-
 function segments(pathname: string): string[] {
-  return pathname.replace(/\/+$/, '').split('/').slice(1).map(decode)
+  return pathname.replace(/\/+$/, '').split('/').slice(1).map(addressName)
 }
 
 /** The id of the post at `pathname`, under any slug or focused comment, or null for any other page. */

@@ -1,18 +1,14 @@
 'use client'
 
-import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { useEffect, useRef } from 'react'
 
 import { setTheme } from '@/app/actions/settings'
 import { ThemeChoice } from '@/components/design/settings/theme-choice'
 import { formAction } from '@/lib/actions/form-action'
+import { useHydrated } from '@/lib/browser/use-hydrated'
 import { isTheme, SETTINGS_MAX_AGE, THEME_COOKIE, type Theme } from '@/lib/theme-cookie'
 
 const THEME_EVENT = 'rv:theme'
-
-/** Hydration happens once, so there's nothing to listen for. */
-function noSubscription() {
-  return () => {}
-}
 
 /** Applies a theme now, as the root layout's script would on load, and remembers it. */
 function applyTheme(next: Theme) {
@@ -37,11 +33,7 @@ function applyTheme(next: Theme) {
 export function ThemeSetting({ theme }: { theme: Theme }) {
   const form = useRef<HTMLFormElement>(null)
   /** False in the server's HTML and until React takes over, when a pick has to post. */
-  const hydrated = useSyncExternalStore(
-    noSubscription,
-    () => true,
-    () => false,
-  )
+  const hydrated = useHydrated()
   /** Effects have run before: this is a hidden page shown again. */
   const shown = useRef(false)
 

@@ -8,8 +8,7 @@ import { Breadcrumb } from '@/components/design/shell/breadcrumb'
 import { FeedError } from '@/components/islands/feed-error'
 import { PageTransition } from '@/components/motion/transitions'
 import { SearchResults } from '@/components/search/search-results'
-import { addressName } from '@/lib/community-address'
-import { communityName, communityPath } from '@/lib/format'
+import { addressName, communityName, communityPath } from '@/lib/format'
 import { isSubredditName } from '@/lib/reddit/names'
 
 type Props = PageProps<'/r/[subreddit]/search'>

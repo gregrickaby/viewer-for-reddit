@@ -16,7 +16,9 @@ import styles from './post-composer.module.css'
 interface PostComposerProps {
   /** The form's action: a Server Action from `useActionState`, or an address. */
   action: string | ((formData: FormData) => void)
+  /** Runs when the form is submitted. */
   onSubmit?: FormEventHandler<HTMLFormElement>
+  /** The form element. */
   ref?: Ref<HTMLFormElement>
   /** The community button, above the fields. */
   picker: ReactNode
@@ -24,7 +26,9 @@ interface PostComposerProps {
   sr: string
   /** What the community takes. */
   links?: boolean
+  /** Whether body text is optional, required, or not taken. */
   body?: 'optional' | 'required' | 'none'
+  /** Offers the Spoiler tag. */
   spoilers?: boolean
   /** Marks NSFW from the start, for a community that is all NSFW. */
   nsfw?: boolean
@@ -43,6 +47,7 @@ interface PostComposerProps {
   media?: ReactNode
   /** The tab it opens on. */
   initialTab?: PostKind
+  /** A tab was picked. */
   onTab?: (tab: PostKind) => void
 }
 

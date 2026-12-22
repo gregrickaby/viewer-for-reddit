@@ -38,7 +38,7 @@ export type PostKind = 'text' | 'link' | 'media'
 export type PostField = 'sr' | 'title' | 'url' | 'text' | 'flair' | 'media'
 
 /** One uploaded file: the upload route's sealed reference, and its gallery caption. */
-export interface MediaValue {
+interface MediaValue {
   asset: string
   caption: string
 }

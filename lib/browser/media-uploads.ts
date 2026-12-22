@@ -9,6 +9,7 @@ import {
   type PostKind,
 } from '@/lib/post-form'
 
+import { createListeners } from './listeners'
 import { takeFrame } from './video-poster'
 
 /*
@@ -19,7 +20,7 @@ import { takeFrame } from './video-poster'
 /** Files sent at once. The route takes three. */
 const AT_ONCE = 2
 
-export interface UploadItem {
+interface UploadItem {
   id: string
   file: File
   name: string
@@ -32,7 +33,7 @@ export interface UploadItem {
   error?: string
 }
 
-export interface Poster {
+interface Poster {
   /** `needed` asks the reader for a picture, because no frame could be taken. */
   status: 'making' | 'uploading' | 'done' | 'needed' | 'error'
   file?: Blob
@@ -40,7 +41,7 @@ export interface Poster {
   error?: string
 }
 
-export interface UploadsState {
+interface UploadsState {
   items: UploadItem[]
   poster: Poster | null
   /** Why files that were just offered weren't taken. */
@@ -140,14 +141,14 @@ export function createUploads({
   let state = EMPTY
   let running = 0
   let picked: PostKind | undefined
-  const listeners = new Set<() => void>()
+  const listeners = createListeners()
   const waiting: (() => Promise<void>)[] = []
   const controllers = new Map<string, AbortController>()
   const seen = new Set<string>()
 
   function set(change: Partial<UploadsState>) {
     state = { ...state, ...change }
-    for (const listener of listeners) listener()
+    listeners.notify()
   }
 
   function update(id: string, change: Partial<UploadItem>) {
@@ -259,10 +260,7 @@ export function createUploads({
     setTab(tab) {
       picked = tab
     },
-    subscribe(listener) {
-      listeners.add(listener)
-      return () => listeners.delete(listener)
-    },
+    subscribe: listeners.subscribe,
     add(files, allowed) {
       const added: UploadItem[] = []
       const rejected: string[] = []

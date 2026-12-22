@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('server-only', () => ({}))
 
-const { addressName, communityTitle, isJoinedAddress } = await import('@/lib/community-address')
+const { communityTitle, isJoinedAddress } = await import('@/lib/community-address')
+const { addressName } = await import('@/lib/format')
 
 describe('addressName', () => {
   it('reads an encoded plus as a plus, and leaves a broken escape as it is', () => {

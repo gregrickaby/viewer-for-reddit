@@ -9,7 +9,6 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  useSyncExternalStore,
   type CSSProperties,
   type KeyboardEvent,
   type MouseEvent,
@@ -18,6 +17,7 @@ import {
 
 import { pictureAttributes } from '@/components/design/media/picture-link'
 import { Icon } from '@/components/design/ui/icon'
+import { useHydrated } from '@/lib/browser/use-hydrated'
 
 import styles from './gallery.module.css'
 
@@ -111,19 +111,6 @@ export function loadsNow(
 /** What a screen reader hears after a move. */
 export function positionText(page: number, count: number): string {
   return `Item ${page + 1} of ${count}`
-}
-
-function noSubscription() {
-  return () => {}
-}
-
-/** False while the server HTML is made and while the page hydrates, true after. */
-function useHydrated(): boolean {
-  return useSyncExternalStore(
-    noSubscription,
-    () => true,
-    () => false,
-  )
 }
 
 function wantsLessMotion() {

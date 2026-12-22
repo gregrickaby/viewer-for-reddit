@@ -26,6 +26,7 @@ export interface FlairChoice {
 interface FlairPickerProps {
   /** The panel's id, unique on the page. */
   id: string
+  /** The community's flairs, in the order listed. */
   choices: FlairChoice[]
   /** The community takes no post without flair. */
   required?: boolean
@@ -38,6 +39,7 @@ interface FlairPickerProps {
   signInHref?: string
   /** The flair picked before a refusal. */
   defaultValue?: string
+  /** The text typed for the flair in `defaultValue`. */
   defaultText?: string
   /** A refusal about flair. */
   error?: string

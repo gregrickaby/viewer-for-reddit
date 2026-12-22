@@ -4,8 +4,7 @@ import { Suspense } from 'react'
 import { FeedError } from '@/components/islands/feed-error'
 import { FilesNote } from '@/components/submit/files-note'
 import { SubmitTo } from '@/components/submit/submit-screen'
-import { addressName } from '@/lib/community-address'
-import { communityName } from '@/lib/format'
+import { addressName, communityName } from '@/lib/format'
 
 export async function generateMetadata({
   params,

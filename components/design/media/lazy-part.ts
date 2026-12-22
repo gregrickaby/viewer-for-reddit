@@ -3,6 +3,8 @@
 import { useEffect, useState, useSyncExternalStore, type RefObject } from 'react'
 import { datadogLogs } from '@datadog/browser-logs'
 
+import { createListeners } from '@/lib/browser/listeners'
+
 /* A part of a player that loads after the page, and is tried again if it can't be fetched. */
 
 export interface LazyPart<T> {
@@ -14,18 +16,15 @@ export interface LazyPart<T> {
 /** A part that loads once, on the first `load()`. A failed load leaves it unloaded. */
 export function lazyPart<T>(importer: () => Promise<T>): LazyPart<T> {
   let loaded: T | undefined
-  const listeners = new Set<() => void>()
+  const listeners = createListeners()
   return {
     get: () => loaded,
     async load() {
       loaded ??= await importer()
-      for (const notify of listeners) notify()
+      listeners.notify()
       return loaded
     },
-    subscribe(notify) {
-      listeners.add(notify)
-      return () => listeners.delete(notify)
-    },
+    subscribe: listeners.subscribe,
   }
 }
 

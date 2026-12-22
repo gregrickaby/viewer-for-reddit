@@ -10,7 +10,7 @@ import { ProcessingMessage } from './schemas/responses'
 const WAIT_MS = 8000
 const HOSTS = ['.redditmedia.com', '.reddit.com']
 
-export type Processing = { postId: string } | 'failed' | null
+type Processing = { postId: string } | 'failed' | null
 
 /**
  * The new post's id, `failed` when Reddit couldn't process the file, or null when it doesn't say

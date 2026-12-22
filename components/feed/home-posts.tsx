@@ -5,6 +5,7 @@ import { PostMenu } from '@/components/islands/post-menu'
 import { Save } from '@/components/islands/save'
 import { Share } from '@/components/islands/share'
 import { Vote } from '@/components/islands/vote'
+import { uniqueBy } from '@/lib/feed/unique-by'
 import type { FeedView } from '@/lib/settings'
 import type { PostView } from '@/lib/view-models'
 
@@ -42,12 +43,6 @@ export function slotsOf(post: PostView): PostCardSlots {
   }
 }
 
-/** Each post once, the first time it appears: Reddit's listings can repeat one. */
-function unique(posts: PostView[]): PostView[] {
-  const seen = new Set<string>()
-  return posts.filter((post) => !seen.has(post.id) && seen.add(post.id))
-}
-
 /**
  * The `<li>`s of the Home feed: the first page and each page the infinite feed appends. Each
  * carries `data-fullname`, which is how `useFeedSpot` finds the post at the top of the screen.
@@ -69,7 +64,7 @@ export function HomePosts({
   /** Names the author in place of the community, for a community's own feed. */
   byline?: 'community' | 'author'
 }) {
-  return unique(posts).map((post, index) => {
+  return uniqueBy(posts, (post) => post.id).map((post, index) => {
     const options = { blurNsfw, byline, now, slots: slotsOf(post) }
     return (
       <li className={styles.item} data-fullname={post.fullname} key={post.id}>

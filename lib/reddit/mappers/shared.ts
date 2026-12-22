@@ -110,10 +110,7 @@ const EMOJI_CODE = /:(?=[\w-]*[a-z])[\w-]+:/gi
  * A flair to pick, as its parts: emoji with a picture are drawn, and codes without one are left
  * out. A flair that is nothing but codes keeps their names.
  */
-export function flairChoiceParts(
-  text: string,
-  richtext?: readonly FlairRichtext[] | null,
-): FlairPart[] {
+function flairChoiceParts(text: string, richtext?: readonly FlairRichtext[] | null): FlairPart[] {
   const source = flairFrom(text, null, null, richtext)?.parts ?? []
   const parts = trimParts(
     source.map((part) =>

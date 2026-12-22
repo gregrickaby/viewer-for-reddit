@@ -27,7 +27,7 @@ export interface PickedFile {
 }
 
 /** A video's poster picture. `needed` asks the reader for one. */
-export interface PickedPoster {
+interface PickedPoster {
   status: 'making' | 'uploading' | 'done' | 'needed' | 'error'
   file?: Blob
   src?: string
@@ -37,6 +37,7 @@ export interface PickedPoster {
 interface MediaPickerProps {
   /** The chosen files, in the order they are posted. */
   items: PickedFile[]
+  /** A video's poster picture and how far it has got. */
   poster?: PickedPoster | null
   /** The file types to offer, as the `accept` of a file input. */
   accept: string
@@ -48,11 +49,17 @@ interface MediaPickerProps {
   error?: string
   /** The last change, read out by a screen reader. */
   announcement?: string
+  /** Files were chosen or dropped. */
   onAdd: (files: File[]) => void
+  /** A file was removed. */
   onRemove: (id: string) => void
+  /** A file was moved one place earlier (-1) or later (1). */
   onMove: (id: string, by: -1 | 1) => void
+  /** A file's caption was typed. */
   onCaption: (id: string, caption: string) => void
+  /** Retry was pressed for a file whose upload failed. */
   onRetry: (id: string) => void
+  /** A poster picture was chosen for the video. */
   onPoster: (file: File) => void
 }
 

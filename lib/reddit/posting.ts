@@ -33,7 +33,7 @@ export interface PostingCommunity {
   flair: PostingFlair | null
 }
 
-export interface PostingFlair {
+interface PostingFlair {
   /** `sign-in` is a sign-in from before the flair permission; `unavailable` is a failed read. */
   status: 'ready' | 'sign-in' | 'unavailable'
   required: boolean
@@ -71,7 +71,7 @@ async function getFlair(name: string, required: boolean): Promise<PostingFlair |
   return { ...flair, required, status: empty ? 'unavailable' : flair.status }
 }
 
-export interface PostingRule {
+interface PostingRule {
   name: string
   description: SafeHtml | null
 }

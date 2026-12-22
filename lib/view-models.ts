@@ -389,7 +389,7 @@ export type CommunityWidgetView =
   | { kind: 'rules' }
 
 /** The reader's own flair in a community that has user flair. */
-export interface UserFlairView {
+interface UserFlairView {
   /** Null when they have none. */
   flair: FlairView | null
   /** The flair's template, when Reddit names it. */

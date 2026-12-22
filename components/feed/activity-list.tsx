@@ -9,6 +9,7 @@ import { PostCardHost } from '@/components/islands/post-card-host'
 import { Share } from '@/components/islands/share'
 import { Vote } from '@/components/islands/vote'
 import { RedditHtml } from '@/components/reddit-html'
+import { uniqueBy } from '@/lib/feed/unique-by'
 import { absoluteTime, communityPath, isoTime, timeAgo } from '@/lib/format'
 import { isCommentFullname } from '@/lib/reddit/names'
 import { getReplyTargets } from '@/lib/reddit/reply-targets'
@@ -26,15 +27,6 @@ interface ActivityProps {
   view: FeedView
   blurNsfw: boolean
   now: number
-}
-
-/** Each item once, the first time it appears: Reddit's listings can repeat one. */
-function unique(items: ListItem[]): ListItem[] {
-  const seen = new Set<string>()
-  return items.filter((item) => {
-    const name = fullnameOf(item)
-    return !seen.has(name) && seen.add(name)
-  })
 }
 
 function CommentRow({
@@ -120,7 +112,7 @@ function CommentRow({
  * request names the people the page's replies answer.
  */
 export async function ActivityItems({ items, view, blurNsfw, now }: ActivityProps) {
-  const rows = unique(items)
+  const rows = uniqueBy(items, fullnameOf)
   const targets = await getReplyTargets(
     rows.flatMap((item) => {
       const parent = item.kind === 'comment' ? (item.comment.parentFullname ?? '') : ''

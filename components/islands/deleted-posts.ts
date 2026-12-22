@@ -1,16 +1,18 @@
 'use client'
 
+import { createListeners } from '@/lib/browser/listeners'
+
 /*
  * The posts the reader deleted in this tab, by fullname. Every card of a post reads it, so a feed
  * under the post, or one gone back to, drops the card without another read from Reddit.
  */
 
 const deleted = new Set<string>()
-const listeners = new Set<() => void>()
+const listeners = createListeners()
 
 export function markPostDeleted(fullname: string) {
   deleted.add(fullname)
-  for (const listener of listeners) listener()
+  listeners.notify()
 }
 
 export function isPostDeleted(fullname: string): boolean {
@@ -18,6 +20,5 @@ export function isPostDeleted(fullname: string): boolean {
 }
 
 export function subscribeDeletedPosts(listener: () => void) {
-  listeners.add(listener)
-  return () => void listeners.delete(listener)
+  return listeners.subscribe(listener)
 }

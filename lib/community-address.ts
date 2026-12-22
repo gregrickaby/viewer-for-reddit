@@ -3,15 +3,6 @@ import { joinedSubreddits } from '@/lib/reddit/names'
 
 import { communityName } from './format'
 
-/** The address as written: `pics%2Baww` reads as `pics+aww`. */
-export function addressName(segment: string): string {
-  try {
-    return decodeURIComponent(segment)
-  } catch {
-    return segment
-  }
-}
-
 /** Whether an address names several communities joined with `+`. */
 export function isJoinedAddress(address: string): boolean {
   return address.includes('+')
