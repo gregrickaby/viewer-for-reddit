@@ -18,8 +18,8 @@ function Screen({ theirs = false }: { theirs?: boolean }) {
               </ButtonLink>
             )
           }
-          communityCount={3}
           icon={sampleAvatar(1)}
+          memberCount="3 communities"
           name="Cozy corners"
           owner={{ href: `/user/${owner}`, name: owner }}
         />

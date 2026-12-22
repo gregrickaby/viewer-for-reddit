@@ -14,25 +14,21 @@ const owner = { href: '/user/fern', name: 'fern' }
 
 function show(props: Partial<Parameters<typeof CustomFeedHeader>[0]> = {}) {
   return render(
-    <CustomFeedHeader communityCount={null} icon={null} name="Plants" owner={null} {...props} />,
+    <CustomFeedHeader icon={null} memberCount={null} name="Plants" owner={null} {...props} />,
   )
 }
 
 describe('a custom feed header', () => {
-  it('names the feed, links its owner and counts its communities', () => {
-    const { container } = show({ communityCount: 1200, owner })
+  it('names the feed, links its owner and counts its members', () => {
+    const { container } = show({ memberCount: '1.2K communities', owner })
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Plants')
     expect(screen.getByRole('link', { name: 'u/fern' }).getAttribute('href')).toBe('/user/fern')
     expect(container.querySelector('p')!.textContent).toBe('Created by u/fern, 1.2K communities')
   })
 
-  it.each([
-    [0, '0 communities'],
-    [1, '1 community'],
-    [2, '2 communities'],
-  ])('says %i as "%s" with no owner', (communityCount, text) => {
-    const { container } = show({ communityCount })
-    expect(container.querySelector('p')!.textContent).toBe(text)
+  it('has only the count line with no owner', () => {
+    const { container } = show({ memberCount: '3 people' })
+    expect(container.querySelector('p')!.textContent).toBe('3 people')
     expect(screen.queryByRole('link')).toBeNull()
   })
 
@@ -50,7 +46,7 @@ describe('a custom feed header', () => {
   it('shows the picture it is given, and an icon when there is none', () => {
     const { container, rerender } = show({ icon: 'https://i.redd.it/fern.png' })
     expect(container.querySelector('img')!.getAttribute('src')).toBe('https://i.redd.it/fern.png')
-    rerender(<CustomFeedHeader communityCount={null} icon={null} name="Plants" owner={null} />)
+    rerender(<CustomFeedHeader icon={null} memberCount={null} name="Plants" owner={null} />)
     expect(container.querySelector('img')).toBeNull()
     expect(container.querySelector('svg')).toBeTruthy()
   })
