@@ -28,7 +28,7 @@ export function serviceWorkerEnabled(): boolean {
  * screen story's. "Try again" is a link to the address that failed (`href=""` is the page's own
  * address), so it works without JavaScript.
  */
-const OFFLINE_SCREEN = `<!doctype html>
+export const OFFLINE_SCREEN = `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">

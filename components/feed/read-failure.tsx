@@ -1,19 +1,8 @@
-import { EmptyState } from '@/components/design/ui/empty-state'
+import { RateLimitedPanel } from '@/components/errors/rate-limited-panel'
 import { ForbiddenPanel } from '@/components/feed/forbidden-panel'
-import { RetryButton } from '@/components/islands/retry-button'
-import { waitTime } from '@/lib/format'
 import { logger } from '@/lib/logger'
 import { RedditRateLimitError } from '@/lib/reddit/errors'
 import { handleReadError } from '@/lib/reddit/read-errors'
-
-/** What a section shows when Reddit says to slow down: the wait comes from the server's error. */
-function RateLimitedPanel({ seconds }: { seconds: number }) {
-  return (
-    <EmptyState action={<RetryButton />} alert title="Reddit is asking us to slow down">
-      Try again in {waitTime(seconds)}.
-    </EmptyState>
-  )
-}
 
 /**
  * The panel for a rate-limited read. It records the wait once, as a warning with no address or

@@ -67,3 +67,15 @@ describe('FeedError', () => {
     expect(screen.queryByRole('alert')).toBeNull()
   })
 })
+
+describe('FeedError around a whole page', () => {
+  it("makes its title the page's h1 when asked", () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    render(
+      <FeedError headingLevel={1} title="Couldn't load this post">
+        <Broken />
+      </FeedError>,
+    )
+    expect(screen.getByRole('heading', { level: 1, name: "Couldn't load this post" })).toBeTruthy()
+  })
+})

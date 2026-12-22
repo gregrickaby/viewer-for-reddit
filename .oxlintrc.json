@@ -112,7 +112,7 @@
     },
     {
       // /api/auth/login is a Route Handler, not a page, so the link stays a plain anchor.
-      "files": ["app/(public)/about/page.tsx"],
+      "files": ["components/site/about-screen.tsx"],
       "rules": { "nextjs/no-html-link-for-pages": "off" }
     },
     {

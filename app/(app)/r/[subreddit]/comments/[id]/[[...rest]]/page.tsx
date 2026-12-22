@@ -26,7 +26,7 @@ export default function PostPage({ params, searchParams }: Props) {
   return (
     <PageTransition>
       <div className={styles.page}>
-        <FeedError title="Couldn't load this post">
+        <FeedError headingLevel={1} title="Couldn't load this post">
           <Suspense
             fallback={
               <SkeletonExit>

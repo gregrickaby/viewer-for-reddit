@@ -3,12 +3,12 @@ import {
   CommunityHeaderSkeleton,
 } from '@/components/design/community/community-header'
 import { FormattedText } from '@/components/design/ui/formatted-text'
-import type { IconName } from '@/components/design/ui/icon'
+import { REFUSALS } from '@/components/errors/refusals'
 import { ListingTitle } from '@/components/feed/listing-feed'
 import { SubscribeButton } from '@/components/islands/subscribe-button'
 import { AddToMultiMenu } from '@/components/multi/add-to-multi-menu'
 import { RedditHtml } from '@/components/reddit-html'
-import { RedditRateLimitError, type ForbiddenReason } from '@/lib/reddit/errors'
+import { RedditRateLimitError } from '@/lib/reddit/errors'
 import { optionalRead } from '@/lib/reddit/optional-read'
 import { handleReadError } from '@/lib/reddit/read-errors'
 import { getMyMultis, getSubreddit } from '@/lib/reddit/reads'
@@ -16,15 +16,6 @@ import { getSettings } from '@/lib/settings'
 import type { SubredditView } from '@/lib/view-models'
 
 import styles from './subreddit-header.module.css'
-
-/** The word and icon under a refused community's name. An unknown refusal has none. */
-const REFUSALS: Record<ForbiddenReason, { icon: IconName; label: string } | undefined> = {
-  private: { icon: 'lock', label: 'Private' },
-  banned: { icon: 'subtract-circle', label: 'Banned' },
-  quarantined: { icon: 'alert', label: 'Quarantined' },
-  gold_only: { icon: 'lock', label: 'Premium only' },
-  unknown: undefined,
-}
 
 /**
  * The community banner, icon, name, member count and actions. A sibling boundary of the feed,

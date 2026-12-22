@@ -7,6 +7,7 @@ import { ProfileAbout } from '@/components/design/people/profile-about'
 import { ProfileHeader, ProfileHeaderSkeleton } from '@/components/design/people/profile-header'
 import { EmptyState } from '@/components/design/ui/empty-state'
 import { Tabs } from '@/components/design/ui/tabs'
+import { SuspendedProfile } from '@/components/errors/suspended-profile'
 import { ActivityList } from '@/components/feed/activity-list'
 import { ForbiddenPanel } from '@/components/feed/forbidden-panel'
 import { ListingBackLink } from '@/components/feed/listing-feed'
@@ -104,13 +105,7 @@ export async function ProfileTopSection({
   }
   const { profile } = result
   if (profile.kind === 'suspended') {
-    return (
-      <ProfileHeader
-        avatar={null}
-        name={profile.name}
-        note="This account has been suspended by Reddit."
-      />
-    )
+    return <SuspendedProfile name={profile.name} />
   }
   const { user } = profile
   const blurred = user.nsfw && (await getSettings()).blurNsfw
