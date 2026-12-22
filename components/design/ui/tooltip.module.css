@@ -1,0 +1,78 @@
+@layer components {
+  /*
+   * The popover is an invisible frame in the top layer. Its 8px margin is the gap to the button
+   * where CSS places it, and the distance to the edge of the screen when it has to shift. The
+   * frame holds the box, which draws the tooltip, and the box holds the arrow.
+   */
+  .tip {
+    box-sizing: border-box;
+    position: fixed;
+    inset: auto;
+    inline-size: max-content;
+    max-inline-size: min(25rem, calc(100vw - 16px));
+    block-size: auto;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    background: none;
+    color: var(--tooltip-text);
+  }
+
+  /* Where script places it, it starts at the corner and the script sets top and left. */
+  .tip[data-place='measured'] {
+    top: 0;
+    left: 0;
+  }
+
+  .tip[data-place='anchor'] {
+    position-anchor: var(--tooltip-anchor);
+    margin: 8px;
+    position-area: block-end;
+    position-try-fallbacks: flip-block;
+  }
+
+  .box {
+    position: relative;
+    display: block;
+    padding: 8px;
+    border-radius: 4px;
+    background: var(--tooltip-fill);
+    box-shadow:
+      0 4px 8px 0 var(--tooltip-shadow-near),
+      0 6px 12px 0 var(--tooltip-shadow-far);
+    color: var(--tooltip-text);
+    font: 600 12px/16px var(--font-ui);
+    overflow-wrap: anywhere;
+    text-align: start;
+  }
+
+  /* The arrow is on the edge that faces the button, at a measured offset on its middle. */
+  .arrow {
+    position: absolute;
+    inset-block-start: -4px;
+    left: var(--arrow-x);
+    inline-size: 8px;
+    block-size: 4px;
+    background: var(--tooltip-fill);
+    clip-path: polygon(50% 0, 0 100%, 100% 100%);
+    pointer-events: none;
+  }
+
+  /* Above the button: the arrow is on the bottom edge and points down. */
+  .tip[data-side='top'] .arrow {
+    inset-block: auto -4px;
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+  }
+
+  /* Forced colors takes the fills and shadows away: the box keeps an edge and the arrow a color. */
+  @media (forced-colors: active) {
+    .box {
+      outline: 1px solid CanvasText;
+    }
+
+    .arrow {
+      background: CanvasText;
+    }
+  }
+}
