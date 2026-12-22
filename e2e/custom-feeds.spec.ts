@@ -110,3 +110,31 @@ for (const width of [375, 768, 1280]) {
     expect(add.x - (field.x + field.width)).toBeCloseTo(8, 0)
   })
 }
+
+test.describe('a custom feed under its own address', () => {
+  test("another person's feed is named from its address, with posts and no Edit", async ({
+    signedIn: page,
+  }) => {
+    await page.goto('/user/sample_gardener1/m/orchard')
+    await expect(page.getByRole('heading', { level: 1, name: 'm/orchard' })).toBeVisible()
+    await expect(
+      page.locator('main').getByText('by u/sample_gardener1', { exact: true }),
+    ).toBeVisible()
+    await expect(page.locator('main article').first()).toBeVisible()
+    await expect(page.locator('main').getByRole('link', { name: 'Edit', exact: true })).toHaveCount(
+      0,
+    )
+  })
+
+  test("the reader's own feed has its header and Edit", async ({ signedIn: page }) => {
+    await page.goto('/user/fixture_user/m/four')
+    const header = page.locator('main header').first()
+    await expect(header.getByRole('heading', { level: 1, name: 'four' })).toBeVisible()
+    await expect(header.getByRole('link', { name: 'u/fixture_user' })).toBeVisible()
+    await expect(header.getByRole('link', { name: 'Edit', exact: true })).toHaveAttribute(
+      'href',
+      '/multis/four',
+    )
+    await expect(page.locator('main article').first()).toBeVisible()
+  })
+})
