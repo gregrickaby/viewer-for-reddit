@@ -1,8 +1,15 @@
-import { expect, fn, within } from 'storybook/test'
+import { expect, fn, waitFor, within } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
+import { CommentSortRow } from '@/components/design/comments/comment-sort-row'
 import { SummaryButton, SummaryPanel } from '@/components/design/comments/thread-summary'
-import { boxOf, expectTapArea } from '@/components/design/story/play'
+import {
+  boxOf,
+  expectTapArea,
+  hoverWithMouse,
+  pressKey,
+  withMoves,
+} from '@/components/design/story/play'
 
 const summarize = fn()
 const POINTS = [
@@ -29,7 +36,9 @@ const meta = preview.meta({
 function InButtonColumn({ firstTime }: { firstTime: boolean }) {
   return (
     <div data-case={firstTime ? 'first-time' : 'start'} style={{ maxWidth: 620, padding: 16 }}>
-      <SummaryButton firstTime={firstTime} onClick={summarize} />
+      <CommentSortRow>
+        <SummaryButton firstTime={firstTime} onClick={summarize} />
+      </CommentSortRow>
     </div>
   )
 }
@@ -62,6 +71,63 @@ export const Start = meta.story({
       firstTime.getByText('The first summary downloads a model to this device.'),
     ).toBeVisible()
   },
+})
+
+/**
+ * The button's tooltip: it opens on hover after a delay and at once on keyboard focus, stays open
+ * under the pointer, closes on Escape and on a press, and describes the button without renaming it.
+ * It stays inside the screen at twice the text size.
+ *
+ * @summary the Summarize button's tooltip
+ */
+export const ButtonTooltip = meta.story({
+  name: 'Button tooltip',
+  tags: ['!dev', '!autodocs', '!manifest'],
+  render: () => (
+    <div style={{ maxWidth: 620, padding: 16 }}>
+      <SummaryButton onClick={summarize} />
+    </div>
+  ),
+  play: withMoves(async ({ canvas, canvasElement, userEvent }) => {
+    const button = canvas.getByRole('button', { name: 'Summarize' })
+    const tip = canvasElement.querySelector<HTMLElement>('[role="tooltip"]')!
+    const isShown = () => tip.matches(':popover-open')
+    await expect(button).toHaveAccessibleName('Summarize')
+    await expect(button).toHaveAccessibleDescription(
+      "Uses your browser's built-in AI, like Google Chrome's. Comments stay on your device.",
+    )
+    const before = button.getBoundingClientRect().toJSON()
+
+    await userEvent.tab()
+    await expect(isShown()).toBe(true)
+    await expect(button.getBoundingClientRect().toJSON()).toEqual(before)
+    if (!(await pressKey('Escape'))) await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(isShown()).toBe(false))
+    await expect(button).toHaveFocus()
+
+    document.documentElement.style.fontSize = '200%'
+    try {
+      button.blur()
+      await userEvent.tab()
+      const box = tip.firstElementChild!.getBoundingClientRect()
+      await expect(box.left).toBeGreaterThanOrEqual(8 - 0.5)
+      await expect(box.right).toBeLessThanOrEqual(document.documentElement.clientWidth - 8 + 0.5)
+    } finally {
+      document.documentElement.style.fontSize = ''
+      button.blur()
+    }
+
+    if (!(await hoverWithMouse(button))) return
+    await expect(isShown()).toBe(false)
+    await waitFor(() => expect(isShown()).toBe(true), { timeout: 3000 })
+    await hoverWithMouse(tip)
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    await expect(isShown()).toBe(true)
+    summarize.mockClear()
+    await userEvent.click(button)
+    await expect(summarize).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(isShown()).toBe(false))
+  }),
 })
 
 /**

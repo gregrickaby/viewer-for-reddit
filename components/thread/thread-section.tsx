@@ -178,19 +178,18 @@ export async function drawThread(thread: ThreadView, query: ThreadQuery) {
           <LiveCount initial={post.numComments} noun="comment" />
         </h2>
 
+        {readOnly || !me ? null : <CommentBox label="Comment" me={me} parent={post.fullname} />}
+
         <CommentSortRow>
           <SortMenu current={current} id={`comment-sort-${post.id}`} options={sortOptions} />
+          {/* A new sort or an expanded reply list changes the comments a summary read. */}
+          <ThreadSummary
+            commentCount={countSummarizable(comments)}
+            key={[current, ...query.more].join(':')}
+            postId={post.id}
+            title={post.title}
+          />
         </CommentSortRow>
-
-        {/* A new sort or an expanded reply list changes the comments a summary read. */}
-        <ThreadSummary
-          commentCount={countSummarizable(comments)}
-          key={[current, ...query.more].join(':')}
-          postId={post.id}
-          title={post.title}
-        />
-
-        {readOnly || !me ? null : <CommentBox label="Comment" me={me} parent={post.fullname} />}
 
         {live ? <LiveComments rendered={commentIds(comments)} /> : null}
 

@@ -13,6 +13,8 @@ import {
   type SummaryComment,
 } from '@/lib/thread-summary'
 
+import styles from './thread-summary.module.css'
+
 // Chrome's built-in Summarizer (https://developer.chrome.com/docs/ai/summarizer-api).
 // TypeScript's DOM types don't have it yet, so these cover only what this island uses.
 type Availability = 'unavailable' | 'downloadable' | 'downloading' | 'available'
@@ -247,7 +249,7 @@ export function ThreadSummary({
   const points = parseKeyPoints(text)
 
   return (
-    <div ref={root}>
+    <div className={styles.slot} ref={root}>
       {open ? (
         <SummaryPanel
           busy={busy}

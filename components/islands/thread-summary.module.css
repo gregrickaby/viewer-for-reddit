@@ -1,0 +1,6 @@
+@layer components {
+  /* The button, note and panel are laid out by the sort row itself. */
+  .slot {
+    display: contents;
+  }
+}

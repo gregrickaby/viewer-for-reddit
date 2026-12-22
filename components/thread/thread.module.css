@@ -1,8 +1,20 @@
 @layer components {
+  /* No gap: the sort row's margins space the composer, the row and what follows. */
   .comments {
     display: grid;
-    gap: var(--space-3);
     scroll-margin-block-start: calc(var(--header-height, 3.5rem) + var(--space-3));
+  }
+
+  /* Under the card, the page's gap goes: the card's own 8px is all that is above the composer. */
+  article + .comments,
+  :has(> article) + .comments {
+    margin-block-start: calc(-1 * var(--space-4));
+  }
+
+  /* With 8px between them, the card's hairline would lie on the composer's top edge. */
+  article:has(+ .comments)::after,
+  :has(+ .comments) > article::after {
+    display: none;
   }
 
   /* A new sort keeps the old tree visible but dimmed until it arrives. */

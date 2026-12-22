@@ -1,16 +1,25 @@
 @layer components {
+  /* At the far end of the row that holds it. */
   .start {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
-    font-family: var(--font-ui);
+    margin-inline-start: auto;
   }
 
   .note {
     margin: 0;
     color: var(--text-2);
     font: var(--type-small);
+  }
+
+  /* The note and the panel each take a whole line of that row. */
+  .firstTime,
+  .panel {
+    flex-basis: 100%;
+    min-inline-size: 0;
+  }
+
+  .firstTime {
+    text-align: end;
   }
 
   .panel {

@@ -114,6 +114,9 @@ const tap = () =>
   })
 
 beforeEach(() => {
+  // happy-dom has no popovers, and the button's tooltip opens one when focus returns to it.
+  HTMLElement.prototype.showPopover = () => {}
+  HTMLElement.prototype.hidePopover = () => {}
   toast.mockClear()
   warn.mockClear()
 })
@@ -122,6 +125,8 @@ afterEach(() => {
   cleanup()
   document.body.innerHTML = ''
   vi.unstubAllGlobals()
+  Reflect.deleteProperty(HTMLElement.prototype, 'showPopover')
+  Reflect.deleteProperty(HTMLElement.prototype, 'hidePopover')
 })
 
 describe('ThreadSummary', () => {
@@ -154,6 +159,18 @@ describe('ThreadSummary', () => {
     expect(input).not.toContain('Deleted by its author')
     expect(input).not.toContain('older page')
     expect(input).not.toContain('ghost')
+  })
+
+  it('describes the Summarize button with a tooltip, without changing its name', async () => {
+    installSummarizer()
+    renderIsland()
+    await settle()
+    const button = island().getByRole('button', { name: 'Summarize' })
+    const tip = document.getElementById(button.getAttribute('aria-describedby') ?? '')
+    expect(tip?.getAttribute('role')).toBe('tooltip')
+    expect(tip?.textContent).toBe(
+      "Uses your browser's built-in AI, like Google Chrome's. Comments stay on your device.",
+    )
   })
 
   it('renders nothing on the server or in a browser without the API', async () => {

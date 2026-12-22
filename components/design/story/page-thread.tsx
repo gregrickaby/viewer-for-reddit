@@ -1,7 +1,9 @@
 /* The post page's content for the page stories: the card, the sort row and the comments. */
 import feedPage from '@/app/(app)/feed-page.module.css'
+import { CommentBox } from '@/components/design/comments/comment-box'
 import { CommentSortRow } from '@/components/design/comments/comment-sort-row'
 import { CommentThread } from '@/components/design/comments/comment-thread'
+import { SummaryButton } from '@/components/design/comments/thread-summary'
 import { PostCard } from '@/components/design/post/post-card'
 import { commentWith } from '@/components/design/story/comment-sample'
 import { base, mediaProps } from '@/components/design/story/post-card-kit'
@@ -34,8 +36,16 @@ export function ThreadPage() {
         />
         <section aria-label="Comments section" className={thread.comments}>
           <h2 className="visually-hidden">84 comments</h2>
+          <CommentBox
+            action="#"
+            id="story-comment"
+            label="Comment"
+            placeholder="Join the conversation"
+            submitLabel="Comment"
+          />
           <CommentSortRow>
             <SortMenu current="confidence" id="story-comment-sort" options={SORTS} />
+            <SummaryButton onClick={() => {}} />
           </CommentSortRow>
           <CommentThread label="Comments">
             {commentWith(

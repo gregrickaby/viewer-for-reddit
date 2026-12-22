@@ -2,11 +2,13 @@ import type { ReactNode } from 'react'
 
 import { Button } from '@/components/design/ui/button'
 import { Icon } from '@/components/design/ui/icon'
+import { Tooltip } from '@/components/design/ui/tooltip'
 
 import styles from './thread-summary.module.css'
 
 /**
- * The gray Summarize button, with a note under it on a device that hasn't downloaded the model.
+ * The gray Summarize button, with a tooltip that says where the summary is made, and a note under
+ * it on a device that hasn't downloaded the model.
  *
  * @summary the button that asks for a thread summary
  */
@@ -19,14 +21,20 @@ export function SummaryButton({
   onClick: () => void
 }) {
   return (
-    <div className={styles.start}>
-      <Button onClick={onClick} size="sm" variant="secondary">
-        Summarize
-      </Button>
+    <>
+      <div className={styles.start}>
+        <Tooltip text="Uses your browser's built-in AI, like Google Chrome's. Comments stay on your device.">
+          <Button onClick={onClick} size="sm" variant="secondary">
+            Summarize
+          </Button>
+        </Tooltip>
+      </div>
       {firstTime ? (
-        <p className={styles.note}>The first summary downloads a model to this device.</p>
+        <p className={`${styles.note} ${styles.firstTime}`}>
+          The first summary downloads a model to this device.
+        </p>
       ) : null}
-    </div>
+    </>
   )
 }
 

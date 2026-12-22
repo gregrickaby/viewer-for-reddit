@@ -377,6 +377,18 @@ describe('ThreadSection', () => {
     expect(out).toContain('<i data-summary-count="1" data-summary-title="A post"></i>')
   })
 
+  it('puts the composer first, then the sort row with the summary in it, then the comments', async () => {
+    const out = await section(['a_post'])
+    const order = [
+      'placeholder="What are your thoughts?"',
+      'id="comment-sort-abc"',
+      'data-summary-count',
+      'id="c-c1"',
+    ].map((part) => out.indexOf(part))
+    expect(order).not.toContain(-1)
+    expect(order).toEqual(order.toSorted((a, b) => a - b))
+  })
+
   const image = {
     blurred: null,
     src: 'https://i.redd.it/original.jpg',
