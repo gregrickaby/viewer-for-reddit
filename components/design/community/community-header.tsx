@@ -21,6 +21,8 @@ interface CommunityHeaderProps {
   status?: { icon: IconName; label: string }
   /** Shows the NSFW label next to the member count. */
   nsfw?: boolean
+  /** Blurs the picture. */
+  blurred?: boolean
   /** The community's description, such as `FormattedText`. Shown in full, under the name. */
   description?: ReactNode
   /** The buttons at the right of the name, such as Join. Under the name on a phone. */
@@ -40,6 +42,7 @@ interface CommunityHeaderProps {
 export function CommunityHeader({
   actions,
   banner,
+  blurred = false,
   color,
   description,
   icon,
@@ -56,7 +59,11 @@ export function CommunityHeader({
       />
       <div className={styles.identity}>
         {/* Not `Avatar`: that stops at 48px and falls back to a person icon, and this ring needs 88px and the "r/" icon. */}
-        <span className={styles.icon} style={color ? { color } : undefined}>
+        <span
+          className={styles.icon}
+          data-blurred={blurred || undefined}
+          style={color ? { color } : undefined}
+        >
           {icon ? (
             <Image
               alt=""

@@ -43,7 +43,6 @@ import {
   TIME_RANGES,
   usesTimeRange,
   type FeedQuery,
-  type FeedSort,
   type ProfileTab,
 } from '@/lib/url-state'
 import type { ListItem, Page, ProfileView } from '@/lib/view-models'
@@ -72,7 +71,7 @@ const TAB_LABELS: Record<ProfileTab, string> = {
 }
 
 /** The order of the Feed options menu; the first of `PROFILE_SORTS` stays the default. */
-const SORT_ORDER: FeedSort[] = ['hot', 'new', 'top']
+const SORT_ORDER: (typeof PROFILE_SORTS)[number][] = ['hot', 'new', 'top']
 const DEFAULT_SORT = PROFILE_SORTS[0]
 
 /**
@@ -114,7 +113,8 @@ export async function ProfileTopSection({
     )
   }
   const { user } = profile
-  return <ProfileHeader avatar={user.icon} name={user.name} nsfw={user.nsfw} />
+  const blurred = user.nsfw && (await getSettings()).blurNsfw
+  return <ProfileHeader avatar={user.icon} blurred={blurred} name={user.name} nsfw={user.nsfw} />
 }
 
 export function ProfileTopFallback() {
@@ -146,12 +146,7 @@ export async function ProfileAboutSection({ read }: { read: Promise<ProfileRead>
         follow={
           own ? undefined : (
             <>
-              <SubscribeButton
-                key={String(user.followed)}
-                kind="user"
-                name={user.name}
-                subscribed={user.followed}
-              />
+              <SubscribeButton kind="user" name={user.name} subscribed={user.followed} />
               {multis ? (
                 <AddToMultiMenu
                   label={`u/${user.name}`}
@@ -236,9 +231,7 @@ export async function ProfileBodySection({
 
   const sorts: FeedOption[] | null = saved
     ? null
-    : SORT_ORDER.filter((sort) =>
-        PROFILE_SORTS.includes(sort as (typeof PROFILE_SORTS)[number]),
-      ).map((sort) => ({
+    : SORT_ORDER.map((sort) => ({
         label: SORT_LABELS[sort],
         href: sortHref(base, sort, query.t, DEFAULT_SORT, extra),
         on: sort === query.sort,
@@ -359,22 +352,25 @@ export async function drawActivity(
 
   return (
     <section aria-label="Activity" className={styles.feed}>
-      <ContentReveal contentKey={`${section}:${feedKey(query)}`}>
-        <ActivityList
-          blurNsfw={blurNsfw}
-          empty={
-            saved
-              ? {
-                  title: 'Nothing saved yet',
-                  detail: 'Save posts and comments to find them here.',
-                }
-              : { title: 'Nothing here yet', detail: "This account hasn't posted anything here." }
-          }
-          items={page.items}
-          now={now}
-          view={feedView}
-        />
-      </ContentReveal>
+      {/* A page can be empty and still have a next one, which the feed below loads. */}
+      {first || !page.after ? (
+        <ContentReveal contentKey={`${section}:${feedKey(query)}`}>
+          <ActivityList
+            blurNsfw={blurNsfw}
+            empty={
+              saved
+                ? {
+                    title: 'Nothing saved yet',
+                    detail: 'Save posts and comments to find them here.',
+                  }
+                : { title: 'Nothing here yet', detail: "This account hasn't posted anything here." }
+            }
+            items={page.items}
+            now={now}
+            view={feedView}
+          />
+        </ContentReveal>
+      ) : null}
       {page.after ? (
         <InfiniteFeed
           base={base}
@@ -389,7 +385,9 @@ export async function drawActivity(
             t: query.t,
             after: page.after,
             count: pageOffset(query) + PAGE_SIZE,
-            showSubreddit: true,
+            shown: page.items.map((item) =>
+              item.kind === 'post' ? item.post.fullname : item.comment.fullname,
+            ),
           }}
         />
       ) : page.items.length > 0 ? (

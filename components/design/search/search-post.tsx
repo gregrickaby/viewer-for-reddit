@@ -21,6 +21,8 @@ interface SearchPostProps {
   communityHref: string
   /** The community's picture, already passed through `safeMediaUrl()`. Without one, Reddit's round "r/" icon shows. */
   communitySrc?: string | null
+  /** Blurs the community's picture. */
+  communityBlurred?: boolean
   /** The community's own color for the "r/" icon. */
   communityColor?: string | null
   /** How long ago the post was made, such as `5 days ago`. */
@@ -57,6 +59,7 @@ export function SearchPost({
   communityColor,
   communityHref,
   communitySrc,
+  communityBlurred,
   dateTime,
   gate = false,
   href,
@@ -78,6 +81,7 @@ export function SearchPost({
     <li className={styles.row}>
       <div className={styles.credit}>
         <Community
+          blurred={communityBlurred}
           color={communityColor}
           href={communityHref}
           name={community}

@@ -133,6 +133,22 @@ describe('mapPost', () => {
   }
 
   it.each([
+    ["the community's over_18", { over_18: true }, false, true],
+    ["the community's over18", { over18: true }, false, true],
+    ['the community, over an NSFW post', { over_18: false }, true, false],
+    ["the post's, when the community says nothing", {}, true, true],
+  ])('takes NSFW for the community picture from %s', (_name, detail, over18, expected) => {
+    const view = post(
+      () => true,
+      (v) => {
+        v.sr_detail = detail
+        v.over_18 = over18
+      },
+    )
+    expect(view.communityNsfw).toBe(expected)
+  })
+
+  it.each([
     ['new', 'new'],
     ['live', 'new'],
     ['qa', 'qa'],

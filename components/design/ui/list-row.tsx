@@ -14,6 +14,8 @@ interface ListRowProps {
   href: string
   /** The picture, already passed through `safeMediaUrl()`. Without one, an icon shows. */
   src?: string | null
+  /** Blurs the picture. */
+  blurred?: boolean
   /** Marks a community's row: without a picture it shows the r/ icon, not the person icon. */
   community?: boolean
   /** Plain text under the name, stopped at three lines. Without it the name is centered. */
@@ -34,6 +36,7 @@ interface ListRowProps {
  */
 export function ListRow({
   actions,
+  blurred = false,
   community = false,
   description,
   details,
@@ -53,7 +56,7 @@ export function ListRow({
             <Icon name="community-fill" size={40} />
           </span>
         ) : (
-          <Avatar size={40} src={src} />
+          <Avatar blurred={blurred} size={40} src={src} />
         )}
         <span className={styles.text}>
           <span className={styles.name}>{name}</span>

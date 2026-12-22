@@ -111,3 +111,17 @@ export const AllStates = meta.story({
     )
   },
 })
+
+/**
+ * An NSFW account or community under the blur setting: the picture is blurred inside its circle.
+ *
+ * @summary a blurred picture
+ */
+export const Blurred = meta.story({
+  args: { blurred: true, size: 48, src: sampleAvatar(1) },
+  play: async ({ canvasElement }) => {
+    const picture = canvasElement.querySelector('img')!
+    await expect(getComputedStyle(picture).filter).toBe('blur(8px)')
+    await expect(getComputedStyle(picture.parentElement!).overflow).toBe('hidden')
+  },
+})

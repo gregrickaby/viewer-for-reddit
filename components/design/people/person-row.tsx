@@ -3,6 +3,7 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 
 import { Avatar } from '@/components/design/people/avatar'
+import { NsfwMark } from '@/components/design/ui/nsfw-mark'
 import { compactNumber } from '@/lib/format'
 
 import styles from './person-row.module.css'
@@ -20,6 +21,10 @@ interface PersonRowProps {
   follow?: ReactNode
   /** Draws the row for the side panel: a different hover fill, and the name underlined on hover. */
   panel?: boolean
+  /** Adds the NSFW mark after the name. */
+  nsfw?: boolean
+  /** Blurs the picture. */
+  blurred?: boolean
 }
 
 /**
@@ -30,6 +35,8 @@ interface PersonRowProps {
  * @summary a search result person: picture, name, karma and a Follow slot
  */
 export function PersonRow({
+  blurred = false,
+  nsfw = false,
   follow,
   href,
   karma = null,
@@ -37,15 +44,26 @@ export function PersonRow({
   panel = false,
   src,
 }: PersonRowProps) {
+  const heading = (
+    <h3 className={styles.name}>
+      <Link className={styles.link} href={href as Route}>
+        u/{name}
+      </Link>
+    </h3>
+  )
   return (
     <li className={styles.row} data-panel={panel || undefined}>
-      <Avatar size={32} src={src} />
+      <Avatar blurred={blurred} size={32} src={src} />
       <div className={styles.text}>
-        <h3 className={styles.name}>
-          <Link className={styles.link} href={href as Route}>
-            u/{name}
-          </Link>
-        </h3>
+        {nsfw ? (
+          // Beside the heading, not in it: a long name is cut short, never the mark.
+          <div className={styles.title}>
+            {heading}
+            <NsfwMark />
+          </div>
+        ) : (
+          heading
+        )}
         {karma !== null ? <p className={styles.meta}>{compactNumber(karma)} karma</p> : null}
       </div>
       {follow ? <div className={styles.follow}>{follow}</div> : null}

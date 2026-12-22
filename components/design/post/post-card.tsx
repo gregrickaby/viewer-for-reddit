@@ -140,6 +140,8 @@ interface PostCardCommunity {
   href: string
   name: string
   src?: string | null
+  /** Blurs the picture. */
+  blurred?: boolean
   color?: string | null
   /** The id of a popover the link opens on hover or focus. */
   interestFor?: string
@@ -351,7 +353,7 @@ function PostCommunity({ community }: { community: PostCardCommunity }) {
       transitionTypes={['nav-forward']}
     >
       {community.src ? (
-        <Avatar size={32} src={community.src} />
+        <Avatar blurred={community.blurred} size={32} src={community.src} />
       ) : (
         <span
           className={styles.postCommunityIcon}
@@ -685,6 +687,7 @@ export function PostCard(props: PostCardProps) {
             <Byline author={author} />
           ) : community ? (
             <Community
+              blurred={community.blurred}
               color={community.color}
               href={community.href}
               interestFor={community.interestFor}

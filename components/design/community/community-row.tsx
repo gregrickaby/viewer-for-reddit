@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 
 import { Avatar } from '@/components/design/people/avatar'
 import { Icon } from '@/components/design/ui/icon'
+import { NsfwMark } from '@/components/design/ui/nsfw-mark'
 import { plural } from '@/lib/format'
 
 import styles from './community-row.module.css'
@@ -25,6 +26,10 @@ interface CommunityRowProps {
   join?: ReactNode
   /** Draws the row for the side panel: a different hover fill, and the name underlined on hover. */
   panel?: boolean
+  /** Adds the NSFW mark after the name. */
+  nsfw?: boolean
+  /** Blurs the picture. */
+  blurred?: boolean
 }
 
 /**
@@ -35,6 +40,8 @@ interface CommunityRowProps {
  * @summary a search result community: picture, name, description, members and a Join slot
  */
 export function CommunityRow({
+  blurred = false,
+  nsfw = false,
   color,
   description,
   href,
@@ -44,21 +51,32 @@ export function CommunityRow({
   panel = false,
   src,
 }: CommunityRowProps) {
+  const heading = (
+    <h3 className={styles.name}>
+      <Link className={styles.link} href={href as Route}>
+        r/{name}
+      </Link>
+    </h3>
+  )
   return (
     <li className={styles.row} data-panel={panel || undefined}>
       {src ? (
-        <Avatar size={32} src={src} />
+        <Avatar blurred={blurred} size={32} src={src} />
       ) : (
         <span className={styles.icon} style={color ? { color } : undefined}>
           <Icon name="community-fill" size={32} />
         </span>
       )}
       <div className={styles.text}>
-        <h3 className={styles.name}>
-          <Link className={styles.link} href={href as Route}>
-            r/{name}
-          </Link>
-        </h3>
+        {nsfw ? (
+          // Beside the heading, not in it: a long name is cut short, never the mark.
+          <div className={styles.title}>
+            {heading}
+            <NsfwMark />
+          </div>
+        ) : (
+          heading
+        )}
         {description ? <p className={styles.description}>{description}</p> : null}
         {members !== null ? <p className={styles.meta}>{plural(members, 'member')}</p> : null}
       </div>

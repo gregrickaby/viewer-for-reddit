@@ -10,6 +10,7 @@ import {
   type MapPostCardOptions,
 } from '@/components/feed/map-post-card'
 import { previewText } from '@/components/feed/preview-text'
+import { SearchPostRows } from '@/components/search/search-rows'
 import type { EmbedView, PostMedia, PostView } from '@/lib/view-models'
 import { blurred, html, imageSet, postView } from '@/tests/helpers/views'
 
@@ -775,5 +776,33 @@ describe('mapCompactCard', () => {
       thumbnail: null,
     }
     expect(mapCompactCard(postView({ media: link }), options).thumb).toBeNull()
+  })
+})
+
+describe('an NSFW community picture', () => {
+  const post = postView({
+    communityIcon: 'https://styles.redditmedia.com/i.png',
+    communityNsfw: true,
+  })
+
+  it.each([
+    ['card', () => <PostCard {...mapPostCard(post, { ...options, blurNsfw: true })} />],
+    [
+      'compact card',
+      () => <CompactPostCard {...mapCompactCard(post, { ...options, blurNsfw: true })} />,
+    ],
+    [
+      'post page card',
+      () => <PostCard {...mapPostCard(post, { ...options, blurNsfw: true })} layout="post" />,
+    ],
+    ['search post', () => <SearchPostRows blurNsfw items={[{ kind: 'post', post }]} now={NOW} />],
+  ])('is blurred on a %s under the blur setting', (_name, draw) => {
+    const { container } = render(draw())
+    expect(container.querySelector('.blurred img[src*="i.png"]')).not.toBeNull()
+  })
+
+  it('is clear with the setting off', () => {
+    const { container } = show(post)
+    expect(container.querySelector('.blurred img[src*="i.png"]')).toBeNull()
   })
 })

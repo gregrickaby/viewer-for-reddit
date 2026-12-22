@@ -14,6 +14,8 @@ export interface SearchSuggestion {
   name: string
   /** The community's picture. Without one, Reddit's round "r/" icon shows. */
   src?: string | null
+  /** Blurs the picture. */
+  blurred?: boolean
   /** The community's own color for the "r/" icon. The text color when empty. */
   color?: string | null
   /** A second line, such as "105K members". */
@@ -102,7 +104,7 @@ export function SearchSuggestions({
         >
           <span className={styles.lead}>
             {suggestion.src ? (
-              <Avatar size={24} src={suggestion.src} />
+              <Avatar blurred={suggestion.blurred} size={24} src={suggestion.src} />
             ) : (
               <span
                 className={styles.icon}

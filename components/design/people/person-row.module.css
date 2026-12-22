@@ -42,6 +42,17 @@
     white-space: nowrap;
   }
 
+  /* As in the search suggestions: the mark sits on the name's baseline. */
+  .title {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+
+  .title .name {
+    min-width: 0;
+  }
+
   .link {
     color: inherit;
     text-decoration: none;

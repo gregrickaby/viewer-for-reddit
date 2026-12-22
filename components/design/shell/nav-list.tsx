@@ -17,6 +17,8 @@ export interface NavRow {
   icon?: IconName
   /** A picture drawn in place of the icon. */
   src?: string | null
+  /** Blurs the picture. */
+  blurred?: boolean
   /** The color of the fallback community icon. */
   color?: string | null
   /** Whether the row is the page being shown. */
@@ -37,11 +39,11 @@ export interface NavSection {
   open?: boolean
 }
 
-function RowMedia({ color, icon, src }: Pick<NavRow, 'color' | 'icon' | 'src'>) {
+function RowMedia({ blurred, color, icon, src }: Omit<NavRow, 'href' | 'label'>) {
   if (src) {
     return (
       <span className={styles.picture}>
-        <Avatar size={24} src={src} />
+        <Avatar blurred={blurred} size={24} src={src} />
       </span>
     )
   }
@@ -63,7 +65,7 @@ function Row({ row }: { row: NavRow }) {
   const className = row.current ? `${styles.row} ${styles.current}` : styles.row
   const content = (
     <>
-      <RowMedia color={row.color} icon={row.icon} src={row.src} />
+      <RowMedia blurred={row.blurred} color={row.color} icon={row.icon} src={row.src} />
       <span className={styles.label}>{row.label}</span>
     </>
   )

@@ -289,7 +289,7 @@ function crosspostOf(post: PostView, now: number): DesignCardProps['crosspost'] 
 }
 
 /** The header's subject: the community, or the author with a hover card and no link when deleted. */
-function whoOf(post: PostView, byline: 'community' | 'author') {
+function whoOf(post: PostView, byline: 'community' | 'author', blurNsfw: boolean) {
   if (byline === 'author') {
     return {
       author: {
@@ -306,6 +306,7 @@ function whoOf(post: PostView, byline: 'community' | 'author') {
       interestFor: HOVER_CARD_ID,
       name: post.subreddit,
       src: post.communityIcon,
+      blurred: blurNsfw && post.communityNsfw,
     },
   }
 }
@@ -335,7 +336,7 @@ export function mapPostCard(
     archived: flags.archived,
     commentCount: compactNumber(post.numComments),
     commentLabel: plural(post.numComments, 'comment'),
-    ...whoOf(post, byline),
+    ...whoOf(post, byline, blurNsfw),
     crosspost: crosspostOf(post, now),
     dateTime: isoTime(post.createdUtc),
     distinguished: post.distinguished,

@@ -230,3 +230,13 @@
     }
   }
 }
+
+@layer components {
+  .icon[data-blurred] {
+    overflow: hidden;
+
+    & .picture {
+      filter: blur(8px);
+    }
+  }
+}

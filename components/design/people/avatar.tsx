@@ -20,6 +20,8 @@ interface AvatarBaseProps {
   alt?: string
   /** Makes the avatar a link, such as to a profile. */
   href?: string
+  /** Blurs the picture, for an NSFW account or community under the reader's blur setting. */
+  blurred?: boolean
 }
 
 type AvatarProps = AvatarBaseProps & ({ href?: undefined } | { href: string; alt: string })
@@ -35,9 +37,17 @@ export function getFallbackIconSize(size: AvatarSize): number {
  *
  * @summary a circular picture with a person icon when there is no picture
  */
-export function Avatar({ alt = '', href, size, src }: AvatarProps) {
-  const content = src ? (
+export function Avatar({ alt = '', blurred = false, href, size, src }: AvatarProps) {
+  const picture = src ? (
     <Image alt={alt} className={styles.picture} height={size} src={src} unoptimized width={size} />
+  ) : null
+  const content = picture ? (
+    // Clipped on its own span: a link's tap area reaches past the circle.
+    blurred ? (
+      <span className={styles.blurred}>{picture}</span>
+    ) : (
+      picture
+    )
   ) : (
     <Icon name="you-filled" size={getFallbackIconSize(size)} title={alt || undefined} />
   )

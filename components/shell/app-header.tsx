@@ -46,7 +46,7 @@ export function AppHeader({
       menu={<SidebarButton id={sidebarId} />}
       search={
         <Suspense fallback={<SearchBox action="/search" />}>
-          <SiteSearch />
+          <Search />
         </Suspense>
       }
       settings={
@@ -56,6 +56,12 @@ export function AppHeader({
       }
     />
   )
+}
+
+/** The search box, which blurs NSFW pictures in its suggestions under the blur setting. */
+async function Search() {
+  const { blurNsfw } = await getSettings()
+  return <SiteSearch blurNsfw={blurNsfw} />
 }
 
 /** The display mode and Blur NSFW media. */

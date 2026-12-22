@@ -12,6 +12,7 @@ import { RedditRateLimitError, type ForbiddenReason } from '@/lib/reddit/errors'
 import { optionalRead } from '@/lib/reddit/optional-read'
 import { handleReadError } from '@/lib/reddit/read-errors'
 import { getMyMultis, getSubreddit } from '@/lib/reddit/reads'
+import { getSettings } from '@/lib/settings'
 import type { SubredditView } from '@/lib/view-models'
 
 import styles from './subreddit-header.module.css'
@@ -64,6 +65,7 @@ export async function SubredditHeader({
   }
   // The menu is optional: without multis (or if Reddit fails), the header still works.
   const multis = await optionalRead('subreddit-multis', getMyMultis, undefined)
+  const blurred = subreddit.nsfw && (await getSettings()).blurNsfw
 
   return (
     <div className={styles.top}>
@@ -78,7 +80,6 @@ export async function SubredditHeader({
               />
             ) : null}
             <SubscribeButton
-              key={String(subreddit.subscribed)}
               kind="community"
               name={subreddit.name}
               subscribed={subreddit.subscribed}
@@ -86,6 +87,7 @@ export async function SubredditHeader({
           </>
         }
         banner={subreddit.banner}
+        blurred={blurred}
         color={subreddit.color}
         description={
           subreddit.description ? (

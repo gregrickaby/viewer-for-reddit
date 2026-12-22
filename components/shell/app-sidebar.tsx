@@ -7,6 +7,7 @@ import { SidebarNav } from '@/components/islands/sidebar-nav'
 import { getUsername } from '@/lib/auth/session'
 import { handleReadError } from '@/lib/reddit/read-errors'
 import { getMyMultis, getMySubscriptions } from '@/lib/reddit/reads'
+import { getSettings } from '@/lib/settings'
 import type { MultiView, SubredditView } from '@/lib/view-models'
 
 /** The sidebar's id: the header's Menu button points at it. */
@@ -68,6 +69,7 @@ async function SidebarLists({ path }: { path?: string }) {
     return null
   }
 
+  const blurNsfw = subscriptions.some((entry) => entry.nsfw) && (await getSettings()).blurNsfw
   const sections: NavSection[] = [
     {
       open: true,
@@ -87,6 +89,7 @@ async function SidebarLists({ path }: { path?: string }) {
           href: community.href,
           label: `r/${community.name}`,
           src: community.icon,
+          blurred: blurNsfw && community.nsfw,
         })),
       title: 'Communities',
     },

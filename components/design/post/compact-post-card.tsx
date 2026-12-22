@@ -202,6 +202,7 @@ export function CompactPostCard(props: CompactPostCardProps) {
           <Byline author={author} size={16} />
         ) : (
           <Community
+            blurred={community.blurred}
             color={community.color}
             href={community.href}
             interestFor={community.interestFor}

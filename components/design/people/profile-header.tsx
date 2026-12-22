@@ -11,6 +11,8 @@ interface ProfileHeaderProps {
   avatar: string | null
   /** Shows the NSFW label next to `u/name`. */
   nsfw?: boolean
+  /** Blurs the picture. */
+  blurred?: boolean
   /** A line of explanation under `u/name`, such as for a suspended account. */
   note?: string
 }
@@ -22,10 +24,16 @@ interface ProfileHeaderProps {
  *
  * @summary the avatar, name and u/name of a profile page
  */
-export function ProfileHeader({ avatar, name, note, nsfw = false }: ProfileHeaderProps) {
+export function ProfileHeader({
+  avatar,
+  blurred = false,
+  name,
+  note,
+  nsfw = false,
+}: ProfileHeaderProps) {
   return (
     <header className={styles.root}>
-      <span className={styles.avatar}>
+      <span className={styles.avatar} data-blurred={blurred || undefined}>
         {avatar ? (
           <Image
             alt=""

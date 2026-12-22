@@ -36,6 +36,7 @@ export function SearchPostRows({
       <SearchPost
         commentCount={post.numComments}
         community={post.subreddit}
+        communityBlurred={blurNsfw && post.communityNsfw}
         communityColor={post.communityColor}
         communityHref={`/r/${post.subreddit}`}
         communitySrc={post.communityIcon}
@@ -60,19 +61,22 @@ export function SearchPostRows({
  * that lists communities. A person's profile in the results is drawn as a person row.
  */
 export function SearchCommunityRows({
+  blurNsfw,
   items,
   multis,
   panel = false,
 }: {
+  blurNsfw: boolean
   items: SubredditView[]
   multis?: MultiView[]
   panel?: boolean
 }) {
   return items.map((item) =>
     item.kind === 'user' ? (
-      <SearchPersonRows items={[item]} key={item.fullname} panel={panel} />
+      <SearchPersonRows blurNsfw={blurNsfw} items={[item]} key={item.fullname} panel={panel} />
     ) : (
       <CommunityRow
+        blurred={blurNsfw && item.nsfw}
         color={item.color}
         description={previewText(item.description)}
         href={item.href}
@@ -81,18 +85,13 @@ export function SearchCommunityRows({
             {multis ? (
               <AddToMultiMenu label={`r/${item.name}`} member={item.name} multis={multis} />
             ) : null}
-            <SubscribeButton
-              key={String(item.subscribed)}
-              kind="community"
-              name={item.name}
-              plain
-              subscribed={item.subscribed}
-            />
+            <SubscribeButton kind="community" name={item.name} plain subscribed={item.subscribed} />
           </div>
         }
         key={item.fullname}
         members={item.subscribers}
         name={item.name}
+        nsfw={item.nsfw}
         panel={panel}
         src={item.icon}
       />
@@ -102,29 +101,27 @@ export function SearchCommunityRows({
 
 /** The person rows. The side panel's rows have no Follow button, as reddit.com's rail has none. */
 export function SearchPersonRows({
+  blurNsfw,
   items,
   panel = false,
 }: {
+  blurNsfw: boolean
   items: SubredditView[]
   panel?: boolean
 }) {
   return items.map((item) => (
     <PersonRow
+      blurred={blurNsfw && item.nsfw}
       follow={
         panel ? null : (
-          <SubscribeButton
-            key={String(item.subscribed)}
-            kind="user"
-            name={item.name}
-            plain
-            subscribed={item.subscribed}
-          />
+          <SubscribeButton kind="user" name={item.name} plain subscribed={item.subscribed} />
         )
       }
       href={item.href}
       karma={item.karma ?? null}
       key={item.fullname}
       name={item.name}
+      nsfw={item.nsfw}
       panel={panel}
       src={item.icon}
     />

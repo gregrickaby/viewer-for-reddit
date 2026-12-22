@@ -15,6 +15,8 @@ const SrDetail = z.object({
   icon_img: z.string().nullish().catch(null),
   primary_color: z.string().nullish().catch(null),
   key_color: z.string().nullish().catch(null),
+  over18: z.boolean().nullish().catch(null),
+  over_18: z.boolean().nullish().catch(null),
 })
 
 /**

@@ -106,3 +106,13 @@
     }
   }
 }
+
+@layer components {
+  .avatar[data-blurred] {
+    overflow: hidden;
+
+    & .picture {
+      filter: blur(8px);
+    }
+  }
+}

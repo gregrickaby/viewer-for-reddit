@@ -33,6 +33,18 @@
     object-fit: cover;
   }
 
+  .blurred {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border-radius: inherit;
+
+    & .picture {
+      filter: blur(8px);
+    }
+  }
+
   /* A 44px tap area on touch screens when the avatar is a link, with no change to its size. */
   @media (pointer: coarse) {
     a.avatar {

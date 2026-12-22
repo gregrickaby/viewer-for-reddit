@@ -77,6 +77,9 @@ export function mapPost(link: RedditLink): PostView {
         }
       : null,
     communityIcon: link.sr_detail ? communityIcon(link.sr_detail) : undefined,
+    communityNsfw: link.sr_detail
+      ? (link.sr_detail.over_18 ?? link.sr_detail.over18 ?? link.over_18)
+      : undefined,
     communityColor: link.sr_detail
       ? (hexColor(link.sr_detail.primary_color) ?? hexColor(link.sr_detail.key_color))
       : undefined,

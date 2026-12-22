@@ -123,3 +123,35 @@ export const InPanel = meta.story({
     await expectApprovedLook(canvasElement, 'person-row-in-panel', { forcedStates: false })
   },
 })
+
+/**
+ * An NSFW result under the blur setting: a blurred picture, and the mark after the name as the
+ * search suggestions draw it. A long name is cut short before the mark is.
+ *
+ * @summary an NSFW row with a blurred picture
+ */
+export const Nsfw = meta.story({
+  name: 'NSFW',
+  args: {
+    blurred: true,
+    name: 'a_very_long_name_that_runs_past_the_row_'.repeat(3),
+    nsfw: true,
+    src: sampleAvatar(3),
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const word = canvas.getByText('NSFW')
+    const mark = word.parentElement!
+    const heading = canvas.getByRole('heading')
+    await expect(word).toBeVisible()
+    await expect(getComputedStyle(mark).color).toBe(
+      byTheme('rgb(178, 0, 127)', 'rgb(253, 174, 218)'),
+    )
+    await expect(getComputedStyle(mark).alignItems).toBe('baseline')
+    await expect(heading.parentElement!).toHaveStyle({ alignItems: 'baseline' })
+    await expect(mark.getBoundingClientRect().right).toBeLessThanOrEqual(
+      canvasElement.getBoundingClientRect().right,
+    )
+    await expect(heading.scrollWidth).toBeGreaterThan(heading.clientWidth)
+    await expect(getComputedStyle(canvasElement.querySelector('img')!).filter).toBe('blur(8px)')
+  },
+})

@@ -1,4 +1,11 @@
-import type { ImageSet, MultiView, PostView, SafeHtml, SubredditView } from '@/lib/view-models'
+import type {
+  ImageSet,
+  MultiView,
+  PostView,
+  SafeHtml,
+  SubredditView,
+  UserView,
+} from '@/lib/view-models'
 
 /* Small view-model builders for component tests. */
 
@@ -63,6 +70,22 @@ export function subredditView(overrides: Partial<SubredditView> = {}): Subreddit
     quarantined: false,
     subscribed: true,
     favorited: false,
+    ...overrides,
+  }
+}
+
+export function userView(overrides: Partial<UserView> = {}): UserView {
+  return {
+    name: 'fernfan',
+    fullname: 't2_abc',
+    icon: null,
+    karma: { total: 3, post: 1, comment: 2 },
+    createdUtc: 1_100_000_000,
+    verified: true,
+    premium: false,
+    followed: false,
+    bio: null,
+    nsfw: false,
     ...overrides,
   }
 }

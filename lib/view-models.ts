@@ -164,6 +164,7 @@ export interface PostView {
   } | null
   /** The community's picture and color. Set only on a feed that asked Reddit for them. */
   communityIcon?: string | null
+  communityNsfw?: boolean
   communityColor?: string | null
   /** The comment sort the moderators chose for this thread, if any (game threads: new). */
   suggestedSort: CommentSort | null

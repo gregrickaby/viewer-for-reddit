@@ -13,6 +13,8 @@ interface CommunityProps {
   name: string
   /** The community's picture. Without one, Reddit's round "r/" icon shows. */
   src?: string | null
+  /** Blurs the picture. */
+  blurred?: boolean
   /** The community's own color, such as `#ff4500`, for the "r/" icon. The text color when empty. */
   color?: string | null
   /** The picture's size: 24, or 16 in a compact row. */
@@ -38,6 +40,7 @@ export function Community({
   size = 24,
   src,
   transitionTypes,
+  blurred,
 }: CommunityProps) {
   return (
     <Link
@@ -47,7 +50,7 @@ export function Community({
       transitionTypes={transitionTypes}
     >
       {src ? (
-        <Avatar size={size} src={src} />
+        <Avatar blurred={blurred} size={size} src={src} />
       ) : (
         <span
           className={size === 16 ? `${styles.icon} ${styles.small}` : styles.icon}
