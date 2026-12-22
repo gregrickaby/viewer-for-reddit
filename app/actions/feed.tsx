@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import * as z from 'zod'
 
 import { ActivityItems } from '@/components/feed/activity-list'
+import { colorPostFlairs } from '@/components/feed/color-flairs'
 import { HomePosts } from '@/components/feed/home-posts'
 import {
   SearchCommunityRows,
@@ -125,7 +126,12 @@ async function renderPage(
     // A community's own page names each post's author and doesn't ask for the community's look.
     const own = isCommunityFeed(source)
     const page = await getFeed(source, query, { communityDetail: !own })
-    const { fresh, names } = unseen(page.items, (post) => post.fullname, shown)
+    const unshown = unseen(page.items, (post) => post.fullname, shown)
+    const { names } = unshown
+    const fresh =
+      own && source.type === 'subreddit'
+        ? await colorPostFlairs(unshown.fresh, source.name)
+        : unshown.fresh
     return {
       names,
       items: (

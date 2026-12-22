@@ -58,6 +58,7 @@ export const Link = LinkSchema.pick({
   link_flair_background_color: true,
   link_flair_text_color: true,
   link_flair_richtext: true,
+  link_flair_template_id: true,
   author_flair_text: true,
   author_flair_background_color: true,
   author_flair_text_color: true,
@@ -68,6 +69,7 @@ export const Link = LinkSchema.pick({
   is_video: true,
   crosspost_parent: true,
 }).extend({
+  link_flair_template_id: z.string().nullish().catch(undefined),
   is_video: z.boolean().nullish().catch(null),
   // Only the recent posts read needs it, so a post without one still shows.
   subreddit_id: z.string().nullish().catch(null),

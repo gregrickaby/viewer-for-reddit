@@ -12,6 +12,7 @@ import { PostCard } from '@/components/design/post/post-card'
 import { SortMenu, type SortOption } from '@/components/design/ui/dropdown-menu'
 import { Icon } from '@/components/design/ui/icon'
 import { Notice } from '@/components/design/ui/notice'
+import { colorPostFlairs } from '@/components/feed/color-flairs'
 import { slotsOf } from '@/components/feed/home-posts'
 import { mapPostCard } from '@/components/feed/map-post-card'
 import { PostCardSkeleton } from '@/components/feed/post-card'
@@ -185,7 +186,9 @@ export async function ThreadSection({ params, searchParams }: ThreadSectionProps
 /** The post and comments from one read: the page draws them, and so does a pull to refresh. */
 export async function drawThread(thread: ThreadView, query: ThreadQuery) {
   const [{ blurNsfw }, now, me] = await Promise.all([getSettings(), requestTime(), getUsername()])
-  const { post, comments, focusCommentId, sort: current } = thread
+  const { comments, focusCommentId, sort: current } = thread
+  // From the widgets the sidebar beside the post saved or is reading: never a read of its own.
+  const [post = thread.post] = await colorPostFlairs([thread.post], thread.post.subreddit)
   const defaultSort = post.suggestedSort ?? 'confidence'
   const readOnly = post.flags.locked || post.flags.archived
   const threadBase = focusCommentId ? `${post.permalink}/${focusCommentId}` : post.permalink

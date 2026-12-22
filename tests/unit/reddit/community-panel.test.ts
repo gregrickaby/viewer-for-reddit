@@ -8,7 +8,7 @@ const requireAuth = vi.fn(async () => ({ accessToken: 'tok', username: 'reader_o
 vi.mock('@/lib/auth/session', () => ({ requireAuth }))
 vi.mock('next/cache', () => ({ cacheLife: vi.fn() }))
 
-const { clearCommunityPanels, getCommunityPanel, PANEL_TTL_MS } =
+const { clearCommunityPanels, getCommunityPanel, getWidgetFlairs, PANEL_TTL_MS } =
   await import('@/lib/reddit/community-panel')
 const { RedditForbiddenError, RedditNotFoundError, RedditApiError, RedditAuthError } =
   await import('@/lib/reddit/errors')
@@ -172,6 +172,33 @@ describe('getCommunityPanel', () => {
           { text: 'Old', link: { href: 'https://www.reddit.com/r/ferns/wiki', internal: false } },
         ],
       },
+    ])
+  })
+
+  it('keeps a menu or button link to old.reddit.com outside for a community home or listing', async () => {
+    const urls = [
+      'https://old.reddit.com/r/ferns',
+      'http://old.reddit.com/r/ferns/new/',
+      'https://old.reddit.com/r/ferns/top?t=week',
+      'https://old.reddit.com/r/ferns/comments/abc123/a_title/',
+      'https://www.reddit.com/r/ferns',
+    ]
+    const items = {
+      menu: { kind: 'menu', data: urls.map((url) => ({ text: url, url })) },
+      buttons: { kind: 'button', buttons: [{ kind: 'text', text: 'Old', url: urls[0] }] },
+    }
+    const layout = { topbar: { order: ['menu'] }, sidebar: { order: ['buttons'] } }
+    reddit({ widgets: { items, layout } })
+    const panel = await getCommunityPanel('ferngrowers', T0)
+    expect(panel?.bookmarks?.map((item) => ('link' in item ? item.link : null))).toEqual([
+      { href: 'https://old.reddit.com/r/ferns', internal: false },
+      { href: 'https://old.reddit.com/r/ferns/new/', internal: false },
+      { href: 'https://old.reddit.com/r/ferns/top?t=week', internal: false },
+      { href: '/r/ferns/comments/abc123/a_title', internal: true },
+      { href: '/r/ferns', internal: true },
+    ])
+    expect(panel?.widgets).toMatchObject([
+      { buttons: [{ link: { href: 'https://old.reddit.com/r/ferns', internal: false } }] },
     ])
   })
 
@@ -360,5 +387,53 @@ describe('getCommunityPanel', () => {
         ],
       },
     ])
+  })
+})
+
+describe('getWidgetFlairs', () => {
+  const widgets = {
+    items: {
+      flair: {
+        kind: 'post-flair',
+        order: ['tpl-1'],
+        templates: {
+          'tpl-1': { text: 'Highlight', backgroundColor: '#ffd635', textColor: 'dark' },
+        },
+      },
+    },
+    layout: { sidebar: { order: ['flair'] } },
+  }
+  const highlight = {
+    templateId: 'tpl-1',
+    filter: 'Highlight',
+    backgroundColor: '#ffd635',
+    textColor: 'dark',
+  }
+
+  it('shares the sidebar’s one read of the widgets, asked for at the same time', async () => {
+    reddit({ widgets })
+    const [flairs] = await Promise.all([
+      getWidgetFlairs('ferngrowers', { read: true }),
+      getCommunityPanel('ferngrowers'),
+    ])
+    expect(flairs).toMatchObject([highlight])
+    expect(paths().filter((url) => url.endsWith('/api/widgets'))).toHaveLength(1)
+  })
+
+  it('asks Reddit nothing unless it is told to read', async () => {
+    reddit({ widgets })
+    expect(await getWidgetFlairs('ferngrowers')).toEqual([])
+    expect(paths()).toEqual([])
+    await getCommunityPanel('ferngrowers')
+    redditFetch.mockClear()
+    expect(await getWidgetFlairs('FernGrowers')).toMatchObject([highlight])
+    expect(paths()).toEqual([])
+  })
+
+  it('has none for a name that isn’t one, or a community Reddit refuses', async () => {
+    expect(await getWidgetFlairs('no such', { read: true })).toEqual([])
+    reddit({ about: {} })
+    redditFetch.mockRejectedValue(new RedditForbiddenError('private'))
+    expect(await getWidgetFlairs('ferngrowers', { read: true })).toEqual([])
   })
 })

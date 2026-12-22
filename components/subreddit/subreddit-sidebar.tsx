@@ -2,6 +2,8 @@ import { Suspense } from 'react'
 
 import { CommunitySidebar } from '@/components/design/community/community-sidebar'
 import { SubscribeButton } from '@/components/islands/subscribe-button'
+import { UserFlairControl } from '@/components/islands/user-flair'
+import { getMyAvatar } from '@/components/shell/my-avatar'
 import { requireAuth } from '@/lib/auth/session'
 import { addressName } from '@/lib/community-address'
 import { isPseudoSubreddit } from '@/lib/feed/feed-source'
@@ -54,6 +56,7 @@ async function Sidebar({ details, params, searchParams }: SidebarProps) {
   // Nobody can follow themselves, so your own profile has no Follow button.
   // The panel was read with this session, so this asks Reddit nothing.
   const { username: viewer } = await requireAuth()
+  const { userFlair } = panel
   const own = (kind: 'community' | 'user', username: string) =>
     kind === 'user' && isOwnProfile(viewer, username)
 
@@ -80,6 +83,19 @@ async function Sidebar({ details, params, searchParams }: SidebarProps) {
         )
       }
       panel={panel}
+      userFlair={
+        userFlair ? (
+          <UserFlairControl
+            avatar={await getMyAvatar()}
+            editable={userFlair.assignable}
+            flair={userFlair.flair}
+            name={panel.name}
+            templateId={userFlair.templateId}
+            text={userFlair.flair?.text}
+            username={viewer}
+          />
+        ) : undefined
+      }
     />
   )
 }

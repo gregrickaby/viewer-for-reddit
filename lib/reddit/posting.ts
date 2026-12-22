@@ -7,7 +7,7 @@ import { redditFetch } from './client'
 import { RedditForbiddenError, RedditNotFoundError } from './errors'
 import { parseResponse } from './listing'
 import { mapSubreddit } from './mappers/community'
-import { flairChoiceParts } from './mappers/shared'
+import { mapFlairChoices } from './mappers/shared'
 import { isSubredditName } from './names'
 import { optionalRead } from './optional-read'
 import { readSubreddit } from './reads'
@@ -57,15 +57,7 @@ async function getFlair(name: string, required: boolean): Promise<PostingFlair |
           method: 'POST',
           form: { is_newlink: true },
         })
-        const choices = (parseResponse(json, FlairSelector, path).choices ?? []).map((choice) => {
-          const text = choice.flair_text || 'Flair'
-          return {
-            id: choice.flair_template_id,
-            text,
-            parts: flairChoiceParts(text, choice.richtext),
-            editable: choice.flair_text_editable === true,
-          }
-        })
+        const choices = mapFlairChoices(parseResponse(json, FlairSelector, path))
         return { status: 'ready', choices }
       } catch (error) {
         if (error instanceof RedditForbiddenError) return { status: 'unavailable', choices: [] }

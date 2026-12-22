@@ -88,6 +88,14 @@ export function flairFrom(
   }
 }
 
+/** A flair with the template it was made from, when Reddit names one. */
+export function withTemplate(
+  flair: FlairView | null,
+  templateId: string | null | undefined,
+): FlairView | null {
+  return flair && templateId ? { ...flair, templateId } : flair
+}
+
 /** A post's own flair, which also links to the community's other posts with it. */
 export function postFlairFrom(...args: Parameters<typeof flairFrom>): FlairView | null {
   const flair = flairFrom(...args)
@@ -117,6 +125,30 @@ export function flairChoiceParts(
   if (parts.length > 0) return parts
   const names = text.match(EMOJI_CODE)?.map((code) => code.slice(1, -1)) ?? []
   return [{ kind: 'text', text: names.join(' ') || text }]
+}
+
+/** Reddit's `flairselector` answer as flairs to pick. */
+export function mapFlairChoices({
+  choices,
+}: {
+  choices?:
+    | {
+        flair_template_id: string
+        flair_text?: string | null
+        flair_text_editable?: boolean | null
+        richtext?: FlairRichtext[] | null
+      }[]
+    | null
+}) {
+  return (choices ?? []).map((choice) => {
+    const text = choice.flair_text || 'Flair'
+    return {
+      id: choice.flair_template_id,
+      text,
+      parts: flairChoiceParts(text, choice.richtext),
+      editable: choice.flair_text_editable === true,
+    }
+  })
 }
 
 /** Reddit's permalink as an app route, or `fallback` when it isn't one we render. */

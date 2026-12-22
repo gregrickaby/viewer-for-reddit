@@ -6,6 +6,8 @@ import { postView, subredditView } from '@/tests/helpers/views'
 const getFeed = vi.fn()
 const getSubreddit = vi.fn(async (name: string) => subredditView({ name }))
 vi.mock('@/lib/reddit/reads', () => ({ getFeed, getSubreddit }))
+const getWidgetFlairs = vi.fn()
+vi.mock('@/lib/reddit/community-panel', () => ({ getWidgetFlairs }))
 vi.mock('@/lib/settings', () => ({
   getSettings: vi.fn(async () => ({ theme: 'system', blurNsfw: false, feedView: 'card' })),
 }))
@@ -41,6 +43,8 @@ function draw(searchParams: Record<string, string>, name = 'pics') {
 
 beforeEach(() => {
   getFeed.mockReset()
+  getWidgetFlairs.mockReset()
+  getWidgetFlairs.mockResolvedValue([])
   getFeed.mockResolvedValue({ items: [postView()], after: 't3_next', before: null })
 })
 
@@ -58,6 +62,26 @@ describe('a community filtered by flair', () => {
     expect(html).toContain(`href="/r/pics?${F}&amp;sort=new&amp;after=t3_next&amp;count=25"`)
     expect(html).toContain('Relevance')
     expect(html).not.toContain('Rising')
+  })
+
+  it('colors the bar’s chip and a gray post flair from the sidebar’s flairs', async () => {
+    const flair = {
+      text: 'Highlight',
+      parts: [{ kind: 'text' as const, text: 'Highlight' }],
+      backgroundColor: null,
+      textColor: 'dark' as const,
+      filter: 'Highlight',
+    }
+    getFeed.mockResolvedValue({ items: [{ ...postView(), flair }], after: null, before: null })
+    getWidgetFlairs.mockResolvedValue([{ ...flair, backgroundColor: '#ffd635' }])
+    const html = await draw({ f: 'flair_name:"Highlight"' })
+    expect(html.match(/background-color:#ffd635/g)).toHaveLength(2)
+    expect(getWidgetFlairs).toHaveBeenCalledWith('pics', { read: true })
+  })
+
+  it('reads no widgets when every flair has its color', async () => {
+    await draw({})
+    expect(getWidgetFlairs).not.toHaveBeenCalled()
   })
 
   it('shows a pinned post that matches as a post, not as a highlight', async () => {

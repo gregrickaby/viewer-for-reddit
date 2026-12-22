@@ -181,7 +181,9 @@ const CHIP_FEED: Json[] = links(3)
       stickied: false,
       link_flair_text: flair,
       link_flair_richtext: [],
-      link_flair_background_color: '#0079d3',
+      // Highlight posts come without a color of their own, which the widget below has.
+      link_flair_background_color: flair === 'Highlight' ? '' : '#ff4500',
+      link_flair_template_id: flair === 'Highlight' ? 'a' : 'b',
       link_flair_text_color: 'light',
     }
   })
@@ -241,6 +243,8 @@ const isoNow = () => Math.floor(Date.now() / 1000)
 
 interface State {
   liveBody: string
+  /** The reader's flair in r/chipfern. */
+  userFlair: { id: string; text: string } | null
   /** Space-separated scopes the next sign-ins are not granted, for a session from before one was added. */
   omitScope: string
   /** Refresh tokens are turned down, as after a reader removes the app's access. */
@@ -272,6 +276,7 @@ interface State {
 function freshState(): State {
   return {
     liveBody: 'Score: 0-0',
+    userFlair: null,
     omitScope: '',
     revoked: false,
     liveComments: [],
@@ -415,6 +420,26 @@ function subreddit(name: string): Json {
     allow_videos: true,
     allow_galleries: true,
     user_is_subscriber: state.subscribed.has(String(base.display_name).toLowerCase()),
+    ...userFlair(name),
+  }
+}
+
+/** Only r/chipfern has user flair, which the reader picks from two. */
+const USER_FLAIRS = [
+  { flair_template_id: 'fan', flair_text: 'Fern fan', flair_text_editable: false },
+  { flair_template_id: 'own', flair_text: 'Write your own', flair_text_editable: true },
+]
+
+function userFlair(name: string): Json {
+  if (name.toLowerCase() !== 'chipfern') return { user_flair_enabled_in_sr: false }
+  return {
+    user_flair_enabled_in_sr: true,
+    can_assign_user_flair: true,
+    user_flair_richtext: [],
+    user_flair_template_id: state.userFlair?.id ?? null,
+    user_flair_text: state.userFlair?.text ?? null,
+    user_flair_background_color: '',
+    user_flair_text_color: 'dark',
   }
 }
 
@@ -793,6 +818,7 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
       choices: [{ flair_template_id: 'news-1', flair_text: 'News', flair_text_editable: false }],
     })
   }
+  if (p === '/r/chipfern/api/flairselector') return send(response, 200, { choices: USER_FLAIRS })
   if (p.endsWith('/api/flairselector')) return send(response, 200, { choices: [] })
 
   // Writes: optionally slow or failing.
@@ -806,6 +832,13 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     }
   }
 
+  if (p === '/r/chipfern/api/selectflair') {
+    const picked = USER_FLAIRS.find((flair) => flair.flair_template_id === form.flair_template_id)
+    state.userFlair = picked
+      ? { id: picked.flair_template_id, text: String(form.text ?? picked.flair_text) }
+      : null
+    return send(response, 200, { json: { errors: [] } })
+  }
   if (p === '/api/v1/me') return send(response, 200, ME)
   // A banned community: every read of it is a 404 whose body says why.
   if (/^\/r\/bannedfern\//.test(p))

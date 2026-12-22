@@ -2,7 +2,7 @@ import 'server-only'
 
 import * as z from 'zod'
 
-import { SubredditSchema } from './generated'
+import { FlairRichtextSchema, SubredditSchema } from './generated'
 import { thing } from './things'
 
 /**
@@ -41,6 +41,14 @@ export const Subreddit = SubredditSchema.pick({
   link_flair_enabled: true,
   wiki_enabled: true,
 }).extend({
+  // The reader's own flair here. One odd field drops only itself.
+  user_flair_enabled_in_sr: z.boolean().nullish().catch(undefined),
+  can_assign_user_flair: z.boolean().nullish().catch(undefined),
+  user_flair_template_id: z.string().nullish().catch(undefined),
+  user_flair_text: z.string().nullish().catch(undefined),
+  user_flair_background_color: z.string().nullish().catch(undefined),
+  user_flair_text_color: z.string().nullish().catch(undefined),
+  user_flair_richtext: z.array(FlairRichtextSchema).nullish().catch(undefined),
   wiki_enabled: z.boolean().nullish(),
   allow_galleries: z.boolean().nullish(),
   allow_images: z.boolean().nullish(),

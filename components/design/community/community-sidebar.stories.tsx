@@ -3,6 +3,7 @@ import { expect, userEvent } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { CommunitySidebar } from '@/components/design/community/community-sidebar'
+import { UserFlair } from '@/components/design/community/user-flair'
 import { byTheme, interact, withMoves } from '@/components/design/story/play'
 import { sampleAvatar, sampleImage } from '@/components/design/story/sample-media'
 import { Button } from '@/components/design/ui/button'
@@ -292,4 +293,30 @@ export const Bookmarks = meta.story({
       await expect(inside).toBeVisible()
     })
   }),
+})
+
+/** The reader's own flair block sits under the community's facts, over its bookmarks. */
+export const WithUserFlair = meta.story({
+  name: 'With user flair',
+  args: {
+    userFlair: (
+      <UserFlair
+        avatar={sampleAvatar(2)}
+        editable
+        flair={{
+          backgroundColor: null,
+          parts: [{ kind: 'text', text: 'Frond counter' }],
+          textColor: 'dark',
+        }}
+        panelId="sidebar-user-flair"
+        username="fern_reader"
+      >
+        Flairs
+      </UserFlair>
+    ),
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('heading', { name: 'User flair' })).toBeVisible()
+    await expect(canvas.getByText('u/fern_reader')).toBeVisible()
+  },
 })

@@ -6,6 +6,7 @@ import type {
   CommunityBookmark,
   CommunityPanelView,
   CommunityRuleView,
+  FlairView,
   SubredditView,
 } from '@/lib/view-models'
 
@@ -13,7 +14,7 @@ import { redditFetch } from './client'
 import { RedditForbiddenError, RedditNotFoundError } from './errors'
 import { parseResponse } from './listing'
 import { mapRules, mapWidgets, type PanelWidget } from './mappers/community-panel'
-import { memberUsername } from './names'
+import { isSubredditName, memberUsername } from './names'
 import { optionalRead } from './optional-read'
 import { secondsUntilAllowed } from './rate-limit'
 import { getMySubscriptions, getSubreddit } from './reads'
@@ -92,6 +93,9 @@ interface Keys {
   now: number
 }
 
+/** Reads under way, so two parts of a page that want the same one make it once. */
+const reading = new Map<string, Promise<unknown[]>>()
+
 /** Rules or widgets, from the saved copy or from Reddit. A failed read is an empty list. */
 async function part<T>(
   { saved, label, read }: Part<T>,
@@ -99,9 +103,12 @@ async function part<T>(
 ): Promise<T[]> {
   const hit = (shared === null ? null : saved.get(shared, now)) ?? saved.get(own, now)
   if (hit) return hit
+  const flight = `${label}/${own}`
+  const running = reading.get(flight)
+  if (running) return running as Promise<T[]>
   if (lowBudget(auth)) return []
 
-  return optionalRead(label, async () => {
+  const request = optionalRead(label, async () => {
     try {
       const value = await read(auth.accessToken)
       saved.set(shared ?? own, value, now)
@@ -112,7 +119,9 @@ async function part<T>(
       saved.set(own, [], now)
       return []
     }
-  }, [])
+  }, []).finally(() => reading.delete(flight))
+  reading.set(flight, request)
+  return request
 }
 
 async function readAbout(
@@ -142,6 +151,59 @@ function bookmarksOf(subreddit: SubredditView, widgets: PanelWidget[]): Communit
   return [{ text: 'Wiki', link: { href, internal: false } }, ...items]
 }
 
+/** Which saved copies are this reader's to look at, and where a new one goes. */
+function keysFor(auth: Auth, subreddit: SubredditView, name: string, now?: number): Keys {
+  const { type } = subreddit
+  const readableByAnyone =
+    (type === 'public' || type === 'restricted') && !subreddit.quarantined && !subreddit.moderated
+  const id = name.toLowerCase()
+  return {
+    auth,
+    shared: readableByAnyone ? `public/${id}` : null,
+    own: `reader/${auth.username}/${id}`,
+    // Read after the session: a page can't take the time while it is still prerendering.
+    now: now ?? Date.now(),
+  }
+}
+
+function widgetsPart(name: string): Part<PanelWidget> {
+  return {
+    saved: savedWidgets,
+    label: 'community-widgets',
+    read: async (token) => {
+      const path = `/r/${name}/api/widgets`
+      const json = await redditFetch(path, { token })
+      return mapWidgets(parseResponse(json, WidgetsResponse, path))
+    },
+  }
+}
+
+/**
+ * The flairs of a community's sidebar widget, for the colors of flairs Reddit sends without one.
+ * It looks at what is saved or being read, and asks Reddit only with `read`, which a page that
+ * draws the sidebar passes: the two then share one read.
+ */
+export async function getWidgetFlairs(
+  name: string,
+  { read = false }: { read?: boolean } = {},
+): Promise<FlairView[]> {
+  if (!isSubredditName(name) || memberUsername(name)) return []
+  const auth = await requireAuth()
+  const id = name.toLowerCase()
+  const own = `reader/${auth.username}/${id}`
+  const now = Date.now()
+  let widgets =
+    savedWidgets.get(`public/${id}`, now) ??
+    savedWidgets.get(own, now) ??
+    ((await reading.get(`community-widgets/${own}`)) as PanelWidget[] | undefined)
+  if (!widgets && read && !lowBudget(auth)) {
+    const subreddit = await readAbout(name, undefined)
+    if (!subreddit || subreddit.kind === 'user') return []
+    widgets = await part(widgetsPart(name), keysFor(auth, subreddit, name))
+  }
+  return (widgets ?? []).flatMap((widget) => (widget.kind === 'flair' ? widget.flairs : []))
+}
+
 /**
  * A community's sidebar, or null when it can't be shown. Callers check `name` with
  * `isSubredditName` first. Other failures are thrown, for `optionalRead`. A page that already
@@ -158,16 +220,7 @@ export async function getCommunityPanel(
   if (!subreddit) return null
 
   const { type } = subreddit
-  const readableByAnyone =
-    (type === 'public' || type === 'restricted') && !subreddit.quarantined && !subreddit.moderated
-  const id = name.toLowerCase()
-  const keys: Keys = {
-    auth,
-    shared: readableByAnyone ? `public/${id}` : null,
-    own: `reader/${auth.username}/${id}`,
-    // Read after the session: a page can't take the time while it is still prerendering.
-    now: now ?? Date.now(),
-  }
+  const keys = keysFor(auth, subreddit, name, now)
   // A profile has no rules or widgets of its own.
   const [rules, widgets] =
     subreddit.kind === 'user' || memberUsername(name)
@@ -181,18 +234,7 @@ export async function getCommunityPanel(
             },
             keys,
           ),
-          part(
-            {
-              saved: savedWidgets,
-              label: 'community-widgets',
-              read: async (token) => {
-                const path = `/r/${name}/api/widgets`
-                const json = await redditFetch(path, { token })
-                return mapWidgets(parseResponse(json, WidgetsResponse, path))
-              },
-            },
-            keys,
-          ),
+          part(widgetsPart(name), keys),
         ])
 
   const bookmarks = subreddit.kind === 'user' ? [] : bookmarksOf(subreddit, widgets)
@@ -214,6 +256,9 @@ export async function getCommunityPanel(
     rules,
     widgets: widgets.filter((widget) => widget.kind !== 'menu'),
     ...(bookmarks.length > 0 ? { bookmarks } : {}),
+    ...(subreddit.userFlair && subreddit.kind !== 'user' && !memberUsername(name)
+      ? { userFlair: subreddit.userFlair }
+      : {}),
   }
 }
 

@@ -12,7 +12,7 @@ import type {
   CommunityWidgetView,
 } from '@/lib/view-models'
 
-import { hexColor, postFlairFrom } from './shared'
+import { hexColor, postFlairFrom, withTemplate } from './shared'
 
 export function mapRules(
   rules: { short_name: string; description_html?: string | null }[],
@@ -23,11 +23,25 @@ export function mapRules(
   }))
 }
 
+/** A community's home or one of its listings. */
+const COMMUNITY_PAGE = /^\/r\/[^/]+(?:\/(?:best|hot|new|top|rising|controversial|gilded))?\/?$/i
+
 /** A widget's address, which may be relative to reddit.com, as an app route or a safe outside link. */
 function link(raw: string | null | undefined): CommunityLink | null {
   if (!raw) return null
   const safe = safeLinkUrl(URL.parse(raw.trim(), 'https://www.reddit.com')?.href)
   return safe ? resolveRedditLink(safe) : null
+}
+
+/**
+ * A menu or button link. One to a community's page on old.reddit.com asks for the old site, so it
+ * stays outside.
+ */
+function namedLink(raw: string | null | undefined): CommunityLink | null {
+  const url = raw ? URL.parse(raw.trim(), 'https://www.reddit.com') : null
+  if (url?.hostname !== 'old.reddit.com' || !COMMUNITY_PAGE.test(url.pathname)) return link(raw)
+  url.protocol = 'https:'
+  return { href: url.href, internal: false }
 }
 
 /** The topbar's menu, which the panel shows as the community's bookmarks. */
@@ -40,7 +54,7 @@ export type PanelWidget = CommunityWidgetView | MenuView
 
 function menuLinks(entries: { text: string; url: string }[]) {
   return entries.flatMap(({ text, url }) => {
-    const resolved = link(url)
+    const resolved = namedLink(url)
     return resolved ? [{ text, link: resolved }] : []
   })
 }
@@ -58,7 +72,7 @@ function mapWidget(widget: RedditWidget): PanelWidget | null {
         const image = picture ? safeMediaUrl(button.url) : null
         return {
           text: button.text,
-          link: link(picture ? button.linkUrl : button.url),
+          link: namedLink(picture ? button.linkUrl : button.url),
           image,
           width: image ? (button.width ?? null) : null,
           height: image ? (button.height ?? null) : null,
@@ -122,11 +136,14 @@ function mapWidget(widget: RedditWidget): PanelWidget | null {
     case 'post-flair': {
       const flairs = widget.order.flatMap((id) => {
         const template = widget.templates[id]
-        const flair = postFlairFrom(
-          template?.text,
-          template?.backgroundColor,
-          template?.textColor,
-          template?.richtext,
+        const flair = withTemplate(
+          postFlairFrom(
+            template?.text,
+            template?.backgroundColor,
+            template?.textColor,
+            template?.richtext,
+          ),
+          id,
         )
         return flair ? [flair] : []
       })

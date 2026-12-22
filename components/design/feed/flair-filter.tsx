@@ -1,4 +1,4 @@
-import { Flair } from '@/components/design/people/author-marks'
+import { Flair, type FlairProps } from '@/components/design/people/author-marks'
 import { ButtonLink } from '@/components/design/ui/button'
 
 import styles from './flair-filter.module.css'
@@ -11,10 +11,13 @@ import styles from './flair-filter.module.css'
  */
 export function FlairFilter({
   clearHref,
+  color,
   label,
 }: {
   /** The community's address without the filter. */
   clearHref: string
+  /** The flair's own colors. Without them the chip is the neutral gray. */
+  color?: Pick<FlairProps, 'backgroundColor' | 'textColor'>
   /** The flair's text. */
   label: string
 }) {
@@ -24,9 +27,9 @@ export function FlairFilter({
         <span>Posts with flair</span>
         <Flair
           flair={{
-            backgroundColor: null,
+            backgroundColor: color?.backgroundColor ?? null,
             parts: [{ kind: 'text', text: label }],
-            textColor: 'dark',
+            textColor: color?.textColor ?? 'dark',
           }}
         />
       </div>

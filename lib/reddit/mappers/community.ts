@@ -8,7 +8,7 @@ import type { RedditMulti } from '@/lib/reddit/schemas/multi'
 import type { RedditSubreddit } from '@/lib/reddit/schemas/subreddit'
 import type { MeView, MultiView, SubredditView, UserView } from '@/lib/view-models'
 
-import { hexColor } from './shared'
+import { flairFrom, hexColor } from './shared'
 
 /** Communities and followed users (`subreddit_type: "user"`, `display_name: "u_<name>"`). */
 export function mapSubreddit(subreddit: RedditSubreddit): SubredditView {
@@ -34,6 +34,23 @@ export function mapSubreddit(subreddit: RedditSubreddit): SubredditView {
     moderated: subreddit.user_is_moderator ?? false,
     createdUtc: subreddit.created_utc,
     ...(subreddit.wiki_enabled ? { wiki: true } : {}),
+    ...userFlairOf(subreddit),
+  }
+}
+
+/** Nothing when user flair is off, or there is none to show and none to pick. */
+function userFlairOf(subreddit: RedditSubreddit): Pick<SubredditView, 'userFlair'> {
+  if (subreddit.user_flair_enabled_in_sr !== true) return {}
+  const flair = flairFrom(
+    subreddit.user_flair_text,
+    subreddit.user_flair_background_color,
+    subreddit.user_flair_text_color,
+    subreddit.user_flair_richtext,
+  )
+  const assignable = subreddit.can_assign_user_flair === true
+  if (!flair && !assignable) return {}
+  return {
+    userFlair: { flair, assignable, templateId: subreddit.user_flair_template_id ?? null },
   }
 }
 

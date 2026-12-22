@@ -19,6 +19,7 @@ import {
   hexColor,
   removalFrom,
   toVote,
+  withTemplate,
 } from './shared'
 
 /** Reddit's `live` suggested sort is the same newest-first order as `new`. */
@@ -61,11 +62,14 @@ export function mapPost(link: RedditLink, viewer: string | null = null): PostVie
     distinguished: distinguishedFrom(link.distinguished),
     removal,
     mine: viewer !== null && !removal && link.author.toLowerCase() === viewer.toLowerCase(),
-    flair: postFlairFrom(
-      link.link_flair_text,
-      link.link_flair_background_color,
-      link.link_flair_text_color,
-      link.link_flair_richtext,
+    flair: withTemplate(
+      postFlairFrom(
+        link.link_flair_text,
+        link.link_flair_background_color,
+        link.link_flair_text_color,
+        link.link_flair_richtext,
+      ),
+      link.link_flair_template_id,
     ),
     // A deleted account keeps no flair.
     authorFlair: authorName(link.author)

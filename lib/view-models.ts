@@ -43,6 +43,8 @@ export interface FlairView {
   textColor: 'light' | 'dark'
   /** The raw text a post flair filter searches for. Unset when the flair can't be filtered by. */
   filter?: string
+  /** The community's flair template it was made from, when Reddit names it. */
+  templateId?: string
 }
 
 // ── Media ────────────────────────────────────────────────────────────────────
@@ -313,6 +315,8 @@ export interface SubredditView {
   createdUtc: number
   /** Set when the community has a wiki. */
   wiki?: boolean
+  /** The reader's flair here, from the community's about page. */
+  userFlair?: UserFlairView
 }
 
 /** A link in a widget: an app route, or an outside address. */
@@ -384,6 +388,16 @@ export type CommunityWidgetView =
   | { kind: 'moderators'; title: string; names: string[] }
   | { kind: 'rules' }
 
+/** The reader's own flair in a community that has user flair. */
+export interface UserFlairView {
+  /** Null when they have none. */
+  flair: FlairView | null
+  /** The flair's template, when Reddit names it. */
+  templateId: string | null
+  /** The community lets the reader pick their own. */
+  assignable: boolean
+}
+
 /** What a community's sidebar shows. */
 export interface CommunityPanelView {
   /** Without `r/` or `u_`. */
@@ -405,6 +419,8 @@ export interface CommunityPanelView {
   widgets: CommunityWidgetView[]
   /** The community's menu of links, its wiki first. */
   bookmarks?: CommunityBookmark[]
+  /** The reader's own: never from a saved copy. Unset when there is nothing to show. */
+  userFlair?: UserFlairView
 }
 
 export interface UserView {

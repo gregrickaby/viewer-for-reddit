@@ -27,6 +27,20 @@ export const On = meta.story({
 })
 
 /**
+ * The chip in the flair's own color, as the community's sidebar lists it.
+ *
+ * @summary a flair with a color
+ */
+export const WithColor = meta.story({
+  name: 'With color',
+  args: { color: { backgroundColor: '#ffd635', textColor: 'dark' } },
+  play: async ({ canvas }) => {
+    const chip = canvas.getByText('Highlight')
+    await expect(getComputedStyle(chip).backgroundColor).toBe('rgb(255, 214, 53)')
+  },
+})
+
+/**
  * A long flair is cut short, and the way back stays whole.
  *
  * @summary a very long flair

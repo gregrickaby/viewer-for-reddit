@@ -18,7 +18,9 @@ import { feedRoute } from '@/lib/feed/feed-route'
 import { isCommunityFeed } from '@/lib/feed/feed-source'
 import { SORT_LABELS, TIME_RANGE_LABELS } from '@/lib/feed/sorts'
 import { withoutEmojiCodes } from '@/lib/format'
+import { getWidgetFlairs } from '@/lib/reddit/community-panel'
 import { RedditForbiddenError } from '@/lib/reddit/errors'
+import { optionalRead } from '@/lib/reddit/optional-read'
 import { getFeed, getSubreddit, type FeedSource } from '@/lib/reddit/reads'
 import { requestTime } from '@/lib/request-time'
 import { getSettings, type FeedView } from '@/lib/settings'
@@ -41,6 +43,7 @@ import {
 } from '@/lib/url-state'
 import type { Page, PostView } from '@/lib/view-models'
 
+import { colorPostFlairs } from './color-flairs'
 import { HomePosts } from './home-posts'
 import posts from './home-posts.module.css'
 import styles from './listing-feed.module.css'
@@ -183,8 +186,13 @@ async function ListingFeedBody({
 
   return (
     <>
-      {flair === null ? null : (
-        <FlairFilter clearHref={base} label={withoutEmojiCodes(flair) || flair} />
+      {flair === null || source.type !== 'subreddit' ? null : (
+        // The chip is gray until the community's flairs are read, and stays so without them.
+        <Suspense
+          fallback={<FlairFilter clearHref={base} label={withoutEmojiCodes(flair) || flair} />}
+        >
+          <ColoredFlairFilter clearHref={base} community={source.name} flair={flair} />
+        </Suspense>
       )}
       {source.type === 'subreddit' && isCommunityFeed(source) ? (
         // A sibling of the posts, so neither waits for the other. The empty box holds its place.
@@ -213,6 +221,29 @@ async function ListingFeedBody({
         />
       </Suspense>
     </>
+  )
+}
+
+async function ColoredFlairFilter({
+  clearHref,
+  community,
+  flair,
+}: {
+  clearHref: string
+  community: string
+  flair: string
+}) {
+  const known = await optionalRead(
+    'flair-colors',
+    () => getWidgetFlairs(community, { read: true }),
+    [],
+  )
+  return (
+    <FlairFilter
+      clearHref={clearHref}
+      color={known.find((entry) => entry.filter === flair && entry.backgroundColor)}
+      label={withoutEmojiCodes(flair) || flair}
+    />
   )
 }
 
@@ -280,6 +311,9 @@ async function ListingFeedPosts({
       panel
     )
   }
+  if (own && source.type === 'subreddit') {
+    page = { ...page, items: await colorPostFlairs(page.items, source.name, true) }
+  }
   // The action builds the address itself; only which of a custom feed's two it is comes from here.
   const mine = base.startsWith('/m/')
   const request: PullRequest = { type: 'listing', source, mine, query }
@@ -317,7 +351,11 @@ export async function drawListing(
     own && flair === undefined && !query.after && !query.before
       ? page.items.filter((post) => post.flags.stickied)
       : []
-  const items = pinned.length > 0 ? page.items.filter((post) => !post.flags.stickied) : page.items
+  const unpinned =
+    pinned.length > 0 ? page.items.filter((post) => !post.flags.stickied) : page.items
+  // A pull to refresh reads the posts alone, so it colors them from the saved widgets.
+  const items =
+    own && source.type === 'subreddit' ? await colorPostFlairs(unpinned, source.name) : unpinned
 
   const row = pinned.length > 0 ? <CommunityHighlights items={pinned.map(mapHighlight)} /> : null
   const first = items[0]?.fullname

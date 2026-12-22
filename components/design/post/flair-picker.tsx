@@ -44,7 +44,7 @@ interface FlairPickerProps {
 }
 
 /** A flair's words and emoji. An emoji is named only when there are no words to name the flair. */
-function FlairName({ choice: { parts, text } }: { choice: FlairChoice }) {
+export function FlairName({ choice: { parts, text } }: { choice: FlairChoice }) {
   if (!parts) return text
   const worded = parts.some((part) => part.kind === 'text' && part.text.trim())
   return parts.map((part, index) =>

@@ -390,7 +390,10 @@ export function CommunitySidebar({
   communityJoin,
   join,
   panel,
+  userFlair,
 }: {
+  /** The reader's own flair block, under the community's facts. */
+  userFlair?: ReactNode
   /** The flair the page is filtered by, marked as current among the flairs. */
   activeFlair?: string | null
   /** The reader's blur setting: NSFW pictures are blurred. */
@@ -449,6 +452,7 @@ export function CommunitySidebar({
           </p>
         ) : null}
       </section>
+      {userFlair ? <Section title="User flair">{userFlair}</Section> : null}
       {panel.bookmarks?.length ? <Bookmarks items={panel.bookmarks} /> : null}
       {widgets.map((widget, index) =>
         widget.kind === 'rules' ? (
