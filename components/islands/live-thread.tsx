@@ -80,7 +80,12 @@ interface Watch {
   gaveUp: boolean
   /** Why watching stopped for good, when the reader's session ended. */
   signedOut: string | null
+  /** False once the thread no longer takes new comments, such as when it locks. */
+  watching: boolean
 }
+
+/** The default for a thread that draws no comments: one value, so it never reads as a change. */
+const NOTHING_DRAWN: string[] = []
 
 const WatchContext = createContext<Watch | null>(null)
 
@@ -90,6 +95,8 @@ interface Props {
   bodyHash: string
   /** The signed-in username, for a reply's pending item on a streamed comment. */
   me?: string
+  /** Whether to poll. The thread stays under this island either way, so nothing remounts. */
+  watching?: boolean
   children: ReactNode
 }
 
@@ -98,7 +105,7 @@ interface Props {
  * (`pollThreadLive`); this island decides when to ask, and where the answer goes: new
  * comments into `LiveComments`, an edited post body into `LiveBody`.
  */
-export function LiveThread({ id, cursor, bodyHash, me = '', children }: Props) {
+export function LiveThread({ id, cursor, bodyHash, me = '', watching = true, children }: Props) {
   const [comments, setComments] = useState<LiveItem[]>([])
   const [body, setBody] = useState<Watch['body']>(null)
   const [paused, setPaused] = useState(false)
@@ -182,13 +189,15 @@ export function LiveThread({ id, cursor, bodyHash, me = '', children }: Props) {
     if (items.length === 0 && !changed) return 'idle'
     if (items.length > 0) play(items)
     return 'continue'
-  }, !paused)
+  }, watching && !paused)
 
   const watch: Watch = {
     comments,
     trimmed,
-    body,
-    numComments,
+    // A thread no longer watched shows what the page rendered, which is the newer.
+    body: watching ? body : null,
+    numComments: watching ? numComments : null,
+    watching,
     paused,
     setPaused,
     gaveUp,
@@ -197,7 +206,14 @@ export function LiveThread({ id, cursor, bodyHash, me = '', children }: Props) {
 
   return (
     <WatchContext value={watch}>
-      <ThreadMeProvider me={me}>{children}</ThreadMeProvider>
+      <ThreadMeProvider
+        me={me}
+        onDeleted={(thing) =>
+          setComments((current) => current.filter((comment) => comment.id !== thing.slice(3)))
+        }
+      >
+        {children}
+      </ThreadMeProvider>
     </WatchContext>
   )
 }
@@ -237,11 +253,11 @@ export function LiveCount({
  * anchoring holds it where supported, and this scrolls by what was added where it isn't
  * (Safari).
  */
-export function LiveComments({ rendered = [] }: { rendered?: string[] }) {
+export function LiveComments({ rendered = NOTHING_DRAWN }: { rendered?: string[] }) {
   const watch = useContext(WatchContext)
   const root = useRef<HTMLDivElement>(null)
   const height = useRef<number | null>(null)
-  const kept = useHandover(root, watch?.comments.map(({ id }) => id) ?? [], rendered)
+  const shows = useHandover(root, watch?.comments.map(({ id }) => id) ?? [], rendered)
 
   useLayoutEffect(() => {
     const next = root.current?.offsetHeight ?? 0
@@ -257,23 +273,24 @@ export function LiveComments({ rendered = [] }: { rendered?: string[] }) {
   })
 
   if (!watch) return null
-  const { trimmed, paused, setPaused, gaveUp, signedOut } = watch
-  // Once a refreshed page draws a streamed comment, the page's copy takes over.
-  const comments = watch.comments.filter(({ id }) => !rendered.includes(id) || kept.has(id))
+  const { trimmed, paused, setPaused, gaveUp, signedOut, watching } = watch
+  const comments = watch.comments.filter(({ id }) => shows(id))
 
   return (
-    <div className={styles.watch} ref={root}>
-      <LiveStatus
-        action={
-          <Button onClick={() => setPaused(!paused)} size="sm" variant="secondary">
-            {paused ? 'Resume' : 'Pause'}
-          </Button>
-        }
-        beside
-        // Paused wins: a poll loop that gave up stays so until it resumes.
-        state={paused ? 'paused' : signedOut || gaveUp ? 'unreachable' : 'live'}
-        words={signedOut ? { ...WATCH_WORDS, unreachable: signedOut } : WATCH_WORDS}
-      />
+    <div className={styles.watch} hidden={!watching && comments.length === 0} ref={root}>
+      {watching ? (
+        <LiveStatus
+          action={
+            <Button onClick={() => setPaused(!paused)} size="sm" variant="secondary">
+              {paused ? 'Resume' : 'Pause'}
+            </Button>
+          }
+          beside
+          // Paused wins: a poll loop that gave up stays so until it resumes.
+          state={paused ? 'paused' : signedOut || gaveUp ? 'unreachable' : 'live'}
+          words={signedOut ? { ...WATCH_WORDS, unreachable: signedOut } : WATCH_WORDS}
+        />
+      ) : null}
       {comments.length > 0 ? (
         <ol className={styles.updates} role="list">
           {comments.map((comment) => (

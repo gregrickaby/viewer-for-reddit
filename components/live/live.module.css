@@ -2,6 +2,10 @@
   .watch {
     display: grid;
     gap: var(--space-3);
+
+    &[hidden] {
+      display: none;
+    }
   }
 
   .updates {

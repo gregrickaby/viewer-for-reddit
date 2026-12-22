@@ -14,6 +14,7 @@ vi.mock('@/lib/toasts', () => ({ toast }))
 const writeMarkdown = vi.fn<() => Promise<void>>()
 vi.mock('@/components/islands/write-markdown', () => ({ writeMarkdown }))
 
+const { ThreadMeProvider } = await import('@/components/islands/thread-me')
 const { DesignCommentMenu } = await import('@/components/islands/design-comment-menu')
 
 const base = {
@@ -172,6 +173,18 @@ describe('DesignCommentMenu', () => {
     render(<DesignCommentMenu {...base} mine />)
     await act(async () => fireEvent.click(confirm()))
     expect(toast).toHaveBeenCalledWith({ tone: 'error', message })
+  })
+
+  it('tells a live thread the comment is deleted', async () => {
+    deleteComment.mockResolvedValue({ ok: true, data: undefined })
+    const onDeleted = vi.fn()
+    render(
+      <ThreadMeProvider me="me" onDeleted={onDeleted}>
+        <DesignCommentMenu {...base} mine />
+      </ThreadMeProvider>,
+    )
+    await act(async () => fireEvent.click(confirm()))
+    expect(onDeleted).toHaveBeenCalledWith('t1_c1')
   })
 
   it('closes the panel once the comment is deleted', async () => {

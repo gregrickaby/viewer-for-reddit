@@ -345,6 +345,12 @@
     display: block;
   }
 
+  /* A live thread shows this comment in its stream, so only its replies show here. */
+  .comment[data-replies-only] > :not(.details, .leaf, .replies),
+  .comment[data-replies-only] > :is(.details, .leaf) > :not(.replies) {
+    display: none;
+  }
+
   /* A comment with no replies yet has nothing to fold. */
   .noFold {
     display: none;

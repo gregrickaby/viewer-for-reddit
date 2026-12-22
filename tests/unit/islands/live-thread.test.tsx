@@ -7,6 +7,7 @@ vi.mock('@/app/actions/thread-live', () => ({ pollThreadLive }))
 const cover = vi.hoisted(() => ({ underPost: false }))
 vi.mock('@/components/islands/post-open', () => ({ useUnderPost: () => cover.underPost }))
 
+const { useMarkDeleted } = await import('@/components/islands/thread-me')
 const { LiveBody, LiveComments, LiveCount, LiveThread, MAX_LIVE_COMMENTS, paceComments } =
   await import('@/components/islands/live-thread')
 
@@ -408,6 +409,129 @@ describe('a streamed comment the refreshed page draws', () => {
     view.rerender(page(['mine']))
     expect(screen.queryByText('mine')).toBeNull()
     expect(screen.getByText('other')).toBeTruthy()
+  })
+})
+
+describe('a page copy with replies behind a held streamed comment', () => {
+  const held = (
+    <li>
+      <article id="c-mine">
+        <textarea aria-label="Reply to mine" />
+      </article>
+    </li>
+  )
+  const page = (rendered: string[], replies: boolean) => (
+    <section>
+      <LiveThread bodyHash="h1" cursor={cursor} id="abc123">
+        <LiveComments rendered={rendered} />
+      </LiveThread>
+      {rendered.includes('mine') ? (
+        <article aria-label="Comment by me" data-testid="page-mine" id="c-mine">
+          <details>
+            <summary>Fold</summary>
+            <p>the text</p>
+            {replies ? (
+              <ul>
+                <li>
+                  <article aria-label="Comment by you">my sent reply</article>
+                </li>
+              </ul>
+            ) : null}
+          </details>
+        </article>
+      ) : null}
+    </section>
+  )
+
+  it('keeps the replies showing, and names the comment once', async () => {
+    pollThreadLive
+      .mockResolvedValueOnce(result([], { items: [{ id: 'mine', createdUtc: 200, node: held }] }))
+      .mockResolvedValue(result([]))
+    const view = render(page([], true))
+    await tick()
+    const field = screen.getByLabelText('Reply to mine')
+    fireEvent.input(field, { target: { value: 'another' } })
+    view.rerender(page(['mine'], true))
+    await act(() => vi.advanceTimersByTimeAsync(0))
+    const copy = screen.getByTestId('page-mine')
+    expect(copy.style.display).toBe('')
+    expect(copy.hasAttribute('data-replies-only')).toBe(true)
+    expect(copy.querySelector('details')!.open).toBe(true)
+    expect(copy.hasAttribute('aria-label')).toBe(false)
+    expect(copy.getAttribute('role')).toBe('none')
+
+    fireEvent.input(field, { target: { value: '' } })
+    await act(() => vi.advanceTimersByTimeAsync(0))
+    expect(copy.hasAttribute('data-replies-only')).toBe(false)
+    expect(copy.getAttribute('aria-label')).toBe('Comment by me')
+    expect(copy.hasAttribute('role')).toBe(false)
+  })
+})
+
+describe('a streamed comment that left the page', () => {
+  const view = (rendered: string[], extra?: React.ReactNode) => (
+    <LiveThread bodyHash="h1" cursor={cursor} id="abc123">
+      {extra}
+      <LiveComments rendered={rendered} />
+    </LiveThread>
+  )
+
+  it.each(['you deleted', 'a moderator removed'])(
+    'stays gone when it is one %s after the page drew it',
+    async () => {
+      pollThreadLive.mockResolvedValueOnce(result(['mine'])).mockResolvedValue(result([]))
+      const shown = render(view([]))
+      await tick()
+      shown.rerender(view(['mine']))
+      shown.rerender(view([]))
+      expect(screen.queryByText('mine')).toBeNull()
+    },
+  )
+
+  it('never streams one the page drew before the poll brought it', async () => {
+    pollThreadLive.mockResolvedValueOnce(result(['mine'])).mockResolvedValue(result([]))
+    const shown = render(view(['mine']))
+    shown.rerender(view([]))
+    await tick()
+    expect(screen.queryByText('mine')).toBeNull()
+  })
+
+  it('still streams one Reddit is slow to list', async () => {
+    pollThreadLive.mockResolvedValueOnce(result(['slow'])).mockResolvedValue(result([]))
+    const shown = render(view(['old']))
+    await tick()
+    shown.rerender(view(['old']))
+    expect(screen.getByText('slow')).toBeTruthy()
+  })
+
+  it('leaves at once when you delete it before the page ever drew it', async () => {
+    function Delete() {
+      const markDeleted = useMarkDeleted()
+      return <button onClick={() => markDeleted('t1_mine')}>delete</button>
+    }
+    pollThreadLive.mockResolvedValueOnce(result(['mine'])).mockResolvedValue(result([]))
+    render(view([], <Delete />))
+    await tick()
+    fireEvent.click(screen.getByRole('button', { name: 'delete' }))
+    expect(screen.queryByText('mine')).toBeNull()
+  })
+})
+
+describe('a thread that stops being watched', () => {
+  it('keeps what streamed in, stops polling and drops the status line', async () => {
+    pollThreadLive.mockResolvedValueOnce(result(['goal!'])).mockResolvedValue(result([]))
+    const view = (watching: boolean) => (
+      <LiveThread bodyHash="h1" cursor={cursor} id="abc123" watching={watching}>
+        <LiveComments />
+      </LiveThread>
+    )
+    const shown = render(view(true))
+    await tick()
+    shown.rerender(view(false))
+    await tick(600_000)
+    expect(screen.getByText('goal!')).toBeTruthy()
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(pollThreadLive).toHaveBeenCalledOnce()
   })
 })
 

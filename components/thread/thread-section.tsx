@@ -166,11 +166,8 @@ export async function drawThread(thread: ThreadView, query: ThreadQuery) {
   const readOnly = post.flags.locked || post.flags.archived
   const threadBase = focusCommentId ? `${post.permalink}/${focusCommentId}` : post.permalink
   // New comments only make sense in the order they arrive, and only on a thread still moving.
-  const watching =
-    current === 'new' &&
-    !readOnly &&
-    !focusCommentId &&
-    now / 1000 - post.createdUtc < WATCH_WINDOW_SECONDS
+  const live = current === 'new' && !focusCommentId
+  const watching = live && !readOnly && now / 1000 - post.createdUtc < WATCH_WINDOW_SECONDS
 
   const sortOptions: SortOption<CommentSort>[] = COMMENT_SORTS.map((sort) => ({
     ...SORTS[sort],
@@ -220,7 +217,7 @@ export async function drawThread(thread: ThreadView, query: ThreadQuery) {
           <DesignCommentBox label="Comment" me={me} parent={post.fullname} />
         )}
 
-        {watching ? <LiveComments rendered={commentIds(comments)} /> : null}
+        {live ? <LiveComments rendered={commentIds(comments)} /> : null}
 
         <ContentReveal contentKey={current}>
           <div className={styles.tree}>
@@ -246,17 +243,19 @@ export async function drawThread(thread: ThreadView, query: ThreadQuery) {
     </>
   )
 
-  return watching ? (
+  // The same element whether or not it is watched, so a refresh that finds the thread locked
+  // or grown old remounts nothing under it. A change of order starts afresh.
+  return (
     <LiveThread
       bodyHash={bodyHashOf(post.body)}
       cursor={cursorFromTree(comments)}
       id={post.id}
+      key={live ? 'live' : 'still'}
       me={me ?? ''}
+      watching={watching}
     >
       {content}
     </LiveThread>
-  ) : (
-    content
   )
 }
 

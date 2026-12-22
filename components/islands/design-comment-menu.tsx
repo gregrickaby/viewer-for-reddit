@@ -10,6 +10,7 @@ import { ConfirmPanel } from '@/components/design/confirm-panel'
 import { formAction } from '@/lib/actions/form-action'
 import { toast } from '@/lib/toasts'
 
+import { useMarkDeleted } from './thread-me'
 import { unreachable, useEnhancedForm } from './use-enhanced-form'
 import { writeMarkdown } from './write-markdown'
 import { trackWrite } from './writes-in-flight'
@@ -133,12 +134,16 @@ export function DesignCommentMenu({
  */
 function DeleteConfirm({ id, postId, thing }: { id: string; postId: string; thing: string }) {
   const form = useRef<HTMLFormElement>(null)
+  const markDeleted = useMarkDeleted()
   const { error, formProps, isPending } = useEnhancedForm(deleteComment, {
     inlineError: true,
     optimistic: () => {},
     settled: (result) => {
       const panel = document.getElementById(id)
-      if (result.ok) panel?.hidePopover()
+      if (result.ok) {
+        panel?.hidePopover()
+        markDeleted(thing)
+      }
       // Cancel may have closed the panel while the delete was on its way: its error would go unseen.
       else if (!panel?.matches(':popover-open')) {
         toast({ tone: 'error', message: result.error.message })

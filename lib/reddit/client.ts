@@ -70,8 +70,14 @@ function apiUrl(path: string): URL {
   return url
 }
 
+/** Lets go of a body nobody will read, which would otherwise hold its connection. */
+function discard(response: Response): void {
+  // A body already read is locked, and needs no release.
+  void response.body?.cancel().catch(() => {})
+}
+
 /** Whether a 404's body says the community was banned. Reads a few kilobytes at most. */
-async function saysBanned(response: Response): Promise<boolean> {
+async function saysBanned(response: Response, signal: AbortSignal): Promise<boolean> {
   const reader = response.body?.getReader()
   if (!reader) return false
   const decoder = new TextDecoder()
@@ -84,7 +90,9 @@ async function saysBanned(response: Response): Promise<boolean> {
       text += decoder.decode(chunk.value, { stream: true })
     }
     return BannedBody.safeParse(JSON.parse(text + decoder.decode())).success
-  } catch {
+  } catch (error) {
+    // The timer also covers this read: a timeout is not "not banned".
+    if (signal.aborted) throw error
     return false
   } finally {
     await reader.cancel().catch(() => {})
@@ -138,15 +146,20 @@ async function send(path: string, request: RedditRequest, signal: AbortSignal): 
 
   recordRateLimit(response.headers)
 
-  if (response.status === 401) throw new RedditAuthError()
+  if (response.status === 401) {
+    discard(response)
+    throw new RedditAuthError()
+  }
   if (response.status === 404) {
     // Reddit answers 404 for a banned community too, and only its body says which.
-    if (/^\/r\/[^/+]+\//.test(path) && (await saysBanned(response))) {
+    if (/^\/r\/[^/+]+\//.test(path) && (await saysBanned(response, signal))) {
       throw new RedditForbiddenError('banned')
     }
+    discard(response)
     throw new RedditNotFoundError()
   }
   if (response.status === 429) {
+    discard(response)
     const reset = Number.parseFloat(response.headers.get('x-ratelimit-reset') ?? '')
     throw new RedditRateLimitError(Number.isFinite(reset) ? Math.ceil(reset) : 60)
   }
@@ -158,6 +171,7 @@ async function send(path: string, request: RedditRequest, signal: AbortSignal): 
   }
   // Reddit redirects banned/nonexistent subreddits to HTML pages instead of 404ing.
   if (response.status >= 300 && response.status < 400) {
+    discard(response)
     if (method === 'GET') throw new RedditNotFoundError()
     throw new RedditApiError(`Unexpected redirect from ${redactEndpoint(path)}`, response.status)
   }

@@ -14,6 +14,6 @@ A pull reads only the section on screen: a feed's first page, or a post and its 
 ## Consequences
 
 - To make a section pullable, wrap it in `Pulled`, share its `draw*` function with the page, and add its request to `loadPulled`.
-- A pull never signs the reader out and never draws over typed text.
+- A pull never signs the reader out and never draws over typed text, except that the proxy still ends a session whose refresh token Reddit has revoked, on any request, a pull included.
 - State built on a section (appended pages, polled count and body) resets when `usePullCount()` changes.
 - Comments stay selectable. Don't add press and hold elsewhere without asking the owner.

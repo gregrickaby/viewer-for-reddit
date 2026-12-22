@@ -28,7 +28,8 @@ export function Toaster() {
   const before = useRef<HTMLElement | null>(null)
 
   function remember(from: EventTarget | null) {
-    if (from instanceof Node && root.current?.contains(from)) return
+    // No origin means focus came back with the window: where it was before still stands.
+    if (!from || (from instanceof Node && root.current?.contains(from))) return
     before.current = from instanceof HTMLElement ? from : null
   }
 

@@ -180,6 +180,15 @@ describe('Toaster', () => {
     return { first: first!, second: second! }
   }
 
+  it('still goes back there after the window was left and returned to', () => {
+    const { first, second } = focusFirstToast(true)
+    // Coming back to the window focuses the button again, from nowhere.
+    act(() => void fireEvent.focus(first, { relatedTarget: null }))
+    act(() => void fireEvent.click(first))
+    act(() => void fireEvent.click(second))
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Save' }))
+  })
+
   it('moves keyboard focus to the next toast, then back to where it was, as each is closed', () => {
     const { first, second } = focusFirstToast(true)
     act(() => {

@@ -259,3 +259,39 @@ describe('redditFetch timeouts', () => {
     expect(error).toMatchObject({ message: 'navigated away' })
   })
 })
+
+describe('redditFetch streams', () => {
+  it('reports a timeout, not a missing page, when it fires while a 404 body is read', async () => {
+    const timeout = new AbortController()
+    vi.spyOn(AbortSignal, 'timeout').mockReturnValue(timeout.signal)
+    const body = new ReadableStream({
+      pull(controller) {
+        timeout.abort(new DOMException('timed out', 'TimeoutError'))
+        controller.error(timeout.signal.reason)
+      },
+    })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(body, { status: 404 })),
+    )
+    await expect(redditFetch('/r/x/about', { token: 't' })).rejects.toBeInstanceOf(
+      RedditTimeoutError,
+    )
+  })
+
+  it.each([
+    [401, '/api/v1/me'],
+    [404, '/api/v1/me'],
+    [429, '/api/v1/me'],
+    [302, '/api/v1/me'],
+  ])('releases the body of a %i', async (status, path) => {
+    const cancel = vi.fn()
+    const body = new ReadableStream({ cancel })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(body, { status })),
+    )
+    await expect(redditFetch(path, { token: 't' })).rejects.toThrow()
+    expect(cancel).toHaveBeenCalled()
+  })
+})
