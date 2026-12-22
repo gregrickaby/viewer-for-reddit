@@ -10,6 +10,7 @@ import {
 } from '@/lib/auth/cookies'
 import { safeNext } from '@/lib/auth/next-param'
 import { isTokenRejected } from '@/lib/auth/oauth'
+import { env } from '@/lib/env'
 import { forgetReader } from '@/lib/reddit/reader-cache'
 
 /**
@@ -32,12 +33,12 @@ async function hasLiveSession(request: NextRequest): Promise<boolean> {
  */
 export async function GET(request: NextRequest) {
   if (await hasLiveSession(request)) {
-    return NextResponse.redirect(new URL('/signout', request.url))
+    return NextResponse.redirect(new URL('/signout', env.BASE_URL))
   }
 
   forgetReader((await unsealRefresh(request.cookies.get(REFRESH_COOKIE)?.value))?.username)
 
-  const url = new URL('/', request.url)
+  const url = new URL('/', env.BASE_URL)
   if (request.nextUrl.searchParams.get('reason') === 'expired') {
     url.searchParams.set('error', 'session_expired')
   }
