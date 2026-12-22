@@ -20,8 +20,12 @@ export interface MoreFeedRequest {
   after: string
   /** Items already shown, Reddit's numbering hint. */
   count: number
-  showSubreddit: boolean
+  /** Fullnames already on screen, so a listing that shifted doesn't show one twice. */
+  shown?: string[]
 }
+
+/** The most fullnames sent along: eight pages, with room for pinned posts. */
+export const MAX_SHOWN = 250
 
 /** How a page's items are drawn: post cards, mixed posts and comments, or community rows. */
 export function listKind(source: MoreSource): 'posts' | 'items' | 'rows' {

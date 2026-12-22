@@ -22,7 +22,7 @@ import home from '@/components/feed/home-posts.module.css'
 import { useFeedSpot } from '@/components/islands/hooks/use-feed-spot'
 import { LinkPendingHint } from '@/components/islands/link-pending-hint'
 import { usePullCount } from '@/components/islands/pulled'
-import { listKind, type MoreFeedRequest } from '@/lib/feed/feed-more'
+import { listKind, MAX_SHOWN, type MoreFeedRequest } from '@/lib/feed/feed-more'
 import { afterHref, PAGE_SIZE, type FeedSort, type HrefQuery } from '@/lib/url-state'
 
 type Status = 'idle' | 'loading' | 'error'
@@ -53,18 +53,24 @@ interface Props {
  */
 export function InfiniteFeed({ request, base, defaultSort, extra }: Props) {
   const [pages, setPages] = useState<ReactNode[]>([])
+  /** The fullnames of the appended pages. */
+  const [appendedNames, setNames] = useState<string[]>([])
   // Undefined until a page is appended: the first page's own cursor, which a refresh can change.
   const [appendedAfter, setCursor] = useState<string | null | undefined>(undefined)
   const cursor = appendedAfter === undefined ? request.after : appendedAfter
   const [status, setStatus] = useState<Status>('idle')
   /** Why loading stopped for good, when the reader's session ended. */
   const [signedOut, setSignedOut] = useState<string>()
+  /** Reddit's or the server's reason for the last failure, such as how long to wait. */
+  const [reason, setReason] = useState<string>()
   // A pull to refresh drew a new first page: the appended pages belonged to the old one.
   const pulls = usePullCount()
   const [appendedAt, setAppendedAt] = useState(pulls)
   if (appendedAt !== pulls) {
     setAppendedAt(pulls)
     setPages([])
+    setNames([])
+    setReason(undefined)
     setCursor(undefined)
     setStatus('idle')
     setSignedOut(undefined)
@@ -102,23 +108,33 @@ export function InfiniteFeed({ request, base, defaultSort, extra }: Props) {
         observer.disconnect()
         setStatus('loading')
         const asked = latestPull.current
-        loadMoreFeed({ ...request, after: cursor, count: seen }).then(
+        const shown = [...(request.shown ?? []), ...appendedNames].slice(-MAX_SHOWN)
+        loadMoreFeed({
+          ...request,
+          after: cursor,
+          count: seen,
+          ...(shown.length && { shown }),
+        }).then(
           (result) => {
             if (asked !== latestPull.current) return
             if (!result.ok) {
               if (result.error.code === 'SIGNED_OUT') setSignedOut(result.error.message)
+              setReason(result.error.code === 'RATE_LIMITED' ? result.error.message : undefined)
               return setStatus('error')
             }
             // A transition renders the new page in short slices, so a flick keeps its frames.
             startTransition(() => {
               setPages((current) => [...current, result.data.items])
+              setNames((current) => [...current, ...(result.data.names ?? [])])
               setCursor(result.data.after)
               setStatus('idle')
             })
           },
           // A dropped connection rejects instead of returning an error result.
           () => {
-            if (asked === latestPull.current) setStatus('error')
+            if (asked !== latestPull.current) return
+            setReason(undefined)
+            setStatus('error')
           },
         )
       },
@@ -126,7 +142,7 @@ export function InfiniteFeed({ request, base, defaultSort, extra }: Props) {
     )
     observer.observe(target)
     return () => observer.disconnect()
-  }, [ahead, cursor, full, seen, status, request, restoring])
+  }, [ahead, appendedNames, cursor, full, seen, status, request, restoring])
 
   return (
     <>
@@ -189,7 +205,7 @@ export function InfiniteFeed({ request, base, defaultSort, extra }: Props) {
                 </Button>
               )
             }
-            error={signedOut}
+            error={signedOut ?? reason}
             state={status}
           />
         </div>

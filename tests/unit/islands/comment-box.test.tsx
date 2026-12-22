@@ -215,3 +215,34 @@ describe('CommentBox', () => {
     expect(field().value).toBe('A\n\nB')
   })
 })
+
+describe('a send that fails after the box is gone', () => {
+  it('says so', async () => {
+    let settle!: (result: Result) => void
+    postComment.mockImplementation(() => new Promise<Result>((resolve) => (settle = resolve)))
+    const { unmount } = render(<CommentBox label="Comment" me="spez" parent="t3_abc" />)
+    type('Hello there')
+    await act(async () => fireEvent.click(submit()))
+    unmount()
+    await act(async () => settle({ ok: false, error: { code: 'REDDIT', message: 'No.' } }))
+    const { toast } = await import('@/lib/browser/toasts')
+    expect(toast).toHaveBeenCalledWith({ tone: 'error', message: 'No.' })
+  })
+
+  it('puts the text back in a box that was only hidden', async () => {
+    let settle!: (result: Result) => void
+    postComment.mockImplementation(() => new Promise<Result>((resolve) => (settle = resolve)))
+    const box = (mode: 'visible' | 'hidden') => (
+      <Activity mode={mode}>
+        <CommentBox label="Comment" me="spez" parent="t3_abc" />
+      </Activity>
+    )
+    const { rerender } = render(box('visible'))
+    type('Hello there')
+    await act(async () => fireEvent.click(submit()))
+    rerender(box('hidden'))
+    await act(async () => settle({ ok: false, error: { code: 'REDDIT', message: 'No.' } }))
+    rerender(box('visible'))
+    expect(screen.getByLabelText<HTMLTextAreaElement>('Comment').value).toBe('Hello there')
+  })
+})

@@ -53,7 +53,6 @@ const request: MoreFeedRequest = {
   t: 'week',
   after: 't3_a',
   count: 25,
-  showSubreddit: true,
 }
 
 function Feed() {
@@ -349,5 +348,35 @@ describe('InfiniteFeed with an ended session', () => {
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
     expect(observers.every((observer) => observer.disconnected)).toBe(true)
     expect(loadMoreFeed).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('a refused page', () => {
+  it('says why, such as how long to wait', async () => {
+    loadMoreFeed.mockReset()
+    loadMoreFeed.mockResolvedValue({
+      ok: false,
+      error: { code: 'RATE_LIMITED', message: 'Try again in 240s.' },
+    })
+    render(<Feed />)
+    await scrollToEnd()
+    expect(document.body.textContent).toContain('Try again in 240s.')
+  })
+})
+
+describe('the ids sent with the next page', () => {
+  it("holds the first page's and the appended ones", async () => {
+    loadMoreFeed.mockReset()
+    loadMoreFeed.mockResolvedValue({
+      ok: true,
+      data: { items: [], after: 't3_next', names: ['t3_two'] },
+    })
+    render(
+      <InfiniteFeed base="/home" defaultSort="best" request={{ ...request, shown: ['t3_one'] }} />,
+    )
+    await scrollToEnd()
+    await scrollToEnd()
+    expect(loadMoreFeed.mock.calls[0]![0]).toMatchObject({ shown: ['t3_one'] })
+    expect(loadMoreFeed.mock.calls[1]![0]).toMatchObject({ shown: ['t3_one', 't3_two'] })
   })
 })

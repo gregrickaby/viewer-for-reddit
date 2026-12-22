@@ -170,3 +170,11 @@ describe('a form posted without script, with no session', () => {
     expect(redirect).toHaveBeenCalledWith('/api/auth/signout?reason=expired')
   })
 })
+
+describe('a form post, which sends newlines as CRLF', () => {
+  it('counts each newline once, as the text box does', async () => {
+    const typed = `${'x'.repeat(9_980)}${'\r\ny'.repeat(10)}`
+    expect((await actions.postComment(form({ parent: 't3_abc', text: typed }))).ok).toBe(true)
+    expect(submitComment).toHaveBeenCalledWith('t3_abc', typed.replaceAll('\r\n', '\n'))
+  })
+})

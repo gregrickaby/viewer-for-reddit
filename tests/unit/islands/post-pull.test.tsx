@@ -30,7 +30,6 @@ const request: MoreFeedRequest = {
   t: 'week',
   after: 't3_b',
   count: 25,
-  showSubreddit: true,
 }
 
 const rows = (ids: string[]) => ids.map((id) => <li data-fullname={id} key={id} />)

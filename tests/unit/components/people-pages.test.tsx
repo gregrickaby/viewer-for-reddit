@@ -459,7 +459,6 @@ describe('reads a search can do without', () => {
       t: 'all',
       after: 't5_prev',
       count: 25,
-      showSubreddit: false,
     })
 
     expect(result.ok).toBe(true)
@@ -516,12 +515,60 @@ describe('a person among community results', () => {
       t: 'all',
       after: 't5_prev',
       count: 25,
-      showSubreddit: false,
     })
     if (!result.ok) throw new Error('expected success')
     const out = await show(<>{result.data.items}</>)
 
     expectPerson(out)
     expect(followKinds(out)).toEqual(['user'])
+  })
+})
+
+describe('a profile page that is empty but has a next one', () => {
+  it('does not say there is nothing', async () => {
+    world.activity = commentListing([], 't1_next')
+    expect(await renderProfile()).not.toContain('Nothing here yet')
+  })
+})
+
+describe('NSFW pictures on a profile, under the blur setting', () => {
+  it('are blurred in the header', async () => {
+    const { getSettings } = await import('@/lib/settings')
+    vi.mocked(getSettings).mockResolvedValue({ blurNsfw: true, feedView: 'card', theme: 'system' })
+    const about = aboutReply('fernfan')
+    world.about = {
+      ...about,
+      data: {
+        ...about.data,
+        icon_img: 'https://i.redd.it/a.png',
+        subreddit: { ...about.data.subreddit, over_18: true },
+      },
+    }
+    expect(await renderProfile()).toContain('data-blurred="true"')
+  })
+})
+
+describe('a saved page that is empty but has a next one', () => {
+  it('does not say nothing is saved', async () => {
+    const { drawSaved } = await import('@/components/feed/saved-list')
+    const node = await drawSaved(
+      { filter: 'all', query: { sort: 'new', t: 'week', after: null, before: null, count: 0 } },
+      { items: [], after: 't3_next', before: null },
+    )
+    expect(await show(<>{node}</>)).not.toContain('Nothing saved yet')
+  })
+})
+
+describe('NSFW pictures in search rows, under the blur setting', () => {
+  it('are blurred in a community row', async () => {
+    const { SearchCommunityRows } = await import('@/components/search/search-rows')
+    const { subredditView } = await import('@/tests/helpers/views')
+    const items = [subredditView({ nsfw: true, icon: 'https://i.redd.it/a.png' })]
+    const out = await show(
+      <ul>
+        <SearchCommunityRows blurNsfw items={items} />
+      </ul>,
+    )
+    expect(out).toContain('class="blurred"')
   })
 })

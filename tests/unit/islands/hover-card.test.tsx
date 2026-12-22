@@ -181,3 +181,9 @@ describe('HoverCard with an ended session', () => {
     expect(loadHoverCard).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('an address with no about page', () => {
+  it.each(['/r/pics+aww', '/r/pics%2Baww', '/r/all', '/r/popular'])('gets no card: %s', (path) => {
+    expect(hoverCardTarget(path)).toBeNull()
+  })
+})

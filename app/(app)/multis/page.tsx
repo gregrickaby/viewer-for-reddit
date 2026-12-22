@@ -15,6 +15,7 @@ import { ActionForm } from '@/components/islands/action-form'
 import { FeedError } from '@/components/islands/feed-error'
 import { PendingButton } from '@/components/islands/pending-button'
 import { PageTransition, Reveal, SkeletonExit } from '@/components/motion/transitions'
+import { memberKinds } from '@/lib/reddit/names'
 import { getMyMultis } from '@/lib/reddit/reads'
 import type { MultiView } from '@/lib/view-models'
 
@@ -30,7 +31,11 @@ const VISIBILITY: Record<MultiView['visibility'], string> = {
 
 function details(multi: MultiView): string {
   const count = multi.subreddits.length
-  return `${count} ${count === 1 ? 'community' : 'communities'} · ${VISIBILITY[multi.visibility]}`
+  const kinds = memberKinds(multi.subreddits)
+  const one = { communities: 'community', people: 'person' } as Partial<
+    Record<typeof kinds, string>
+  >
+  return `${count} ${count === 1 ? (one[kinds] ?? kinds) : kinds} · ${VISIBILITY[multi.visibility]}`
 }
 
 async function MultiList() {

@@ -154,3 +154,18 @@ describe('Vote on a comment', () => {
     expect(screen.getByRole('button', { name: /^Upvote comment/ })).toBeTruthy()
   })
 })
+
+describe('two presses answered differently', () => {
+  it('shows what Reddit has when the first fails and the second clears nothing', async () => {
+    const answers: ((result: Result) => void)[] = []
+    vote.mockImplementation(() => new Promise<Result>((resolve) => answers.push(resolve)))
+    renderVote()
+    await act(async () => fireEvent.click(up()))
+    await act(async () => fireEvent.click(up()))
+    await act(async () => answers[0]!(failure))
+    await act(async () => answers[1]!(accepted(0)))
+    settle = () => {}
+    expect(up().getAttribute('aria-pressed')).toBe('false')
+    expect(screen.getByText('10')).toBeTruthy()
+  })
+})

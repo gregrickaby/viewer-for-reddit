@@ -375,7 +375,7 @@ export async function drawListing(
                 t: query.t,
                 after: page.after,
                 count: pageOffset(query) + PAGE_SIZE,
-                showSubreddit: !own,
+                shown: page.items.map((post) => post.fullname),
               }}
             />
           ) : (

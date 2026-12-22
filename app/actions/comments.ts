@@ -22,7 +22,8 @@ import {
  */
 
 function readText(formData: FormData): string | null {
-  const text = formText(formData, 'text').trim()
+  // A form post sends CRLF, which the text box counts as one character.
+  const text = formText(formData, 'text').replaceAll('\r\n', '\n').trim()
   return text.length > 0 && text.length <= COMMENT_MAX_CHARS ? text : null
 }
 

@@ -72,3 +72,11 @@ describe('SubscriptionRows', () => {
     expect(container.textContent).not.toContain('NSFW')
   })
 })
+
+describe('an NSFW community under the blur setting', () => {
+  it('has its picture blurred', async () => {
+    const items = [subredditView({ nsfw: true, icon: 'https://i.redd.it/a.png' })]
+    const { container } = render(<SubscriptionRows blurNsfw items={items} multis={undefined} />)
+    expect(container.querySelector('.blurred img')).not.toBeNull()
+  })
+})

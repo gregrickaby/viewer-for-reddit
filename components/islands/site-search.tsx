@@ -7,6 +7,8 @@ import { suggestCommunities } from '@/app/actions/search'
 import { SearchBox, type SearchSuggestion } from '@/components/design/search/search-box'
 import { parseText, pick, SEARCH_TABS } from '@/lib/url-state'
 
+import styles from './site-search.module.css'
+
 const DELAY = 300
 
 /**
@@ -16,8 +18,9 @@ const DELAY = 300
  * when it settles. The last list stays while a newer answer is on its way; when an ask for the
  * newest text fails the list goes back to "no answer", so typing and searching always work.
  */
-export function SiteSearch() {
-  const searching = usePathname() === '/search'
+export function SiteSearch({ blurNsfw = false }: { blurNsfw?: boolean }) {
+  const pathname = usePathname()
+  const searching = pathname === '/search'
   const params = useSearchParams()
   const q = searching ? parseText(params?.get('q') ?? undefined) : ''
   const tab = searching ? pick(SEARCH_TABS, params?.get('tab') ?? undefined) : 'all'
@@ -40,11 +43,21 @@ export function SiteSearch() {
     }
   }, [])
 
+  const root = useRef<HTMLDivElement>(null)
+  const seenPath = useRef(pathname)
+  // Choosing a suggestion leaves the field as it was: a new page away from the results starts empty.
+  useEffect(() => {
+    if (seenPath.current === pathname) return
+    seenPath.current = pathname
+    if (pathname !== '/search') root.current?.querySelector('form')?.reset()
+  }, [pathname])
+
   function settle(text: string, data: SearchSuggestion[] | null) {
     asking.current = null
     if (!mounted.current) return
     if (newest.current === text) {
-      if (data) answered.current = text
+      // A failed ask leaves no list, so the text that had one is asked again.
+      answered.current = data ? text : null
       setSuggestions(data)
     }
     const next = waiting.current
@@ -85,15 +98,19 @@ export function SiteSearch() {
   }
 
   return (
-    <SearchBox
-      action="/search"
-      defaultValue={q}
-      // A new search from elsewhere replaces what was typed.
-      key={q}
-      onQueryChange={change}
-      suggestions={suggestions}
-    >
-      {tab === 'all' ? null : <input name="tab" type="hidden" value={tab} />}
-    </SearchBox>
+    <div className={styles.root} ref={root}>
+      <SearchBox
+        action="/search"
+        defaultValue={q}
+        // A new search from elsewhere replaces what was typed.
+        key={q}
+        onQueryChange={change}
+        suggestions={
+          suggestions && suggestions.map((row) => ({ ...row, blurred: blurNsfw && row.nsfw }))
+        }
+      >
+        {tab === 'all' ? null : <input name="tab" type="hidden" value={tab} />}
+      </SearchBox>
+    </div>
   )
 }

@@ -23,6 +23,12 @@ interface SubscribeButtonProps {
  */
 export function SubscribeButton({ name, kind, subscribed, plain = false }: SubscribeButtonProps) {
   const [confirmed, setConfirmed] = useState(subscribed)
+  // Adopted here, not with a key, which would replace the button and drop keyboard focus.
+  const [seen, setSeen] = useState(subscribed)
+  if (seen !== subscribed) {
+    setSeen(subscribed)
+    setConfirmed(subscribed)
+  }
   const [view, setView] = useOptimistic(confirmed)
 
   const { formProps, isPending } = useEnhancedForm(setSubscription, {

@@ -152,7 +152,7 @@ describe('Hide and Undo', () => {
   it('swaps the card for "Post hidden" at once, with focus on Undo', async () => {
     show()
     await press('Hide')
-    expect(screen.queryByText('The card')).toBeNull()
+    expect(screen.getByText('The card').closest('[style*="display: none"]')).not.toBeNull()
     expect(screen.getByText('Post hidden')).toBeTruthy()
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Undo' }))
     expect(calls.setHidden[0]!.data).toEqual({ id: 't3_abc', hidden: 'true' })
@@ -359,7 +359,7 @@ describe('Report', () => {
     expect(calls.report).toHaveLength(1)
     expect(calls.report[0]!.data).toEqual({ id: 't3_abc', reason: 'Harassment' })
     await settle('report', ok)
-    expect(screen.queryByText('The card')).toBeNull()
+    expect(screen.getByText('The card').closest('[style*="display: none"]')).not.toBeNull()
     expect(screen.getByText('Post hidden')).toBeTruthy()
     expect(screen.getByRole('status', { hidden: true }).textContent).toContain(
       'We sent your report',
@@ -416,5 +416,40 @@ describe('Report', () => {
     expect(document.getElementById('report-abc')).toBeNull()
     await act(async () => fireEvent.click(screen.getByText('Report')))
     expect(document.getElementById('report-abc')!.hasAttribute('data-open')).toBe(true)
+  })
+})
+
+describe('the card while it is hidden', () => {
+  it('comes back from Undo as the same card, keeping what it had confirmed', async () => {
+    show()
+    const card = screen.getByText('The card')
+    await press('Hide')
+    expect(card.closest('[style*="display: none"]')).not.toBeNull()
+    await settle('setHidden', ok)
+    await press('Undo')
+    await settle('setHidden', ok)
+    expect(screen.getByText('The card')).toBe(card)
+    expect(card.closest('[style*="display: none"]')).toBeNull()
+  })
+
+  it('opens the report panel again while a report is still sending', async () => {
+    show()
+    await press('Report')
+    const panel = document.getElementById('report-abc')!
+    fireEvent.click(within(panel).getByLabelText('Spam'))
+    await act(async () => fireEvent.submit(panel.querySelector('form')!))
+    await act(async () => panel.hidePopover())
+    await act(async () => fireEvent.click(screen.getAllByText('Report')[0]!))
+    expect(panel.hasAttribute('data-open')).toBe(true)
+  })
+})
+
+describe('a panel left open in a card', () => {
+  it('closes when the card is hidden', async () => {
+    show()
+    const menu = document.querySelector<HTMLElement>('[popover]')!
+    menu.showPopover()
+    await press('Hide')
+    expect(menu.hasAttribute('data-open')).toBe(false)
   })
 })

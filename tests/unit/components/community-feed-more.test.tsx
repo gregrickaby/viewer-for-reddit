@@ -67,6 +67,11 @@ async function requestOf(subreddit: string) {
 }
 
 async function nextPage(request: unknown) {
+  // A post the first page didn't show: one it did is left out.
+  state.page = {
+    ...state.page,
+    items: [postView({ id: 'bbb', fullname: 't3_bbb', author: 'fernfan' })],
+  }
   const result = await loadMoreFeed(request)
   if (!result.ok) throw new Error('expected the next page')
   return renderServer(<>{result.data.items}</>)

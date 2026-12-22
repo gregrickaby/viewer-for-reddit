@@ -107,10 +107,12 @@ function isEmpty(found: Found): boolean {
 }
 
 function PanelContents({
+  blurNsfw,
   communities,
   people,
   q,
 }: {
+  blurNsfw: boolean
   communities: SubredditView[]
   people: SubredditView[]
   q: string
@@ -124,7 +126,7 @@ function PanelContents({
           moreLabel="See more communities"
           title="Communities"
         >
-          <SearchCommunityRows items={communities} panel />
+          <SearchCommunityRows blurNsfw={blurNsfw} items={communities} panel />
         </SearchPanelGroup>
       ) : null}
       {people.length > 0 ? (
@@ -133,7 +135,7 @@ function PanelContents({
           moreLabel="See more profiles"
           title="People"
         >
-          <SearchPersonRows items={people} panel />
+          <SearchPersonRows blurNsfw={blurNsfw} items={people} panel />
         </SearchPanelGroup>
       ) : null}
     </SearchPanel>
@@ -141,9 +143,17 @@ function PanelContents({
 }
 
 /** The panel's people come from their own request, so the results never wait for them; if it fails they are left out. */
-async function PanelWithPeople({ communities, q }: { communities: SubredditView[]; q: string }) {
+async function PanelWithPeople({
+  blurNsfw,
+  communities,
+  q,
+}: {
+  blurNsfw: boolean
+  communities: SubredditView[]
+  q: string
+}) {
   const people = await optionalRead('search-people-preview', () => searchPeoplePreview(q), [])
-  return <PanelContents communities={communities} people={people} q={q} />
+  return <PanelContents blurNsfw={blurNsfw} communities={communities} people={people} q={q} />
 }
 
 export async function SearchResults({ searchParams }: Pick<PageProps<'/search'>, 'searchParams'>) {
@@ -166,13 +176,23 @@ export async function SearchResults({ searchParams }: Pick<PageProps<'/search'>,
     return readFailure(error)
   }
   const request = { type: 'search', q, tab, query } as const
+  const { blurNsfw } = await getSettings()
   return (
     <div className={styles.layout}>
       <Pulled request={request}>{await drawResults(request, found)}</Pulled>
       {found.tab === 'all' && !query.after && !query.before ? (
         <div className={styles.side}>
-          <Suspense fallback={<PanelContents communities={found.communities} people={[]} q={q} />}>
-            <PanelWithPeople communities={found.communities} q={q} />
+          <Suspense
+            fallback={
+              <PanelContents
+                blurNsfw={blurNsfw}
+                communities={found.communities}
+                people={[]}
+                q={q}
+              />
+            }
+          >
+            <PanelWithPeople blurNsfw={blurNsfw} communities={found.communities} q={q} />
           </Suspense>
         </div>
       ) : null}
@@ -186,9 +206,7 @@ export async function drawResults(
   found: Found,
 ) {
   const shownPosts = found.tab === 'all' || found.tab === 'posts'
-  const [{ blurNsfw }, now] = shownPosts
-    ? await Promise.all([getSettings(), requestTime()])
-    : [{ blurNsfw: false }, 0]
+  const [{ blurNsfw }, now] = await Promise.all([getSettings(), shownPosts ? requestTime() : 0])
 
   const extra: HrefQuery = { q, tab: tab === 'all' ? null : tab }
   const { after } = found
@@ -257,7 +275,7 @@ export async function drawResults(
             <div>
               {communities.length > 0 ? (
                 <SearchSection moreHref={tabHref(q, 'communities')} title="Communities">
-                  <SearchCommunityRows items={communities} />
+                  <SearchCommunityRows blurNsfw={blurNsfw} items={communities} />
                 </SearchSection>
               ) : null}
               {found.posts.length > 0 ? (
@@ -274,9 +292,9 @@ export async function drawResults(
               {found.tab === 'posts' ? (
                 posts
               ) : found.tab === 'communities' ? (
-                <SearchCommunityRows items={found.rows} multis={found.multis} />
+                <SearchCommunityRows blurNsfw={blurNsfw} items={found.rows} multis={found.multis} />
               ) : (
-                <SearchPersonRows items={found.rows} />
+                <SearchPersonRows blurNsfw={blurNsfw} items={found.rows} />
               )}
             </SearchList>
           )}
@@ -293,7 +311,12 @@ export async function drawResults(
               t: query.t,
               after,
               count: pageOffset(query) + PAGE_SIZE,
-              showSubreddit: true,
+              shown:
+                found.tab === 'all' || found.tab === 'posts'
+                  ? found.posts.map((item) =>
+                      item.kind === 'post' ? item.post.fullname : item.comment.fullname,
+                    )
+                  : found.rows.map((row) => row.fullname),
             }}
           />
         ) : (

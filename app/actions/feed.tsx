@@ -12,7 +12,7 @@ import {
 } from '@/components/search/search-rows'
 import type { ActionResult } from '@/lib/actions/result'
 import { invalid, runInPlace } from '@/lib/actions/run-action'
-import type { MoreSource } from '@/lib/feed/feed-more'
+import { MAX_SHOWN, type MoreSource } from '@/lib/feed/feed-more'
 import { isCommunityFeed } from '@/lib/feed/feed-source'
 import { CommunityNames } from '@/lib/reddit/community-names'
 import { optionalRead } from '@/lib/reddit/optional-read'
@@ -34,6 +34,7 @@ import {
   TIME_RANGES,
   type FeedQuery,
 } from '@/lib/url-state'
+import type { ListItem } from '@/lib/view-models'
 
 const Request = z.object({
   // Names are validated where the path is built (`getFeed`, `getUserListing`), like a URL segment.
@@ -56,38 +57,59 @@ const Request = z.object({
   t: z.enum(TIME_RANGES),
   after: Fullname,
   count: z.number().int().min(0).max(10_000),
-  showSubreddit: z.boolean(),
+  shown: z.array(Fullname).max(MAX_SHOWN).default([]),
 })
 
 interface MoreFeed {
   items: ReactNode
   after: string | null
+  /** The fullnames of this page's items. */
+  names: string[]
+}
+
+/** Leaves out what is already on screen, and names what is left. */
+function unseen<T>(items: T[], nameOf: (item: T) => string, shown: ReadonlySet<string>) {
+  const fresh = items.filter((item) => !shown.has(nameOf(item)))
+  return { fresh, names: fresh.map(nameOf) }
+}
+
+function listName(item: ListItem): string {
+  return item.kind === 'post' ? item.post.fullname : item.comment.fullname
 }
 
 /** One page of `source`, drawn the way its first page was. */
-async function renderPage(source: MoreSource, query: FeedQuery): Promise<MoreFeed> {
+async function renderPage(
+  source: MoreSource,
+  query: FeedQuery,
+  shown: ReadonlySet<string>,
+): Promise<MoreFeed> {
   if (source.type === 'search') {
     if (source.tab === 'communities' || source.tab === 'people') {
-      const [page, multis] = await Promise.all([
+      const [{ blurNsfw }, page, multis] = await Promise.all([
+        getSettings(),
         source.tab === 'people' ? searchPeople(source.q, query) : searchSubreddits(source.q, query),
         source.tab === 'communities'
           ? optionalRead('feed-multis', getMyMultis, undefined)
           : undefined,
       ])
+      const { fresh, names } = unseen(page.items, (item) => item.fullname, shown)
       return {
         items:
           source.tab === 'people' ? (
-            <SearchPersonRows items={page.items} />
+            <SearchPersonRows blurNsfw={blurNsfw} items={fresh} />
           ) : (
-            <SearchCommunityRows items={page.items} multis={multis} />
+            <SearchCommunityRows blurNsfw={blurNsfw} items={fresh} multis={multis} />
           ),
         after: page.after,
+        names,
       }
     }
     const [{ blurNsfw }, page] = await Promise.all([getSettings(), searchPosts(source.q, query)])
+    const { fresh, names } = unseen(page.items, listName, shown)
     return {
-      items: <SearchPostRows blurNsfw={blurNsfw} items={page.items} now={Date.now()} />,
+      items: <SearchPostRows blurNsfw={blurNsfw} items={fresh} now={Date.now()} />,
       after: page.after,
+      names,
     }
   }
 
@@ -97,13 +119,15 @@ async function renderPage(source: MoreSource, query: FeedQuery): Promise<MoreFee
     // A community's own page names each post's author and doesn't ask for the community's look.
     const own = isCommunityFeed(source)
     const page = await getFeed(source, query, { communityDetail: !own })
+    const { fresh, names } = unseen(page.items, (post) => post.fullname, shown)
     return {
+      names,
       items: (
         <HomePosts
           blurNsfw={blurNsfw}
           byline={own ? 'author' : 'community'}
           now={now}
-          posts={page.items}
+          posts={fresh}
           view={feedView}
         />
       ),
@@ -114,8 +138,10 @@ async function renderPage(source: MoreSource, query: FeedQuery): Promise<MoreFee
     source.type === 'saved'
       ? await getSaved(source.filter, query)
       : await getUserListing(source.name, source.tab, query)
+  const { fresh, names } = unseen(page.items, listName, shown)
   return {
-    items: <ActivityItems blurNsfw={blurNsfw} items={page.items} now={now} view={feedView} />,
+    names,
+    items: <ActivityItems blurNsfw={blurNsfw} items={fresh} now={now} view={feedView} />,
     after: page.after,
   }
 }
@@ -127,7 +153,8 @@ async function renderPage(source: MoreSource, query: FeedQuery): Promise<MoreFee
 export async function loadMoreFeed(input: unknown): Promise<ActionResult<MoreFeed>> {
   const parsed = Request.safeParse(input)
   if (!parsed.success) return invalid()
-  const { source, sort, t, after, count } = parsed.data
+  const { source, sort, t, after, count, shown } = parsed.data
 
-  return runInPlace(() => renderPage(source, { sort, t, after, before: null, count }))
+  const query = { sort, t, after, before: null, count }
+  return runInPlace(() => renderPage(source, query, new Set(shown)))
 }

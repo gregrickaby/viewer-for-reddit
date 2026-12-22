@@ -54,7 +54,6 @@ const BY_ITSELF = [
         t: 'week',
         after: 't3_a',
         count: 25,
-        showSubreddit: true,
       }),
   ],
   ['live event poll', () => pollLive({ id: 'abc1234567', before: null, meta: false })],

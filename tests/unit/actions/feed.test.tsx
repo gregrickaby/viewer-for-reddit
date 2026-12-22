@@ -55,7 +55,6 @@ const request = {
   t: 'week',
   after: 't3_a',
   count: 25,
-  showSubreddit: false,
 }
 
 beforeEach(() => vi.clearAllMocks())
@@ -260,5 +259,56 @@ describe('loadMoreFeed', () => {
     expect(getMyMultis).toHaveBeenCalledTimes(2)
     if (!people.ok) throw new Error('expected success')
     expect(people.data.after).toBeNull()
+  })
+})
+
+describe('posts already on screen', () => {
+  it('are left out of the next page, and the new ones are named', async () => {
+    getFeed.mockResolvedValueOnce({
+      items: [postView({ id: 'a', fullname: 't3_a' }), postView({ id: 'b', fullname: 't3_b' })],
+      after: 't3_b',
+      before: null,
+    })
+    const result = await loadMoreFeed({ ...request, shown: ['t3_a'] })
+    if (!result.ok) throw new Error('expected success')
+    expect(result.data.names).toEqual(['t3_b'])
+    const out = await renderServer(<>{result.data.items}</>)
+    expect(out).not.toContain('data-fullname="t3_a"')
+  })
+})
+
+describe('NSFW pictures in appended rows', () => {
+  it('are blurred and marked under the blur setting', async () => {
+    settings.blurNsfw = true
+    searchPeople.mockResolvedValueOnce({
+      items: [subredditView({ kind: 'user', nsfw: true, icon: 'https://i.redd.it/a.png' })],
+      after: null,
+      before: null,
+    })
+    const source = { type: 'search', q: 'x', tab: 'people' }
+    const result = await loadMoreFeed({ ...request, source })
+    settings.blurNsfw = false
+    if (!result.ok) throw new Error('expected success')
+    const out = await renderServer(<ul>{result.data.items}</ul>)
+    expect(out).toContain('class="blurred"')
+    expect(out).toContain('NSFW')
+  })
+})
+
+describe('NSFW community rows in appended search results', () => {
+  it('are marked and blurred under the blur setting', async () => {
+    settings.blurNsfw = true
+    searchSubreddits.mockResolvedValueOnce({
+      items: [subredditView({ nsfw: true, icon: 'https://i.redd.it/a.png' })],
+      after: null,
+      before: null,
+    })
+    const source = { type: 'search', q: 'x', tab: 'communities' }
+    const result = await loadMoreFeed({ ...request, source })
+    settings.blurNsfw = false
+    if (!result.ok) throw new Error('expected success')
+    const out = await renderServer(<ul>{result.data.items}</ul>)
+    expect(out).toContain('class="blurred"')
+    expect(out).toContain('NSFW')
   })
 })

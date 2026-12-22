@@ -32,8 +32,11 @@ export function useVote(initial: VoteState) {
 
   const { formProps } = useEnhancedForm(vote, {
     optimistic: (formData) => setView(applyVote(view, targetOf(formData))),
-    settled: (result, formData) => {
-      if (result.ok) setConfirmed((state) => applyVote(state, targetOf(formData)))
+    settled: (result) => {
+      // Reddit's answer, not the pressed arrow: an earlier press may have failed.
+      if (!result.ok) return
+      const { likes } = result.data
+      setConfirmed((state) => ({ likes, score: state.score - state.likes + likes }))
     },
   })
 

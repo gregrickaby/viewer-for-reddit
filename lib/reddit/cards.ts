@@ -1,5 +1,6 @@
 import 'server-only'
 
+import { previewText } from '@/components/feed/preview-text'
 import { requireAuth } from '@/lib/auth/session'
 import type { SubredditView, UserView } from '@/lib/view-models'
 
@@ -66,8 +67,9 @@ async function readCard(
 ): Promise<{ card: HoverCardData; shareable: boolean }> {
   if (kind === 'subreddit') {
     const raw = await readSubreddit(name)
-    const { title, subscribers, icon, nsfw } = mapSubreddit(raw)
-    const description = raw.public_description?.trim() || null
+    const { title, subscribers, icon, nsfw, description: html } = mapSubreddit(raw)
+    // From the HTML, as the search rows are: the plain field is markdown.
+    const description = previewText(html) ?? null
     const readableByAnyone =
       (raw.subreddit_type === 'public' || raw.subreddit_type === 'restricted') &&
       raw.quarantine !== true

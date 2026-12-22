@@ -122,3 +122,12 @@ export function isLiveId(value: string): boolean {
 export function isLiveCursor(value: string): boolean {
   return LIVE_CURSOR_PATTERN.test(value)
 }
+
+/** What a custom feed's members are: "communities", "people", or "communities and people". */
+export function memberKinds(
+  members: string[],
+): 'communities' | 'people' | 'communities and people' {
+  const people = members.filter((member) => memberUsername(member) !== null).length
+  if (people === 0) return 'communities'
+  return people === members.length ? 'people' : 'communities and people'
+}

@@ -317,3 +317,45 @@ describe('SiteSearch with an ended session', () => {
     expect(suggestCommunities).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('after a failed ask, or a chosen row', () => {
+  it('asks again for text whose list a later failure took away', async () => {
+    suggestCommunities.mockResolvedValueOnce(answer('pics')).mockResolvedValueOnce(failure)
+    suggestCommunities.mockResolvedValue(answer('pics'))
+    render(<SiteSearch />)
+    await type('pi')
+    await wait(300)
+    await type('pic')
+    await wait(300)
+    await type('pi')
+    await wait(300)
+    expect(suggestCommunities).toHaveBeenCalledTimes(3)
+  })
+
+  it('empties the field on a new page away from the results', async () => {
+    nav.pathname = '/home'
+    const { rerender } = render(<SiteSearch />)
+    await type('pic')
+    nav.pathname = '/r/pics'
+    rerender(<SiteSearch />)
+    await wait(10)
+    expect((field() as HTMLInputElement).value).toBe('')
+    nav.pathname = '/home'
+  })
+})
+
+describe('NSFW pictures in the suggestions', () => {
+  it.each([
+    [true, 1],
+    [false, 0],
+  ])('are blurred under the blur setting (%s)', async (blurNsfw, blurred) => {
+    suggestCommunities.mockResolvedValue({
+      ok: true,
+      data: [{ ...row('pics'), nsfw: true, src: 'https://i.redd.it/a.png' }],
+    })
+    render(<SiteSearch blurNsfw={blurNsfw} />)
+    await type('pic')
+    await wait(300)
+    expect(document.querySelectorAll('.blurred img')).toHaveLength(blurred)
+  })
+})

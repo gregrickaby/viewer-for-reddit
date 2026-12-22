@@ -108,18 +108,21 @@ export async function drawSaved(
   return (
     <>
       <section aria-label="Saved items" className={styles.feed}>
-        <ContentReveal contentKey={key}>
-          <ActivityList
-            blurNsfw={blurNsfw}
-            empty={{
-              title: 'Nothing saved yet',
-              detail: 'Save posts and comments to find them here.',
-            }}
-            items={page.items}
-            now={now}
-            view={feedView}
-          />
-        </ContentReveal>
+        {/* A page can be empty and still have a next one, which the feed below loads. */}
+        {first ? (
+          <ContentReveal contentKey={key}>
+            <ActivityList
+              blurNsfw={blurNsfw}
+              empty={{
+                title: 'Nothing saved yet',
+                detail: 'Save posts and comments to find them here.',
+              }}
+              items={page.items}
+              now={now}
+              view={feedView}
+            />
+          </ContentReveal>
+        ) : null}
         {page.after ? (
           <InfiniteFeed
             // Appended pages are rendered once and held in client state, so a changed blur or
@@ -134,7 +137,7 @@ export async function drawSaved(
               t: query.t,
               after: page.after,
               count: offset + PAGE_SIZE,
-              showSubreddit: true,
+              shown: page.items.map(fullnameOf),
             }}
           />
         ) : (

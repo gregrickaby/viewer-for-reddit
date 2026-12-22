@@ -34,6 +34,7 @@ vi.mock('@/app/actions/multis', () => ({
   setMembership: vi.fn(),
 }))
 const warn = vi.fn()
+vi.mock('@/lib/settings', () => ({ getSettings: vi.fn(async () => ({ blurNsfw: true })) }))
 vi.mock('@/lib/logger', () => ({ logger: { warn, info: vi.fn(), error: vi.fn() } }))
 vi.mock('next/navigation', () => ({
   redirect: vi.fn(),
@@ -214,5 +215,47 @@ describe('/multis/[multi]', () => {
     // The section's error boundary receives the 404, and Next renders the not-found page.
     await render().catch(() => {})
     expect(notFound).toHaveBeenCalled()
+  })
+})
+
+describe('a feed that holds people', () => {
+  it('does not count them as communities only', async () => {
+    state.multis = [multiView({ subreddits: ['u_spez', 'pics'] })]
+    state.multi = multiView({ subreddits: ['u_spez', 'pics'] })
+    state.multiError = null
+    expect(await renderServer(<listPage.default />)).toContain('2 communities and people')
+    expect(
+      await renderServer(
+        <editPage.default
+          {...({ params: Promise.resolve({ multi: 'news' }) } as Parameters<
+            typeof editPage.default
+          >[0])}
+        />,
+      ),
+    ).toContain('Communities and people (2)')
+  })
+})
+
+describe('an NSFW community offered to a feed, under the blur setting', () => {
+  it('has its picture blurred', async () => {
+    state.multi = multiView({ subreddits: [] })
+    state.multiError = null
+    state.subscriptions = [subredditView({ nsfw: true, icon: 'https://i.redd.it/a.png' })]
+    state.subscriptionsError = false
+    const out = await renderServer(
+      <editPage.default
+        {...({ params: Promise.resolve({ multi: 'news' }) } as Parameters<
+          typeof editPage.default
+        >[0])}
+      />,
+    )
+    expect(out).toContain('class="blurred"')
+  })
+})
+
+describe('a feed of one person', () => {
+  it('counts a person', async () => {
+    state.multis = [multiView({ subreddits: ['u_spez'] })]
+    expect(await renderServer(<listPage.default />)).toContain('1 person')
   })
 })

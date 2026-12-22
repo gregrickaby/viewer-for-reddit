@@ -58,13 +58,18 @@ describe('getHoverCard', () => {
 
   it('describes a subreddit in plain text, and leaves out a blank description', async () => {
     redditFetch.mockResolvedValueOnce(
-      about({ public_description: '  Photos.  ', public_description_html: '&lt;p&gt;x&lt;/p&gt;' }),
+      about({
+        public_description: '[Photos](https://example.com)',
+        public_description_html: '<p><a href="https://example.com">Photos</a>.</p>',
+      }),
     )
     expect(await getHoverCard('subreddit', 'pics', T0)).toMatchObject({
       subreddit: { description: 'Photos.' },
     })
     clearHoverCards()
-    redditFetch.mockResolvedValueOnce(about({ public_description: '   ' }))
+    redditFetch.mockResolvedValueOnce(
+      about({ public_description: '   ', public_description_html: null }),
+    )
     expect(await getHoverCard('subreddit', 'pics', T0)).toMatchObject({
       subreddit: { description: null },
     })

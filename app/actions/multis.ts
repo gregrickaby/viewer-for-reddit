@@ -45,7 +45,8 @@ function memberName(value: string): string {
 
 function readDetails(formData: FormData) {
   const displayName = text(formData, 'displayName')
-  const description = text(formData, 'description')
+  // A form post sends CRLF, which the text box counts as one character.
+  const description = text(formData, 'description').replaceAll('\r\n', '\n')
   if (displayName.length === 0 || displayName.length > 50) return null
   if (description.length > 500) return null
   return { displayName, description }

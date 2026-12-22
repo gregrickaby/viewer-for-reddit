@@ -21,9 +21,10 @@ import { PendingButton } from '@/components/islands/pending-button'
 import { PageTransition, Reveal, SkeletonExit } from '@/components/motion/transitions'
 import { RedditForbiddenError } from '@/lib/reddit/errors'
 import { getMulti } from '@/lib/reddit/multis'
-import { memberDisplay } from '@/lib/reddit/names'
+import { memberDisplay, memberKinds } from '@/lib/reddit/names'
 import { optionalRead } from '@/lib/reddit/optional-read'
 import { getMySubscriptions } from '@/lib/reddit/reads'
+import { getSettings } from '@/lib/settings'
 import type { MultiView, SubredditView } from '@/lib/view-models'
 
 type Props = PageProps<'/multis/[multi]'>
@@ -44,6 +45,11 @@ const VISIBILITY_CHOICES = [
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { multi } = await params
   return { title: `Edit m/${multi}` }
+}
+
+function memberTitle(members: string[]): string {
+  const kinds = memberKinds(members)
+  return `${kinds.charAt(0).toUpperCase()}${kinds.slice(1)} (${members.length})`
 }
 
 async function Editor({ params }: Pick<Props, 'params'>) {
@@ -68,6 +74,8 @@ async function Editor({ params }: Pick<Props, 'params'>) {
   const suggestions = subscriptions
     .filter((entry) => entry.kind === 'community' && !members.has(entry.name.toLowerCase()))
     .slice(0, SUGGESTIONS)
+  // The settings are read only where there is an NSFW picture to blur.
+  const blurNsfw = suggestions.some((entry) => entry.nsfw) && (await getSettings()).blurNsfw
 
   return (
     <>
@@ -115,7 +123,7 @@ async function Editor({ params }: Pick<Props, 'params'>) {
         </ActionForm>
       </SettingsSection>
 
-      <SettingsSection title={`Communities (${multi.subreddits.length})`}>
+      <SettingsSection title={memberTitle(multi.subreddits)}>
         <ActionForm action={addToMultiForm} className={multis.inline}>
           <input name="multi" type="hidden" value={multi.name} />
           <TextField
@@ -182,6 +190,7 @@ async function Editor({ params }: Pick<Props, 'params'>) {
                       subreddit={entry.name}
                     />
                   }
+                  blurred={blurNsfw && entry.nsfw}
                   community
                   href={entry.href}
                   name={`r/${entry.name}`}

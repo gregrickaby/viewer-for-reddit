@@ -21,9 +21,11 @@ function detailsOf(item: SubredditView): string | undefined {
  * after asking, and on communities the menu that adds them to a custom feed.
  */
 export function SubscriptionRows({
+  blurNsfw = false,
   items,
   multis,
 }: {
+  blurNsfw?: boolean
   items: SubredditView[]
   multis: MultiView[] | undefined
 }) {
@@ -44,6 +46,7 @@ export function SubscriptionRows({
               <LeaveButton kind={item.kind} name={item.name} />
             </div>
           }
+          blurred={blurNsfw && item.nsfw}
           community={item.kind === 'community'}
           description={previewText(item.description)}
           details={detailsOf(item)}

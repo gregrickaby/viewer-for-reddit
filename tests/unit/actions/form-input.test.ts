@@ -33,7 +33,6 @@ const actions: Record<string, (...args: never[]) => Promise<unknown>> = {
   deleteMultiForm: (formData: unknown) => multis.deleteMultiForm(null, formData as FormData),
   setMembership: multis.setMembership,
   addToMultiForm: (formData: unknown) => multis.addToMultiForm(null, formData as FormData),
-  setTheme: settings.setTheme,
   setBlurNsfw: settings.setBlurNsfw,
   setSubscription: subscriptions.setSubscription,
   vote: things.vote,

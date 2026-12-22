@@ -13,6 +13,7 @@ import { PhoneLinks } from '@/components/shell/phone-links'
 import { SubscriptionRows } from '@/components/subscriptions/subscription-rows'
 import { optionalRead } from '@/lib/reddit/optional-read'
 import { getMyMultis, getMySubscriptions } from '@/lib/reddit/reads'
+import { getSettings } from '@/lib/settings'
 import { href, parseText, pick, SUBSCRIPTION_TABS, type SubscriptionTab } from '@/lib/url-state'
 import type { SubredditView } from '@/lib/view-models'
 
@@ -47,6 +48,7 @@ async function Subscriptions({ searchParams }: Pick<PageProps<'/subreddits'>, 's
     communities: all.filter((item) => item.kind === 'community').length,
     people: all.filter((item) => item.kind === 'user').length,
   }
+  const blurNsfw = items.some((item) => item.nsfw) && (await getSettings()).blurNsfw
   const noun = LABELS[tab].toLowerCase()
 
   return (
@@ -75,7 +77,7 @@ async function Subscriptions({ searchParams }: Pick<PageProps<'/subreddits'>, 's
       <section aria-label={LABELS[tab]}>
         <ContentReveal contentKey={`${tab}:${q}`}>
           {items.length > 0 ? (
-            <SubscriptionRows items={items} multis={multis} />
+            <SubscriptionRows blurNsfw={blurNsfw} items={items} multis={multis} />
           ) : (
             <EmptyState title={q ? `No matches for "${q}"` : `No ${noun} yet`}>
               {tab === 'people'

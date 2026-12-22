@@ -298,3 +298,11 @@ describe('setMembership', () => {
     expect(setMultiMembership).toHaveBeenCalledWith('news', 'aww', true)
   })
 })
+
+describe('a description posted with CRLF newlines', () => {
+  it('counts each newline once, as the text box does', async () => {
+    const description = `${'x'.repeat(480)}${'\r\ny'.repeat(10)}`
+    const values = { name: 'news', displayName: 'News', description, visibility: 'public' }
+    expect((await actions.updateMultiForm(null, form(values)))?.ok).toBe(true)
+  })
+})

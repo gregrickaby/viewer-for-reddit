@@ -6,6 +6,7 @@ import { postComment } from '@/app/actions/comments'
 import { CommentBox as CommentBoxView } from '@/components/design/comments/comment-box'
 import { SendingComment } from '@/components/design/comments/sending-comment'
 import { useEnhancedForm } from '@/components/islands/hooks/use-enhanced-form'
+import { toast } from '@/lib/browser/toasts'
 
 import styles from './comment-composer.module.css'
 import { COMMENT_MAX_CHARS, placeholderFor } from './composer-copy'
@@ -50,6 +51,8 @@ export function CommentBox({
   /** Text that failed sends have put back at the start of the box. */
   const restored = useRef('')
   const drafted = useRef(false)
+  /** The text box sent from, which a failure can reach while the page is hidden. */
+  const sentFrom = useRef<HTMLTextAreaElement>(null)
   const [pending, addPending] = useOptimistic<PendingComment[], PendingComment>(
     [],
     (list, item) => [...list, item],
@@ -76,10 +79,14 @@ export function CommentBox({
       const sent = textOf(formData)
       inFlight.current -= 1
       last.current = { text: '', at: 0 }
-      const textarea = field()
-      if (!textarea) return
+      const textarea = sentFrom.current
+      if (!textarea?.isConnected) {
+        // The box is gone, so the reason has nowhere else to show.
+        if (!result.ok) toast({ tone: 'error', message: result.error.message })
+        return
+      }
       const details = parent.startsWith('t1_')
-        ? root.current?.closest('article')?.querySelector<HTMLDetailsElement>('details[data-reply]')
+        ? textarea.closest('article')?.querySelector<HTMLDetailsElement>('details[data-reply]')
         : null
       if (!result.ok) {
         // Failures line up in the order they were sent, ahead of anything typed since.
@@ -110,6 +117,7 @@ export function CommentBox({
     }
     last.current = { text, at: Date.now() }
     inFlight.current += 1
+    sentFrom.current = field()
     restored.current = ''
     formProps.onSubmit(event)
   }

@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import Link from 'next/link'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -176,5 +177,28 @@ describe('FeedMemberButton', () => {
     await act(async () => resolve({ ok: false, error: { code: 'REDDIT', message: 'Nope.' } }))
     expect(screen.getByRole('button').textContent).toBe('Remove')
     expect(toast).toHaveBeenCalledWith({ tone: 'error', message: 'Nope.' })
+  })
+})
+
+describe('focus after a row leaves its list', () => {
+  it("moves to the next row's link", async () => {
+    render(
+      <section>
+        <ul>
+          <li>
+            <Link href="/r/pics">r/pics</Link>
+            <FeedMemberButton label="News" member multi="news" subreddit="pics" />
+          </li>
+          <li>
+            <Link href="/r/aww">r/aww</Link>
+          </li>
+        </ul>
+      </section>,
+    )
+    const button = screen.getByRole('button', { name: 'Remove r/pics from News' })
+    button.focus()
+    await act(async () => fireEvent.click(button))
+    await act(async () => resolve({ ok: true, data: { subreddit: 'pics', member: false } }))
+    expect(document.activeElement).toBe(screen.getByRole('link', { name: 'r/aww' }))
   })
 })

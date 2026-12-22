@@ -1,6 +1,7 @@
 'use client'
 
 import {
+  Activity,
   createContext,
   startTransition,
   useContext,
@@ -145,6 +146,10 @@ export function PostCardHost({
   function hide() {
     moveFocus.current = true
     setUndoError(null)
+    // The card stays mounted, so an open "..." panel is closed here.
+    for (const popover of root.current?.querySelectorAll<HTMLElement>('[popover]') ?? []) {
+      if (popover.matches(':popover-open')) popover.hidePopover()
+    }
     showView('hidden')
     hideQueue.request(true)
   }
@@ -163,6 +168,11 @@ export function PostCardHost({
   }
 
   function openReport() {
+    // Closed while sending: the panel is still here, and opens again as it was.
+    if (reporting.current) {
+      document.getElementById(reportId)?.showPopover()
+      return
+    }
     show({ kind: 'report', state: 'choosing', signInHref: '' })
   }
 
@@ -269,13 +279,13 @@ export function PostCardHost({
   return (
     <PostActionsContext value={actions}>
       <div onSubmit={onSubmit} ref={root}>
-        {view === 'card' ? (
-          children
-        ) : (
+        {/* Hidden, not removed: Undo brings the card back with its vote and save. */}
+        <Activity mode={view === 'card' ? 'visible' : 'hidden'}>{children}</Activity>
+        {view === 'hidden' ? (
           <div data-hidden-post="">
             <HiddenPost error={undoError} pending={undoing} />
           </div>
-        )}
+        ) : null}
         {panel?.kind === 'hide' ? (
           <SignInAgainPanel action="hide" id={hideId} signInHref={panel.signInHref} />
         ) : null}

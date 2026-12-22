@@ -1,12 +1,14 @@
 'use client'
 
-import { useOptimistic, useState } from 'react'
+import { useOptimistic, useRef, useState } from 'react'
 
 import { setMembership } from '@/app/actions/multis'
 import { AddToFeedMenu } from '@/components/design/feed/add-to-feed-menu'
 import { Button } from '@/components/design/ui/button'
 import { Checkbox } from '@/components/design/ui/checkbox'
 import { useEnhancedForm } from '@/components/islands/hooks/use-enhanced-form'
+
+import { focusAfterRow } from './focus-after-row'
 
 interface FeedMemberToggleProps {
   /** The custom feed's URL name. */
@@ -25,17 +27,23 @@ function useMembership({
   member,
   label,
   memberLabel,
-}: Pick<FeedMemberToggleProps, 'member' | 'label'> & { memberLabel: string }) {
+  onSaved,
+}: Pick<FeedMemberToggleProps, 'member' | 'label'> & {
+  memberLabel: string
+  onSaved?: () => void
+}) {
   const [confirmed, setConfirmed] = useState(member)
   const [view, setView] = useOptimistic(confirmed)
 
   const { formProps, isPending } = useEnhancedForm(setMembership, {
     transitionType: 'list-change',
     optimistic: (formData) => setView(formData.get('member') === 'true'),
-    success: (result) =>
-      result.data.member
+    success: (result) => {
+      onSaved?.()
+      return result.data.member
         ? `Added ${memberLabel} to ${label}`
-        : `Removed ${memberLabel} from ${label}`,
+        : `Removed ${memberLabel} from ${label}`
+    },
     settled: (result) => {
       if (result.ok) setConfirmed(result.data.member)
     },
@@ -60,9 +68,17 @@ function Fields({
 /** An Add or Remove button of the editor's rows, in a form of its own. */
 export function FeedMemberButton(props: FeedMemberToggleProps) {
   const memberLabel = props.memberLabel ?? `r/${props.subreddit}`
-  const { formProps, isPending, view } = useMembership({ ...props, memberLabel })
+  const form = useRef<HTMLFormElement>(null)
+  const { formProps, isPending, view } = useMembership({
+    ...props,
+    memberLabel,
+    // The row leaves its list with the pressed button, unless the reader has moved on.
+    onSaved: () => {
+      if (form.current?.contains(document.activeElement)) focusAfterRow(form.current)
+    },
+  })
   return (
-    <form {...formProps}>
+    <form {...formProps} ref={form}>
       <Fields multi={props.multi} subreddit={props.subreddit} view={view} />
       <Button
         aria-busy={isPending || undefined}

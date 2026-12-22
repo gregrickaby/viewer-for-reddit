@@ -85,3 +85,17 @@ describe('SubscribeButton', () => {
     })
   })
 })
+
+describe('a changed subscription from the server', () => {
+  it('shows it without replacing the pressed button', () => {
+    const { rerender } = render(
+      <SubscribeButton kind="community" name="typescript" subscribed={false} />,
+    )
+    const button = screen.getByRole('button')
+    button.focus()
+    rerender(<SubscribeButton kind="community" name="typescript" subscribed />)
+    expect(screen.getByRole('button')).toBe(button)
+    expect(document.activeElement).toBe(button)
+    expect(button.textContent).toBe('Joined')
+  })
+})

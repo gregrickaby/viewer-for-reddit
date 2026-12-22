@@ -77,3 +77,14 @@ describe('joinedSubreddits', () => {
     expect(names.isSubredditName('pics+aww')).toBe(false)
   })
 })
+
+describe('memberKinds', () => {
+  it.each([
+    [['pics', 'aww'], 'communities'],
+    [['u_spez'], 'people'],
+    [['u_spez', 'pics'], 'communities and people'],
+  ] as const)('names %j as %s', async (members, expected) => {
+    const { memberKinds } = await import('@/lib/reddit/names')
+    expect(memberKinds([...members])).toBe(expected)
+  })
+})
