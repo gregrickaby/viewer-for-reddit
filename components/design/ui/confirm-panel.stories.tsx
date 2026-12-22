@@ -82,6 +82,36 @@ export const LeaveCommunity = meta.story({
   },
 })
 
+/** The panel opens from its button, and Cancel and Escape close it with no script and put focus back. */
+export const OpensAndCloses = LeaveCommunity.extend({
+  name: 'Opens and closes',
+  tags: ['!dev', '!autodocs', '!manifest'],
+  play: async ({ canvasElement }) => {
+    const { panel, trigger } = menuIn(canvasElement)
+    await expect(panel.matches(':popover-open')).toBe(false)
+
+    // From the keyboard, so focus is on the button before it opens and is put back after.
+    const open = async () => {
+      trigger.focus()
+      if (await pressKey('Enter')) {
+        await waitFor(() => expect(panel.matches(':popover-open')).toBe(true))
+      }
+      return expectConfirmPanel(canvasElement, 'Leave r/PugLife?')
+    }
+
+    const { cancel } = await open()
+    await expectTapArea(cancel)
+    cancel.click()
+    await closed(panel)
+    await waitFor(() => expect(document.activeElement).toBe(trigger))
+
+    await open()
+    if (!(await pressKey('Escape'))) panel.hidePopover()
+    await closed(panel)
+    await waitFor(() => expect(document.activeElement).toBe(trigger))
+  },
+})
+
 /**
  * Deleting a custom feed adds a line of body text under the title.
  *
@@ -217,39 +247,5 @@ export const Failed = meta.story({
       forcedStates: false,
       element: sheet,
     })
-  },
-})
-
-/**
- * Opens from its button, and Cancel, Escape and the dimmed page close it with no script. Cancel
- * and Escape put focus back on the button that opened it.
- *
- * @summary the panel opens and closes, and focus returns to its button
- */
-export const OpensAndCloses = meta.story({
-  name: 'Opens and closes',
-  play: async ({ canvasElement }) => {
-    const { panel, trigger } = menuIn(canvasElement)
-    await expect(panel.matches(':popover-open')).toBe(false)
-
-    // From the keyboard, so focus is on the button before it opens and is put back after.
-    const open = async () => {
-      trigger.focus()
-      if (await pressKey('Enter')) {
-        await waitFor(() => expect(panel.matches(':popover-open')).toBe(true))
-      }
-      return expectConfirmPanel(canvasElement, 'Leave r/PugLife?')
-    }
-
-    const { cancel } = await open()
-    await expectTapArea(cancel)
-    cancel.click()
-    await closed(panel)
-    await waitFor(() => expect(document.activeElement).toBe(trigger))
-
-    await open()
-    if (!(await pressKey('Escape'))) panel.hidePopover()
-    await closed(panel)
-    await waitFor(() => expect(document.activeElement).toBe(trigger))
   },
 })

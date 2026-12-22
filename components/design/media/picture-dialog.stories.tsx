@@ -161,6 +161,38 @@ export const WidePicture = meta.story({
   },
 })
 
+/** The close button closes the dialog, and `onClose` runs once. */
+export const CloseWithButtonMoves = WidePicture.extend({
+  name: 'Close with button moves',
+  tags: ['!dev', '!autodocs', '!manifest'],
+  play: withMoves(async ({ canvas, canvasElement }) => {
+    await atRest()
+    const close = canvas.getByRole('button', { name: 'Close lightbox' })
+    await expect(dialogOf(canvasElement).open).toBe(true)
+    await interact(async () => {
+      await close.click()
+      await waitFor(() => expect(dialogOf(canvasElement).open).toBe(false))
+      await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
+    })
+  }),
+})
+
+/** Escape closes the dialog through the same path, and `onClose` runs once. */
+export const CloseWithEscapeMoves = WidePicture.extend({
+  name: 'Close with Escape moves',
+  tags: ['!dev', '!autodocs', '!manifest'],
+  play: withMoves(async ({ canvasElement }) => {
+    await atRest()
+    const dialog = dialogOf(canvasElement)
+    await expect(dialog.open).toBe(true)
+    await interact(async () => {
+      if (!(await pressKey('Escape'))) dialog.requestClose()
+      await waitFor(() => expect(dialog.open).toBe(false))
+      await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
+    })
+  }),
+})
+
 /**
  * A tall picture: shrunk to the screen's height with its shape kept, so a phone held upright
  * and a laptop both show it whole.
@@ -372,56 +404,4 @@ export const Closed = meta.story({
     await expect(dialog.querySelector('img')).toBeNull()
     await expect(dialog.querySelector('button')).toBeNull()
   },
-})
-
-/**
- * The close button closes the dialog, and `onClose` runs once.
- *
- * @summary closing with the button
- */
-export const CloseWithButton = meta.story({
-  play: async ({ canvas, canvasElement }) => {
-    await atRest()
-    const close = canvas.getByRole('button', { name: 'Close lightbox' })
-    await expect(dialogOf(canvasElement).open).toBe(true)
-    await interact(async () => {
-      await close.click()
-      await waitFor(() => expect(dialogOf(canvasElement).open).toBe(false))
-      await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
-    })
-  },
-})
-
-export const CloseWithButtonMoves = CloseWithButton.extend({
-  name: 'Close with button moves',
-  tags: ['!dev', '!autodocs', '!manifest'],
-  play: withMoves(async (context) => {
-    await CloseWithButton.input.play?.(context)
-  }),
-})
-
-/**
- * Escape closes the dialog through the same path, and `onClose` runs once.
- *
- * @summary closing with Escape
- */
-export const CloseWithEscape = meta.story({
-  play: async ({ canvasElement }) => {
-    await atRest()
-    const dialog = dialogOf(canvasElement)
-    await expect(dialog.open).toBe(true)
-    await interact(async () => {
-      if (!(await pressKey('Escape'))) dialog.requestClose()
-      await waitFor(() => expect(dialog.open).toBe(false))
-      await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
-    })
-  },
-})
-
-export const CloseWithEscapeMoves = CloseWithEscape.extend({
-  name: 'Close with Escape moves',
-  tags: ['!dev', '!autodocs', '!manifest'],
-  play: withMoves(async (context) => {
-    await CloseWithEscape.input.play?.(context)
-  }),
 })

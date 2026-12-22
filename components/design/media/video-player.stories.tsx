@@ -829,18 +829,10 @@ export const Keyboard = meta.story({
   },
 })
 
-/**
- * A click on the picture moves focus into the player, so the keys work at once: K pauses and
- * plays what the click paused.
- *
- * @summary a click on the picture, then a key
- */
-export const KeyboardAfterPictureClick = meta.story({
-  render: () => (
-    <VideoFrame ratio="16-9" width={588}>
-      <Clip loop ratio="16-9" />
-    </VideoFrame>
-  ),
+/** A click on the picture moves focus into the player, so the keys work at once. */
+export const KeyboardAfterPictureClick = Keyboard.extend({
+  name: 'Keyboard after a picture click',
+  tags: ['!dev', '!autodocs', '!manifest'],
   play: async ({ canvas, canvasElement, userEvent }) => {
     const { video } = parts(canvasElement)
     await loaded(video)

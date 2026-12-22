@@ -197,6 +197,7 @@ export const Default = meta.story({
     const reply = canvas.getByRole('button', { name: 'Reply' })
     const share = canvas.getByRole('button', { hidden: true, name: 'Share' })
     const more = canvas.getByRole('button', { name: 'More' })
+    await expect(more).toHaveAttribute('popovertarget', 'comment-menu-k3x9a')
     await expect(boxOf(reply).height).toBe(32)
     await expect(getComputedStyle(reply).backgroundColor).toBe('rgba(0, 0, 0, 0)')
     await expect(boxOf(reply.querySelector('svg')!)).toEqual({ width: 16, height: 16 })
@@ -613,27 +614,7 @@ export const Narrow = meta.story({
   },
 })
 
-/**
- * The "..." button opens a real menu with Copy as Markdown and Open on Reddit.
- *
- * @summary the comment's options menu, closed
- */
-export const OptionsMenu = meta.story({
-  name: 'Options menu',
-  play: async ({ canvas, canvasElement }) => {
-    const more = canvas.getByRole('button', { name: 'More' })
-    await expect(more).toHaveAttribute('popovertarget', 'comment-menu-k3x9a')
-    await interact(async () => {
-      const { panel } = await openMenu(canvasElement)
-      const rows = panel.querySelectorAll('li > a, li > button, li button, li a')
-      await expect(rows).toHaveLength(2)
-      await expect(panel).toHaveTextContent('Copy as Markdown')
-      await expect(panel).toHaveTextContent('Open on Reddit')
-    })
-  },
-})
-
-/** The options menu pressed open, which the story above never does while a person looks. */
+/** The "..." button opens a real menu with Copy as Markdown and Open on Reddit. */
 export const OptionsMenuOpen = meta.story({
   name: 'Options menu, open',
   tags: ['!dev', '!autodocs', '!manifest'],
@@ -644,6 +625,7 @@ export const OptionsMenuOpen = meta.story({
       'comment-menu-k3x9a',
     )
     await expect(panel.matches(':popover-open')).toBe(true)
+    await expect(panel.querySelectorAll('li > a, li > button, li button, li a')).toHaveLength(2)
     await expect(panel).toHaveTextContent('Copy as Markdown')
     await expect(panel).toHaveTextContent('Open on Reddit')
   }),

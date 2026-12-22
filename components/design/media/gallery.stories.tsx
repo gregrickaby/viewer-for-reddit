@@ -293,6 +293,34 @@ export const FirstPage = meta.story({
   },
 })
 
+/** A swipe is a real scroll of the strip; the arrows, the dots and the keys follow where it landed, and two quick clicks go two pictures. */
+export const SwipeAndArrowsMoves = FirstPage.extend({
+  name: 'Swipe and arrows move',
+  tags: ['!dev', '!autodocs', '!manifest'],
+  play: withMoves(async ({ canvas, canvasElement }) => {
+    const { strip } = parts(canvasElement)
+    const pitch = strip.clientWidth + GAP
+    await interact(async () => {
+      strip.scrollTo({ left: 2 * pitch, behavior: 'instant' })
+      await expectPage(canvasElement, 2, 9)
+
+      const next = canvas.getByRole('button', { name: 'Next page' })
+      await click(next)
+      await click(next)
+      await expectPage(canvasElement, 4, 9)
+
+      strip.scrollTo({ left: 1 * pitch, behavior: 'instant' })
+      await expectPage(canvasElement, 1, 9)
+      await click(canvas.getByRole('button', { name: 'Previous page' }))
+      await expectPage(canvasElement, 0, 9)
+      await expect(canvas.getByRole('button', { name: 'Previous page' })).toHaveAttribute(
+        'aria-disabled',
+        'true',
+      )
+    })
+  }),
+})
+
 /** The pill of the fourth of nine, as both stories that reach it see it. */
 async function expectFourthOfNine(canvasElement: HTMLElement) {
   const { pill, strip } = parts(canvasElement)
@@ -688,47 +716,6 @@ export const KeyboardMoves = Keyboard.extend({
   tags: ['!dev', '!autodocs', '!manifest'],
   play: withMoves(async (context) => {
     await Keyboard.input.play?.(context)
-  }),
-})
-
-/**
- * A swipe and the arrows, one after the other. The swipe is a real scroll of the strip; the
- * arrows, the dots and the keys follow where it landed. Two quick clicks go two pictures.
- *
- * @summary a swipe, then arrows
- */
-export const SwipeAndArrows = meta.story({
-  args: { items: pictures(NINE) },
-  play: async ({ canvas, canvasElement }) => {
-    const { strip } = parts(canvasElement)
-    const pitch = strip.clientWidth + GAP
-    await interact(async () => {
-      strip.scrollTo({ left: 2 * pitch, behavior: 'instant' })
-      await expectPage(canvasElement, 2, 9)
-
-      const next = canvas.getByRole('button', { name: 'Next page' })
-      await click(next)
-      await click(next)
-      await expectPage(canvasElement, 4, 9)
-
-      strip.scrollTo({ left: 1 * pitch, behavior: 'instant' })
-      await expectPage(canvasElement, 1, 9)
-      await click(canvas.getByRole('button', { name: 'Previous page' }))
-      await expectPage(canvasElement, 0, 9)
-      await expect(canvas.getByRole('button', { name: 'Previous page' })).toHaveAttribute(
-        'aria-disabled',
-        'true',
-      )
-    })
-  },
-})
-
-/** The moves of the story above run here, out of the sidebar, so it never leaves the state it is named for. */
-export const SwipeAndArrowsMoves = SwipeAndArrows.extend({
-  name: 'Swipe and arrows move',
-  tags: ['!dev', '!autodocs', '!manifest'],
-  play: withMoves(async (context) => {
-    await SwipeAndArrows.input.play?.(context)
   }),
 })
 

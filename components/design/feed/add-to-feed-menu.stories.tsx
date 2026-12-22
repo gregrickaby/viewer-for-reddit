@@ -116,13 +116,10 @@ export const SomeTicked = meta.story({
   },
 })
 
-/**
- * Pressing a row saves it and leaves the panel open, so several feeds can be ticked in one visit.
- *
- * @summary a tick keeps the panel open
- */
-export const StaysOpen = meta.story({
+/** Pressing a row saves it and leaves the panel open, so several feeds can be ticked in one visit. */
+export const StaysOpen = SomeTicked.extend({
   name: 'Stays open after a tick',
+  tags: ['!dev', '!autodocs', '!manifest'],
   play: async ({ canvas, canvasElement }) => {
     const { panel } = await expectMenu(canvasElement, 'r/PugLife')
     const cooking = canvas.getByRole('checkbox', { name: 'Cooking' })

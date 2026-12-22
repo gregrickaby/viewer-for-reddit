@@ -508,6 +508,62 @@ export const SettingsGear = meta.story({
   },
 })
 
+/** ArrowDown on the gear opens the menu and enters it, the arrows, Home and End move between rows, ArrowRight opens a list and ArrowLeft goes back, and Escape closes the menu onto the gear. */
+export const SettingsKeyboard = SettingsGear.extend({
+  name: 'Settings menu with the keyboard',
+  tags: ['!dev', '!autodocs', '!manifest'],
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const gear = canvas.getByRole('button', { name: 'Settings' })
+    gear.focus()
+    await userEvent.keyboard('{ArrowDown}')
+    const quality = await canvas.findByRole('menuitem', { name: /Video quality/ })
+    const speed = canvas.getByRole('menuitem', { name: /Playback speed/ })
+    await waitFor(() => expect(document.activeElement).toBe(quality))
+    await userEvent.keyboard('{ArrowDown}')
+    await expect(document.activeElement).toBe(speed)
+    await userEvent.keyboard('{ArrowDown}')
+    await expect(document.activeElement).toBe(quality)
+    await userEvent.keyboard('{End}')
+    await expect(document.activeElement).toBe(speed)
+    await userEvent.keyboard('{Home}')
+    await expect(document.activeElement).toBe(quality)
+    await userEvent.keyboard('{ArrowRight}')
+    const auto = await canvas.findByRole('menuitemradio', { name: 'Auto' })
+    await waitFor(() => expect(document.activeElement).toBe(auto))
+    await expect(auto).toHaveAttribute('aria-checked', 'true')
+    await userEvent.keyboard('{ArrowLeft}')
+    await waitFor(() =>
+      expect(document.activeElement).toBe(canvas.getByRole('menuitem', { name: /Video quality/ })),
+    )
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(canvas.queryByRole('menu')).toBeNull())
+    await expect(document.activeElement).toBe(gear)
+    await leave(userEvent, canvasElement)
+  },
+})
+
+/** Tab leaves the menu and closes it, and the page goes on from the gear. It needs a real key press, so it runs only where one can be sent. */
+export const SettingsTab = SettingsGear.extend({
+  name: 'Tab closes the settings menu',
+  tags: ['!dev', '!autodocs', '!manifest'],
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const gear = canvas.getByRole('button', { name: 'Settings' })
+    gear.focus()
+    await userEvent.keyboard('{ArrowDown}')
+    await canvas.findByRole('menu')
+    for (const row of canvas.getAllByRole('menuitem'))
+      await expect(row).toHaveAttribute('tabindex', '-1')
+    // Safari's Tab skips buttons, so where it leaves the player is the browser's to say.
+    if ((await pressKey('Tab')) && navigator.userAgent.includes('Chrome/')) {
+      await waitFor(() => expect(canvas.queryByRole('menu')).toBeNull())
+      await expect(document.activeElement).toBe(
+        canvas.getByRole('button', { name: 'Enter fullscreen' }),
+      )
+    }
+    await leave(userEvent, canvasElement)
+  },
+})
+
 /**
  * A playing video at rest hides the gear with the rest of the bar. Only the speaker stays.
  *
@@ -713,46 +769,6 @@ export const SettingsMenuSmall = meta.story({
 })
 
 /**
- * The keyboard: ArrowDown on the gear opens the menu and enters it, the arrows, Home and End
- * move between rows, ArrowRight opens a list and ArrowLeft goes back to its row, and Escape
- * closes the menu and returns focus to the gear.
- *
- * @summary the settings menu with the keyboard
- */
-export const SettingsKeyboard = meta.story({
-  args: withQuality,
-  render: (args) => <WithMenu args={args} ratio="16-9" width={588} />,
-  play: async ({ canvas, canvasElement, userEvent }) => {
-    const gear = canvas.getByRole('button', { name: 'Settings' })
-    gear.focus()
-    await userEvent.keyboard('{ArrowDown}')
-    const quality = await canvas.findByRole('menuitem', { name: /Video quality/ })
-    const speed = canvas.getByRole('menuitem', { name: /Playback speed/ })
-    await waitFor(() => expect(document.activeElement).toBe(quality))
-    await userEvent.keyboard('{ArrowDown}')
-    await expect(document.activeElement).toBe(speed)
-    await userEvent.keyboard('{ArrowDown}')
-    await expect(document.activeElement).toBe(quality)
-    await userEvent.keyboard('{End}')
-    await expect(document.activeElement).toBe(speed)
-    await userEvent.keyboard('{Home}')
-    await expect(document.activeElement).toBe(quality)
-    await userEvent.keyboard('{ArrowRight}')
-    const auto = await canvas.findByRole('menuitemradio', { name: 'Auto' })
-    await waitFor(() => expect(document.activeElement).toBe(auto))
-    await expect(auto).toHaveAttribute('aria-checked', 'true')
-    await userEvent.keyboard('{ArrowLeft}')
-    await waitFor(() =>
-      expect(document.activeElement).toBe(canvas.getByRole('menuitem', { name: /Video quality/ })),
-    )
-    await userEvent.keyboard('{Escape}')
-    await waitFor(() => expect(canvas.queryByRole('menu')).toBeNull())
-    await expect(document.activeElement).toBe(gear)
-    await leave(userEvent, canvasElement)
-  },
-})
-
-/**
  * A press outside the menu closes it. A press on another control closes it and works that
  * control. What a click on the picture does is up to the owner.
  *
@@ -827,33 +843,6 @@ export const SettingsInFocusableBox = meta.story({
     await expect(menu).toBeVisible()
     await userEvent.click(canvas.getByRole('menuitem', { name: /Playback speed/ }))
     await expect(canvas.getByRole('menu', { name: 'Playback speed' })).toBeVisible()
-    await leave(userEvent, canvasElement)
-  },
-})
-
-/**
- * Tab leaves the menu and closes it, and the page goes on from the gear. It needs a real key
- * press, so it runs only where one can be sent.
- *
- * @summary Tab closes the settings menu
- */
-export const SettingsTab = meta.story({
-  args: withQuality,
-  render: (args) => <WithMenu args={args} ratio="16-9" width={588} />,
-  play: async ({ canvas, canvasElement, userEvent }) => {
-    const gear = canvas.getByRole('button', { name: 'Settings' })
-    gear.focus()
-    await userEvent.keyboard('{ArrowDown}')
-    await canvas.findByRole('menu')
-    for (const row of canvas.getAllByRole('menuitem'))
-      await expect(row).toHaveAttribute('tabindex', '-1')
-    // Safari's Tab skips buttons, so where it leaves the player is the browser's to say.
-    if ((await pressKey('Tab')) && navigator.userAgent.includes('Chrome/')) {
-      await waitFor(() => expect(canvas.queryByRole('menu')).toBeNull())
-      await expect(document.activeElement).toBe(
-        canvas.getByRole('button', { name: 'Enter fullscreen' }),
-      )
-    }
     await leave(userEvent, canvasElement)
   },
 })
