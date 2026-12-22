@@ -58,12 +58,11 @@ function setCookies(response: APIResponse): Array<{ name: string; value: string 
 }
 
 /**
- * Signs in by following the OAuth redirects with the request client, then gives
- * the page the session. WebKit drops a `__Host-` cookie that a response sets over
- * http://localhost, and on Linux any `Secure` one, so the browser flow can't sign in there.
- * Nor does Linux WebKit keep a `__Host-` cookie added without `Secure`, so WebKit sends the
- * session as a header. That header replaces the jar's cookies: a cookie the app sets
- * afterwards is not sent back.
+ * Signs in by following the OAuth redirects with the request client, then gives the page the
+ * session. WebKit can't sign in through the page here: the mock sends the reader back to the
+ * http address, and the state cookie stays behind. Over https (the e2e run, see tls-proxy.ts)
+ * the session cookies go in `Secure`, as the app sets them. Over http, which the QA tools use,
+ * they go in without it, and only WebKit on a Mac keeps them.
  */
 export async function signInWithoutSecure(page: Page, request: APIRequestContext, baseURL: string) {
   const login = await request.get(`${baseURL}/api/auth/login`, { maxRedirects: 0 })
@@ -75,12 +74,8 @@ export async function signInWithoutSecure(page: Page, request: APIRequestContext
   })
   const session = setCookies(callback)
   expect(session.map(({ name }) => name).sort()).toEqual(['__Host-rv_at', '__Host-rv_rt'])
-  if (page.context().browser()?.browserType().name() === 'webkit') {
-    const cookie = session.map(({ name, value }) => `${name}=${value}`).join('; ')
-    await page.context().setExtraHTTPHeaders({ cookie })
-  } else {
-    await page.context().addCookies(session.map((cookie) => ({ ...cookie, url: baseURL })))
-  }
+  const secure = baseURL.startsWith('https:')
+  await page.context().addCookies(session.map((cookie) => ({ ...cookie, url: baseURL, secure })))
   await page.goto(`${baseURL}/home`)
 }
 
