@@ -647,3 +647,13 @@ export const ArrowsResize = meta.story({
     })
   }),
 })
+
+/** A page with no tabs has no empty navigation row. */
+export const NoTabs = meta.story({
+  name: 'No tabs',
+  tags: HIDDEN,
+  args: { tabs: [] },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole('navigation')).toBeNull()
+  },
+})

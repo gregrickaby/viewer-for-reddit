@@ -1,7 +1,8 @@
-import { Activity, useState } from 'react'
-import { expect, waitFor } from 'storybook/test'
+import { Activity, useRef, useState } from 'react'
+import { expect, fireEvent, fn, waitFor } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
+import { lazyPart, useLazyPart } from '@/components/design/media/lazy-part'
 import { VideoError } from '@/components/design/media/video-chrome'
 import { loadVideoControls, VideoPlayer } from '@/components/design/media/video-player'
 import { PostCard } from '@/components/design/post/post-card'
@@ -882,5 +883,584 @@ export const NoAudio = meta.story({
         other.left < rect.right
       await expect(overlaps ? control.getAttribute('aria-label') : null).toBeNull()
     }
+  },
+})
+
+const mouse = { button: 0, pointerType: 'mouse' }
+const finger = { button: 0, pointerType: 'touch' }
+const HIDDEN = ['!dev', '!autodocs', '!manifest']
+
+/** A clip that plays once, with buttons outside it that hide the page it is on and show it again. */
+function HideableClip({ preload }: { preload?: 'none' }) {
+  const [mode, setMode] = useState<'hidden' | 'visible'>('visible')
+  const { poster, src } = sampleVideo('16-9')
+  return (
+    <>
+      <p>
+        <button onClick={() => setMode('hidden')} type="button">
+          Hide page
+        </button>
+        <button onClick={() => setMode('visible')} type="button">
+          Show page
+        </button>
+      </p>
+      <VideoFrame ratio="16-9" width={588}>
+        <Activity mode={mode}>
+          <VideoPlayer initialMuted label="Sample clip" poster={poster} preload={preload}>
+            <source src={src} type="video/webm" />
+          </VideoPlayer>
+        </Activity>
+      </VideoFrame>
+    </>
+  )
+}
+
+/** Starts the clip with a press, and waits until it is under way. */
+async function start(
+  canvas: { getByRole: (role: 'button', options: { name: string }) => HTMLElement },
+  video: HTMLVideoElement,
+  userEvent: { click: (element: Element) => Promise<void> },
+) {
+  await loaded(video)
+  await userEvent.click(canvas.getByRole('button', { name: 'Play' }))
+  await waitFor(() => expect(video.currentTime).toBeGreaterThan(0.3), { timeout: 5000 })
+}
+
+/** The connection drops, or the file turns out to be broken, as the video element reports it. */
+function breakClip(video: HTMLVideoElement, code = 2) {
+  Object.defineProperty(video, 'error', { configurable: true, value: { code } })
+  video.dispatchEvent(new Event('error'))
+  Reflect.deleteProperty(video, 'error')
+}
+
+/** Holds back the player's reloads, so a story says when each one succeeds or fails. */
+function holdLoads(video: HTMLVideoElement) {
+  const held = { count: 0, release: () => Reflect.deleteProperty(video, 'load') }
+  video.load = () => {
+    held.count += 1
+  }
+  return held
+}
+
+/** Takes the browser offline, or back online, as far as the page can tell. */
+function connection(online: boolean) {
+  if (online) {
+    Reflect.deleteProperty(navigator, 'onLine')
+    window.dispatchEvent(new Event('online'))
+  } else {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false })
+  }
+}
+
+function pause(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+/**
+ * A clip that drops while the browser is offline waits for the connection. Meanwhile the controls
+ * show what the reader asks for, and it all applies once the clip is back.
+ */
+export const DropWhileOffline = meta.story({
+  tags: HIDDEN,
+  render: () => <HideableClip />,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const { video } = parts(canvasElement)
+    await start(canvas, video, userEvent)
+    const player = canvas.getByRole('group', { name: 'Sample clip' })
+    const seek = canvas.getByRole('slider', { name: 'Seek' })
+    const held = holdLoads(video)
+    try {
+      connection(false)
+      video.pause()
+      await video.play()
+      breakClip(video)
+      player.focus()
+      await expect(canvasElement.querySelector('[data-error]')).toBeNull()
+
+      await userEvent.keyboard('k')
+      await expect(await canvas.findByRole('button', { name: 'Play' })).toBeVisible()
+      await userEvent.keyboard('k')
+      await expect(await canvas.findByRole('button', { name: 'Pause' })).toBeVisible()
+      // Sent to its end, a clip that does not loop rests there, and Play starts it over.
+      await userEvent.keyboard('l')
+      await expect(await canvas.findByRole('button', { name: 'Play' })).toBeVisible()
+      await expect(seek.getAttribute('aria-valuetext')).toMatch(/^3 seconds of 3 seconds$/)
+      await userEvent.keyboard('k')
+      await expect(await canvas.findByRole('button', { name: 'Pause' })).toBeVisible()
+      await expect(seek).toHaveAttribute('aria-valuetext', '0 seconds of 3 seconds')
+      await fireEvent.input(seek, { target: { value: '1.5' } })
+      await waitFor(() => expect(seek).toHaveAttribute('aria-valuetext', '1 second of 3 seconds'))
+
+      // Offline, no try is spent.
+      await pause(300)
+      await expect(held.count).toBe(0)
+      held.release()
+      connection(true)
+      await waitFor(() => expect(video.currentTime).toBeGreaterThanOrEqual(1.4), { timeout: 8000 })
+      await waitFor(() => expect(video.paused).toBe(false))
+      video.pause()
+    } finally {
+      held.release()
+      connection(true)
+    }
+  },
+})
+
+/** A clip paused from elsewhere while it waits comes back paused. A new load ends the recovery. */
+export const DropThenPaused = meta.story({
+  tags: HIDDEN,
+  render: () => <HideableClip />,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const { video } = parts(canvasElement)
+    await start(canvas, video, userEvent)
+    try {
+      connection(false)
+      breakClip(video)
+      video.pause()
+      await expect(await canvas.findByRole('button', { name: 'Play' })).toBeVisible()
+      connection(true)
+      await waitFor(() => expect(video.readyState).toBeGreaterThan(0), { timeout: 8000 })
+      await pause(300)
+      await expect(video.paused).toBe(true)
+
+      await userEvent.click(canvas.getByRole('button', { name: 'Play' }))
+      await waitFor(() => expect(video.paused).toBe(false))
+      connection(false)
+      breakClip(video)
+      // Someone else loads the element: the recovery stands down, and coming online adds nothing.
+      video.load()
+      await waitFor(() => expect(video.readyState).toBeGreaterThan(0), { timeout: 8000 })
+      let loads = 0
+      video.addEventListener('loadstart', () => (loads += 1))
+      connection(true)
+      await pause(300)
+      await expect(loads).toBe(0)
+      await expect(canvasElement.querySelector('[data-error]')).toBeNull()
+    } finally {
+      connection(true)
+    }
+  },
+})
+
+/**
+ * Five reloads that fail put up the message, which takes the focus the controls had. When the
+ * connection comes back the player tries once more, and the clip returns.
+ */
+export const DropGivesUp = meta.story({
+  tags: HIDDEN,
+  render: () => <HideableClip preload="none" />,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const { video } = parts(canvasElement)
+    await userEvent.click(canvas.getByRole('button', { name: 'Play' }))
+    await waitFor(() => expect(video.currentTime).toBeGreaterThan(0.3), { timeout: 8000 })
+    const player = canvas.getByRole('group', { name: 'Sample clip' })
+    const held = holdLoads(video)
+    try {
+      canvas.getByRole('button', { name: 'Pause' }).focus()
+      breakClip(video)
+      for (let tried = 1; tried <= 5; tried += 1) {
+        await waitFor(() => expect(held.count).toBe(tried), { timeout: 6000 })
+        // A clip that loads nothing until a play borrows `metadata` to fetch its length.
+        await expect(video.preload).toBe('metadata')
+        breakClip(video, 4)
+      }
+      const message = await canvas.findByRole('alert')
+      await expect(message).toHaveTextContent(GONE)
+      await waitFor(() => expect(document.activeElement).toBe(message))
+      await expect(video.paused).toBe(true)
+      await expect(video.preload).toBe('none')
+      await userEvent.keyboard('k')
+      await expect(video.paused).toBe(true)
+
+      // Hidden and shown again, the message still listens for the connection.
+      canvas.getByRole('button', { name: 'Hide page' }).click()
+      await waitFor(() => expect(player).not.toBeVisible())
+      canvas.getByRole('button', { name: 'Show page' }).click()
+      await waitFor(() => expect(player).toBeVisible())
+      message.focus()
+      window.dispatchEvent(new Event('online'))
+      await waitFor(() => expect(held.count).toBe(6))
+      held.release()
+      video.load()
+      await waitFor(() => expect(canvas.queryByRole('alert')).toBeNull(), { timeout: 8000 })
+      await waitFor(() => expect(document.activeElement).toBe(player))
+    } finally {
+      held.release()
+    }
+  },
+})
+
+/** A page hidden in the middle of a recovery carries it on when it is shown, and stays paused. */
+export const DropWhileHidden = meta.story({
+  tags: HIDDEN,
+  render: () => <HideableClip />,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const { video } = parts(canvasElement)
+    await start(canvas, video, userEvent)
+    const player = canvas.getByRole('group', { name: 'Sample clip' })
+    const hideAndShow = async () => {
+      canvas.getByRole('button', { name: 'Hide page' }).click()
+      await waitFor(() => expect(player).not.toBeVisible())
+      await expect(video.paused).toBe(true)
+      canvas.getByRole('button', { name: 'Show page' }).click()
+      await waitFor(() => expect(player).toBeVisible())
+    }
+    const held = holdLoads(video)
+    try {
+      // Hidden while it waits its turn.
+      connection(false)
+      breakClip(video)
+      await hideAndShow()
+      connection(true)
+      await waitFor(() => expect(held.count).toBe(1))
+      // Hidden while it loads, and the clip turns out to be there already.
+      await hideAndShow()
+      await expect(await canvas.findByRole('button', { name: 'Play' })).toBeVisible()
+      await expect(canvasElement.querySelector('[data-error]')).toBeNull()
+
+      // Hidden while it loads, and the load had failed meanwhile: it tries again.
+      breakClip(video)
+      await waitFor(() => expect(held.count).toBe(2), { timeout: 4000 })
+      Object.defineProperty(video, 'networkState', { configurable: true, value: 3 })
+      await hideAndShow()
+      await waitFor(() => expect(held.count).toBe(3), { timeout: 4000 })
+      Reflect.deleteProperty(video, 'networkState')
+      video.dispatchEvent(new Event('loadedmetadata'))
+      await waitFor(() => expect(canvasElement.querySelector('[data-error]')).toBeNull())
+    } finally {
+      Reflect.deleteProperty(video, 'networkState')
+      held.release()
+      connection(true)
+    }
+  },
+})
+
+/**
+ * After a reload the browser may refuse to play without a press: the clip rests, paused. A press
+ * while it reloads is kept, and a clip that then starts by itself is paused again.
+ */
+export const DropThenRefused = meta.story({
+  tags: HIDDEN,
+  render: () => <HideableClip />,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const { video } = parts(canvasElement)
+    await start(canvas, video, userEvent)
+    video.play = () => Promise.reject(new DOMException('No press', 'NotAllowedError'))
+    try {
+      breakClip(video)
+      await expect(
+        await canvas.findByRole('button', { name: 'Play' }, { timeout: 8000 }),
+      ).toBeVisible()
+      await expect(canvasElement.querySelector('[data-error]')).toBeNull()
+    } finally {
+      Reflect.deleteProperty(video, 'play')
+    }
+    await userEvent.click(canvas.getByRole('button', { name: 'Play' }))
+    await waitFor(() => expect(video.paused).toBe(false))
+    const held = holdLoads(video)
+    try {
+      breakClip(video)
+      await waitFor(() => expect(held.count).toBe(1))
+      canvas.getByRole('group', { name: 'Sample clip' }).focus()
+      await userEvent.keyboard('k')
+      video.dispatchEvent(new Event('playing'))
+      await waitFor(() => expect(video.paused).toBe(true))
+      await expect(canvas.getByRole('button', { name: 'Play' })).toBeVisible()
+    } finally {
+      held.release()
+    }
+  },
+})
+
+/** A file that breaks while playing shows its message at once, which takes the controls' focus. */
+export const BreaksWhilePlaying = meta.story({
+  tags: HIDDEN,
+  render: () => <HideableClip />,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const { video } = parts(canvasElement)
+    await start(canvas, video, userEvent)
+    canvas.getByRole('button', { name: 'Pause' }).focus()
+    breakClip(video, 3)
+    const message = await canvas.findByRole('alert')
+    await expect(message).toHaveTextContent(BROKEN)
+    await waitFor(() => expect(document.activeElement).toBe(message))
+    await expect(video.paused).toBe(true)
+    await expect(canvas.queryByRole('slider')).toBeNull()
+    // Metadata arriving after all takes the message away.
+    video.dispatchEvent(new Event('loadedmetadata'))
+    await waitFor(() => expect(canvas.queryByRole('alert')).toBeNull())
+  },
+})
+
+/**
+ * A play the browser refuses leaves the Play button. A source that failed is loaded again on the
+ * press, so it fails again instead of waiting for ever.
+ */
+export const PlayRefused = meta.story({
+  tags: HIDDEN,
+  render: () => <HideableClip />,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const { video } = parts(canvasElement)
+    await loaded(video)
+    const held = holdLoads(video)
+    let refusal = 'NotAllowedError'
+    video.play = () => Promise.reject(new DOMException('Refused', refusal))
+    try {
+      const play = canvas.getByRole('button', { name: 'Play' })
+      await userEvent.click(play)
+      refusal = 'AbortError'
+      await userEvent.click(play)
+      await expect(held.count).toBe(0)
+      Object.defineProperty(video, 'networkState', { configurable: true, value: 3 })
+      await userEvent.click(play)
+      await expect(held.count).toBe(1)
+      await expect(video.paused).toBe(true)
+      await expect(canvas.getByRole('button', { name: 'Play' })).toBeVisible()
+    } finally {
+      Reflect.deleteProperty(video, 'networkState')
+      Reflect.deleteProperty(video, 'play')
+      held.release()
+    }
+  },
+})
+
+/**
+ * A clip whose owner could not get its source says so, and offers Try again. A double click on the
+ * message still asks for fullscreen.
+
+ */
+export const ErrorTryAgain = meta.story({
+  tags: ['!dev', '!autodocs', '!manifest'],
+  args: { onRetry: fn(), unavailable: true },
+  render: ({ onRetry, unavailable }) => (
+    <VideoFrame ratio="16-9" width={588}>
+      <VideoPlayer
+        label="Sample clip"
+        onRetry={onRetry}
+        ownsReload
+        poster={sampleVideo('16-9').poster}
+        unavailable={unavailable}
+      />
+    </VideoFrame>
+  ),
+  play: async ({ args, canvas, canvasElement, userEvent }) => {
+    const message = canvasElement.querySelector<HTMLElement>('[data-error]')!
+    await expect(message).toHaveTextContent(GONE)
+    await userEvent.click(canvas.getByRole('button', { name: 'Try again' }))
+    await expect(args.onRetry).toHaveBeenCalledTimes(1)
+    const player = canvas.getByRole('group', { name: 'Sample clip' })
+    const asked = fn(() => Promise.resolve())
+    player.requestFullscreen = asked
+    await fireEvent.dblClick(message)
+    await expect(asked).toHaveBeenCalledTimes(1)
+    Reflect.deleteProperty(player, 'requestFullscreen')
+  },
+})
+
+/**
+ * The bar stays up while the mouse is on it or a finger or button holds the progress bar, goes at
+ * once when the mouse leaves the player, and the volume pop-up follows the pointer.
+ */
+export const PointerHoldsTheBar = meta.story({
+  tags: HIDDEN,
+  render: () => (
+    <VideoFrame ratio="16-9" width={588}>
+      <Clip loop ratio="16-9" />
+    </VideoFrame>
+  ),
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const { root, video } = parts(canvasElement)
+    await start(canvas, video, userEvent)
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    const player = canvas.getByRole('group', { name: 'Sample clip' })
+    const seek = canvas.getByRole('slider', { name: 'Seek' })
+    const volume = canvas.getByLabelText('Volume')
+    const speaker = canvas.getByRole('button', { name: 'Unmute' })
+    const bar = seek.parentElement!.parentElement!
+    const popup = root.querySelector('[data-open]')!
+    const faded = (value: boolean) => expect(root).toHaveAttribute('data-faded', String(value))
+
+    await fireEvent.pointerOver(player, mouse)
+    await faded(false)
+    await fireEvent.pointerOut(player, mouse)
+    await faded(true)
+    // A finger moving over the picture reveals nothing.
+    await fireEvent.pointerMove(video, finger)
+    await faded(true)
+
+    await fireEvent.pointerOver(bar, mouse)
+    await pause(1800)
+    await faded(false)
+    await fireEvent.pointerOut(bar, mouse)
+    await waitFor(() => faded(true), { timeout: 4000 })
+
+    await fireEvent.pointerDown(seek, mouse)
+    await fireEvent.pointerOut(player, mouse)
+    await pause(1800)
+    await faded(false)
+    await fireEvent.input(seek, { target: { value: '2' } })
+    await waitFor(() => expect(video.currentTime).toBeGreaterThanOrEqual(1.9))
+    await fireEvent.pointerUp(seek, mouse)
+    await waitFor(() => faded(true), { timeout: 4000 })
+
+    // The pop-up stays while its slider is held, though the pointer wandered off.
+    await fireEvent.pointerOver(speaker, mouse)
+    await expect(popup).toHaveAttribute('data-open', 'true')
+    await fireEvent.pointerDown(volume, mouse)
+    await fireEvent.pointerOut(speaker, mouse)
+    await expect(popup).toHaveAttribute('data-open', 'true')
+    await fireEvent.input(volume, { target: { value: '0.8' } })
+    await waitFor(() => expect(video.volume).toBeCloseTo(0.64, 2))
+    await expect(video.muted).toBe(false)
+    await fireEvent.input(volume, { target: { value: '0' } })
+    await waitFor(() => expect(video.muted).toBe(true))
+    await expect(volume).toHaveAttribute('aria-valuetext', 'Muted')
+    await fireEvent.pointerUp(volume, mouse)
+    await expect(popup).toHaveAttribute('data-open', 'false')
+
+    // A silent clip comes back at a quarter from the speaker.
+    await userEvent.click(speaker)
+    await waitFor(() => expect(video.volume).toBeCloseTo(0.25, 2))
+    await expect(video.muted).toBe(false)
+
+    // A finger on the picture closes the pop-up.
+    await fireEvent.pointerOver(speaker, mouse)
+    await expect(popup).toHaveAttribute('data-open', 'true')
+    await fireEvent.pointerDown(video, finger)
+    await expect(popup).toHaveAttribute('data-open', 'false')
+
+    // Pointing at the speaker closes the settings menu. A press the browser takes over is no click.
+    canvas.getByRole('button', { name: 'Settings' }).click()
+    await canvas.findByRole('menu')
+    await fireEvent.pointerOver(speaker, mouse)
+    await waitFor(() => expect(canvas.queryByRole('menu')).toBeNull())
+    canvas.getByRole('button', { name: 'Settings' }).click()
+    await canvas.findByRole('menu')
+    await fireEvent.pointerDown(video, finger)
+    await fireEvent.pointerCancel(video, finger)
+    await waitFor(() => expect(canvas.queryByRole('menu')).toBeNull())
+    await userEvent.click(video)
+    await waitFor(() => expect(video.paused).toBe(true))
+
+    // A held key switches once, and Shift with Space or an arrow stays the page's.
+    player.focus()
+    await fireEvent.keyDown(player, { key: 'k', repeat: true })
+    await fireEvent.keyDown(player, { key: ' ', shiftKey: true })
+    await expect(video.paused).toBe(true)
+    await expect(await fireEvent.keyDown(player, { key: 'x' })).toBe(true)
+    await userEvent.keyboard(' ')
+    await waitFor(() => expect(video.paused).toBe(false))
+    video.pause()
+  },
+})
+
+/**
+ * F, the button and a double click fill the screen and leave it. While the settings menu is open
+ * in fullscreen the player asks to keep Escape for it, and a hidden page leaves fullscreen.
+ */
+export const Fullscreen = meta.story({
+  tags: HIDDEN,
+  render: () => <HideableClip />,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const { video } = parts(canvasElement)
+    await start(canvas, video, userEvent)
+    video.pause()
+    const player = canvas.getByRole('group', { name: 'Sample clip' })
+    let filling: Element | null = null
+    const change = (next: Element | null) => {
+      filling = next
+      document.dispatchEvent(new Event('fullscreenchange'))
+      return Promise.resolve()
+    }
+    const leaveScreen = fn(() => change(null))
+    const keyboard = { lock: fn(() => Promise.resolve()), unlock: fn() }
+    Object.defineProperty(document, 'fullscreenElement', {
+      configurable: true,
+      get: () => filling,
+    })
+    Object.defineProperty(navigator, 'keyboard', { configurable: true, value: keyboard })
+    document.exitFullscreen = leaveScreen
+    player.requestFullscreen = () => change(player)
+    try {
+      player.focus()
+      await userEvent.keyboard('f')
+      const leave = await canvas.findByRole('button', { name: 'Exit fullscreen' })
+      canvas.getByRole('button', { name: 'Settings' }).click()
+      await canvas.findByRole('menu')
+      await waitFor(() => expect(keyboard.lock).toHaveBeenCalledWith(['Escape']))
+      await userEvent.keyboard('{Escape}')
+      await waitFor(() => expect(keyboard.unlock).toHaveBeenCalled())
+      leave.click()
+      await canvas.findByRole('button', { name: 'Enter fullscreen' })
+
+      // A double click on the picture fills the screen and leaves the clip as it was.
+      await userEvent.dblClick(video)
+      await canvas.findByRole('button', { name: 'Exit fullscreen' })
+      await waitFor(() => expect(video.paused).toBe(true))
+      canvas.getByRole('button', { name: 'Hide page' }).click()
+      await waitFor(() => expect(leaveScreen).toHaveBeenCalledTimes(2))
+      canvas.getByRole('button', { name: 'Show page' }).click()
+      await waitFor(() => expect(player).toBeVisible())
+
+      // A refusal, going in or coming out, changes nothing.
+      player.requestFullscreen = () => Promise.reject(new TypeError('Refused'))
+      canvas.getByRole('button', { name: 'Enter fullscreen' }).click()
+      await pause(100)
+      await expect(canvas.getByRole('button', { name: 'Enter fullscreen' })).toBeVisible()
+      await change(player)
+      document.exitFullscreen = () => Promise.reject(new TypeError('Refused'))
+      ;(await canvas.findByRole('button', { name: 'Exit fullscreen' })).click()
+      await pause(100)
+      await expect(canvas.getByRole('button', { name: 'Exit fullscreen' })).toBeVisible()
+      await change(null)
+
+      // An iPhone fills the screen with the video alone, and refuses until it knows its size.
+      Object.defineProperty(player, 'requestFullscreen', { configurable: true, value: undefined })
+      const native = fn()
+      Object.defineProperty(video, 'webkitEnterFullscreen', { configurable: true, value: native })
+      ;(await canvas.findByRole('button', { name: 'Enter fullscreen' })).click()
+      await expect(native).toHaveBeenCalledTimes(1)
+      native.mockImplementation(() => {
+        throw new DOMException('Not ready', 'InvalidStateError')
+      })
+      canvas.getByRole('button', { name: 'Enter fullscreen' }).click()
+      await expect(native).toHaveBeenCalledTimes(2)
+      await expect(canvas.getByRole('button', { name: 'Enter fullscreen' })).toBeVisible()
+    } finally {
+      Reflect.deleteProperty(document, 'fullscreenElement')
+      Reflect.deleteProperty(document, 'exitFullscreen')
+      Reflect.deleteProperty(navigator, 'keyboard')
+      Reflect.deleteProperty(player, 'requestFullscreen')
+      Reflect.deleteProperty(video, 'webkitEnterFullscreen')
+    }
+  },
+})
+
+/** A part whose file fails to arrive the first time, as on a dropped connection. */
+function flakyImport() {
+  let tries = 0
+  return async () => {
+    tries += 1
+    if (tries === 1) throw new TypeError('Failed to fetch')
+    return 'the controls'
+  }
+}
+
+const flakyPart = lazyPart(flakyImport())
+
+function FlakyPart() {
+  const video = useRef<HTMLVideoElement>(null)
+  const [part, failed] = useLazyPart(flakyPart, video)
+  return <p role="status">{part ? `Loaded ${part}` : failed ? 'Could not load' : 'Loading'}</p>
+}
+
+/** A player part that can't be fetched is fetched again when the browser is back online. */
+export const PartLoadsAgain = meta.story({
+  tags: HIDDEN,
+  render: () => <FlakyPart />,
+  play: async ({ canvas }) => {
+    await waitFor(() => expect(canvas.getByRole('status')).toHaveTextContent('Could not load'))
+    window.dispatchEvent(new Event('online'))
+    await waitFor(() => expect(canvas.getByRole('status')).toHaveTextContent('Loaded the controls'))
   },
 })

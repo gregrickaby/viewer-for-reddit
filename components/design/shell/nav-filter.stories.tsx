@@ -158,3 +158,31 @@ export const ClearAndReopen = meta.story({
     })
   }),
 })
+
+function Alone() {
+  const [value, setValue] = useState('')
+  return (
+    <NavFilter
+      announcement=""
+      label="Filter sidebar communities"
+      onValueChange={setValue}
+      placeholder="Filter communities"
+      value={value}
+    />
+  )
+}
+
+/** With no section under it, the box still takes text and clears it. */
+export const NoSection = meta.story({
+  name: 'No section under it',
+  tags: ['!dev', '!autodocs', '!manifest'],
+  render: () => <Alone />,
+  play: async ({ canvas, userEvent }) => {
+    const field = canvas.getByRole('searchbox')
+    await userEvent.type(field, 'bak')
+    await expect(field).toHaveValue('bak')
+    await userEvent.click(canvas.getByRole('button', { name: 'Clear filter' }))
+    await expect(field).toHaveValue('')
+    await expect(field).toHaveFocus()
+  },
+})

@@ -108,3 +108,36 @@ export const FewerRows = meta.story({
     await expect(labelsIn(panel)).toEqual(['Copy as Markdown', 'Open on Reddit'])
   },
 })
+
+/** Follow as a plain link, for a page with no script. */
+export const FollowAsLink = meta.story({
+  name: 'Follow as a link',
+  tags: ['!dev', '!autodocs', '!manifest'],
+  render: () => (
+    <MenuStage>
+      <PostMenu follow={{ following: false, href: '/follow' }} postId="abc123" />
+    </MenuStage>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const { panel } = await openMenu(canvasElement)
+    await expect(labelsIn(panel)).toEqual(['Follow post'])
+    await expect(canvas.getByRole('link', { name: 'Follow post' })).toHaveAttribute(
+      'href',
+      '/follow',
+    )
+  },
+})
+
+/** A post with nothing to do to it has no menu and no button. */
+export const NoRows = meta.story({
+  name: 'No rows',
+  tags: ['!dev', '!autodocs', '!manifest'],
+  render: () => (
+    <MenuStage>
+      <PostMenu postId="abc123" />
+    </MenuStage>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole('button')).toBeNull()
+  },
+})

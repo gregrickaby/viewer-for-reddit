@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { expect } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
@@ -106,5 +107,32 @@ export const Phone = meta.story({
     if (matchMedia('(width < 768px)').matches) await expect(boxOf(box).height).toBe(32)
     await expectTapArea(box)
     await expectApprovedLook(canvasElement, 'filter-box-phone', { forcedStates: false })
+  },
+})
+
+function Live() {
+  const [value, setValue] = useState('')
+  return (
+    <FilterBox
+      label="Filter your communities"
+      onValueChange={setValue}
+      placeholder="Filter"
+      value={value}
+    />
+  )
+}
+
+/** Filtering in the browser: Clear empties the field and keeps the cursor in it. */
+export const ClearInPlace = meta.story({
+  name: 'Clear in the browser',
+  tags: ['!dev', '!autodocs', '!manifest'],
+  render: () => <Live />,
+  play: async ({ canvas, userEvent }) => {
+    const field = canvas.getByRole('searchbox')
+    await userEvent.type(field, 'plants')
+    await userEvent.click(canvas.getByRole('button', { name: 'Clear filter' }))
+    await expect(field).toHaveValue('')
+    await expect(field).toHaveFocus()
+    await expect(canvas.queryByRole('button', { name: 'Clear filter' })).toBeNull()
   },
 })

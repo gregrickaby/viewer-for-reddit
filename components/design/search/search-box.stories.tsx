@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { expect, fn, waitFor } from 'storybook/test'
+import { expect, fireEvent, fn, waitFor } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { SearchBox, type SearchSuggestion } from '@/components/design/search/search-box'
@@ -758,5 +758,57 @@ export const SlowAnswer = meta.story({
     await expect(canvas.getByRole('option', { selected: true })).toHaveTextContent('r/PlantClinic')
     await expect(input.getAttribute('aria-activedescendant')).not.toBeNull()
     await expect(marked).not.toBeNull()
+  },
+})
+
+/** A form reset puts the first text back, closes the list and tells the page. */
+export const FormReset = meta.story({
+  name: 'Form reset',
+  tags: HIDDEN,
+  args: {
+    children: <button type="reset">Reset</button>,
+    defaultValue: 'plant',
+    onQueryChange: fn(),
+    suggestions: COMMUNITIES,
+  },
+  decorators: frame,
+  play: async ({ args, canvas, userEvent }) => {
+    const input = canvas.getByRole('combobox')
+    await userEvent.type(input, 's')
+    await expect(canvas.getByRole('listbox')).toBeVisible()
+    await userEvent.click(canvas.getByRole('button', { name: 'Reset' }))
+    await expect(input).toHaveValue('plant')
+    await waitFor(() => expect(args.onQueryChange).toHaveBeenLastCalledWith('plant'))
+    await expect(canvas.queryByRole('listbox')).toBeNull()
+  },
+})
+
+/**
+ * The "Search for" row sends the form, keeping a fragment on its address. With a modifier key the
+ * press is the browser's, so the form is not sent.
+ */
+export const SearchRowPress = meta.story({
+  name: 'Press the search row',
+  tags: HIDDEN,
+  args: { action: '/search?old=1#results', defaultValue: 'plant', suggestions: COMMUNITIES },
+  decorators: frame,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const input = canvas.getByRole('combobox')
+    const sent = fn()
+    canvasElement.querySelector('form')!.addEventListener('submit', (event) => {
+      event.preventDefault()
+      sent()
+    })
+    // Keeps the browser from opening a tab for the modified click.
+    canvasElement.addEventListener('click', (event) => event.preventDefault())
+    await userEvent.click(input)
+    const row = () => canvas.getAllByRole('option')[0]!
+    await expect(row()).toHaveAttribute('href', '/search?q=plant#results')
+    await fireEvent.click(row(), { ctrlKey: true })
+    await expect(sent).not.toHaveBeenCalled()
+    await expect(canvas.getByRole('listbox')).toBeVisible()
+    await userEvent.click(row())
+    await expect(sent).toHaveBeenCalledTimes(1)
+    await expect(canvas.queryByRole('listbox')).toBeNull()
   },
 })

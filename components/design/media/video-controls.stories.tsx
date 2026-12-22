@@ -1,5 +1,5 @@
 import { useState, type ComponentProps } from 'react'
-import { expect, fn, waitFor } from 'storybook/test'
+import { expect, fireEvent, fn, waitFor } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { VideoControls } from '@/components/design/media/video-controls'
@@ -876,6 +876,247 @@ export const SettingsTabScrolling = meta.story({
         canvas.getByRole('button', { name: 'Enter fullscreen' }),
       )
     }
+    await leave(userEvent, canvasElement)
+  },
+})
+
+/**
+ * A video over an hour long reads its hours, in the time shown and in what a screen reader says.
+
+ */
+export const HoursLong = meta.story({
+  tags: ['!dev', '!autodocs', '!manifest'],
+  args: { currentTime: 3725, duration: 7322, status: 'paused' },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvasElement.querySelector('[class*="time"]')).toHaveTextContent(
+      '1:02:05 / 2:02:02',
+    )
+    await expect(canvas.getByRole('slider', { name: 'Seek' })).toHaveAttribute(
+      'aria-valuetext',
+      '1 hour 2 minutes 5 seconds of 2 hours 2 minutes 2 seconds',
+    )
+  },
+})
+
+/**
+ * In fullscreen the last button leaves it again.
+
+ */
+export const InFullscreen = meta.story({
+  tags: ['!dev', '!autodocs', '!manifest'],
+  args: { fullscreen: true },
+  play: async ({ args, canvas, userEvent }) => {
+    await expect(canvas.queryByRole('button', { name: 'Enter fullscreen' })).toBeNull()
+    await userEvent.click(canvas.getByRole('button', { name: 'Exit fullscreen' }))
+    await expect(args.onFullscreenToggle).toHaveBeenCalledTimes(1)
+  },
+})
+
+function previewOf(canvasElement: HTMLElement) {
+  return canvasElement.querySelector<HTMLElement>('[data-preview]')!
+}
+
+const mouse = { button: 0, pointerType: 'mouse' }
+const finger = { button: 0, pointerType: 'touch' }
+
+// A phone hides the time with CSS, so these read whether it is asked for.
+/** The mouse over the progress bar shows the time it points at, and a drag keeps it past the bar's ends. */
+export const SeekPointer = meta.story({
+  name: 'Pointing and dragging on the progress bar',
+  tags: ['!dev', '!autodocs', '!manifest'],
+  args: { onSeekDrag: fn() },
+  play: async ({ args, canvas, canvasElement }) => {
+    const seek = canvas.getByRole('slider', { name: 'Seek' })
+    const preview = previewOf(canvasElement)
+    const bar = seek.getBoundingClientRect()
+    const at = (share: number) => ({
+      ...mouse,
+      clientX: bar.left + bar.width * share,
+      clientY: bar.top + bar.height / 2,
+    })
+    await expect(preview).toHaveAttribute('hidden')
+
+    await fireEvent.pointerOver(seek, at(0.5))
+    await expect(preview).not.toHaveAttribute('hidden')
+    await expect(preview).toHaveTextContent(/^0:0[89]$/)
+    await fireEvent.pointerMove(seek, at(1))
+    await expect(preview).toHaveTextContent('0:17')
+    await fireEvent.pointerOut(seek, at(1))
+    await expect(preview).toHaveAttribute('hidden')
+
+    // A right click opens the browser's menu, and a control click is one on a Mac.
+    await fireEvent.pointerDown(seek, { ...at(0.5), button: 2 })
+    await fireEvent.pointerDown(seek, { ...at(0.5), ctrlKey: true })
+    await expect(args.onSeekDrag).not.toHaveBeenCalled()
+
+    await fireEvent.pointerDown(seek, at(0.5))
+    await expect(args.onSeekDrag).toHaveBeenLastCalledWith(true)
+    await fireEvent.pointerOut(seek, at(0.5))
+    await expect(preview).not.toHaveAttribute('hidden')
+    await fireEvent.pointerMove(document.body, { ...at(0), clientX: bar.left - 50 })
+    await expect(preview).toHaveTextContent('0:00')
+    // Let go away from the bar: the time goes.
+    await fireEvent.pointerUp(document.body, { ...mouse, clientX: 0, clientY: 0 })
+    await waitFor(() => expect(preview).toHaveAttribute('hidden'))
+
+    // Let go on the bar: the time stays under the pointer.
+    await fireEvent.pointerDown(seek, at(0.5))
+    await fireEvent.pointerUp(seek, at(0.5))
+    await expect(args.onSeekDrag).toHaveBeenLastCalledWith(false)
+    await expect(preview).not.toHaveAttribute('hidden')
+    await fireEvent.pointerOut(seek, at(0.5))
+    await fireEvent.pointerDown(seek, at(0.5))
+    await fireEvent.pointerCancel(seek, at(0.5))
+    await expect(args.onSeekDrag).toHaveBeenLastCalledWith(false)
+    await waitFor(() => expect(preview).toHaveAttribute('hidden'))
+
+    // A finger seeks with no time bubble.
+    await fireEvent.pointerOver(seek, { ...at(0.5), ...finger })
+    await fireEvent.pointerDown(seek, { ...at(0.5), ...finger })
+    await fireEvent.pointerMove(seek, { ...at(0.6), ...finger })
+    await expect(args.onSeekDrag).toHaveBeenLastCalledWith(true)
+    await fireEvent.pointerUp(seek, { ...at(0.6), ...finger })
+    await fireEvent.pointerOut(seek, { ...at(0.6), ...finger })
+    await expect(preview).toHaveAttribute('hidden')
+
+    await fireEvent.input(seek, { target: { value: '8.5' } })
+    await expect(args.onSeek).toHaveBeenLastCalledWith(8.5)
+  },
+})
+
+/** Before the clip's length is known the progress bar is off, and shows no time. */
+export const LengthUnknown = meta.story({
+  name: 'Length not known yet',
+  tags: ['!dev', '!autodocs', '!manifest'],
+  args: { currentTime: 0, duration: 0, status: 'paused' },
+  play: async ({ canvas, canvasElement }) => {
+    const seek = canvas.getByRole('slider', { name: 'Seek' })
+    await expect(seek).toBeDisabled()
+    await expect(seek).toHaveAttribute('aria-valuetext', '0 seconds of 0 seconds')
+    await fireEvent.pointerMove(seek, { ...mouse, clientX: 100 })
+    await expect(previewOf(canvasElement)).not.toBeVisible()
+  },
+})
+
+/** The speaker's pop-up opens for a mouse, and its slider takes arrows, a drag and a new value. */
+export const VolumeInput = meta.story({
+  name: 'Volume with the pointer and keys',
+  tags: ['!dev', '!autodocs', '!manifest'],
+  args: { onBarHoverChange: fn(), onVolumeDrag: fn(), onVolumeOpenChange: fn(), volumeOpen: true },
+  play: async ({ args, canvas, canvasElement }) => {
+    const slider = canvas.getByRole('slider', { name: 'Volume' })
+    const speaker = canvas.getByRole('button', { name: 'Mute' })
+    const bar = canvas.getByRole('button', { name: 'Pause' }).parentElement!.parentElement!
+
+    await fireEvent.pointerOver(speaker, mouse)
+    await expect(args.onVolumeOpenChange).toHaveBeenLastCalledWith(true)
+    await expect(args.onBarHoverChange).toHaveBeenLastCalledWith(true)
+    await fireEvent.pointerMove(speaker, mouse)
+    await fireEvent.pointerOut(speaker, mouse)
+    await expect(args.onVolumeOpenChange).toHaveBeenLastCalledWith(false)
+    await expect(args.onBarHoverChange).toHaveBeenLastCalledWith(false)
+
+    // A finger hovers over nothing.
+    await fireEvent.pointerOver(speaker, finger)
+    await fireEvent.pointerMove(speaker, finger)
+    await fireEvent.pointerOut(bar, finger)
+    await expect(args.onVolumeOpenChange).toHaveBeenCalledTimes(2)
+
+    await fireEvent.pointerDown(slider, { ...mouse, button: 2 })
+    await expect(args.onVolumeDrag).not.toHaveBeenCalled()
+    await fireEvent.pointerDown(slider, mouse)
+    await expect(args.onVolumeDrag).toHaveBeenLastCalledWith(true)
+    await fireEvent.pointerUp(slider, mouse)
+    await expect(args.onVolumeDrag).toHaveBeenLastCalledWith(false)
+    await fireEvent.pointerDown(slider, mouse)
+    await fireEvent.pointerCancel(slider, mouse)
+    await expect(args.onVolumeDrag).toHaveBeenLastCalledWith(false)
+
+    // The slider sits at 0.5 for a volume of a quarter, and a step is a tenth of its length.
+    await fireEvent.keyDown(slider, { key: 'ArrowUp' })
+    await expect(args.onVolumeChange).toHaveBeenLastCalledWith(0.36)
+    await fireEvent.keyDown(slider, { key: 'ArrowLeft' })
+    await expect(args.onVolumeChange).toHaveBeenLastCalledWith(0.16)
+    await fireEvent.keyDown(slider, { key: 'a' })
+    await expect(args.onVolumeChange).toHaveBeenCalledTimes(2)
+    await fireEvent.input(slider, { target: { value: '1' } })
+    await expect(args.onVolumeChange).toHaveBeenLastCalledWith(1)
+    await expect(canvasElement.querySelector('[data-open]')).toHaveAttribute('data-open', 'true')
+  },
+})
+
+/** The menu under a changing clip: its rows are taken away while it is open. */
+function ChangingRows({ args }: { args: ControlsProps }) {
+  const [open, setOpen] = useState(false)
+  const [rows, setRows] = useState<'all' | 'speed' | 'none'>('all')
+  return (
+    <>
+      <p>
+        <button onClick={() => setRows('speed')} type="button">
+          Drop qualities
+        </button>
+        <button onClick={() => setRows('none')} type="button">
+          Drop every row
+        </button>
+      </p>
+      <VideoFrame ratio="16-9" width={588}>
+        <Still ratio="16-9" />
+        <VideoControls
+          {...args}
+          onQualityChange={args.onQualityChange}
+          onSettingsOpenChange={setOpen}
+          onSpeedChange={rows === 'none' ? undefined : args.onSpeedChange}
+          qualities={rows === 'all' ? QUALITIES : undefined}
+          settingsOpen={open}
+        />
+      </VideoFrame>
+    </>
+  )
+}
+
+/**
+ * ArrowUp on the gear enters the menu at its last row, the gear closes it again, and a quality
+ * list or a whole menu that goes away leaves focus on something that is still there.
+ */
+export const SettingsRowsGo = meta.story({
+  name: 'Settings menu loses its rows',
+  tags: ['!dev', '!autodocs', '!manifest'],
+  args: withQuality,
+  render: (args) => <ChangingRows args={args} />,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const gear = canvas.getByRole('button', { name: 'Settings' })
+    const row = (name: RegExp) => canvas.getByRole('menuitem', { name })
+    gear.focus()
+    await userEvent.keyboard('{ArrowUp}')
+    await waitFor(() => expect(document.activeElement).toBe(row(/Playback speed/)))
+    // With the menu already open, the arrows on the gear go into it.
+    gear.focus()
+    await userEvent.keyboard('{ArrowDown}')
+    await expect(document.activeElement).toBe(row(/Video quality/))
+    gear.focus()
+    await userEvent.keyboard('{ArrowUp}')
+    await expect(document.activeElement).toBe(row(/Playback speed/))
+    await userEvent.keyboard('{ArrowUp}')
+    await expect(document.activeElement).toBe(row(/Video quality/))
+    await userEvent.keyboard('a')
+    await expect(document.activeElement).toBe(row(/Video quality/))
+    await userEvent.click(gear)
+    await expect(canvas.queryByRole('menu')).toBeNull()
+
+    await userEvent.click(gear)
+    await userEvent.click(row(/Video quality/))
+    // `click()` moves no focus and makes no press, so the menu stays open.
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    canvas.getByRole('button', { name: 'Drop qualities' }).click()
+    await canvas.findByRole('menu', { name: 'Settings' })
+    await waitFor(() => expect(document.activeElement).toBe(row(/Playback speed/)))
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    canvas.getByRole('button', { name: 'Drop every row' }).click()
+    await waitFor(() => expect(canvas.queryByRole('button', { name: 'Settings' })).toBeNull())
+    await expect(canvas.queryByRole('menu')).toBeNull()
+    await expect(document.activeElement).toBe(
+      canvas.getByRole('button', { name: 'Enter fullscreen' }),
+    )
     await leave(userEvent, canvasElement)
   },
 })
