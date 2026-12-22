@@ -24,7 +24,7 @@ export function QuestionList({
       {items.map((item, index) => (
         <details className={styles.box} key={item.question} open={index === 0}>
           <summary className={styles.summary}>{item.question}</summary>
-          <p className={styles.answer}>{item.answer}</p>
+          <div className={styles.answer}>{item.answer}</div>
         </details>
       ))}
     </div>

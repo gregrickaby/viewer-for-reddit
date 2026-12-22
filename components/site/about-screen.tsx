@@ -2,6 +2,7 @@ import Link from 'next/link'
 
 import { ButtonLink } from '@/components/design/ui/button'
 import { FactTiles } from '@/components/design/ui/fact-tiles'
+import { QuestionList } from '@/components/design/ui/question-list'
 import { FeatureIcon } from '@/components/site/landing-icons'
 import { SiteShell } from '@/components/site/site-shell'
 import site from '@/components/site/site.module.css'
@@ -11,39 +12,54 @@ const CAPABILITIES = [
   {
     icon: 'read',
     title: 'Read',
-    text: 'Open your home feed, Popular, communities, custom feeds, saved posts, and profiles. You can search for communities too.',
+    text: 'Open your home feed, Popular, communities, custom feeds, saved posts, and profiles. Posts open over the page you were on, so you keep your place.',
+  },
+  {
+    icon: 'sort',
+    title: 'Search',
+    text: "Find posts, communities, and people. You can also search inside a community or a post's comments, or click a flair to see only those posts.",
+  },
+  {
+    icon: 'share',
+    title: 'Post',
+    text: 'Share text, links, images, galleries, or video, and pick a flair. You can delete your own posts too.',
   },
   {
     icon: 'chat',
     title: 'Join in',
-    text: 'Vote, save, comment and reply, join communities, follow people, and build custom feeds.',
-  },
-  {
-    icon: 'sparkle',
-    title: 'Copy as Markdown',
-    text: 'Copy any post or comment, then paste it into your notes or an AI chat.',
+    text: 'Vote, save, comment and reply, join communities, follow people, build custom feeds, and set your own flair.',
   },
   {
     icon: 'play',
     title: 'Watch',
-    text: 'See images, galleries, and GIFs, and play Reddit video with sound.',
+    text: 'See images and galleries full screen, watch GIFs, and play Reddit video with sound. Spotify and SoundCloud links play right in the post.',
   },
   {
     icon: 'live',
     title: 'Follow along',
-    text: "See new comments arrive on game, match, and daily threads, and Reddit live thread updates as they're posted.",
+    text: "See new comments arrive on game, match, and daily threads, and live thread updates as they're posted. The Active page lists the busiest threads from the last 12 hours.",
   },
   {
-    icon: 'star',
-    title: 'Find busy threads',
-    text: 'The Active page lists the busiest game, match, and daily threads from the last 12 hours.',
+    icon: 'sparkle',
+    title: 'Summarize and translate',
+    text: 'If your browser has these built in, as Chrome does, you can summarize a long thread, or translate a post or comment.',
+  },
+  {
+    icon: 'code',
+    title: 'Copy as Markdown',
+    text: 'Copy any post or comment, then paste it into your notes or an AI chat.',
+  },
+  {
+    icon: 'user',
+    title: 'Make it yours',
+    text: 'Install it like an app. Pick a light or dark theme, card or compact posts, and whether to blur NSFW media.',
   },
 ] as const
 
 const QUESTIONS = [
   {
-    title: 'How is this different from reddit.com?',
-    body: (
+    question: 'How is this different from reddit.com?',
+    answer: (
       <p>
         Think <a href="https://old.reddit.com/">old Reddit</a>, with a modern paint job. There are
         no ads or promoted posts. Your home feed shows only the communities you follow, in the sort
@@ -53,8 +69,8 @@ const QUESTIONS = [
     ),
   },
   {
-    title: 'Why do I have to sign in?',
-    body: (
+    question: 'Why do I have to sign in?',
+    answer: (
       <p>
         Reddit ended public access to its API in June 2026. Apps like this one now need your Reddit
         account to show you anything. Reddit&apos;s{' '}
@@ -65,8 +81,8 @@ const QUESTIONS = [
     ),
   },
   {
-    title: 'What does the site record?',
-    body: (
+    question: 'What does the site record?',
+    answer: (
       <>
         <p>
           You sign in on reddit.com with{' '}
@@ -74,7 +90,10 @@ const QUESTIONS = [
           , so this site never sees your password. Reddit gives the site access tokens for your
           account. They stay in encrypted cookies in your browser, not in a database. Signing out
           revokes them at Reddit, and you can remove access anytime in your{' '}
-          <a href="https://www.reddit.com/prefs/apps">Reddit app settings</a>.
+          <a href="https://www.reddit.com/prefs/apps">Reddit app settings</a>. Reddit puts
+          commenters&apos; pictures under its private messages permission, so it asks you for that
+          too. The app never reads or sends your messages. To load pages faster, the server keeps
+          your lists in memory for up to 30 minutes. Signing out clears them.
         </p>
         <p>
           I use <a href="https://www.datadoghq.com/">Datadog</a> to find bugs and slow pages. It
@@ -88,8 +107,8 @@ const QUESTIONS = [
     ),
   },
   {
-    title: 'Is it free?',
-    body: (
+    question: 'Is it free?',
+    answer: (
       <p>
         Yes, and it has no ads. Donations pay for hosting, the domain, and development tools. See{' '}
         <Link href="/donate">how to donate</Link>.
@@ -127,7 +146,7 @@ export function AboutScreen() {
 
         <section aria-labelledby="faq-title" className={site.section}>
           <h2 id="faq-title">Frequently asked questions</h2>
-          <FactTiles columns={2} items={QUESTIONS} />
+          <QuestionList items={QUESTIONS} />
         </section>
 
         <section aria-labelledby="contribute-title" className={site.closing}>

@@ -56,6 +56,14 @@
     line-height: 1.6;
     overflow-wrap: anywhere;
 
+    & p {
+      margin: 0;
+    }
+
+    & p + p {
+      margin-block-start: var(--space-3);
+    }
+
     & a {
       color: var(--public-accent);
       text-decoration: underline;

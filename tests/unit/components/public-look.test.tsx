@@ -50,7 +50,7 @@ describe('the look of the signed-out pages', () => {
   })
 
   it.each([
-    ['About', AboutPage, 'About', 6],
+    ['About', AboutPage, 'About', 9],
     ['Donate', DonatePage, 'Support the project', 8],
   ] as const)('opens %s under a pill, with icons on its cards', async (_, Page, pill, icons) => {
     const page = parse(await renderServer(<Page />))

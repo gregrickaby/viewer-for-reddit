@@ -74,7 +74,11 @@ export function LandingScreen({
           <QuestionList
             items={FAQ.map(({ question, answer }) => ({
               question,
-              answer: <FaqAnswer parts={answer} />,
+              answer: (
+                <p>
+                  <FaqAnswer parts={answer} />
+                </p>
+              ),
             }))}
           />
         </section>

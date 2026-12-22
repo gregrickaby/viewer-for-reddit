@@ -339,6 +339,103 @@ describe('site pages', () => {
     expect(html).toContain('Cloudflare Web Analytics')
   })
 
+  it('explains the private messages permission and what the server keeps in memory', async () => {
+    const html = await renderServer(<AboutPage />)
+    expect(html).toContain(
+      "Reddit puts commenters' pictures under its private messages permission, so it asks you for that too. The app never reads or sends your messages.".replaceAll(
+        "'",
+        '&#x27;',
+      ),
+    )
+    expect(html).toContain(
+      'To load pages faster, the server keeps your lists in memory for up to 30 minutes. Signing out clears them.',
+    )
+  })
+
+  it('lists the nine things you can do, in order', async () => {
+    const html = await renderServer(<AboutPage />)
+    const cards = [
+      [
+        'Read',
+        'Open your home feed, Popular, communities, custom feeds, saved posts, and profiles. Posts open over the page you were on, so you keep your place.',
+      ],
+      [
+        'Search',
+        "Find posts, communities, and people. You can also search inside a community or a post's comments, or click a flair to see only those posts.",
+      ],
+      [
+        'Post',
+        'Share text, links, images, galleries, or video, and pick a flair. You can delete your own posts too.',
+      ],
+      [
+        'Join in',
+        'Vote, save, comment and reply, join communities, follow people, build custom feeds, and set your own flair.',
+      ],
+      [
+        'Watch',
+        'See images and galleries full screen, watch GIFs, and play Reddit video with sound. Spotify and SoundCloud links play right in the post.',
+      ],
+      [
+        'Follow along',
+        "See new comments arrive on game, match, and daily threads, and live thread updates as they're posted. The Active page lists the busiest threads from the last 12 hours.",
+      ],
+      [
+        'Summarize and translate',
+        'If your browser has these built in, as Chrome does, you can summarize a long thread, or translate a post or comment.',
+      ],
+      [
+        'Copy as Markdown',
+        'Copy any post or comment, then paste it into your notes or an AI chat.',
+      ],
+      [
+        'Make it yours',
+        'Install it like an app. Pick a light or dark theme, card or compact posts, and whether to blur NSFW media.',
+      ],
+    ] as const
+    const positions = cards.map(([title, text]) => {
+      expect(html).toContain(
+        `<h3 class="title">${title}</h3><p>${text.replaceAll("'", '&#x27;')}</p>`,
+      )
+      return html.indexOf(`<h3 class="title">${title}</h3>`)
+    })
+    expect(positions).toEqual([...positions].sort((a, b) => a - b))
+    expect(html.match(/<h3 class="title">/g)?.length).toBeGreaterThanOrEqual(9)
+  })
+
+  it('folds each About question into a details, with the first one open', async () => {
+    const html = await renderServer(<AboutPage />)
+    const questions = [
+      'How is this different from reddit.com?',
+      'Why do I have to sign in?',
+      'What does the site record?',
+      'Is it free?',
+    ]
+    for (const question of questions)
+      expect(html).toContain(`<summary class="summary">${question}</summary>`)
+    expect(html.match(/<details class="box"/g)).toHaveLength(questions.length)
+    expect(html).toContain(
+      '<details class="box" open=""><summary class="summary">How is this different from reddit.com?</summary>',
+    )
+    expect(html.match(/<details class="box" open=""/g)).toHaveLength(1)
+  })
+
+  it('keeps both paragraphs of a two-paragraph answer inside its answer box', async () => {
+    const html = await renderServer(<AboutPage />)
+    expect(html).toContain('<div class="answer"><p>You sign in on reddit.com with')
+    expect(html).toContain(
+      '</p><p>I use <a href="https://www.datadoghq.com/">Datadog</a> to find bugs and slow pages.',
+    )
+    expect(html).not.toContain('<p><p')
+  })
+
+  it('puts each landing answer in its own paragraph inside its answer box', async () => {
+    const html = await renderServer(
+      <LandingPage params={Promise.resolve({})} searchParams={params({})} />,
+    )
+    expect(html).toContain('<div class="answer"><p>A Reddit viewer is a website or app')
+    expect(html).not.toContain('<p class="answer"')
+  })
+
   it('links the FAQ to the documentation it names', async () => {
     const html = await renderServer(<AboutPage />)
     expect(html).not.toContain('nextjs.org')
@@ -367,7 +464,8 @@ describe('site pages', () => {
     for (const title of ['Live comments', 'Active threads', 'Reddit live threads'])
       expect(landing).toContain(title)
     const about = await renderServer(<AboutPage />)
-    for (const title of ['Follow along', 'Find busy threads']) expect(about).toContain(title)
+    expect(about).toContain('Follow along')
+    expect(about).not.toContain('Find busy threads')
   })
 
   it('tells readers where their tokens live and how to revoke them', async () => {

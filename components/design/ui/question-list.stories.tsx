@@ -45,3 +45,31 @@ export const BothOpen = meta.story({
     await expect(canvas.getByText('Yes, and it has no ads.')).toBeVisible()
   },
 })
+
+/**
+ * An answer of two paragraphs stays inside its box, with a gap between them.
+ *
+ * @summary a question whose answer has two paragraphs
+ */
+export const TwoParagraphs = meta.story({
+  name: 'Two paragraphs',
+  args: {
+    items: [
+      {
+        question: 'What does the site record?',
+        answer: (
+          <>
+            <p>You sign in on reddit.com, so this site never sees your password.</p>
+            <p>It records page views and errors, with a location based on your IP address.</p>
+          </>
+        ),
+      },
+    ],
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(/never sees your password/)).toBeVisible()
+    await expect(canvas.getByText(/location based on your IP address/)).toBeVisible()
+    const box = canvas.getByText(/never sees your password/).closest('div')!
+    await expect(box.querySelectorAll('p')).toHaveLength(2)
+  },
+})
