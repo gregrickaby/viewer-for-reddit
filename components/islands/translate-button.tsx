@@ -127,6 +127,14 @@ function getTextNodes(regions: Element[]): Text[] {
   return nodes
 }
 
+/** Whether the item's text is still the text that was translated, with none added or gone. */
+function isSameText(originals: Map<Text, string>, article: Element): boolean {
+  return (
+    [...originals.keys()].every((node) => node.isConnected) &&
+    getTextNodes(getRegions(article)).every((node) => originals.has(node))
+  )
+}
+
 function getLanguageName(tag: string): string {
   try {
     return new Intl.DisplayNames([navigator.language], { type: 'language' }).of(tag) ?? tag
@@ -240,7 +248,7 @@ export function TranslateButton({ fullname }: { fullname: string }) {
     if (!apis || !article || !source || busy) return
 
     const done = swap.current
-    if (done && [...done.originals.keys()].every((node) => node.isConnected)) {
+    if (done && isSameText(done.originals, article)) {
       const showOriginal = phase === 'translated'
       for (const [node, text] of showOriginal ? done.originals : done.translations) {
         node.nodeValue = text
@@ -249,8 +257,8 @@ export function TranslateButton({ fullname }: { fullname: string }) {
       return
     }
     if (done) {
-      // A live update replaced part of the text (the post body, say). Put the rest back
-      // first, so the translation below starts from the original everywhere.
+      // A live update changed the text (a new post body, say). Put the rest back first, so
+      // the translation below starts from the original everywhere.
       for (const [node, text] of done.originals) if (node.isConnected) node.nodeValue = text
       swap.current = null
     }
@@ -288,14 +296,14 @@ export function TranslateButton({ fullname }: { fullname: string }) {
     }
   }
 
-  // An edit or a live update can replace the translated text under the button.
+  // An edit or a live update can change the text under the button.
   const swapped = phase === 'translated' || phase === 'original'
   useEffect(() => {
     const article = ref.current?.closest('article')
     if (!swapped || !article) return
     const observer = new MutationObserver(() => {
       const done = swap.current
-      if (!done || [...done.originals.keys()].every((node) => node.isConnected)) return
+      if (!done || isSameText(done.originals, article)) return
       // The new text isn't translated, so the rest goes back to the original to match it.
       for (const [node, text] of done.originals) if (node.isConnected) node.nodeValue = text
       swap.current = null
