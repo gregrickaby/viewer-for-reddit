@@ -10,7 +10,12 @@ import styles from './feed-skeleton.module.css'
  *
  * @summary three loading placeholders for the feed
  */
-export function FeedSkeleton({ view = 'card' }: { view?: 'card' | 'compact' }) {
+export function FeedSkeleton({
+  view = 'card',
+}: {
+  /** Which card shape to stand in for. It defaults to `card`. */
+  view?: 'card' | 'compact'
+}) {
   return (
     <div aria-busy="true" className={styles.root}>
       <span className="visually-hidden">Loading posts…</span>

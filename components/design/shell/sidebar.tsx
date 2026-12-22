@@ -11,7 +11,15 @@ import styles from './sidebar.module.css'
  *
  * @summary the sidebar navigation landmark
  */
-export function Sidebar({ children, id }: { id: string; children: ReactNode }) {
+export function Sidebar({
+  children,
+  id,
+}: {
+  /** The sidebar's id, which its button points at. */
+  id: string
+  /** The links and lists inside. */
+  children: ReactNode
+}) {
   return (
     <nav aria-label="Main" className={styles.sidebar} id={id} popover="auto">
       {children}

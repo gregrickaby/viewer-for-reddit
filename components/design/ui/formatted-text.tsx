@@ -15,7 +15,9 @@ export function FormattedText({
   place = 'comment',
   children,
 }: {
+  /** Where the text sits, which sets its size. It defaults to `comment`. */
   place?: 'comment' | 'post'
+  /** Reddit's text, already made safe. */
   children: ReactNode
 }) {
   return (

@@ -9,6 +9,11 @@ import styles from './comment-sort-row.module.css'
  *
  * @summary the row that holds the comment sort
  */
-export function CommentSortRow({ children }: { children: ReactNode }) {
+export function CommentSortRow({
+  children,
+}: {
+  /** The sort control. */
+  children: ReactNode
+}) {
   return <div className={styles.row}>{children}</div>
 }

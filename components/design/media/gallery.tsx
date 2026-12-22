@@ -383,6 +383,7 @@ export function Gallery({
   fill?: boolean
   /** The slide it starts on, so the pictures around it load first and not the first picture's. */
   initialPage?: number
+  /** The pictures, in order. */
   items: GalleryItem[]
   /** The accessible name of the gallery. */
   label: string

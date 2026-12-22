@@ -14,7 +14,9 @@ export function FeedMore({
   action,
   error = "Couldn't load more posts.",
 }: {
+  /** Where the next page stands, which decides what shows under the feed. */
   state: 'idle' | 'loading' | 'error' | 'end'
+  /** The button or link for more, or to try again. */
   action?: ReactNode
   /** What the `error` state says. */
   error?: string

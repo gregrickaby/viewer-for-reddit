@@ -8,7 +8,15 @@ import styles from './public-footer.module.css'
  *
  * @summary the signed-out pages' footer with links and a note
  */
-export function PublicFooter({ links, note }: { links: ReactNode; note: ReactNode }) {
+export function PublicFooter({
+  links,
+  note,
+}: {
+  /** The footer's links. */
+  links: ReactNode
+  /** The line of small print. */
+  note: ReactNode
+}) {
   return (
     <footer className={styles.footer}>
       {links}

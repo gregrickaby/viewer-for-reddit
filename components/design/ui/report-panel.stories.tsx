@@ -27,6 +27,57 @@ const meta = preview.meta({
       <ReportPanel {...args} />
     </ReportStage>
   ),
+  // Its props are a union, which react-docgen can't read, so the docs table takes its rows here.
+  argTypes: {
+    id: {
+      description: "The panel's id, which the trigger points at, such as `report-abc123`.",
+      table: { type: { summary: 'string' } },
+    },
+    subject: {
+      description: 'What is being reported, which picks the wording. It defaults to `post`.',
+      table: { type: { summary: "'post' | 'comment'" } },
+    },
+    state: {
+      description:
+        'The form as it opens, the work running, the thank-you line, the form with a message, or a prompt to sign in again.',
+      table: { type: { summary: "'choosing' | 'sending' | 'sent' | 'failed' | 'sign-in'" } },
+    },
+    communityName: {
+      description:
+        "The community's name with its prefix, such as `r/PugLife`, for the heading of its rules.",
+      table: { type: { summary: 'string' } },
+    },
+    communityRules: {
+      description:
+        "The community's rules, offered first. Leave it empty for a community with none.",
+      table: { type: { summary: 'ReportReason[]' } },
+    },
+    siteRules: {
+      description:
+        "Reddit's own rules, offered after the community's. Required except with `sign-in`.",
+      table: { type: { summary: 'ReportReason[]' } },
+    },
+    chosen: {
+      description: 'The value of the reason picked so far. It stays picked after a failure.',
+      table: { type: { summary: 'string' } },
+    },
+    action: {
+      description: 'A Server Action or an address for the form, so it works without script.',
+      table: { type: { summary: 'string | ((formData: FormData) => void | Promise<void>)' } },
+    },
+    fields: {
+      description: "Hidden inputs for the form, such as the post's or comment's name.",
+      table: { type: { summary: 'ReactNode' } },
+    },
+    error: {
+      description: 'Says why sending failed, in a line over the buttons.',
+      table: { type: { summary: 'string' } },
+    },
+    signInHref: {
+      description: 'With `sign-in`: the sign-in address, kept as given.',
+      table: { type: { summary: 'string' } },
+    },
+  },
 })
 
 /**

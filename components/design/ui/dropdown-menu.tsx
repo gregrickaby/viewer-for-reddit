@@ -96,6 +96,7 @@ export function SortMenu<Value extends string>({
   current: NoInfer<Value>
   /** The panel's id, which the trigger points at. It must be unique on the whole page. */
   id: string
+  /** The choices, in the order listed. */
   options: SortOption<Value>[]
 }) {
   const name = options.find((option) => option.value === current)!.label

@@ -23,6 +23,7 @@ export function PullRefresh({
   height,
   settling = false,
 }: {
+  /** How far the pull has got, which picks what shows. */
   state: PullState
   /** The gap's height in pixels. 64 once let go. */
   height: number

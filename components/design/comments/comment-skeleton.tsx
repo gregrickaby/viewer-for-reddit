@@ -29,7 +29,12 @@ function Shapes() {
  *
  * @summary placeholders for the comments while they load
  */
-export function CommentSkeleton({ count = 3 }: { count?: number }) {
+export function CommentSkeleton({
+  count = 3,
+}: {
+  /** How many comments to stand in for. It defaults to 3. */
+  count?: number
+}) {
   return (
     <div aria-busy="true" className={styles.root}>
       <span className="visually-hidden">Loading comments…</span>

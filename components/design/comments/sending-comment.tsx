@@ -8,7 +8,15 @@ import styles from './sending-comment.module.css'
  *
  * @summary a comment that is being sent
  */
-export function SendingComment({ author, text }: { author: string; text: string }) {
+export function SendingComment({
+  author,
+  text,
+}: {
+  /** The reader's name, without `u/`. */
+  author: string
+  /** What they wrote, shown as plain text. */
+  text: string
+}) {
   return (
     <div className={styles.comment}>
       <p className={styles.who}>

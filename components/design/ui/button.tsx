@@ -5,6 +5,8 @@ import type { AnchorHTMLAttributes, ButtonHTMLAttributes } from 'react'
 import styles from './button.module.css'
 
 interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className'> {
+  /** What a press does in a form. It is `button` unless set, so a press submits nothing. */
+  type?: ButtonHTMLAttributes<HTMLButtonElement>['type']
   /**
    * Black (near-white in dark) for the one main action on a screen and for Join in a post's
    * header, gray for everything else. Use `outlined` for a state that is already on, such as

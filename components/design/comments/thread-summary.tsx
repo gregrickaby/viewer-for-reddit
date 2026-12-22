@@ -52,6 +52,7 @@ export function SummaryPanel({
   download?: number
   /** The heading's id, which names the panel. It must be unique on the page. */
   headingId: string
+  /** Called by the panel's close button. */
   onClose: () => void
   /** The summary's points so far. */
   points: string[]

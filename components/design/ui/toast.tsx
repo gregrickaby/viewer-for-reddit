@@ -7,6 +7,7 @@ import styles from './toast.module.css'
 interface ToastProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'className'> {
   /** `success` has a tick, `error` a red alert icon. */
   tone: 'success' | 'error'
+  /** The one line or few that the bar says. */
   message: string
   /** Called by the Close button. */
   onClose: () => void

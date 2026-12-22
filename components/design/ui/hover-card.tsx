@@ -18,8 +18,11 @@ export function HoverCardBox({
   id,
   ref,
 }: {
+  /** The card's contents. */
   children: ReactNode
+  /** The popover's id, which the link that opens it points at. */
   id: string
+  /** The popover's element, for an owner that watches it open. */
   ref?: Ref<HTMLDivElement>
 }) {
   return (

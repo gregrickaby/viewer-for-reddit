@@ -13,6 +13,8 @@ interface CheckboxProps extends Omit<
   | 'role'
   | 'type'
 > {
+  /** The box can't be pressed. */
+  disabled?: boolean
   /** What the box is for, shown beside it and used as its accessible name. */
   label: string
   /** Whether the box is ticked. */

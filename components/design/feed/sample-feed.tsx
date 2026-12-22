@@ -19,6 +19,7 @@ interface SampleFeedProps {
   href: string
   /** The link's accessible name. */
   label: string
+  /** The invented posts to draw. */
   posts: readonly SamplePost[]
 }
 

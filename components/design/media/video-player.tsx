@@ -53,7 +53,9 @@ interface VideoPlayerProps {
   unavailable?: boolean
   /** Set by an owner that can fetch a lost stream again: the error message gets "Try again". */
   onRetry?: () => void
+  /** What the browser fetches before play, as on a `video` element. */
   preload?: 'none' | 'metadata' | 'auto'
+  /** The video's address. Leave it out when an owner loads the source through `videoRef`. */
   src?: string
   /** The `<video>` element, for an island that loads its own source or plays and pauses it. */
   videoRef?: Ref<HTMLVideoElement>

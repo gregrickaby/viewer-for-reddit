@@ -40,11 +40,13 @@ export function PictureDialog({
 }: {
   /** The picture the dialog opens on. */
   index?: number
+  /** The pictures, in order. */
   items: PictureDialogItem[]
   /** The accessible name of the dialog. */
   label: string
   /** Runs when the dialog closes itself, by any route. */
   onClose: () => void
+  /** Shows the dialog. */
   open: boolean
 }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -110,6 +112,7 @@ function Content({
   onClose,
 }: {
   index: number
+  /** The pictures, in order. */
   items: PictureDialogItem[]
   label: string
   onClose: () => void

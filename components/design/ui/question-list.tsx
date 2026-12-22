@@ -15,7 +15,12 @@ interface Question {
  *
  * @summary folded question boxes with the first one open
  */
-export function QuestionList({ items }: { items: readonly Question[] }) {
+export function QuestionList({
+  items,
+}: {
+  /** The questions and answers, in order. */
+  items: readonly Question[]
+}) {
   return (
     <div className={styles.list}>
       {items.map((item, index) => (

@@ -9,6 +9,7 @@ interface Fact {
 }
 
 interface FactTilesProps {
+  /** The tiles, each a title and its body, in the order shown. */
   items: readonly Fact[]
   /** How many tiles sit across from 768px. A phone has one. */
   columns?: 2 | 3

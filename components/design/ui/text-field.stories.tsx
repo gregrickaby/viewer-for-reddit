@@ -29,6 +29,35 @@ const meta = preview.meta({
         </div>
       ),
   ],
+  // Its props are a union, which react-docgen can't read, so the docs table takes its rows here.
+  argTypes: {
+    label: {
+      description: 'The visible label, inside the field. Without it, `aria-label` is required.',
+      table: { type: { summary: 'string' } },
+    },
+    'aria-label': {
+      description: 'The accessible name of a field with no visible label.',
+      table: { type: { summary: 'string' } },
+    },
+    hint: {
+      description: 'Help shown under the field and read after its name. An error takes its place.',
+      table: { type: { summary: 'string' } },
+    },
+    error: {
+      description:
+        'Says what is wrong. The field gets a red ring, an icon goes with the message, and the field is marked invalid.',
+      table: { type: { summary: 'string' } },
+    },
+    multiline: {
+      description:
+        'Several lines: a textarea that grows with its text up to 10 lines, then scrolls.',
+      table: { type: { summary: 'boolean' } },
+    },
+    rows: {
+      description: 'With `multiline`, the lines it shows when empty. It defaults to 3.',
+      table: { type: { summary: 'number' } },
+    },
+  },
 })
 
 const FILL = ['rgb(229, 235, 238)', 'rgb(42, 50, 54)'] as const

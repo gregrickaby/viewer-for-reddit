@@ -684,6 +684,7 @@ const SHAPES: Record<IconName, ReactNode> = {
 }
 
 interface IconProps {
+  /** Which drawing to show. */
   name: IconName
   /** Pixel size of the square icon. */
   size?: number

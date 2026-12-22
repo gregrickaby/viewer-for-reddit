@@ -12,6 +12,8 @@ interface SwitchProps extends Omit<
   | 'role'
   | 'type'
 > {
+  /** The switch can't be pressed. */
+  disabled?: boolean
   /** What the switch controls, shown beside it and used as its accessible name. */
   label: string
   /** One line that explains the setting, shown under the label and read after it. */

@@ -111,8 +111,11 @@ interface VideoControlsProps {
   onSettingsOpenChange?: (open: boolean) => void
   /** The new playback speed. */
   onSpeedChange?: (speed: number) => void
+  /** The fullscreen button was pressed. */
   onFullscreenToggle: () => void
+  /** The speaker button was pressed, or its key. */
   onMuteToggle: () => void
+  /** Play or pause was pressed, or its key. */
   onPlayToggle: () => void
   /** The new position in seconds, while the bar is clicked, dragged or moved with the keyboard. */
   onSeek: (seconds: number) => void

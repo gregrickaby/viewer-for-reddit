@@ -8,6 +8,11 @@ import styles from './notice.module.css'
  *
  * @summary the gray notice box
  */
-export function Notice({ children }: { children: ReactNode }) {
+export function Notice({
+  children,
+}: {
+  /** The message. */
+  children: ReactNode
+}) {
   return <p className={styles.notice}>{children}</p>
 }

@@ -15,10 +15,15 @@ export function EmptyState({
   headingLevel = 2,
   alert = false,
 }: {
+  /** The heading, which says what is missing. */
   title: ReactNode
+  /** The text under the heading. */
   children: ReactNode
+  /** A button or link under the text. */
   action?: ReactNode
+  /** The heading's level. It defaults to 2. */
   headingLevel?: 1 | 2 | 3
+  /** Screen readers announce the message as it appears, for a failure. */
   alert?: boolean
 }) {
   const Heading = headingLevel === 1 ? 'h1' : headingLevel === 3 ? 'h3' : 'h2'

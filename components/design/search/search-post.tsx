@@ -14,6 +14,7 @@ interface SearchPostProps {
   postId: string
   /** Where the row goes, usually `/r/<community>/comments/<id>/<slug>`. */
   href: string
+  /** The post's title, which links to the post. */
   title: string
   /** The community's name without the `r/` prefix. */
   community: string
@@ -31,6 +32,7 @@ interface SearchPostProps {
   dateTime: string
   /** The post's score, or null when the community hides it: the row then shows only the comments. */
   score: number | null
+  /** How many comments the post has. */
   commentCount: number
   /**
    * The small picture at the row's end: a file about as wide as the box (120px, or 240px for
@@ -40,7 +42,9 @@ interface SearchPostProps {
   thumb?: { src: string; blurred?: string } | null
   /** Covers the thumbnail with its blurred copy and a mark, as the compact card does for NSFW and spoilers. */
   gate?: boolean
+  /** Marks the post NSFW. */
   nsfw?: boolean
+  /** Marks the post as a spoiler. */
   spoiler?: boolean
 }
 
