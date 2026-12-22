@@ -134,7 +134,7 @@ export const Card = meta.story({
       await expect(boxOf(byline)).toEqual({ width: 150, height: 16 })
       await expect(left(byline)).toBe(46)
       await expect(boxOf(first).height).toBe(16)
-      // Two title lines under 768px, the second shorter, and one from there.
+      // One title line: the second is for screens under 768px.
       await expect(getComputedStyle(second).display).toBe('none')
       // The picture is as wide as the content, three quarters as high up to 540px.
       await expect(boxOf(media).width).toBe(Math.round(card.width) - 32)
@@ -150,7 +150,7 @@ export const Card = meta.story({
       await expect(left(pills[0]!)).toBe(16)
       await expect(left(pills[1]!) - left(pills[0]!) - 70).toBe(12)
       await expect(left(pills[2]!) - left(pills[1]!) - 65).toBe(12)
-      // Wide: 652px in a 620px column. Narrow: a two-line title and a picture three quarters as high as wide, 124px more than the picture.
+      // 652px in a 620px column.
       await expect(Math.round(card.height)).toBe(652)
 
       const hairline = getComputedStyle(placeholder, '::after')

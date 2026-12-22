@@ -77,7 +77,7 @@ const checkText: Check = async ({ canvas, canvasElement }) => {
   await expect(getComputedStyle(title).fontSize).toBe('18px')
   await expect(getComputedStyle(title).fontWeight).toBe('600')
 
-  // The text clamps to 3 lines on a phone (60px, 64 with its padding) and 6 from 768px.
+  // The text clamps to 6 lines.
   await expect(boxOf(preview).height).toBe(124)
   await expect(getComputedStyle(preview).fontSize).toBe('14px')
   await expect(getComputedStyle(preview).lineHeight).toBe('20px')
@@ -108,7 +108,7 @@ const checkImage: Check = async ({ canvas, canvasElement, userEvent }) => {
   await expect(getComputedStyle(backdrop).objectFit).toBe('cover')
   await expect(getComputedStyle(backdrop).filter).toBe('blur(12px)')
   await expect(getComputedStyle(backdrop).opacity).toBe('1')
-  // Gaps: title to picture 4 (8 from 768px), picture to the pills 8.
+  // Gaps: title to picture 8, picture to the pills 8.
   await expect(gap(title, box)).toBe(8)
   await expect(gap(box, footer.querySelector('button')!)).toBe(8)
   // Clicking the picture opens the post: the card's link is what a pointer hits.
@@ -228,7 +228,7 @@ const checkLink: Check = async ({ canvas, canvasElement }) => {
   const thumbnail = canvasElement.querySelector('a[tabindex="-1"]')!
   const title = canvas.getByRole('heading', { level: 2 })
   const header = canvasElement.querySelector('header')!
-  // reddit.com's slim card: a 130x100 thumbnail (114x88 below 768px) with 8px corners.
+  // reddit.com's slim card: a 130x100 thumbnail with 8px corners.
   await expect(boxOf(thumbnail)).toEqual({ width: 130, height: 100 })
   await expect(getComputedStyle(thumbnail).borderRadius).toBe('8px')
   await expect(boxOf(thumbnail.querySelector('span')!)).toEqual({ width: 20, height: 20 })
@@ -241,7 +241,7 @@ const checkLink: Check = async ({ canvas, canvasElement }) => {
   await expect(
     Math.round(thumbnail.getBoundingClientRect().left - title.getBoundingClientRect().right),
   ).toBeGreaterThanOrEqual(4)
-  // The address: 600, 14px/20px from 768px and 12px/16px below, 4px (8) under the title.
+  // The address: 600, 14px, 8px under the title.
   await expect(getComputedStyle(address).color).toBe('rgb(17, 91, 202)')
   await expect(getComputedStyle(address).fontWeight).toBe('600')
   await expect(getComputedStyle(address).fontSize).toBe('14px')

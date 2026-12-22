@@ -39,7 +39,7 @@ export const ToHome = meta.story({
     const page = getComputedStyle(document.body).backgroundColor
     await expect(page).toBe('rgb(255, 255, 255)')
     await expect(contrast(getComputedStyle(link).color, page)).toBeGreaterThanOrEqual(4.5)
-    // 24px tall with any pointer, and 44px on a touch screen.
+    // 24px tall with any pointer.
     const { left, top, width, height } = link.getBoundingClientRect()
     for (const offset of [-11.5, 11.5]) {
       const hit = document.elementFromPoint(left + width / 2, top + height / 2 + offset)

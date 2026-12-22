@@ -46,12 +46,10 @@ async function expectCrowdedHeaderFits(canvas: Canvas, canvasElement: HTMLElemen
     header.querySelector('[aria-hidden="true"]')!,
     card.querySelector('time')!,
     canvas.getByRole('img', { name: 'Post distinguished by admin' }),
-    // Under 768px Join sits after the time and the mark, and the dot that sets it apart comes first.
-    ...[],
     ...['Stickied post', 'Locked post', 'Archived post'].map((name) =>
       canvas.getByRole('img', { name }),
     ),
-    ...[canvas.getByRole('button', { name: 'Join' })],
+    canvas.getByRole('button', { name: 'Join' }),
     canvas.getByRole('button', { name: 'More' }).querySelector('svg')!,
   ].map((el) => el.getBoundingClientRect())
   const cardRect = card.getBoundingClientRect()
@@ -267,8 +265,8 @@ const longCases: Case[] = [
       const after = [
         canvasElement.querySelector('time')!,
         canvas.getByRole('img', { name: 'Post distinguished by moderator' }),
-        // Join follows the time and the mark under 768px, and the status icons from 768px.
-        ...[pinned, button],
+        pinned,
+        button,
         more,
       ].map((el) => el.getBoundingClientRect())
       await expect(link.getBoundingClientRect().right).toBeLessThanOrEqual(after[0]!.left)

@@ -14,11 +14,6 @@ import { Still, VideoFrame } from '@/components/design/story/video-frame'
 
 const WHITE = 'rgb(255, 255, 255)'
 
-/**
- * Paints the page once more with an invisible change. Chromium draws the settings menu's corner
- * two ways at the frame's rounded corner: the bad one matches the menu forced to `overflow-y:
- * scroll`, survives a 5 second wait, and goes away with one more paint.
- */
 const HIDDEN = ['!dev', '!autodocs', '!manifest']
 const meta = preview.meta({
   title: 'Molecules/Video controls',

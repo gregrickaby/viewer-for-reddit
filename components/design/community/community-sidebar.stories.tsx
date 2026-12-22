@@ -10,7 +10,7 @@ import { Button } from '@/components/design/ui/button'
 import type { CommunityPanelView, SafeHtml, FlairView } from '@/lib/view-models'
 
 const HIDDEN = ['!dev', '!autodocs', '!manifest']
-/* reddit.com's right rail fill, light and dark. */
+/* reddit.com's right rail fill. */
 const PANEL = 'rgb(246, 248, 249)'
 
 /** Sample text standing in for what the sanitizer returns. */
@@ -250,16 +250,14 @@ export const FlairChips = meta.story({
   },
   play: async ({ canvas }) => {
     const help = canvas.getByRole('link', { name: 'Help' })
-    // A chip grows to a full tap target on touch.
-    const height = 32
-    await expect(help.offsetHeight).toBe(height)
+    await expect(help.offsetHeight).toBe(32)
     await expect(getComputedStyle(help).color).toBe('rgb(255, 255, 255)')
     await expect(getComputedStyle(help).textDecorationLine).toBe('none')
     const dark = canvas.getByRole('link', { name: 'Show and tell' })
     await expect(getComputedStyle(dark).color).toBe('rgb(0, 0, 0)')
     const long = canvas.getByRole('link', { name: /^A flair with so long/ })
     await expect(long.scrollWidth).toBeGreaterThan(long.clientWidth)
-    await expect(long.offsetHeight).toBe(height)
+    await expect(long.offsetHeight).toBe(32)
   },
 })
 

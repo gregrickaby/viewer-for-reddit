@@ -542,8 +542,7 @@ export const LongTagline = meta.story({
       <section data-case="tagline" style={{ maxWidth: 320 }}>
         <CommunityHeader {...args} />
       </section>
-      {/* 320px is the narrowest screen the phone layout has to hold. */}
-      <section data-case="name" style={{ marginTop: 16, maxWidth: undefined }}>
+      <section data-case="name" style={{ marginTop: 16 }}>
         <CommunityHeader {...args} name="AskReallyLongSubredd" tagline={undefined} />
       </section>
     </>

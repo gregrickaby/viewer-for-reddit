@@ -88,7 +88,7 @@ export const LongValue = meta.story({
   },
 })
 
-/** On a phone the box is 32px high and its tap area is still 44px. */
+/** A filled box in a 375px column: nothing overflows and Clear stays. */
 export const Phone = meta.story({
   tags: ['!dev', '!autodocs', '!manifest'],
   args: { value: 'plants' },

@@ -117,7 +117,6 @@ export const One = meta.story({
     await expect(boxOf(name.previousElementSibling!)).toEqual({ width: 24, height: 24 })
     // The block is 32px of heading, 4px, and the 120px card.
     await expect(boxOf(root).height).toBe(156)
-    // The author is text inside the one link.
   },
 })
 

@@ -125,7 +125,7 @@ export const ManyCommunities = meta.story({
   },
 })
 
-/** At the phone width: the box is 32px high with a 44px tap area, and the text is 16px on touch. */
+/** At the phone width: the box is 32px high and the page doesn't scroll sideways. */
 export const Phone = meta.story({
   name: 'Phone width',
   tags: ['!dev', '!autodocs', '!manifest'],

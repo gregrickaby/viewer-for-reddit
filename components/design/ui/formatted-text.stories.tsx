@@ -788,7 +788,6 @@ async function checkWideContent(canvasElement: HTMLElement, keyboard: boolean) {
     block.focus()
     await expect(getComputedStyle(block).outlineStyle).toBe('solid')
     await expect(getComputedStyle(block).outlineColor).toBe('rgb(1, 102, 141)')
-    // WebKit's test browser doesn't scroll a focused box from the arrow keys.
     if (await pressKey('ArrowRight'))
       await waitFor(() => expect(block.scrollLeft).toBeGreaterThan(0))
     region.focus()
@@ -1154,7 +1153,6 @@ export const SpoilerKeyboard = meta.story({
       await expect(getComputedStyle(checks[2]!.closest('label')!).outlineStyle).toBe('solid')
       const link = canvas.getByRole('link', { name: spoilerLinkText })
       await pressKey('Tab')
-      // WebKit's Tab skips links unless the system setting is on, so only Chromium lands here.
       await expect(link).toHaveFocus()
     })
   }),
@@ -1487,7 +1485,6 @@ export const PictureNeverArrives = meta.story({
     await waitFor(() => expect(image.complete).toBe(true))
     await expect(image.naturalWidth).toBe(0)
     await expect(boxOf(image).width).toBe(240)
-    // WebKit drops the shape of a picture that failed to load and sizes it to its alt text.
     await expect(boxOf(image).height).toBe(160)
   },
 })
@@ -1729,7 +1726,7 @@ export const InDeepComment = meta.story({
   play: async ({ canvasElement }) => {
     await loaded(canvasElement)
     await expect(canvasElement.scrollWidth).toBeLessThanOrEqual(canvasElement.clientWidth)
-    const article = canvasElement.querySelector<HTMLElement>(`#c-deep${4}`)!
+    const article = canvasElement.querySelector<HTMLElement>('#c-deep4')!
     const text = article.querySelector<HTMLElement>('[data-place]')!
     const column = article.getBoundingClientRect()
     const pre = text.querySelector<HTMLElement>('pre')!

@@ -9,7 +9,7 @@ import {
 import { sampleAvatar, sampleImage } from '@/components/design/story/sample-media'
 
 const HIDDEN = ['!dev', '!autodocs', '!manifest']
-/* reddit.com's right rail fill, light and dark. */
+/* reddit.com's right rail fill. */
 const PANEL = 'rgb(246, 248, 249)'
 
 function post(id: string, over: Partial<RecentPost> = {}): RecentPost {
