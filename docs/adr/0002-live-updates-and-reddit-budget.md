@@ -19,8 +19,17 @@ Hover cards (`lib/reddit/cards.ts`) are optional reads, so they get tighter limi
 
 Comment authors' profile pictures (`lib/reddit/avatars.ts`) are read for a whole page at once, one call per 100 authors not already known, and saved for 6 hours. A profile picture is public, so every reader shares it. They are optional reads: a reader's stop while fewer than 25 requests remain in their window, comments never wait for them, and a failed or refused read is saved for nobody.
 
+`lib/reddit/reader-cache.ts` keeps, for one reader only, what every page asked for again: the joined list, custom feeds and account for 5 minutes, and a community's details for 2 minutes. A list up to 30 minutes old is shown while it is read again after the response. The reader is the username in the sealed session, never anything from the request; without one, nothing is kept. Tokens, failed reads, feeds, posts, comments, votes, saves and the inbox are never kept. The `/subreddits` and `/multis` pages always ask Reddit. Every write that changes one of these clears it, so does signing in or out, and what is read within 2 minutes of a write is kept no longer than that, since Reddit's answer can trail it. Hover cards and the check before adding to a custom feed read Reddit.
+
+The community rules saved for the sidebar also serve the create-post page, with the same split between public rules and rules read with one reader's sign-in.
+
+The catch: a community joined or left on reddit.com can take 5 minutes to appear here, and after an idle spell the first page still shows the old list while the new one is read. Opening Subscriptions shows it at once. What is kept lives in the server's memory, so it assumes one server: a second instance would not hear of a write made on the first.
+
+`tests/unit/reddit/page-requests.test.ts` fails when a repeat visit to a main page asks Reddit for more than its target.
+
 ## Consequences
 
+- A write that changes the joined list, custom feeds or a community calls `forget` or `forgetCommunity`.
 - New polling uses `usePolling`.
 - Never share private or quarantined thread data, or a moderator's read, between readers.
 - A client component or CSS module a Server Action renders first must also be imported by the page.

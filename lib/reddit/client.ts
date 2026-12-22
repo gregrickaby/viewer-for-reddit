@@ -15,7 +15,14 @@ import {
   redactEndpoint,
   type ForbiddenReason,
 } from './errors'
-import { recordRateLimit, recordRefusal, secondsUntilAllowed } from './rate-limit'
+import {
+  countRequest,
+  readerOf,
+  recordRateLimit,
+  recordRefusal,
+  secondsUntilAllowed,
+} from './rate-limit'
+import { forgetReader } from './reader-cache'
 
 type QueryValue = string | number | boolean | undefined | null
 
@@ -132,6 +139,7 @@ async function send(path: string, request: RedditRequest, signal: AbortSignal): 
   params.set('raw_json', '1')
   url.search = params.toString()
 
+  const answered = countRequest(token)
   const response = await fetch(url, {
     method,
     headers: {
@@ -145,12 +153,13 @@ async function send(path: string, request: RedditRequest, signal: AbortSignal): 
     cache: 'no-store',
     redirect: 'manual',
     signal,
-  })
+  }).finally(answered)
 
   recordRateLimit(token, response.headers)
 
   if (response.status === 401) {
     discard(response)
+    forgetReader(readerOf(token))
     throw new RedditAuthError()
   }
   if (response.status === 404) {

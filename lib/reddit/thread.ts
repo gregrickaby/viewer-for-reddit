@@ -1,6 +1,5 @@
 import 'server-only'
 
-import { requireAuth } from '@/lib/auth/session'
 import type { CommentSort, ThreadQuery } from '@/lib/url-state'
 import type { ThreadView } from '@/lib/view-models'
 
@@ -11,6 +10,7 @@ import { mapComment, mapCommentTree, mapMore } from './mappers/comment'
 import { mapPost } from './mappers/post'
 import { resolveMore, type FlatNode } from './more'
 import { isThingId } from './names'
+import { requireReader } from './reader'
 import { CommentOrMore } from './schemas/comment'
 import { LinkThing } from './schemas/link'
 import { CommentsResponse, FormResponse } from './schemas/responses'
@@ -30,7 +30,7 @@ interface ThreadRequest {
 export async function getThread({ id, query, focusCommentId }: ThreadRequest): Promise<ThreadView> {
   if (!isThingId(id)) throw new RedditNotFoundError()
   const focus = focusCommentId && isThingId(focusCommentId) ? focusCommentId : null
-  const { accessToken, username } = await requireAuth()
+  const { accessToken, username } = await requireReader()
 
   const path = `/comments/${id}`
   const json = await redditFetch(path, {
@@ -146,7 +146,7 @@ export async function waitForComment(
   until: 'present' | 'deleted' | { body: string } = 'present',
 ): Promise<void> {
   if (!isThingId(postId)) return
-  const { accessToken } = await requireAuth()
+  const { accessToken } = await requireReader()
   // When the first read saw the comment last edited.
   let editedAt: unknown
   for (let attempt = 0; attempt < 5; attempt++) {

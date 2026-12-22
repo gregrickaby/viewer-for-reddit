@@ -1,4 +1,6 @@
-import { vi } from 'vitest'
+import { beforeEach, vi } from 'vitest'
+
+import { clearProcessMaps } from '@/lib/reddit/process-map'
 
 // Deterministic fake configuration for unit tests. `lib/env.ts` parses process.env on import,
 // so these must be set before any module under test loads.
@@ -18,3 +20,6 @@ vi.mock('next/font/google', () => ({
   Reddit_Mono: () => ({ variable: 'font-mono-var' }),
   Reddit_Sans: () => ({ variable: 'font-sans-var' }),
 }))
+
+// What the server keeps about a reader between requests starts empty in every test.
+beforeEach(() => clearProcessMaps('reader-cache', 'recent-subscriptions'))

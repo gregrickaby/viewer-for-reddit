@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { requireAuth, type Auth } from '@/lib/auth/session'
+import type { Auth } from '@/lib/auth/session'
 import type { PostValues } from '@/lib/post-form'
 import type { SafeHtml, Vote } from '@/lib/view-models'
 
@@ -8,6 +8,8 @@ import { redditFetch } from './client'
 import { RedditApiError, RedditScopeError } from './errors'
 import { parseItems, parseResponse } from './listing'
 import { mapComment } from './mappers/comment'
+import { requireReader } from './reader'
+import { communitySection, forget } from './reader-cache'
 import { recordSubscription } from './recent-subscriptions'
 import { CommentThing } from './schemas/comment'
 import {
@@ -24,7 +26,7 @@ import type { UploadReference } from './uploads'
  */
 
 export async function castVote(fullname: string, dir: Vote): Promise<void> {
-  const { accessToken } = await requireAuth()
+  const { accessToken } = await requireReader()
   const json = await redditFetch('/api/vote', {
     token: accessToken,
     method: 'POST',
@@ -35,7 +37,7 @@ export async function castVote(fullname: string, dir: Vote): Promise<void> {
 
 /** Saves the post or comment, or unsaves it when `saved` is false. */
 export async function saveThing(fullname: string, saved: boolean): Promise<void> {
-  const { accessToken } = await requireAuth()
+  const { accessToken } = await requireReader()
   const path = saved ? '/api/save' : '/api/unsave'
   const json = await redditFetch(path, {
     token: accessToken,
@@ -51,7 +53,7 @@ export async function saveThing(fullname: string, saved: boolean): Promise<void>
  * `json.errors`; the first becomes a `RedditApiError` with its code.
  */
 async function submitForm(path: string, form: Record<string, string>) {
-  const { accessToken } = await requireAuth()
+  const { accessToken } = await requireReader()
   const json = await redditFetch(path, {
     token: accessToken,
     method: 'POST',
@@ -89,7 +91,7 @@ export async function editComment(
 
 /** Deletes the reader's own post or comment. */
 export async function deleteThing(fullname: string): Promise<void> {
-  const { accessToken } = await requireAuth()
+  const { accessToken } = await requireReader()
   const json = await redditFetch('/api/del', {
     token: accessToken,
     method: 'POST',
@@ -103,14 +105,19 @@ export async function deleteThing(fullname: string): Promise<void> {
  * profile subreddit, `u_<name>`.
  */
 export async function setSubscription(srName: string, subscribe: boolean): Promise<void> {
-  const { accessToken } = await requireAuth()
-  const json = await redditFetch('/api/subscribe', {
-    token: accessToken,
-    method: 'POST',
-    form: { action: subscribe ? 'sub' : 'unsub', sr_name: srName, skip_initial_defaults: true },
-  })
-  parseResponse(json, EmptyResponse, '/api/subscribe')
-  recordSubscription(accessToken, srName, subscribe)
+  const { accessToken, username } = await requireReader()
+  try {
+    const json = await redditFetch('/api/subscribe', {
+      token: accessToken,
+      method: 'POST',
+      form: { action: subscribe ? 'sub' : 'unsub', sr_name: srName, skip_initial_defaults: true },
+    })
+    parseResponse(json, EmptyResponse, '/api/subscribe')
+    recordSubscription(username, srName, subscribe)
+  } finally {
+    // Reddit may have taken a write that failed here, so it is read again either way.
+    forget(username, 'subscriptions', communitySection(srName))
+  }
 }
 
 /** Throws when the sign-in is known to lack `scope`. Unknown scopes pass: Reddit's refusal is the check then. */
@@ -120,7 +127,7 @@ function requireScope({ scopes }: Auth, scope: string): void {
 
 /** Hides a post from the reader's feeds, or brings it back. Needs the `report` permission. */
 export async function setPostHidden(fullname: string, hidden: boolean): Promise<void> {
-  const auth = await requireAuth()
+  const auth = await requireReader()
   requireScope(auth, 'report')
   const path = hidden ? '/api/hide' : '/api/unhide'
   const json = await redditFetch(path, {
@@ -133,7 +140,7 @@ export async function setPostHidden(fullname: string, hidden: boolean): Promise<
 
 /** Turns notifications for a post's replies on or off. */
 export async function setPostFollowed(fullname: string, follow: boolean): Promise<void> {
-  const { accessToken } = await requireAuth()
+  const { accessToken } = await requireReader()
   const json = await redditFetch('/api/follow_post', {
     token: accessToken,
     method: 'POST',
@@ -147,7 +154,7 @@ export async function setPostFollowed(fullname: string, follow: boolean): Promis
  * permission. Reddit answers a refusal inside a 200, as `json.errors`.
  */
 export async function reportPost(fullname: string, reason: string): Promise<void> {
-  const auth = await requireAuth()
+  const auth = await requireReader()
   requireScope(auth, 'report')
   const json = await redditFetch('/api/report', {
     token: auth.accessToken,
@@ -181,7 +188,7 @@ function refuseOn(errors: (string | null)[][]) {
  */
 export async function submitPost(values: PostValues): Promise<string> {
   const { nsfw, spoiler, sr, text, title, url } = values
-  const { accessToken } = await requireAuth()
+  const { accessToken } = await requireReader()
   const path = '/api/submit'
   const json = await redditFetch(path, {
     token: accessToken,
@@ -209,7 +216,7 @@ export async function submitPost(values: PostValues): Promise<string> {
 /** A picture or video post's answer: the socket that reports on it, when Reddit gives one. */
 async function submitFile(values: PostValues, form: Record<string, string>) {
   const { nsfw, spoiler, sr, title } = values
-  const { accessToken } = await requireAuth()
+  const { accessToken } = await requireReader()
   const path = '/api/submit'
   const json = await redditFetch(path, {
     token: accessToken,
@@ -245,7 +252,7 @@ export async function submitGallery(
   items: { upload: UploadReference; caption: string }[],
 ): Promise<string> {
   const { nsfw, spoiler, sr, title } = values
-  const { accessToken } = await requireAuth()
+  const { accessToken } = await requireReader()
   const path = '/api/submit_gallery_post.json'
   const json = await redditFetch(path, {
     token: accessToken,

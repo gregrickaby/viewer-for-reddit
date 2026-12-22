@@ -1,11 +1,10 @@
 import 'server-only'
 
 import { previewText } from '@/components/feed/preview-text'
-import { requireAuth, type Auth } from '@/lib/auth/session'
+import type { Auth } from '@/lib/auth/session'
 import type {
   CommunityBookmark,
   CommunityPanelView,
-  CommunityRuleView,
   FlairView,
   SubredditView,
 } from '@/lib/view-models'
@@ -16,14 +15,15 @@ import { parseResponse } from './listing'
 import { mapRules, mapWidgets, type PanelWidget } from './mappers/community-panel'
 import { isSubredditName, memberUsername } from './names'
 import { optionalRead } from './optional-read'
-import { secondsUntilAllowed } from './rate-limit'
+import { EXTRA_RESERVE, secondsUntilAllowed } from './rate-limit'
+import { requireReader } from './reader'
 import { getMySubscriptions, getSubreddit } from './reads'
 import { readRules } from './rules'
 import { WidgetsResponse } from './schemas/community-panel'
 
 /*
  * A community's sidebar: its about page, rules and widgets. All are optional reads, which stop
- * while fewer than `PANEL_RESERVE` of the reader's requests remain.
+ * while fewer than `EXTRA_RESERVE` of the reader's requests remain.
  *
  * The about page is read for each reader (once a request, shared with the page's header), since
  * it says whether they joined and whether they may see the community at all. Rules and widgets
@@ -34,7 +34,6 @@ import { WidgetsResponse } from './schemas/community-panel'
 
 export const PANEL_TTL_MS = 15 * 60 * 1000
 const PANEL_MAX = 1000
-const PANEL_RESERVE = 25
 
 interface Saved<T> {
   at: number
@@ -62,7 +61,8 @@ function store<T>() {
   }
 }
 
-const savedRules = store<CommunityRuleView>()
+/** Rules as Reddit sends them, for the sidebar and the create-post page. */
+const savedRules = store<Rule>()
 const savedWidgets = store<PanelWidget>()
 
 /** Test hook. */
@@ -71,8 +71,10 @@ export function clearCommunityPanels(): void {
   savedWidgets.clear()
 }
 
-function lowBudget({ accessToken }: Auth): boolean {
-  return secondsUntilAllowed(accessToken, Date.now(), PANEL_RESERVE) > 0
+type Rule = Awaited<ReturnType<typeof readRules>>[number]
+
+function lowBudget(auth: Auth): boolean {
+  return secondsUntilAllowed(auth.accessToken, Date.now(), EXTRA_RESERVE) > 0
 }
 
 function isRefusal(error: unknown): boolean {
@@ -152,7 +154,7 @@ function bookmarksOf(subreddit: SubredditView, widgets: PanelWidget[]): Communit
 }
 
 /** Which saved copies are this reader's to look at, and where a new one goes. */
-function keysFor(auth: Auth, subreddit: SubredditView, name: string, now?: number): Keys {
+function keysOf(auth: Auth, subreddit: SubredditView, name: string, now: number): Keys {
   const { type } = subreddit
   const readableByAnyone =
     (type === 'public' || type === 'restricted') && !subreddit.quarantined && !subreddit.moderated
@@ -161,9 +163,12 @@ function keysFor(auth: Auth, subreddit: SubredditView, name: string, now?: numbe
     auth,
     shared: readableByAnyone ? `public/${id}` : null,
     own: `reader/${auth.username}/${id}`,
-    // Read after the session: a page can't take the time while it is still prerendering.
-    now: now ?? Date.now(),
+    now,
   }
+}
+
+function rulesPart(name: string, label: string): Part<Rule> {
+  return { saved: savedRules, label, read: (token) => readRules(name, token) }
 }
 
 function widgetsPart(name: string): Part<PanelWidget> {
@@ -188,7 +193,7 @@ export async function getWidgetFlairs(
   { read = false }: { read?: boolean } = {},
 ): Promise<FlairView[]> {
   if (!isSubredditName(name) || memberUsername(name)) return []
-  const auth = await requireAuth()
+  const auth = await requireReader()
   const id = name.toLowerCase()
   const own = `reader/${auth.username}/${id}`
   const now = Date.now()
@@ -199,9 +204,15 @@ export async function getWidgetFlairs(
   if (!widgets && read && !lowBudget(auth)) {
     const subreddit = await readAbout(name, undefined)
     if (!subreddit || subreddit.kind === 'user') return []
-    widgets = await part(widgetsPart(name), keysFor(auth, subreddit, name))
+    widgets = await part(widgetsPart(name), keysOf(auth, subreddit, name, now))
   }
   return (widgets ?? []).flatMap((widget) => (widget.kind === 'flair' ? widget.flairs : []))
+}
+
+/** The community's rules, from the saved copy or from Reddit. */
+export async function getSavedRules(name: string, subreddit: SubredditView): Promise<Rule[]> {
+  const auth = await requireReader()
+  return part(rulesPart(name, 'posting-rules'), keysOf(auth, subreddit, name, Date.now()))
 }
 
 /**
@@ -214,26 +225,20 @@ export async function getCommunityPanel(
   now?: number,
   details?: Promise<SubredditView>,
 ): Promise<CommunityPanelView | null> {
-  const auth = await requireAuth()
+  const auth = await requireReader()
   if (lowBudget(auth)) return null
   const subreddit = await readAbout(name, details)
   if (!subreddit) return null
 
   const { type } = subreddit
-  const keys = keysFor(auth, subreddit, name, now)
+  // Read after the session: a page can't take the time while it is still prerendering.
+  const keys = keysOf(auth, subreddit, name, now ?? Date.now())
   // A profile has no rules or widgets of its own.
   const [rules, widgets] =
     subreddit.kind === 'user' || memberUsername(name)
       ? [[], []]
       : await Promise.all([
-          part(
-            {
-              saved: savedRules,
-              label: 'community-rules',
-              read: async (token) => mapRules(await readRules(name, token)),
-            },
-            keys,
-          ),
+          part(rulesPart(name, 'community-rules'), keys).then(mapRules),
           part(widgetsPart(name), keys),
         ])
 
@@ -268,7 +273,7 @@ export async function getCommunityPanel(
  * can't be read or the budget is low.
  */
 export async function getJoinedNames(): Promise<Set<string> | null> {
-  if (lowBudget(await requireAuth())) return null
+  if (lowBudget(await requireReader())) return null
   return optionalRead(
     'community-joined',
     async () => new Set((await getMySubscriptions()).map((entry) => entry.name.toLowerCase())),

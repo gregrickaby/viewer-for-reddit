@@ -5,7 +5,7 @@ import { cookies } from 'next/headers'
 import { cache } from 'react'
 import * as z from 'zod'
 
-import { getUsername, requireAuth } from '@/lib/auth/session'
+import { getUsername } from '@/lib/auth/session'
 import { env } from '@/lib/env'
 import { parseEntries, RECENT_COOKIE } from '@/lib/recent-posts'
 import type { PostView } from '@/lib/view-models'
@@ -14,6 +14,8 @@ import { redditFetch } from './client'
 import { parseListing } from './listing'
 import { mapPost } from './mappers/post'
 import { isThingId } from './names'
+import { EXTRA_RESERVE, secondsUntilAllowed } from './rate-limit'
+import { requireReader } from './reader'
 import { LinkThing } from './schemas/link'
 import { SubredditThing, type RedditSubreddit } from './schemas/subreddit'
 
@@ -54,7 +56,9 @@ export async function getRecentIds(): Promise<string[]> {
 export const getRecentPosts = cache(async (): Promise<PostView[]> => {
   const entries = await getRecentEntries()
   if (entries.length === 0) return []
-  const { accessToken } = await requireAuth()
+  const auth = await requireReader()
+  if (secondsUntilAllowed(auth.accessToken, Date.now(), EXTRA_RESERVE) > 0) return []
+  const { accessToken } = auth
   const path = '/api/info'
   const communityIds = new Set(entries.flatMap(({ community }) => community ?? []))
   const json = await redditFetch(path, {

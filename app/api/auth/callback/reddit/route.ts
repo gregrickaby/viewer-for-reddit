@@ -11,9 +11,11 @@ import {
   sealRefresh,
   secondsUntil,
   unsealOAuthState,
+  unsealRefresh,
 } from '@/lib/auth/cookies'
 import { exchangeCode, fetchIdentity } from '@/lib/auth/oauth'
 import { logger } from '@/lib/logger'
+import { forgetReader } from '@/lib/reddit/reader-cache'
 
 type LandingError = 'denied' | 'state' | 'exchange'
 
@@ -82,6 +84,10 @@ export async function GET(request: NextRequest) {
     logger.warn('[auth] sign-in failed', { reason: 'identity' })
     return toLanding(request, 'exchange', saved.next)
   }
+
+  // A sign-in starts from what Reddit says now, for this account and the one it replaces.
+  forgetReader((await unsealRefresh(request.cookies.get(REFRESH_COOKIE)?.value))?.username)
+  forgetReader(identity.name)
 
   const response = NextResponse.redirect(new URL(saved.next, request.url))
   response.cookies.set(

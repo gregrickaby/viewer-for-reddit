@@ -1,12 +1,13 @@
 import 'server-only'
 
 import { previewText } from '@/components/feed/preview-text'
-import { requireAuth } from '@/lib/auth/session'
 import type { SubredditView, UserView } from '@/lib/view-models'
 
 import { mapSubreddit } from './mappers/community'
 import { getProfile } from './people'
 import { readerAllowance } from './rate-limit'
+import { requireReader } from './reader'
+import { uncached } from './reader-cache'
 import { readSubreddit } from './reads'
 
 /*
@@ -66,7 +67,8 @@ async function readCard(
   name: string,
 ): Promise<{ card: HoverCardData; shareable: boolean }> {
   if (kind === 'subreddit') {
-    const raw = await readSubreddit(name)
+    // A card is shared by every reader, so it is made from what Reddit says now.
+    const raw = await uncached(() => readSubreddit(name))
     const { title, subscribers, icon, nsfw, description: html } = mapSubreddit(raw)
     // From the HTML, as the search rows are: the plain field is markdown.
     const description = previewText(html) ?? null
@@ -98,7 +100,7 @@ export async function getHoverCard(
   name: string,
   now = Date.now(),
 ): Promise<HoverCardData> {
-  const auth = await requireAuth()
+  const auth = await requireReader()
   const key = `${kind}:${name.toLowerCase()}`
   const hit = cached(key, now)
   if (hit) return hit

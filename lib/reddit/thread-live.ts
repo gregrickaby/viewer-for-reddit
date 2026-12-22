@@ -2,7 +2,7 @@ import 'server-only'
 
 import { createHash } from 'node:crypto'
 
-import { getUsername, requireAuth } from '@/lib/auth/session'
+import { getUsername } from '@/lib/auth/session'
 import type { CommentNode, CommentView, PostView } from '@/lib/view-models'
 
 import { redditFetch } from './client'
@@ -11,6 +11,7 @@ import { parseItems, parseListing, parseResponse } from './listing'
 import { mapComment } from './mappers/comment'
 import { mapPost } from './mappers/post'
 import { isThingId } from './names'
+import { requireReader } from './reader'
 import { CommentOrMore, type RedditComment } from './schemas/comment'
 import { LinkThing, type RedditLink } from './schemas/link'
 import { CommentsResponse } from './schemas/responses'
@@ -205,7 +206,7 @@ export async function readPost(id: string): Promise<PostView> {
   if (!isThingId(id)) throw new RedditNotFoundError()
   // A timer asks, as in `pollThread`.
   if (!(await getUsername())) throw new RedditAuthError()
-  const { accessToken } = await requireAuth()
+  const { accessToken } = await requireReader()
   const path = '/api/info'
   const json = await redditFetch(path, { token: accessToken, query: { id: `t3_${id}` } })
   const link = parseListing(json, LinkThing, path).items[0]
@@ -219,7 +220,7 @@ export async function pollThread(id: string, cursor: WatchCursor): Promise<Threa
   // A timer asks, not the reader, so a session that ended must not sign them out mid-sentence.
   if (!(await getUsername())) throw new RedditAuthError()
   // The session is checked even when the answer comes from the cache.
-  const { accessToken, username } = await requireAuth()
+  const { accessToken, username } = await requireReader()
 
   const { link, loaded } = await read(id, accessToken, username)
   const post = mapPost(link)

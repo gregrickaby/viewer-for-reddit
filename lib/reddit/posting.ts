@@ -1,17 +1,17 @@
 import 'server-only'
 
-import { requireAuth } from '@/lib/auth/session'
 import type { FlairPart, SafeHtml } from '@/lib/view-models'
 
 import { redditFetch } from './client'
+import { getSavedRules } from './community-panel'
 import { RedditForbiddenError, RedditNotFoundError } from './errors'
 import { parseResponse } from './listing'
 import { mapSubreddit } from './mappers/community'
 import { mapFlairChoices } from './mappers/shared'
 import { isSubredditName } from './names'
 import { optionalRead } from './optional-read'
+import { requireReader } from './reader'
 import { readSubreddit } from './reads'
-import { readRules } from './rules'
 import { sanitizeRedditHtml } from './sanitize'
 import { FlairSelector, PostRequirements } from './schemas/responses'
 
@@ -48,7 +48,7 @@ async function getFlair(name: string, required: boolean): Promise<PostingFlair |
   const flair = await optionalRead<Omit<PostingFlair, 'required'>>(
     'post-flair',
     async () => {
-      const { accessToken, scopes } = await requireAuth()
+      const { accessToken, scopes } = await requireReader()
       if (scopes && !scopes.includes('flair')) return { status: 'sign-in', choices: [] }
       const path = `/r/${name}/api/flairselector`
       try {
@@ -85,7 +85,7 @@ export async function getPostingCommunity(name: string): Promise<PostingCommunit
   const requirements = await optionalRead(
     'post-requirements',
     async () => {
-      const { accessToken } = await requireAuth()
+      const { accessToken } = await requireReader()
       const path = `/api/v1/${subreddit.display_name}/post_requirements`
       const json = await redditFetch(path, { token: accessToken })
       return parseResponse(json, PostRequirements, path)
@@ -134,8 +134,7 @@ export async function getPostingRules(name: string): Promise<PostingRule[]> {
   return optionalRead(
     'posting-rules',
     async () => {
-      const { accessToken } = await requireAuth()
-      const rules = await readRules(name, accessToken)
+      const rules = await getSavedRules(name, mapSubreddit(await readSubreddit(name)))
       return rules
         .filter((rule) => rule.kind !== 'comment')
         .map((rule) => ({

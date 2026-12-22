@@ -2,7 +2,6 @@ import 'server-only'
 
 import * as z from 'zod'
 
-import { requireAuth } from '@/lib/auth/session'
 import {
   PAGE_SIZE,
   SEARCH_SORTS,
@@ -20,6 +19,7 @@ import { mapComment } from './mappers/comment'
 import { mapAccountRow, mapSubreddit, mapUser } from './mappers/community'
 import { mapPost } from './mappers/post'
 import { isSubredditName, isUsername } from './names'
+import { requireReader } from './reader'
 import { ProfileThing } from './schemas/account'
 import { CommentThing } from './schemas/comment'
 import { LinkThing } from './schemas/link'
@@ -44,7 +44,7 @@ async function mixedListing(
   path: string,
   query: Record<string, string | number | null | undefined>,
 ): Promise<Page<ListItem>> {
-  const { accessToken, username } = await requireAuth()
+  const { accessToken, username } = await requireReader()
   const json = await redditFetch(path, { token: accessToken, query })
   const listing = parseListing(json, PostOrComment, path)
   return {
@@ -60,7 +60,7 @@ async function mixedListing(
 
 /** The viewer's saved posts and comments, newest first. */
 export async function getSaved(type: SavedType, query: FeedQuery): Promise<Page<ListItem>> {
-  const { username } = await requireAuth()
+  const { username } = await requireReader()
   return mixedListing(`/user/${username}/saved`, {
     ...cursors(query),
     type: type === 'all' ? undefined : type,
@@ -84,7 +84,7 @@ export async function getUserListing(
 /** The profile header: karma, cake day, avatar, and whether the viewer follows them. */
 export async function getProfile(username: string): Promise<ProfileView> {
   if (!isUsername(username)) throw new RedditNotFoundError()
-  const { accessToken } = await requireAuth()
+  const { accessToken } = await requireReader()
   const path = `/user/${username}/about`
   const json = await redditFetch(path, { token: accessToken })
   const { data } = parseResponse(json, ProfileThing, path)
@@ -95,7 +95,7 @@ export async function getProfile(username: string): Promise<ProfileView> {
 
 /** Communities matching `q`, NSFW included. */
 export async function searchSubreddits(q: string, query: FeedQuery): Promise<Page<SubredditView>> {
-  const { accessToken } = await requireAuth()
+  const { accessToken } = await requireReader()
   const path = '/subreddits/search'
   const json = await redditFetch(path, {
     token: accessToken,
@@ -111,7 +111,7 @@ export async function searchSubreddits(q: string, query: FeedQuery): Promise<Pag
 
 /** People matching `q`, as rows with a Follow button. */
 export async function searchPeople(q: string, query: FeedQuery): Promise<Page<SubredditView>> {
-  const { accessToken } = await requireAuth()
+  const { accessToken } = await requireReader()
   const path = '/users/search'
   const json = await redditFetch(path, {
     token: accessToken,
@@ -157,7 +157,7 @@ async function postSearch(
   query: FeedQuery,
   extra: Record<string, string> = {},
 ): Promise<Page<ListItem>> {
-  const { accessToken } = await requireAuth()
+  const { accessToken } = await requireReader()
   const json = await redditFetch(path, {
     token: accessToken,
     query: {
@@ -231,7 +231,7 @@ export async function searchAll(q: string, query: FeedQuery): Promise<SearchAllR
   if (q.includes(':') || query.after || query.before) {
     return { communities: [], posts: await searchPosts(q, query) }
   }
-  const { accessToken } = await requireAuth()
+  const { accessToken } = await requireReader()
   const path = '/search'
   try {
     const json = await redditFetch(path, {
@@ -254,7 +254,7 @@ export async function searchAll(q: string, query: FeedQuery): Promise<SearchAllR
 
 /** The first few people matching `q`, for the side panel. */
 export async function searchPeoplePreview(q: string): Promise<SubredditView[]> {
-  const { accessToken } = await requireAuth()
+  const { accessToken } = await requireReader()
   const path = '/search'
   const json = await redditFetch(path, {
     token: accessToken,

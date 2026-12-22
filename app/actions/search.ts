@@ -5,9 +5,9 @@ import * as z from 'zod'
 import type { SearchSuggestion } from '@/components/design/search/search-box'
 import type { ActionResult } from '@/lib/actions/result'
 import { invalid, runInPlace } from '@/lib/actions/run-action'
-import { requireAuth } from '@/lib/auth/session'
 import { searchSubreddits } from '@/lib/reddit/people'
 import { suggestionAllowance } from '@/lib/reddit/rate-limit'
+import { requireReader } from '@/lib/reddit/reader'
 import { mapSuggestions } from '@/lib/suggestions'
 import { parseFeedQuery } from '@/lib/url-state'
 
@@ -25,7 +25,7 @@ export async function suggestCommunities(
   const q = parsed.data
 
   return runInPlace(async () => {
-    const auth = await requireAuth()
+    const auth = await requireReader()
     suggestionAllowance.spend(auth)
     const page = await searchSubreddits(q, parseFeedQuery({}))
     return mapSuggestions(page.items)

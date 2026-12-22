@@ -3,7 +3,7 @@ import 'server-only'
 import { cacheLife } from 'next/cache'
 import { cache } from 'react'
 
-import { requireAuth } from '@/lib/auth/session'
+import { rememberPath } from '@/lib/auth/ended'
 import { isPseudoSubreddit } from '@/lib/feed/feed-source'
 import {
   PAGE_SIZE,
@@ -21,6 +21,16 @@ import { parseItems, parseListing, parseResponse } from './listing'
 import { mapMe, mapMulti, mapSubreddit } from './mappers/community'
 import { mapPost } from './mappers/post'
 import { isMultiName, isSubredditName, isUsername, joinedSubreddits } from './names'
+import { EXTRA_RESERVE, LIST_RESERVE, secondsUntilAllowed } from './rate-limit'
+import { requireReader } from './reader'
+import {
+  ABOUT_MS,
+  communitySection,
+  LIST_FRESH_MS,
+  LIST_STALE_MS,
+  readerKey,
+  readThrough,
+} from './reader-cache'
 import { withRecentSubscriptions } from './recent-subscriptions'
 import { Me } from './schemas/account'
 import { LinkThing } from './schemas/link'
@@ -84,7 +94,7 @@ export async function getFeed(
 ): Promise<Page<PostView>> {
   const flair = source.type === 'subreddit' ? source.flair : undefined
   const path = flair === undefined ? feedPath(source, query.sort) : flairPath(source)
-  const { accessToken, username } = await requireAuth()
+  const { accessToken, username } = await requireReader()
   const json = await redditFetch(path, {
     token: accessToken,
     query: {
@@ -111,14 +121,22 @@ export async function getFeed(
 
 /**
  * A subreddit's about page as Reddit sends it, for callers that need fields the view drops.
- * One read per request, shared by the header, the sort menus and the sidebar.
+ * One read per request, shared by the header, the sort menus and the sidebar, and kept for
+ * this reader alone for `ABOUT_MS`.
  */
 export const readSubreddit = cache(async (name: string): Promise<RedditSubreddit> => {
   if (!isSubredditName(name)) throw new RedditNotFoundError()
-  const { accessToken } = await requireAuth()
+  const { accessToken, username } = await requireReader()
   const path = `/r/${name}/about`
-  const json = await redditFetch(path, { token: accessToken })
-  return parseResponse(json, SubredditThing, path).data
+  return readThrough(
+    readerKey(username),
+    communitySection(name),
+    async () => {
+      const json = await redditFetch(path, { token: accessToken })
+      return parseResponse(json, SubredditThing, path).data
+    },
+    { freshMs: ABOUT_MS },
+  )
 })
 
 export async function getSubreddit(name: string): Promise<SubredditView> {
@@ -128,48 +146,106 @@ export async function getSubreddit(name: string): Promise<SubredditView> {
 /** Reddit caps a page at 100; ten pages covers accounts with up to 1,000 subscriptions. */
 const SUBSCRIPTION_PAGES = 10
 
-/**
- * Every subscription, communities and followed users alike. Pages are fetched
- * one after another because each depends on the previous cursor.
- */
-export const getMySubscriptions = cache(async (): Promise<SubredditView[]> => {
-  const { accessToken } = await requireAuth()
+/** Whether this request is for the page at `root`, or one under it. */
+function isUnder(path: string | null, root: string): boolean {
+  return path !== null && (path.split('?')[0] === root || path.startsWith(`${root}/`))
+}
+
+/** The list as Reddit has it. Pages are fetched one after another: each needs the last's cursor. */
+async function readSubscriptions(token: string) {
   const path = '/subreddits/mine/subscriber'
   const all: SubredditView[] = []
   let after: string | null = null
 
   for (let page = 0; page < SUBSCRIPTION_PAGES; page += 1) {
-    const json = await redditFetch(path, { token: accessToken, query: { limit: 100, after } })
+    const json = await redditFetch(path, { token, query: { limit: 100, after } })
     const listing = parseListing(json, SubredditThing, path)
     all.push(...listing.items.map((item) => mapSubreddit(item.data)))
     after = listing.after
     if (!after) break
   }
+  return all
+}
 
-  return withRecentSubscriptions(accessToken, all).sort((a, b) =>
+/**
+ * Every subscription, communities and followed users alike. Kept for the reader for
+ * `LIST_FRESH_MS`; the Subscriptions page always asks Reddit. The reader's own recent changes
+ * are laid over it.
+ */
+export const getMySubscriptions = cache(async (): Promise<SubredditView[]> => {
+  const auth = await requireReader()
+  const address = await rememberPath()
+  const own = isUnder(address, '/subreddits')
+  // The page about the list, and the one that picks from it, don't give way to a low budget.
+  const main = own || (address?.split('?')[0]?.endsWith('/submit') ?? false)
+  const listed = await readThrough(
+    readerKey(auth.username),
+    'subscriptions',
+    () => readSubscriptions(auth.accessToken),
+    {
+      freshMs: LIST_FRESH_MS,
+      staleMs: LIST_STALE_MS,
+      force: own || undefined,
+      wait: main
+        ? undefined
+        : () => secondsUntilAllowed(auth.accessToken, Date.now(), LIST_RESERVE),
+    },
+  )
+
+  return [...withRecentSubscriptions(auth.username, listed)].sort((a, b) =>
     a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }),
   )
 })
 
-/** The reader's custom feeds, by display name. One call per request. */
+/**
+ * The reader's custom feeds, by display name. Kept for them for `LIST_FRESH_MS`; the custom
+ * feed pages always ask Reddit.
+ */
 export const getMyMultis = cache(async (): Promise<MultiView[]> => {
-  const { accessToken, username } = await requireAuth()
+  const auth = await requireReader()
+  const { accessToken, username } = auth
+  const own = isUnder(await rememberPath(), '/multis')
   const path = '/api/multi/mine'
-  const json = await redditFetch(path, { token: accessToken })
-  const things = parseItems(parseResponse(json, MultiListResponse, path), MultiThing, path)
-  return things
-    .map((thing) => mapMulti(thing.data, username))
-    .sort((a, b) => a.displayName.localeCompare(b.displayName, 'en', { sensitivity: 'base' }))
+  return readThrough(
+    readerKey(username),
+    'multis',
+    async () => {
+      const json = await redditFetch(path, { token: accessToken })
+      const things = parseItems(parseResponse(json, MultiListResponse, path), MultiThing, path)
+      return things
+        .map((thing) => mapMulti(thing.data, username))
+        .sort((a, b) => a.displayName.localeCompare(b.displayName, 'en', { sensitivity: 'base' }))
+    },
+    {
+      freshMs: LIST_FRESH_MS,
+      staleMs: LIST_STALE_MS,
+      force: own || undefined,
+      wait: own ? undefined : () => secondsUntilAllowed(auth.accessToken, Date.now(), LIST_RESERVE),
+    },
+  )
 })
 
 /**
- * The signed-in user's name and avatar. Identity changes rarely, so it is
- * kept per session for five minutes rather than fetched on every navigation.
+ * The signed-in user's name and avatar. Identity changes rarely, so the server keeps it for the
+ * reader for `LIST_FRESH_MS`, and their browser for five minutes.
  */
 export async function getMe(): Promise<MeView> {
   'use cache: private'
   cacheLife({ stale: 300 })
-  const { accessToken } = await requireAuth()
-  const json = await redditFetch('/api/v1/me', { token: accessToken })
-  return mapMe(parseResponse(json, Me, '/api/v1/me'))
+  const auth = await requireReader()
+  const reader = readerKey(auth.username)
+  return readThrough(
+    reader,
+    'me',
+    async () => {
+      const json = await redditFetch('/api/v1/me', { token: auth.accessToken })
+      return mapMe(parseResponse(json, Me, '/api/v1/me'))
+    },
+    {
+      freshMs: LIST_FRESH_MS,
+      // Only an account Reddit names as this reader's is kept under their name.
+      keep: (me) => readerKey(me.name) === reader,
+      wait: () => secondsUntilAllowed(auth.accessToken, Date.now(), EXTRA_RESERVE),
+    },
+  )
 }

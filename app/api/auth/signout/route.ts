@@ -10,6 +10,7 @@ import {
 } from '@/lib/auth/cookies'
 import { safeNext } from '@/lib/auth/next-param'
 import { isTokenRejected } from '@/lib/auth/oauth'
+import { forgetReader } from '@/lib/reddit/reader-cache'
 
 /**
  * Whether this request would end a session that may still work. Any link to this address can
@@ -33,6 +34,8 @@ export async function GET(request: NextRequest) {
   if (await hasLiveSession(request)) {
     return NextResponse.redirect(new URL('/signout', request.url))
   }
+
+  forgetReader((await unsealRefresh(request.cookies.get(REFRESH_COOKIE)?.value))?.username)
 
   const url = new URL('/', request.url)
   if (request.nextUrl.searchParams.get('reason') === 'expired') {

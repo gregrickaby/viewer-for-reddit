@@ -16,6 +16,7 @@ import {
 } from '@/lib/reddit/multis'
 import { isMultiMember, isMultiName, memberUsername, profileMember } from '@/lib/reddit/names'
 import { getProfile } from '@/lib/reddit/people'
+import { uncached } from '@/lib/reddit/reader-cache'
 import { getSubreddit } from '@/lib/reddit/reads'
 
 /*
@@ -141,7 +142,8 @@ export async function setMembership(
 async function canonicalName(member: string): Promise<string> {
   const username = memberUsername(member)
   try {
-    if (username === null) return (await getSubreddit(member)).name
+    // Never from what is kept: the write depends on the community being there now.
+    if (username === null) return (await uncached(() => getSubreddit(member))).name
     const profile = await getProfile(username)
     if (profile.kind === 'suspended') {
       throw new RedditApiError(

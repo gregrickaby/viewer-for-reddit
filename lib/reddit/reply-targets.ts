@@ -1,12 +1,12 @@
 import 'server-only'
 
-import { requireAuth } from '@/lib/auth/session'
 import { logger } from '@/lib/logger'
 
 import { redditFetch } from './client'
 import { parseListing } from './listing'
 import { authorName } from './mappers/shared'
 import { isCommentFullname } from './names'
+import { requireReader } from './reader'
 import { CommentThing } from './schemas/comment'
 
 /**
@@ -20,7 +20,7 @@ export async function getReplyTargets(parents: readonly string[]): Promise<Map<s
   const names = new Map<string, string>()
   if (ids.length === 0) return names
 
-  const { accessToken } = await requireAuth()
+  const { accessToken } = await requireReader()
   try {
     const path = '/api/info'
     const json = await redditFetch(path, { token: accessToken, query: { id: ids.join(',') } })

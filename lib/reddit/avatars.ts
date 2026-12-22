@@ -2,7 +2,6 @@ import 'server-only'
 
 import * as z from 'zod'
 
-import { requireAuth } from '@/lib/auth/session'
 import { logger } from '@/lib/logger'
 import { safeMediaUrl } from '@/lib/media/url'
 import type { AvatarView } from '@/lib/view-models'
@@ -11,7 +10,8 @@ import { redditFetch } from './client'
 import { RedditAuthError, RedditForbiddenError, RedditRateLimitError } from './errors'
 import { parseResponse } from './listing'
 import { isAccountFullname } from './names'
-import { secondsUntilAllowed } from './rate-limit'
+import { EXTRA_RESERVE, secondsUntilAllowed } from './rate-limit'
+import { requireReader } from './reader'
 
 /*
  * Comment authors' profile pictures. Comment listings name an author's account only, so the
@@ -26,7 +26,6 @@ export const AVATAR_TTL_MS = 6 * 60 * 60 * 1000
 const AVATAR_MAX = 10_000
 /** The most accounts one call takes. */
 const BATCH = 100
-const RESERVE = 25
 /**
  * The page stays open until its pictures settle, so a read is given up in time. The limit counts
  * this server's own delay too, such as rendering a long thread, so it is well above Reddit's.
@@ -113,9 +112,11 @@ export async function loadAvatars(
 
   const reads = new Map<string, Promise<AvatarView | null>>()
   if (unknown.length > 0) {
-    const { accessToken, scopes } = await requireAuth()
+    const auth = await requireReader()
+    const { accessToken, scopes } = auth
     const allowed =
-      (!scopes || scopes.includes(SCOPE)) && secondsUntilAllowed(accessToken, now, RESERVE) === 0
+      (!scopes || scopes.includes(SCOPE)) &&
+      secondsUntilAllowed(auth.accessToken, now, EXTRA_RESERVE) === 0
     for (let start = 0; allowed && start < unknown.length; start += BATCH) {
       const ids = unknown.slice(start, start + BATCH)
       const batch = read(ids, accessToken)

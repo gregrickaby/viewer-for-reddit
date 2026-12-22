@@ -256,7 +256,11 @@ describe('getCommunityPanel', () => {
     reddit()
     await getCommunityPanel('ferngrowers', T0)
     redditFetch.mockClear()
+    vi.useFakeTimers({ toFake: ['Date'] })
+    // The reader's about is kept by the clock, for less time than the rules.
+    vi.setSystemTime(Date.now() + PANEL_TTL_MS)
     await getCommunityPanel('ferngrowers', T0 + PANEL_TTL_MS)
+    vi.useRealTimers()
     expect(paths()).toHaveLength(3)
   })
 
@@ -267,10 +271,10 @@ describe('getCommunityPanel', () => {
   ])('never gives another reader what was saved from %s', async (_, about) => {
     reddit({ about, rules: { rules: [{ short_name: 'Members only secret' }] } })
     await getCommunityPanel('ferngrowers', T0)
-    // The same reader reuses their own copy.
+    // The same reader reuses their own copy, their about included.
     redditFetch.mockClear()
     await getCommunityPanel('ferngrowers', T0 + 1000)
-    expect(paths()).toEqual(['/r/ferngrowers/about'])
+    expect(paths()).toEqual([])
     // Another reader reads their own.
     redditFetch.mockClear()
     asReader('reader_two')
@@ -306,7 +310,7 @@ describe('getCommunityPanel', () => {
     expect(panel?.rules).toHaveLength(2)
     redditFetch.mockClear()
     await getCommunityPanel('ferngrowers', T0 + 1000)
-    expect(paths()).toEqual(['/r/ferngrowers/about'])
+    expect(paths()).toEqual([])
     asReader('reader_two')
     reddit()
     expect((await getCommunityPanel('ferngrowers', T0 + 2000))?.widgets).not.toEqual([])

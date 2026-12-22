@@ -4,12 +4,12 @@ import { randomUUID } from 'node:crypto'
 import { sealData, unsealData } from 'iron-session'
 import * as z from 'zod'
 
-import { requireAuth } from '@/lib/auth/session'
 import { env } from '@/lib/env'
 import type { MediaKind } from '@/lib/post-form'
 
 import { redditFetch } from './client'
 import { parseResponse } from './listing'
+import { requireReader } from './reader'
 import { AssetLease } from './schemas/responses'
 
 /*
@@ -86,7 +86,7 @@ export interface Lease {
 
 /** Asks Reddit where to put a file of this type. The reader's own file name is never sent. */
 export async function leaseAsset(type: string): Promise<Lease> {
-  const { accessToken } = await requireAuth()
+  const { accessToken } = await requireReader()
   const path = '/api/media/asset.json'
   const json = await redditFetch(path, {
     token: accessToken,

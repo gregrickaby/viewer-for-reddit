@@ -22,4 +22,4 @@ The session derives the token. Reads and writes call `requireAuth()` themselves,
 - Validate every name or id with `lib/reddit/names.ts` first.
 - Parse every response with a Zod schema, then map it to a view model.
 - Changing the auth flow needs the maintainer's approval.
-- The budget is kept per signed-in reader (by access token): each reader's own response headers and 429s decide only their own waiting, which holds however Reddit counts. It is small either way, so new calls per render, per poll, or per list item need a reason (see ADR 0002).
+- The budget is kept per signed-in reader (by the session's username, so a refreshed token keeps it): each reader's own response headers and 429s decide only their own waiting, which holds however Reddit counts. A request counts when it is sent. When little remains, extras stop first (avatars, recent posts, sidebar extras, the account picture), then the sidebar's lists; a page's main content and writes keep the lowest floor. There is no app-wide limit, since it is unknown whether Reddit's counts per person. It is small either way, so new calls per render, per poll, or per list item need a reason (see ADR 0002).

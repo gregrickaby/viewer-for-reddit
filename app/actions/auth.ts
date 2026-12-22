@@ -13,6 +13,7 @@ import {
 import { revokeToken } from '@/lib/auth/oauth'
 import { logger } from '@/lib/logger'
 import { RECENT_COOKIE } from '@/lib/recent-posts'
+import { forgetReader } from '@/lib/reddit/reader-cache'
 
 /**
  * User-initiated sign-out: revoke at Reddit (best-effort),
@@ -29,6 +30,7 @@ export async function signOut(): Promise<void> {
     (await revokeToken(refresh.refreshToken))
   if (!revoked) logger.warn('[auth] token revocation failed; clearing cookies anyway')
 
+  forgetReader(refresh?.username)
   jar.delete(sessionCookie(ACCESS_COOKIE))
   jar.delete(sessionCookie(REFRESH_COOKIE))
   // Signing out is the reader's own doing: no "session ended" on the next page.

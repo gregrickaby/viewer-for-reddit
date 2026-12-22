@@ -153,10 +153,11 @@ describe('the community sidebar on pages', () => {
     redditFetch.mockClear()
     requestCache.clear()
     await community()
-    expect(paths()).toEqual(['/api/multi/mine', '/r/ferngrowers/about', '/r/ferngrowers/hot'])
+    // The about is kept for this reader. This fake's custom feeds fail, so they are read again.
+    expect(paths()).toEqual(['/api/multi/mine', '/r/ferngrowers/hot'])
   })
 
-  it('costs a post page three reads at first, and one once saved', async () => {
+  it('costs a post page three reads at first, and none once saved', async () => {
     answer({ widgets: new RedditForbiddenError('unknown') })
     await show(<PostPage {...postProps} />)
     expect(paths()).toEqual([
@@ -167,6 +168,6 @@ describe('the community sidebar on pages', () => {
     redditFetch.mockClear()
     requestCache.clear()
     await show(<PostPage {...postProps} />)
-    expect(paths()).toEqual(['/r/ferngrowers/about'])
+    expect(paths()).toEqual([])
   })
 })

@@ -2,14 +2,18 @@ import 'server-only'
 
 import type { SubredditView } from '@/lib/view-models'
 
+import { processMap } from './process-map'
+import { readerKey, SETTLE_MS } from './reader-cache'
+
 /*
  * Reddit's list of subscriptions can trail a join or a leave, and the page is read again right
  * after the write. What Reddit has just accepted is kept for a short while and laid over the list.
- * A reader is told apart by their access token, as for the request budget.
+ * A reader is told apart by the username in their session, as in the reader cache. Nothing read
+ * within this while of a change is kept past it (`SETTLE_MS`).
  */
 
 /** How long an accepted change is laid over Reddit's list. */
-export const RECENT_MS = 2 * 60_000
+export const RECENT_MS = SETTLE_MS
 
 /** Readers whose changes are remembered at once. */
 export const MAX_READERS = 1000
@@ -22,15 +26,17 @@ interface Change {
 }
 
 /** By reader, then by lower-cased name. */
-const changes = new Map<string, Map<string, Change>>()
+const changes = processMap<Map<string, Change>>('recent-subscriptions')
 
 /** Records a join, leave, follow or unfollow that Reddit accepted. */
-export function recordSubscription(token: string, name: string, subscribed: boolean): void {
-  const own = changes.get(token) ?? new Map<string, Change>()
+export function recordSubscription(username: string, name: string, subscribed: boolean): void {
+  const reader = readerKey(username)
+  if (!reader) return
+  const own = changes.get(reader) ?? new Map<string, Change>()
   own.set(name.toLowerCase(), { name, subscribed, until: Date.now() + RECENT_MS })
   // Re-inserted, so the Map stays ordered by last change and the oldest goes first.
-  changes.delete(token)
-  changes.set(token, own)
+  changes.delete(reader)
+  changes.set(reader, own)
   while (changes.size > MAX_READERS) changes.delete(changes.keys().next().value!)
 }
 
@@ -60,8 +66,11 @@ function unlisted(srName: string): SubredditView {
 }
 
 /** `listed` with the reader's recent changes applied. Unsorted. */
-export function withRecentSubscriptions(token: string, listed: SubredditView[]): SubredditView[] {
-  const own = changes.get(token)
+export function withRecentSubscriptions(
+  username: string,
+  listed: SubredditView[],
+): SubredditView[] {
+  const own = changes.get(readerKey(username) ?? '')
   if (!own) return listed
   const now = Date.now()
   for (const [key, change] of own) if (change.until <= now) own.delete(key)

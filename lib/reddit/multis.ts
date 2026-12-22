@@ -1,6 +1,5 @@
 import 'server-only'
 
-import { requireAuth } from '@/lib/auth/session'
 import type { MultiView } from '@/lib/view-models'
 
 import { redditFetch } from './client'
@@ -8,6 +7,8 @@ import { RedditApiError, RedditNotFoundError } from './errors'
 import { parseResponse } from './listing'
 import { mapMulti } from './mappers/community'
 import { isMultiMember, isMultiName } from './names'
+import { requireReader } from './reader'
+import { forget } from './reader-cache'
 import { MultiThing } from './schemas/multi'
 import { EmptyResponse } from './schemas/responses'
 
@@ -42,7 +43,7 @@ export function multiSlug(displayName: string): string | null {
 
 async function multiPath(name: string): Promise<{ token: string; viewer: string; path: string }> {
   if (!isMultiName(name)) throw new RedditNotFoundError()
-  const { accessToken, username } = await requireAuth()
+  const { accessToken, username } = await requireReader()
   return { token: accessToken, viewer: username, path: `/api/multi/user/${username}/m/${name}` }
 }
 
@@ -53,6 +54,15 @@ function model(details: MultiDetails, subreddits: string[]): string {
     visibility: details.visibility,
     subreddits: subreddits.map((name) => ({ name })),
   })
+}
+
+/** A write to a custom feed: the list of them is read again, whether or not Reddit took it. */
+async function write(viewer: string, path: string, request: Parameters<typeof redditFetch>[1]) {
+  try {
+    return await redditFetch(path, request)
+  } finally {
+    forget(viewer, 'multis')
+  }
 }
 
 /** One of the viewer's multis, with its subreddits. */
@@ -67,7 +77,7 @@ export async function createMulti(details: Omit<MultiDetails, 'visibility'>): Pr
   const name = multiSlug(details.displayName)
   if (!name) throw new RedditApiError('Invalid multi name', 400, 'BAD_MULTI_NAME')
   const { token, viewer, path } = await multiPath(name)
-  const json = await redditFetch(path, {
+  const json = await write(viewer, path, {
     token,
     method: 'POST',
     form: { model: model({ ...details, visibility: 'private' }, []) },
@@ -78,8 +88,8 @@ export async function createMulti(details: Omit<MultiDetails, 'visibility'>): Pr
 /** Updates name, description, and visibility, keeping the current subreddits. */
 export async function updateMulti(name: string, details: MultiDetails): Promise<void> {
   const current = await getMulti(name)
-  const { token, path } = await multiPath(name)
-  const json = await redditFetch(path, {
+  const { token, viewer, path } = await multiPath(name)
+  const json = await write(viewer, path, {
     token,
     method: 'PUT',
     form: { model: model(details, current.subreddits) },
@@ -88,8 +98,8 @@ export async function updateMulti(name: string, details: MultiDetails): Promise<
 }
 
 export async function deleteMulti(name: string): Promise<void> {
-  const { token, path } = await multiPath(name)
-  const json = await redditFetch(path, { token, method: 'DELETE' })
+  const { token, viewer, path } = await multiPath(name)
+  const json = await write(viewer, path, { token, method: 'DELETE' })
   parseResponse(json, EmptyResponse, path)
 }
 
@@ -100,9 +110,9 @@ export async function setMultiMembership(
   member: boolean,
 ): Promise<void> {
   if (!isMultiMember(subreddit)) throw new RedditNotFoundError()
-  const { token, path } = await multiPath(name)
+  const { token, viewer, path } = await multiPath(name)
   const srPath = `${path}/r/${subreddit}`
-  const json = await redditFetch(srPath, {
+  const json = await write(viewer, srPath, {
     token,
     method: member ? 'PUT' : 'DELETE',
     form: member ? { model: JSON.stringify({ name: subreddit }) } : undefined,

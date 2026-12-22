@@ -12,6 +12,7 @@ vi.mock('@/lib/reddit/reads', () => ({ readSubreddit }))
 const { getPostingCommunity, getPostingRules } = await import('@/lib/reddit/posting')
 const { requireAuth } = await import('@/lib/auth/session')
 const { RedditForbiddenError } = await import('@/lib/reddit/errors')
+const { clearCommunityPanels } = await import('@/lib/reddit/community-panel')
 
 const about = (more: object = {}) => ({
   id: '2qh0u',
@@ -23,6 +24,7 @@ const about = (more: object = {}) => ({
 })
 
 beforeEach(() => {
+  clearCommunityPanels()
   readSubreddit.mockResolvedValue(about())
   redditFetch.mockReset().mockResolvedValue({})
 })
@@ -181,5 +183,33 @@ describe('getPostingRules', () => {
     redditFetch.mockRejectedValue(new Error('down'))
     await expect(getPostingRules('pics')).resolves.toEqual([])
     await expect(getPostingRules('a/b')).rejects.toThrow()
+  })
+})
+
+describe('the rules remembered between pages', () => {
+  const rules = { rules: [{ short_name: 'Be kind' }] }
+
+  beforeEach(() => {
+    vi.mocked(requireAuth).mockResolvedValue({ accessToken: 'tok', username: 'me' })
+  })
+
+  it('are read once, and by every reader of a public community', async () => {
+    redditFetch.mockResolvedValue(rules)
+    await getPostingRules('pics')
+    await getPostingRules('pics')
+    vi.mocked(requireAuth).mockResolvedValue({ accessToken: 'other', username: 'you' })
+    await getPostingRules('pics')
+    expect(redditFetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('stay with the reader whose sign-in read a private community’s', async () => {
+    readSubreddit.mockResolvedValue(about({ subreddit_type: 'private' }))
+    redditFetch.mockResolvedValue(rules)
+    await getPostingRules('pics')
+    await getPostingRules('pics')
+    expect(redditFetch).toHaveBeenCalledTimes(1)
+    vi.mocked(requireAuth).mockResolvedValue({ accessToken: 'other', username: 'you' })
+    await getPostingRules('pics')
+    expect(redditFetch).toHaveBeenCalledTimes(2)
   })
 })

@@ -1,11 +1,11 @@
 import 'server-only'
 
-import { requireAuth } from '@/lib/auth/session'
 import type { PostView } from '@/lib/view-models'
 
 import { redditFetch } from './client'
 import { parseListing } from './listing'
 import { mapPost } from './mappers/post'
+import { requireReader } from './reader'
 import { LinkThing } from './schemas/link'
 
 /*
@@ -25,7 +25,7 @@ const MAX_THREADS = 25
 
 /** `now` is in milliseconds, like `Date.now()`. */
 export async function getActiveThreads(now: number): Promise<PostView[]> {
-  const { accessToken, username } = await requireAuth()
+  const { accessToken, username } = await requireReader()
   const path = '/search'
   const json = await redditFetch(path, {
     token: accessToken,
