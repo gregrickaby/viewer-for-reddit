@@ -40,17 +40,6 @@ export const PostRequirements = z.object({
   body_restriction_policy: z.string().nullish(),
 })
 
-/** `/r/<name>/about/rules`. `kind` is `link`, `comment` or `all`. */
-export const RulesResponse = z.object({
-  rules: z.array(
-    z.object({
-      short_name: z.string(),
-      description_html: z.string().nullish(),
-      kind: z.string().nullish(),
-    }),
-  ),
-})
-
 /** `/api/multi/mine`: a bare array of `LabeledMulti` things. */
 export const MultiListResponse = z.array(z.unknown())
 

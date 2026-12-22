@@ -10,8 +10,9 @@ import { mapSubreddit } from './mappers/community'
 import { isSubredditName } from './names'
 import { optionalRead } from './optional-read'
 import { readSubreddit } from './reads'
+import { readRules } from './rules'
 import { sanitizeRedditHtml } from './sanitize'
-import { PostRequirements, RulesResponse } from './schemas/responses'
+import { PostRequirements } from './schemas/responses'
 
 /* What the create-post page needs to know about a community. */
 
@@ -81,10 +82,9 @@ export async function getPostingRules(name: string): Promise<PostingRule[]> {
     'posting-rules',
     async () => {
       const { accessToken } = await requireAuth()
-      const path = `/r/${name}/about/rules`
-      const json = await redditFetch(path, { token: accessToken })
-      return parseResponse(json, RulesResponse, path)
-        .rules.filter((rule) => rule.kind !== 'comment')
+      const rules = await readRules(name, accessToken)
+      return rules
+        .filter((rule) => rule.kind !== 'comment')
         .map((rule) => ({
           name: rule.short_name,
           description: rule.description_html ? sanitizeRedditHtml(rule.description_html) : null,

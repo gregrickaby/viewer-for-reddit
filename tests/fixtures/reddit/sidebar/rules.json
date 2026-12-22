@@ -1,0 +1,25 @@
+{
+  "rules": [
+    {
+      "kind": "comment",
+      "short_name": "Be kind",
+      "violation_reason": "Be kind",
+      "description": "No insults.",
+      "description_html": "<!-- SC_OFF --><div class=\"md\"><p>No insults, to <a href=\"https://www.reddit.com/r/mossgrowers\">anyone</a>.</p>\n</div><!-- SC_ON -->",
+      "priority": 0,
+      "created_utc": 1652990297
+    },
+    {
+      "kind": "all",
+      "short_name": "Ferns only",
+      "violation_reason": "Off topic",
+      "description": "",
+      "priority": 1,
+      "created_utc": 1652990297
+    }
+  ],
+  "site_rules": [
+    "Spam"
+  ],
+  "site_rules_flow": []
+}

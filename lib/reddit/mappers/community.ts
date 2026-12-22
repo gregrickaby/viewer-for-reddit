@@ -28,6 +28,9 @@ export function mapSubreddit(subreddit: RedditSubreddit): SubredditView {
     quarantined: subreddit.quarantine ?? false,
     subscribed: subreddit.user_is_subscriber ?? false,
     favorited: subreddit.user_has_favorited ?? false,
+    type: subreddit.subreddit_type,
+    moderated: subreddit.user_is_moderator ?? false,
+    createdUtc: subreddit.created_utc,
   }
 }
 
@@ -70,6 +73,9 @@ export function mapAccountRow(account: RedditAccount): SubredditView {
     quarantined: false,
     subscribed: profile?.user_is_subscriber ?? false,
     favorited: false,
+    type: 'user',
+    moderated: false,
+    createdUtc: account.created_utc,
   }
 }
 

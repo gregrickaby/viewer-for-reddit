@@ -53,6 +53,9 @@ function unlisted(srName: string): SubredditView {
     quarantined: false,
     subscribed: true,
     favorited: false,
+    type: isUser ? 'user' : 'public',
+    moderated: false,
+    createdUtc: 0,
   }
 }
 

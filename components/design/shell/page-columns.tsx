@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import styles from './page-columns.module.css'
 
 /**
- * A page with a sidebar, as reddit.com lays it out: the page's column, up to 756px, with a 316px
+ * A page with a sidebar, as reddit.com lays it out: the page's column, up to 732px, with a 316px
  * sidebar 24px to its right from 768px. Under that the sidebar is hidden. Without a sidebar it
  * adds nothing around the page.
  *
@@ -15,14 +15,14 @@ export function PageColumns({
 }: {
   /** The page. */
   children: ReactNode
-  /** What sits beside the page. */
+  /** What sits beside the page. It brings its own landmark, such as an `aside`. */
   sidebar?: ReactNode
 }) {
   if (!sidebar) return children
   return (
     <div className={styles.columns} data-page-columns="">
       <div className={styles.page}>{children}</div>
-      <aside className={styles.sidebar}>{sidebar}</aside>
+      <div className={styles.sidebar}>{sidebar}</div>
     </div>
   )
 }

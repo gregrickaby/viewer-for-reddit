@@ -12,6 +12,7 @@ import styles from '@/app/(app)/feed-page.module.css'
 import { PageColumns } from '@/components/design/shell/page-columns'
 import { FeedError } from '@/components/islands/feed-error'
 import { PageTransition, Reveal, SkeletonExit } from '@/components/motion/transitions'
+import { SubredditSidebar } from '@/components/subreddit/subreddit-sidebar'
 import { ThreadSection, ThreadSkeleton } from '@/components/thread/thread-section'
 import { communityName } from '@/lib/format'
 
@@ -28,7 +29,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default function PostPage({ params, searchParams }: Props) {
   return (
     <PageTransition>
-      <PageColumns>
+      <PageColumns sidebar={<SubredditSidebar params={params} />}>
         <div className={styles.page}>
           <FeedError headingLevel={1} title="Couldn't load this post">
             <Suspense

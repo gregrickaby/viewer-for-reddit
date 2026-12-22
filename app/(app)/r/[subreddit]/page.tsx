@@ -2,10 +2,13 @@ import type { Metadata } from 'next'
 import { Suspense } from 'react'
 
 import { CommunitiesHeader } from '@/components/design/feed/custom-feed-header'
+import { PageColumns } from '@/components/design/shell/page-columns'
 import { ListingBackLink, ListingFeed, ListingFeedSkeleton } from '@/components/feed/listing-feed'
+import { CommunityColumns } from '@/components/islands/community-columns'
 import { FeedError } from '@/components/islands/feed-error'
 import { Reveal, PageTransition, SkeletonExit } from '@/components/motion/transitions'
 import { SubredditHeader, SubredditHeaderSkeleton } from '@/components/subreddit/subreddit-header'
+import { SubredditSidebar } from '@/components/subreddit/subreddit-sidebar'
 import { addressName, communityTitle, isJoinedAddress } from '@/lib/community-address'
 import { isPseudoSubreddit } from '@/lib/feed/feed-source'
 import { joinedSubreddits, memberDisplay } from '@/lib/reddit/names'
@@ -84,7 +87,10 @@ function JoinedRoute({
   )
 }
 
-/** Every Reddit feed draws as the Home feed: Popular and All under a hidden heading, a community under its header. */
+/**
+ * Every Reddit feed draws as the Home feed: Popular and All under a hidden heading, a community
+ * under its header with its sidebar beside it.
+ */
 async function SubredditRoute(props: PageProps<'/r/[subreddit]'>) {
   const { subreddit } = await props.params
   const address = addressName(subreddit)
@@ -100,11 +106,11 @@ async function SubredditRoute(props: PageProps<'/r/[subreddit]'>) {
 
   const pseudo = isPseudoSubreddit(address)
   const name = pseudo ? address.toLowerCase() : address
-  // Read once, for both the header and the sort menus. Each handles its own failure.
+  // Read once, for the header, the sort menus and the sidebar. Each handles its own failure.
   const details = pseudo ? undefined : getSubreddit(name)
   details?.catch(() => {})
 
-  return (
+  const feed = (
     <ListingFeed
       base={`/r/${name}`}
       details={details}
@@ -122,16 +128,31 @@ async function SubredditRoute(props: PageProps<'/r/[subreddit]'>) {
       source={{ type: 'subreddit', name }}
     />
   )
+  if (pseudo) return feed
+  return (
+    <PageColumns sidebar={<SubredditSidebar details={details} params={props.params} />}>
+      {feed}
+    </PageColumns>
+  )
 }
 
 /**
  * The route can't tell a community from Popular or All until its name arrives, so what it waits
  * behind is the toolbar and posts both have, and the community's header appears with its name.
+ * In the browser, which knows the address, a community's placeholder keeps the sidebar's column.
  */
 export default function SubredditPage(props: PageProps<'/r/[subreddit]'>) {
   return (
     <PageTransition>
-      <Suspense fallback={<ListingFeedSkeleton />}>
+      <Suspense
+        fallback={
+          <Suspense fallback={<ListingFeedSkeleton />}>
+            <CommunityColumns>
+              <ListingFeedSkeleton />
+            </CommunityColumns>
+          </Suspense>
+        }
+      >
         <SubredditRoute {...props} />
       </Suspense>
     </PageTransition>

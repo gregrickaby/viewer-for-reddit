@@ -219,3 +219,20 @@ export const WithTagline = meta.story({
     await expect(boxOf(longTagline).height).toBeLessThanOrEqual(32)
   },
 })
+
+/** A person among related communities: the name reads `u/name` and leads to the profile. */
+export const Person = meta.story({
+  tags: ['!dev', '!autodocs', '!manifest'],
+  args: { href: '/user/fern_keeper', name: 'fern_keeper', person: true, panel: true },
+  render: (args) => (
+    <Rows width={316}>
+      <CommunityRow {...args} />
+    </Rows>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('link', { name: 'u/fern_keeper' })).toHaveAttribute(
+      'href',
+      '/user/fern_keeper',
+    )
+  },
+})

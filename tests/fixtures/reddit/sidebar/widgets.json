@@ -1,0 +1,209 @@
+{
+  "items": {
+    "w_id": {
+      "id": "w_id",
+      "kind": "id-card",
+      "shortName": "Community Details",
+      "subscribersText": "growers"
+    },
+    "w_menu": {
+      "id": "w_menu",
+      "kind": "menu",
+      "data": [
+        {
+          "text": "Wiki",
+          "url": "https://www.reddit.com/r/ferngrowers/wiki"
+        }
+      ]
+    },
+    "w_book": {
+      "id": "w_book",
+      "kind": "button",
+      "shortName": "Community Bookmarks",
+      "description": "Handy places",
+      "descriptionHtml": "<div class=\"md\"><p>Handy places</p></div>",
+      "styles": {
+        "backgroundColor": "#ffffff",
+        "headerColor": "red;}"
+      },
+      "buttons": [
+        {
+          "kind": "text",
+          "text": "Wiki",
+          "url": "https://www.reddit.com/r/ferngrowers/wiki/index",
+          "color": "#ff0000",
+          "fillColor": "#000000",
+          "textColor": "#000000"
+        },
+        {
+          "kind": "text",
+          "text": "Moss friends",
+          "url": "/r/mossgrowers"
+        },
+        {
+          "kind": "text",
+          "text": "Trap",
+          "url": "javascript:alert(1)"
+        },
+        {
+          "kind": "image",
+          "text": "Field guide",
+          "url": "https://styles.redditmedia.com/t5_abc12/guide.png",
+          "linkUrl": "https://example.com/guide",
+          "width": 200,
+          "height": 50
+        }
+      ]
+    },
+    "w_sched": {
+      "id": "w_sched",
+      "kind": "textarea",
+      "shortName": "Schedule",
+      "text": "x",
+      "textHtml": "<div class=\"md\"><h2>Watering week 3</h2><table><thead><tr><th>Day</th><th>Plot</th></tr></thead><tbody><tr><td>Thu</td><td><a href=\"javascript:alert(1)\">North</a></td></tr></tbody></table><script>alert(1)</script></div>"
+    },
+    "w_custom": {
+      "id": "w_custom",
+      "kind": "custom",
+      "shortName": "Standings",
+      "textHtml": "<div class=\"md\"><p>Tallest frond first.</p></div>",
+      "css": "body{display:none}",
+      "imageData": [],
+      "height": 200
+    },
+    "w_rules": {
+      "id": "w_rules",
+      "kind": "subreddit-rules",
+      "shortName": "Rules",
+      "display": "compact",
+      "data": []
+    },
+    "w_near": {
+      "id": "w_near",
+      "kind": "community-list",
+      "shortName": "Related growers",
+      "data": [
+        {
+          "type": "subreddit",
+          "name": "mossgrowers",
+          "subscribers": 4200,
+          "communityIcon": "https://styles.redditmedia.com/t5_m/icon.png",
+          "primaryColor": "#22aa66",
+          "isSubscribed": true,
+          "isNSFW": false
+        },
+        "lichenfans",
+        {
+          "name": "bad name!",
+          "subscribers": 1
+        },
+        {
+          "name": "u_fern_keeper",
+          "subscribers": 3
+        }
+      ]
+    },
+    "w_pic": {
+      "id": "w_pic",
+      "kind": "image",
+      "shortName": "Highlight",
+      "data": [
+        {
+          "url": "https://styles.redditmedia.com/t5_abc12/pic.png",
+          "width": 600,
+          "height": 300,
+          "linkUrl": "https://example.com/show"
+        },
+        {
+          "url": "https://evil.example/pic.png",
+          "width": 1,
+          "height": 1
+        }
+      ]
+    },
+    "w_cal": {
+      "id": "w_cal",
+      "kind": "calendar",
+      "shortName": "Meetups",
+      "requiresSync": false,
+      "configuration": {
+        "showDescription": true,
+        "showLocation": true
+      },
+      "data": [
+        {
+          "title": "Spore swap",
+          "startTime": 1798000000,
+          "endTime": 1798003600,
+          "allDay": false,
+          "location": "Glasshouse",
+          "description": "Bring pots."
+        }
+      ]
+    },
+    "w_flair": {
+      "id": "w_flair",
+      "kind": "post-flair",
+      "shortName": "Filter by flair",
+      "display": "cloud",
+      "order": [
+        "a",
+        "b"
+      ],
+      "templates": {
+        "a": {
+          "text": "Help :sprout:",
+          "textColor": "light",
+          "backgroundColor": "#ff0000",
+          "type": "text"
+        },
+        "b": {
+          "text": "Show and tell",
+          "textColor": "dark",
+          "backgroundColor": ""
+        }
+      }
+    },
+    "w_new": {
+      "id": "w_new",
+      "kind": "hologram",
+      "shortName": "From the future"
+    },
+    "w_mods": {
+      "id": "w_mods",
+      "kind": "moderators",
+      "mods": [
+        {
+          "name": "fern_keeper"
+        },
+        {
+          "name": "moss_keeper"
+        }
+      ],
+      "totalMods": 2
+    }
+  },
+  "layout": {
+    "idCardWidget": "w_id",
+    "topbar": {
+      "order": [
+        "w_menu"
+      ]
+    },
+    "sidebar": {
+      "order": [
+        "w_book",
+        "w_sched",
+        "w_custom",
+        "w_rules",
+        "w_near",
+        "w_pic",
+        "w_cal",
+        "w_flair",
+        "w_new",
+        "w_gone"
+      ]
+    },
+    "moderatorWidget": "w_mods"
+  }
+}

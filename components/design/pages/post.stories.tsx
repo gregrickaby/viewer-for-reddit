@@ -1,36 +1,28 @@
 import { expect, waitFor } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
+import feedPage from '@/app/(app)/feed-page.module.css'
 import { CommentSkeleton } from '@/components/design/comments/comment-skeleton'
 import { PageColumns } from '@/components/design/shell/page-columns'
+import { SidebarSample } from '@/components/design/story/community-sample'
 import { AppFrame, expectPage, FeedToolbar, PostList } from '@/components/design/story/page-frame'
 import { ThreadPage } from '@/components/design/story/page-thread'
 import listing from '@/components/feed/listing-feed.module.css'
+import { PostCardSkeleton } from '@/components/feed/post-card'
 import { PostStack } from '@/components/islands/post-stack'
+import thread from '@/components/thread/thread.module.css'
 
 const PATH = '/r/DogTraining/comments/abc123/our_black_puppy'
 
-/** Stands in for the sidebar, which has no components yet. */
-const SIDEBAR = (
-  <section aria-label="About r/DogTraining">
-    <h2>r/DogTraining</h2>
-  </section>
-)
-
-function Post({
-  over = false,
-  loading = false,
-  sidebar = false,
-}: {
-  over?: boolean
-  loading?: boolean
-  sidebar?: boolean
-}) {
+function Post({ over = false, loading = false }: { over?: boolean; loading?: boolean }) {
+  const sidebar = <SidebarSample name="DogTraining" />
   if (over) {
     return (
       <AppFrame>
         <PostStack>
-          <ThreadPage />
+          <PageColumns sidebar={sidebar}>
+            <ThreadPage />
+          </PageColumns>
         </PostStack>
         <div className={listing.page}>
           <FeedToolbar />
@@ -42,12 +34,17 @@ function Post({
   return (
     <AppFrame current={null}>
       {loading ? (
-        <>
-          <h1 className="visually-hidden">Post</h1>
-          <CommentSkeleton />
-        </>
+        <PageColumns sidebar={<></>}>
+          <div className={feedPage.page}>
+            <h1 className="visually-hidden">Post</h1>
+            <div className={thread.skeleton}>
+              <PostCardSkeleton layout="post" />
+              <CommentSkeleton />
+            </div>
+          </div>
+        </PageColumns>
       ) : (
-        <PageColumns sidebar={sidebar ? SIDEBAR : undefined}>
+        <PageColumns sidebar={sidebar}>
           <ThreadPage />
         </PageColumns>
       )}
@@ -63,6 +60,22 @@ const meta = preview.meta({
 
 function rectOf(element: Element) {
   return element.getBoundingClientRect()
+}
+
+/** The sidebar 24px right of the 732px column, or hidden on a phone. */
+async function expectSidebar(canvasElement: HTMLElement) {
+  const slot = canvasElement.querySelector('[data-page-columns] > :last-child')!
+  if (!matchMedia('(width >= 768px)').matches) {
+    await expect(slot).not.toBeVisible()
+    return
+  }
+  const column = rectOf(slot.previousElementSibling!)
+  await expect(Math.round(rectOf(slot).width)).toBe(316)
+  await expect(Math.round(rectOf(slot).left - column.right)).toBe(24)
+  await expect(column.width).toBeLessThanOrEqual(732)
+  await expect(
+    canvasElement.querySelectorAll('aside[aria-label="Community information"] aside'),
+  ).toHaveLength(0)
 }
 
 /** The action row, the comment box, the sort row and the comments, in that order, with their gaps. */
@@ -85,17 +98,17 @@ export const Default = meta.story({
     await expectPage(canvasElement)
     await expect(canvas.getByRole('region', { name: 'Comments section' })).toBeVisible()
     await expectCommentRhythm(canvasElement)
+    await expectSidebar(canvasElement)
   },
 })
 
 export const WithSidebar = meta.story({
   name: 'With a sidebar',
   tags: ['!dev', '!autodocs', '!manifest'],
-  args: { sidebar: true },
   play: async ({ canvasElement }) => {
     await expectPage(canvasElement)
     await expectCommentRhythm(canvasElement)
-    const aside = canvasElement.querySelector('[data-page-columns] > aside')!
+    const aside = canvasElement.querySelector('[data-page-columns] > :last-child')!
     const card = canvasElement.querySelector('article')!
     if (!matchMedia('(width >= 768px)').matches) {
       await expect(aside).not.toBeVisible()
@@ -122,10 +135,14 @@ export const OverFeed = meta.story({
     await waitFor(() => expect(canvasElement.querySelector('[data-post-stack]')).not.toBeNull())
     await expectPage(canvasElement)
     await expect(canvas.getByRole('region', { name: 'Comments section' })).toBeVisible()
+    await expectSidebar(canvasElement)
   },
 })
 
 export const Loading = meta.story({
   args: { loading: true },
-  play: ({ canvasElement }) => expectPage(canvasElement),
+  play: async ({ canvasElement }) => {
+    await expectPage(canvasElement)
+    await expectSidebar(canvasElement)
+  },
 })

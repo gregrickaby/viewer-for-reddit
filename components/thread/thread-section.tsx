@@ -239,7 +239,7 @@ export async function drawThread(thread: ThreadView, query: ThreadQuery) {
 export function ThreadSkeleton() {
   return (
     <div className={styles.skeleton}>
-      <PostCardSkeleton />
+      <PostCardSkeleton layout="post" />
       <CommentSkeleton />
     </div>
   )

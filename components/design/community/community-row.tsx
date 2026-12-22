@@ -32,6 +32,8 @@ interface CommunityRowProps {
   nsfw?: boolean
   /** Blurs the picture. */
   blurred?: boolean
+  /** A person's profile among the communities: the name reads `u/name`. */
+  person?: boolean
 }
 
 /**
@@ -51,19 +53,21 @@ export function CommunityRow({
   members = null,
   name,
   panel = false,
+  person = false,
   src,
   tagline,
 }: CommunityRowProps) {
   const heading = (
     <h3 className={styles.name}>
       <Link className={styles.link} href={href as Route}>
-        r/{name}
+        {person ? 'u/' : 'r/'}
+        {name}
       </Link>
     </h3>
   )
   return (
     <li className={styles.row} data-panel={panel || undefined}>
-      {src ? (
+      {src || person ? (
         <Avatar blurred={blurred} size={32} src={src} />
       ) : (
         <span className={styles.icon} style={color ? { color } : undefined}>

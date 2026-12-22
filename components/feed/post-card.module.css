@@ -60,4 +60,13 @@
       padding-inline: var(--space-3);
     }
   }
+
+  /* The post page's card: 16px above and beside, and at the column's edges from 768px. */
+  .card[data-layout='post'] {
+    padding: var(--space-4) var(--space-4) var(--space-3);
+
+    @media (width >= 768px) {
+      padding-inline: 0;
+    }
+  }
 }

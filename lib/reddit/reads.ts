@@ -81,14 +81,17 @@ export async function getFeed(
   }
 }
 
-/** A subreddit's about page as Reddit sends it, for callers that need fields the view drops. */
-export async function readSubreddit(name: string): Promise<RedditSubreddit> {
+/**
+ * A subreddit's about page as Reddit sends it, for callers that need fields the view drops.
+ * One read per request, shared by the header, the sort menus and the sidebar.
+ */
+export const readSubreddit = cache(async (name: string): Promise<RedditSubreddit> => {
   if (!isSubredditName(name)) throw new RedditNotFoundError()
   const { accessToken } = await requireAuth()
   const path = `/r/${name}/about`
   const json = await redditFetch(path, { token: accessToken })
   return parseResponse(json, SubredditThing, path).data
-}
+})
 
 export async function getSubreddit(name: string): Promise<SubredditView> {
   return mapSubreddit(await readSubreddit(name))

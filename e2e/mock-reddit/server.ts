@@ -275,6 +275,13 @@ function page(items: Json[], query: URLSearchParams): Json {
   return listing('t3', kept.map(withViewerState), next)
 }
 
+const RULES = {
+  rules: [
+    { short_name: 'Be kind', description_html: '<div class="md"><p>No insults.</p></div>' },
+    { short_name: 'Stay on topic' },
+  ],
+}
+
 function subreddit(name: string): Json {
   const known = SUBREDDITS.find(
     (sr) => String(sr.display_name).toLowerCase() === name.toLowerCase(),
@@ -689,6 +696,9 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
   }
   if ((match = /^\/user\/[^/]+\/m\/[^/]+\/(hot|new|top|rising)$/.exec(p)))
     return send(response, 200, page(LINKS, q))
+  if (/^\/r\/[^/]+\/about\/rules$/.test(p)) return send(response, 200, RULES)
+  // Reddit refuses widgets to this app's permissions.
+  if (/^\/r\/[^/]+\/api\/widgets$/.test(p)) return send(response, 403, { message: 'Forbidden' })
   if ((match = /^\/r\/([^/]+)\/about$/.exec(p)))
     return send(response, 200, { kind: 't5', data: subreddit(match[1]!) })
   if (p === `/comments/${LIVE_ID}`) return send(response, 200, liveThread())

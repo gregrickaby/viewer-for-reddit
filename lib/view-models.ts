@@ -289,6 +289,96 @@ export interface SubredditView {
   quarantined: boolean
   subscribed: boolean
   favorited: boolean
+  /** Reddit's `subreddit_type`: `public`, `restricted`, `private`, `user` or another. */
+  type: string
+  /** The reader moderates it. */
+  moderated: boolean
+  createdUtc: number
+}
+
+/** A link in a widget: an app route, or an outside address. */
+export interface CommunityLink {
+  href: string
+  internal: boolean
+}
+
+export interface CommunityRuleView {
+  name: string
+  description: SafeHtml | null
+}
+
+/** One of a community's own sidebar boxes. `rules` marks where the rules go. */
+export type CommunityWidgetView =
+  | { kind: 'text'; title: string; html: SafeHtml }
+  | {
+      kind: 'buttons'
+      title: string
+      description: SafeHtml | null
+      buttons: {
+        text: string
+        link: CommunityLink | null
+        image: string | null
+        width: number | null
+        height: number | null
+      }[]
+    }
+  | {
+      kind: 'images'
+      title: string
+      images: {
+        src: string
+        width: number | null
+        height: number | null
+        link: CommunityLink | null
+      }[]
+    }
+  | {
+      kind: 'communities'
+      title: string
+      communities: {
+        name: string
+        kind: 'community' | 'user'
+        href: string
+        icon: string | null
+        color: string | null
+        members: number | null
+        nsfw: boolean
+      }[]
+    }
+  | {
+      kind: 'calendar'
+      title: string
+      events: {
+        title: string
+        startUtc: number | null
+        allDay: boolean
+        location: string | null
+        description: string | null
+      }[]
+    }
+  | { kind: 'flair'; title: string; flairs: string[] }
+  | { kind: 'moderators'; title: string; names: string[] }
+  | { kind: 'rules' }
+
+/** What a community's sidebar shows. */
+export interface CommunityPanelView {
+  /** Without `r/` or `u_`. */
+  name: string
+  kind: 'community' | 'user'
+  href: string
+  title: string
+  /** The short description as plain text. */
+  description: string | null
+  createdUtc: number
+  visibility: 'public' | 'restricted' | 'private' | null
+  quarantined: boolean
+  nsfw: boolean
+  members: number | null
+  icon: string | null
+  /** The reader's own: never from a saved copy. */
+  subscribed: boolean
+  rules: CommunityRuleView[]
+  widgets: CommunityWidgetView[]
 }
 
 export interface UserView {

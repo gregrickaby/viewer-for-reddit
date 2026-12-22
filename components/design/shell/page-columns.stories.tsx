@@ -29,14 +29,15 @@ export const WithSidebar = meta.story({
   name: 'With a sidebar',
   args: {
     sidebar: (
-      <section aria-label="About r/PugLife">
+      <aside aria-label="About r/PugLife">
         <h2>r/PugLife</h2>
         <p>Pugs and the people they live with.</p>
-      </section>
+      </aside>
     ),
   },
   play: async ({ canvas, canvasElement }) => {
     const aside = canvasElement.querySelector('aside')!
+    await expect(canvasElement.querySelectorAll('aside')).toHaveLength(1)
     if (!matchMedia('(width >= 768px)').matches) {
       await expect(aside).not.toBeVisible()
       return
@@ -45,7 +46,7 @@ export const WithSidebar = meta.story({
     const side = aside.getBoundingClientRect()
     await expect(Math.round(side.width)).toBe(316)
     await expect(Math.round(side.left - column.right)).toBe(24)
-    await expect(column.width).toBeLessThanOrEqual(756)
+    await expect(column.width).toBeLessThanOrEqual(732)
     await expect(Math.round(side.top)).toBe(Math.round(column.top))
   },
 })

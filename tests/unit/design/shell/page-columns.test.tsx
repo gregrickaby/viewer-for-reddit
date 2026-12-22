@@ -22,9 +22,10 @@ describe('PageColumns', () => {
         <p>Post</p>
       </PageColumns>,
     )
-    const aside = screen.getByRole('complementary')
-    expect(aside.textContent).toBe('About')
-    expect(aside.contains(screen.getByText('Post'))).toBe(false)
-    expect(container.querySelector('[data-page-columns]')?.lastElementChild).toBe(aside)
+    const slot = container.querySelector('[data-page-columns]')!.lastElementChild!
+    expect(slot.textContent).toBe('About')
+    expect(slot.contains(screen.getByText('Post'))).toBe(false)
+    // A sidebar brings its own landmark, so the slot adds none around it.
+    expect(screen.queryByRole('complementary')).toBeNull()
   })
 })

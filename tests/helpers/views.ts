@@ -75,6 +75,9 @@ export function subredditView(overrides: Partial<SubredditView> = {}): Subreddit
     quarantined: false,
     subscribed: true,
     favorited: false,
+    type: 'public',
+    moderated: false,
+    createdUtc: 1_221_282_054,
     ...overrides,
   }
 }

@@ -1,9 +1,9 @@
 import styles from './post-card.module.css'
 
 /** Mirrors the card's layout exactly, so the swap causes no layout shift. */
-export function PostCardSkeleton() {
+export function PostCardSkeleton({ layout }: { layout?: 'post' }) {
   return (
-    <div aria-hidden="true" className={styles.card}>
+    <div aria-hidden="true" className={styles.card} data-layout={layout}>
       <div className={styles.votes}>
         <span className={`skeleton ${styles.voteSkeleton}`} />
       </div>

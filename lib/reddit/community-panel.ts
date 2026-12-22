@@ -1,0 +1,219 @@
+import 'server-only'
+
+import { previewText } from '@/components/feed/preview-text'
+import { requireAuth, type Auth } from '@/lib/auth/session'
+import type {
+  CommunityPanelView,
+  CommunityRuleView,
+  CommunityWidgetView,
+  SubredditView,
+} from '@/lib/view-models'
+
+import { redditFetch } from './client'
+import { RedditForbiddenError, RedditNotFoundError } from './errors'
+import { parseResponse } from './listing'
+import { mapRules, mapWidgets } from './mappers/community-panel'
+import { memberUsername } from './names'
+import { optionalRead } from './optional-read'
+import { secondsUntilAllowed } from './rate-limit'
+import { getMySubscriptions, getSubreddit } from './reads'
+import { readRules } from './rules'
+import { WidgetsResponse } from './schemas/community-panel'
+
+/*
+ * A community's sidebar: its about page, rules and widgets. All are optional reads, which stop
+ * while fewer than `PANEL_RESERVE` of the reader's requests remain.
+ *
+ * The about page is read for each reader (once a request, shared with the page's header), since
+ * it says whether they joined and whether they may see the community at all. Rules and widgets
+ * are saved for `PANEL_TTL_MS`. A public or restricted community's are saved under its name and
+ * shared by every reader. Anything else (private, quarantined, or read by a moderator) is saved
+ * under the reader's own name, and only that reader looks there.
+ */
+
+export const PANEL_TTL_MS = 15 * 60 * 1000
+const PANEL_MAX = 1000
+const PANEL_RESERVE = 25
+
+interface Saved<T> {
+  at: number
+  value: T[]
+}
+
+function store<T>() {
+  const entries = new Map<string, Saved<T>>()
+  return {
+    get(key: string, now: number): T[] | null {
+      const entry = entries.get(key)
+      if (!entry) return null
+      if (now - entry.at < PANEL_TTL_MS) return entry.value
+      entries.delete(key)
+      return null
+    },
+    set(key: string, value: T[], now: number): void {
+      // Oldest first: a Map iterates in insertion order.
+      while (entries.size >= PANEL_MAX) entries.delete(entries.keys().next().value!)
+      entries.set(key, { at: now, value })
+    },
+    clear(): void {
+      entries.clear()
+    },
+  }
+}
+
+const savedRules = store<CommunityRuleView>()
+const savedWidgets = store<CommunityWidgetView>()
+
+/** Test hook. */
+export function clearCommunityPanels(): void {
+  savedRules.clear()
+  savedWidgets.clear()
+}
+
+function lowBudget({ accessToken }: Auth): boolean {
+  return secondsUntilAllowed(accessToken, Date.now(), PANEL_RESERVE) > 0
+}
+
+function isRefusal(error: unknown): boolean {
+  return error instanceof RedditForbiddenError || error instanceof RedditNotFoundError
+}
+
+interface Part<T> {
+  saved: ReturnType<typeof store<T>>
+  label: string
+  read: (token: string) => Promise<T[]>
+}
+
+interface Keys {
+  auth: Auth
+  /** Null when what this reader reads is theirs alone. */
+  shared: string | null
+  own: string
+  now: number
+}
+
+/** Rules or widgets, from the saved copy or from Reddit. A failed read is an empty list. */
+async function part<T>(
+  { saved, label, read }: Part<T>,
+  { auth, shared, own, now }: Keys,
+): Promise<T[]> {
+  const hit = (shared === null ? null : saved.get(shared, now)) ?? saved.get(own, now)
+  if (hit) return hit
+  if (lowBudget(auth)) return []
+
+  return optionalRead(label, async () => {
+    try {
+      const value = await read(auth.accessToken)
+      saved.set(shared ?? own, value, now)
+      return value
+    } catch (error) {
+      if (!isRefusal(error)) throw error
+      // A refusal may be this reader's permissions, so it is theirs alone.
+      saved.set(own, [], now)
+      return []
+    }
+  }, [])
+}
+
+async function readAbout(
+  name: string,
+  details: Promise<SubredditView> | undefined,
+): Promise<SubredditView | null> {
+  try {
+    return await (details ?? getSubreddit(name))
+  } catch (error) {
+    // Private, quarantined, banned or missing: the page says which, and there is no sidebar.
+    if (isRefusal(error)) return null
+    throw error
+  }
+}
+
+function visibilityOf(type: string): CommunityPanelView['visibility'] {
+  return type === 'public' || type === 'restricted' || type === 'private' ? type : null
+}
+
+/**
+ * A community's sidebar, or null when it can't be shown. Callers check `name` with
+ * `isSubredditName` first. Other failures are thrown, for `optionalRead`. A page that already
+ * reads the community passes that read as `details`.
+ */
+export async function getCommunityPanel(
+  name: string,
+  now?: number,
+  details?: Promise<SubredditView>,
+): Promise<CommunityPanelView | null> {
+  const auth = await requireAuth()
+  if (lowBudget(auth)) return null
+  const subreddit = await readAbout(name, details)
+  if (!subreddit) return null
+
+  const { type } = subreddit
+  const readableByAnyone =
+    (type === 'public' || type === 'restricted') && !subreddit.quarantined && !subreddit.moderated
+  const id = name.toLowerCase()
+  const keys: Keys = {
+    auth,
+    shared: readableByAnyone ? `public/${id}` : null,
+    own: `reader/${auth.username}/${id}`,
+    // Read after the session: a page can't take the time while it is still prerendering.
+    now: now ?? Date.now(),
+  }
+  // A profile has no rules or widgets of its own.
+  const [rules, widgets] =
+    subreddit.kind === 'user' || memberUsername(name)
+      ? [[], []]
+      : await Promise.all([
+          part(
+            {
+              saved: savedRules,
+              label: 'community-rules',
+              read: async (token) => mapRules(await readRules(name, token)),
+            },
+            keys,
+          ),
+          part(
+            {
+              saved: savedWidgets,
+              label: 'community-widgets',
+              read: async (token) => {
+                const path = `/r/${name}/api/widgets`
+                const json = await redditFetch(path, { token })
+                return mapWidgets(parseResponse(json, WidgetsResponse, path))
+              },
+            },
+            keys,
+          ),
+        ])
+
+  return {
+    name: subreddit.name,
+    kind: subreddit.kind,
+    href: subreddit.href,
+    title: subreddit.title,
+    // Plain text, as in the hover card and search rows.
+    description: previewText(subreddit.description) ?? null,
+    createdUtc: subreddit.createdUtc,
+    visibility: visibilityOf(type),
+    quarantined: subreddit.quarantined,
+    nsfw: subreddit.nsfw,
+    members: subreddit.subscribers,
+    icon: subreddit.icon,
+    subscribed: subreddit.subscribed,
+    rules,
+    widgets,
+  }
+}
+
+/**
+ * The names the reader has joined, in lower case, for the related communities' Join buttons. It
+ * is the read the sidebar of the app makes, shared with it within one request. Null when it
+ * can't be read or the budget is low.
+ */
+export async function getJoinedNames(): Promise<Set<string> | null> {
+  if (lowBudget(await requireAuth())) return null
+  return optionalRead(
+    'community-joined',
+    async () => new Set((await getMySubscriptions()).map((entry) => entry.name.toLowerCase())),
+    null,
+  )
+}
