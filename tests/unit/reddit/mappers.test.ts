@@ -260,12 +260,17 @@ describe('mapPost', () => {
       subreddit: original.subreddit,
       author: original.author,
       permalink: expect.stringMatching(new RegExp(`/comments/${String(original.id)}/`)),
+      title: original.title,
+      createdUtc: original.created_utc,
+      score: original.score,
+      hideScore: original.hide_score,
+      numComments: original.num_comments,
     })
     expect(view.body).toMatch(/^<p>/)
     expect(view.media).toEqual({ type: 'none' })
   })
 
-  it("adds the original's title, age and counts to a crosspost only when the feed asked for community detail", () => {
+  it("adds the original's title, age and counts to a crosspost read with community detail too", () => {
     const original = sample(
       'Link',
       (v) => v.is_self === true && !v.removed_by_category && Boolean(v.selftext_html),

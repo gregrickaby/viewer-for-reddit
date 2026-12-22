@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { sanitizeRedditHtml } from '@/lib/reddit/sanitize'
-import type { CommentNode, CommentView, ThreadView } from '@/lib/view-models'
+import type { CommentNode, CommentView, PostView, ThreadView } from '@/lib/view-models'
 import { renderServer } from '@/tests/helpers/render-server'
 import { html, postView } from '@/tests/helpers/views'
 
@@ -376,6 +376,43 @@ describe('ThreadSection', () => {
     expect(out).toContain('id="c-c1"')
     expect(out).toContain('<i data-summary-count="1" data-summary-title="A post"></i>')
   })
+
+  const image = {
+    blurred: null,
+    src: 'https://i.redd.it/original.jpg',
+    srcSet: undefined,
+    width: 640,
+    height: 480,
+  }
+
+  it.each([
+    ['text', { body: html('<p>Original words</p>') }, />Original words</g],
+    ['image', { media: { type: 'image' as const, image } }, /<img[^>]* alt="A post"/g],
+  ] as [string, Partial<PostView>, RegExp][])(
+    'draws what a crossposted %s post borrows once, under its credit',
+    async (_, borrowed, one) => {
+      state.thread = {
+        ...state.thread!,
+        post: postView({
+          ...borrowed,
+          crosspostFrom: {
+            subreddit: 'aww',
+            author: 'someone',
+            permalink: '/r/aww/comments/zzz/the_original',
+            title: 'The original',
+            createdUtc: 1_700_000_000,
+            score: 7,
+            hideScore: false,
+            numComments: 2,
+          },
+        }),
+      }
+      const out = await section(['a_post'])
+
+      expect(out.match(/aria-label="Original post"/g)).toHaveLength(1)
+      expect(out.match(one)).toHaveLength(1)
+    },
+  )
 
   it('keeps an empty place for a body a watched post may gain', async () => {
     state.thread = {

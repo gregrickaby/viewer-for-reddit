@@ -64,16 +64,11 @@ export function mapPost(link: RedditLink): PostView {
           subreddit: parent.subreddit,
           author: authorName(parent.author),
           permalink: postPath(parent),
-          // Only a feed that asked for community detail uses these.
-          ...(link.sr_detail
-            ? {
-                title: parent.title,
-                createdUtc: parent.created_utc,
-                score: parent.score,
-                hideScore: parent.hide_score,
-                numComments: parent.num_comments,
-              }
-            : {}),
+          title: parent.title,
+          createdUtc: parent.created_utc,
+          score: parent.score,
+          hideScore: parent.hide_score,
+          numComments: parent.num_comments,
         }
       : null,
     communityIcon: link.sr_detail ? communityIcon(link.sr_detail) : undefined,
