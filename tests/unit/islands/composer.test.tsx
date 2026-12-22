@@ -9,7 +9,7 @@ const editComment = vi.fn<() => Promise<ActionResult>>()
 vi.mock('@/app/actions/comments', () => ({
   postComment,
   editComment,
-  deleteComment: vi.fn(),
+  deleteThing: vi.fn(),
 }))
 
 const { PendingButton } = await import('@/components/islands/pending-button')

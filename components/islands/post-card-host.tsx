@@ -7,6 +7,7 @@ import {
   useEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type FormEvent,
   type ReactNode,
 } from 'react'
@@ -21,6 +22,8 @@ import { useToggleQueue } from '@/components/islands/hooks/use-toggle-queue'
 import { toast } from '@/lib/browser/toasts'
 import { SITE_REPORT_REASONS } from '@/lib/report-reasons'
 
+import { isPostDeleted, markPostDeleted, subscribeDeletedPosts } from './deleted-posts'
+import { focusAfterRow } from './focus-after-row'
 import { trackWrite } from './writes-in-flight'
 
 /** What the card's controls ask of the host that wraps the card. */
@@ -29,6 +32,8 @@ interface PostActions {
   toggleFollow: () => void
   hide: () => void
   openReport: () => void
+  /** The reader deleted the post: its card goes, and the post page goes back. */
+  deleted: () => void
 }
 
 const PostActionsContext = createContext<PostActions | null>(null)
@@ -77,6 +82,8 @@ function isOpen(id: string): boolean {
  * The Follow state always starts as not followed: after a reload, a followed post offers
  * "Follow post" again.
  *
+ * A deleted post draws nothing but the post page's back link, wherever its card is.
+ *
  * Hide and Undo go through a queue (`useToggleQueue`): one request at a time, so fast presses
  * never send a request twice and the card never ends up differing from Reddit.
  */
@@ -100,6 +107,11 @@ export function PostCardHost({
   const [panel, setPanel] = useState<Panel | null>(null)
   /** The card's vote and save, so Undo brings them back with the card. */
   const kept = useState<Record<string, unknown>>({})
+  const gone = useSyncExternalStore(
+    subscribeDeletedPosts,
+    () => isPostDeleted(fullname),
+    () => false,
+  )
 
   const root = useRef<HTMLDivElement>(null)
   const panelNow = useRef<Panel | null>(null)
@@ -225,6 +237,13 @@ export function PostCardHost({
     })
   }
 
+  function deleted() {
+    // On the post page the back link leaves, to where the reader came from or else the community.
+    if (back) root.current?.querySelector<HTMLElement>('nav[aria-label="Breadcrumb"] a')?.click()
+    else focusAfterRow(root.current)
+    markPostDeleted(fullname)
+  }
+
   /*
    * Undo and Report are forms without an action, answered here: a form action runs in a
    * transition, which would hold back the busy and sending states until Reddit answers. Other
@@ -279,12 +298,15 @@ export function PostCardHost({
     return () => element.removeEventListener('toggle', onToggle)
   }, [panelId, panelKind])
 
-  const actions: PostActions = { following, hide, openReport, toggleFollow }
+  const actions: PostActions = { deleted, following, hide, openReport, toggleFollow }
 
   return (
     <PostActionsContext value={actions}>
       <div onSubmit={onSubmit} ref={root}>
-        {view === 'card' ? (
+        {gone ? (
+          // Lists collapse the row this is in.
+          <div data-post-deleted="">{back}</div>
+        ) : view === 'card' ? (
           <KeptContext value={kept}>{children}</KeptContext>
         ) : (
           <div data-hidden-post="">

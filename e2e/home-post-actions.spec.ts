@@ -39,6 +39,56 @@ test.describe('hide', () => {
   })
 })
 
+test.describe('delete your own post', () => {
+  const dialogOf = (page: Page) => page.getByRole('dialog', { name: 'Delete this post?' })
+
+  async function deleteFrom(page: Page, card: Locator) {
+    await openMenu(card)
+    await card.getByRole('button', { name: 'Delete post' }).click()
+    await dialogOf(page).getByRole('button', { name: 'Delete', exact: true }).click()
+  }
+
+  const deletes = async (mock: { state(): Promise<{ writes: Array<{ path: string }> }> }) =>
+    (await mock.state()).writes.filter(({ path }) => path === '/api/del')
+
+  test.beforeEach(async ({ signedIn: page, mock }) => {
+    await mock.control({ ownPost: true })
+    await page.reload()
+  })
+
+  test('from the feed, the post leaves the list at once', async ({ signedIn: page, mock }) => {
+    const card = firstCard(page)
+    const fullname = (await card.getAttribute('data-fullname'))!
+
+    await deleteFrom(page, card)
+    await expect(page.locator(`li[data-fullname="${fullname}"] article`)).toHaveCount(0)
+    await expect.poll(() => deletes(mock)).toEqual([{ path: '/api/del', form: { id: fullname } }])
+  })
+
+  test('from the post opened over the feed, goes back to the feed without it', async ({
+    signedIn: page,
+    mock,
+  }) => {
+    const card = firstCard(page)
+    const fullname = (await card.getAttribute('data-fullname'))!
+    await card.locator('h2 a').click()
+    await expect(page).toHaveURL(/\/comments\//)
+
+    await deleteFrom(page, page.locator('[data-post-stack] article').first())
+    await expect(page).toHaveURL(/\/home$/)
+    await expect(page.locator(`li[data-fullname="${fullname}"] article`)).toHaveCount(0)
+    await expect.poll(async () => (await deletes(mock)).length).toBe(1)
+  })
+
+  test('from a post page opened directly, goes to the community', async ({ signedIn: page }) => {
+    const href = (await firstCard(page).locator('h2 a').getAttribute('href'))!
+    await page.goto(href)
+
+    await deleteFrom(page, page.locator('main article').first())
+    await expect(page).toHaveURL(new RegExp(`${/^\/r\/[^/]+/.exec(href)![0]}$`))
+  })
+})
+
 test.describe('report', () => {
   test('choosing a reason and sending it thanks the reader, then shows the hidden row', async ({
     signedIn: page,

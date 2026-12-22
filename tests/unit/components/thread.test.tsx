@@ -35,7 +35,7 @@ vi.mock('@/components/islands/thread-summary', () => ({
 vi.mock('@/app/actions/comments', () => ({
   postComment: vi.fn(),
   editComment: vi.fn(),
-  deleteComment: vi.fn(),
+  deleteThing: vi.fn(),
   deleteCommentForm: vi.fn(),
 }))
 vi.mock('next/navigation', () => ({

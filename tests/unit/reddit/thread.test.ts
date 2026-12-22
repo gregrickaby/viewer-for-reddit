@@ -9,7 +9,7 @@ vi.mock('@/lib/auth/session', () => ({
 }))
 
 const { getThread, waitForComment } = await import('@/lib/reddit/thread')
-const { deleteComment, editComment, submitComment } = await import('@/lib/reddit/writes')
+const { deleteThing, editComment, submitComment } = await import('@/lib/reddit/writes')
 const {
   RedditApiError,
   RedditAuthError,
@@ -407,7 +407,7 @@ describe('comment writes', () => {
   it('edits and deletes', async () => {
     redditFetch.mockResolvedValueOnce({ json: { errors: [] } }).mockResolvedValueOnce({})
     await editComment('t1_abc', 'Better')
-    await deleteComment('t1_abc')
+    await deleteThing('t1_abc')
     expect(redditFetch.mock.calls.map((call) => call[0])).toEqual(['/api/editusertext', '/api/del'])
     expect(redditFetch.mock.calls[1]![1].form).toEqual({ id: 't1_abc' })
   })

@@ -13,6 +13,7 @@ import { parseItems, parseListing, parseResponse } from './listing'
 import { mapMe, mapMulti, mapSubreddit } from './mappers/community'
 import { mapPost } from './mappers/post'
 import { isMultiName, isSubredditName, isUsername, joinedSubreddits } from './names'
+import { withRecentSubscriptions } from './recent-subscriptions'
 import { Me } from './schemas/account'
 import { LinkThing } from './schemas/link'
 import { MultiThing } from './schemas/multi'
@@ -59,7 +60,7 @@ export async function getFeed(
   options: FeedOptions = {},
 ): Promise<Page<PostView>> {
   const path = feedPath(source, query.sort)
-  const { accessToken } = await requireAuth()
+  const { accessToken, username } = await requireAuth()
   const json = await redditFetch(path, {
     token: accessToken,
     query: {
@@ -74,7 +75,7 @@ export async function getFeed(
   })
   const listing = parseListing(json, LinkThing, path)
   return {
-    items: listing.items.map((item) => mapPost(item.data)),
+    items: listing.items.map((item) => mapPost(item.data, username)),
     after: listing.after,
     before: listing.before,
   }
@@ -114,7 +115,9 @@ export const getMySubscriptions = cache(async (): Promise<SubredditView[]> => {
     if (!after) break
   }
 
-  return all.sort((a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }))
+  return withRecentSubscriptions(accessToken, all).sort((a, b) =>
+    a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }),
+  )
 })
 
 /** The reader's custom feeds, by display name. One call per request. */

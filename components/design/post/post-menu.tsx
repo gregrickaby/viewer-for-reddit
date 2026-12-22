@@ -19,13 +19,15 @@ interface PostMenuProps {
   copyMarkdown?: MenuRowAction
   /** The post's address on reddit.com, which opens in a new tab. Leave it out when there is none. */
   openOnReddit?: string
+  /** Delete the post. Leave it out for anyone other than the post's author. */
+  delete?: MenuRowAction
 }
 
 /**
  * The post card's "..." menu, titled Options: Follow post (Following when on), Hide, Report,
- * Copy as Markdown and Open on Reddit, in that order. Every row is optional, so a signed-out
- * reader or a deleted post gets fewer, and with none the menu draws nothing at all. Pass it to
- * `PostCard` as `more`.
+ * Copy as Markdown, Open on Reddit and Delete post, in that order. Every row is optional, so a
+ * signed-out reader or a deleted post gets fewer, and with none the menu draws nothing at all.
+ * The post's author gets Delete post in place of Report. Pass it to `PostCard` as `more`.
  *
  * Reddit's set has no filled bell and no copy icon, so Following is the outline bell on a gray
  * row, and Copy as Markdown uses the share arrow.
@@ -35,13 +37,14 @@ interface PostMenuProps {
 export function PostMenu({
   about,
   copyMarkdown,
+  delete: deletePost,
   follow,
   hide,
   openOnReddit,
   postId,
   report,
 }: PostMenuProps) {
-  if (!follow && !hide && !report && !copyMarkdown && !openOnReddit) return null
+  if (!follow && !hide && !report && !copyMarkdown && !openOnReddit && !deletePost) return null
   return (
     <Menu id={`post-menu-${postId}`} title="Options" triggerAbout={about} triggerLabel="More">
       {follow ? (
@@ -68,6 +71,11 @@ export function PostMenu({
         <MenuItem href={openOnReddit} icon="external">
           Open on Reddit
         </MenuItem>
+      ) : null}
+      {deletePost ? (
+        <MenuRow icon="trash" row={deletePost}>
+          Delete post
+        </MenuRow>
       ) : null}
     </Menu>
   )

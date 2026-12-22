@@ -9,10 +9,10 @@ import type { ActionResult } from '@/lib/actions/result'
 import { formText, invalid, runAction, sessionEnded } from '@/lib/actions/run-action'
 import { expiredSignOutUrl, rememberPath } from '@/lib/auth/ended'
 import { getUsername } from '@/lib/auth/session'
-import { isCommentFullname, isThingId, isVotableFullname } from '@/lib/reddit/names'
+import { isCommentFullname, isPostFullname, isThingId, isVotableFullname } from '@/lib/reddit/names'
 import { waitForComment } from '@/lib/reddit/thread'
 import {
-  deleteComment as deleteRedditComment,
+  deleteThing as deleteRedditThing,
   editComment as editRedditComment,
   submitComment,
 } from '@/lib/reddit/writes'
@@ -95,15 +95,18 @@ export async function editComment(
   )
 }
 
-export async function deleteComment(formData: FormData): Promise<ActionResult> {
+/** Deletes the reader's own post or comment. Reddit refuses anyone else's. */
+export async function deleteThing(formData: FormData): Promise<ActionResult> {
   if (!(formData instanceof FormData)) return invalid()
   const thing = formText(formData, 'thing')
   const post = formText(formData, 'post')
-  if (!isCommentFullname(thing)) return invalid()
+  if (!isVotableFullname(thing)) return invalid()
 
   return runAction(
     async () => {
-      await deleteRedditComment(thing)
+      await deleteRedditThing(thing)
+      // A deleted post leaves the screen in the browser, so there's nothing to poll or re-render.
+      if (isPostFullname(thing)) return
       // The post id comes from the permalink and only drives the poll for the
       // deletion, so one that doesn't parse skips the poll, not the delete.
       if (isThingId(post)) await waitForComment(post, thing.slice(3), 'deleted')

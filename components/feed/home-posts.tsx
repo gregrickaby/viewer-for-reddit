@@ -22,6 +22,7 @@ export function slotsOf(post: PostView): PostCardSlots {
       <PostMenu
         fullname={post.fullname}
         id={post.id}
+        mine={post.mine}
         permalink={post.permalink}
         removal={post.removal}
       />

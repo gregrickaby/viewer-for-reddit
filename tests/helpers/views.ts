@@ -54,6 +54,7 @@ export function postView(overrides: Partial<PostView> = {}): PostView {
     media: { type: 'none' },
     crosspostFrom: null,
     suggestedSort: null,
+    mine: false,
     ...overrides,
   }
 }

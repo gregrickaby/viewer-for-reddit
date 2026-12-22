@@ -23,7 +23,8 @@ function suggestedSort(value: string | null | undefined): CommentSort | null {
   return value === 'live' ? 'new' : (COMMENT_SORTS.find((sort) => sort === value) ?? null)
 }
 
-export function mapPost(link: RedditLink): PostView {
+/** `viewer` is the signed-in username; it decides whether the post can be deleted. */
+export function mapPost(link: RedditLink, viewer: string | null = null): PostView {
   const parent = crosspostParent(link)
   const removal = removalFrom(link.removed_by_category)
 
@@ -50,6 +51,7 @@ export function mapPost(link: RedditLink): PostView {
     },
     distinguished: distinguishedFrom(link.distinguished),
     removal,
+    mine: viewer !== null && !removal && link.author.toLowerCase() === viewer.toLowerCase(),
     flair: flairFrom(
       link.link_flair_text,
       link.link_flair_background_color,

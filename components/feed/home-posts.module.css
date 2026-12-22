@@ -8,6 +8,14 @@
     margin-block-start: 9px;
   }
 
+  /* A deleted post's row takes no room. It keeps a box, which the feed's saved spot reads. */
+  .item:has([data-post-deleted]) {
+    overflow: hidden;
+    block-size: 0;
+    margin: 0;
+    visibility: hidden;
+  }
+
   /* An appended page starts the same 9px under the page before it. */
   .appended {
     margin-block-start: 9px;

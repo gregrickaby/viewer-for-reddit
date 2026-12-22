@@ -8,6 +8,7 @@ import { redditFetch } from './client'
 import { RedditApiError, RedditScopeError } from './errors'
 import { parseItems, parseResponse } from './listing'
 import { mapComment } from './mappers/comment'
+import { recordSubscription } from './recent-subscriptions'
 import { CommentThing } from './schemas/comment'
 import { EmptyResponse, FormResponse, SubmitResponse } from './schemas/responses'
 
@@ -80,7 +81,8 @@ export async function editComment(
   }
 }
 
-export async function deleteComment(fullname: string): Promise<void> {
+/** Deletes the reader's own post or comment. */
+export async function deleteThing(fullname: string): Promise<void> {
   const { accessToken } = await requireAuth()
   const json = await redditFetch('/api/del', {
     token: accessToken,
@@ -102,6 +104,7 @@ export async function setSubscription(srName: string, subscribe: boolean): Promi
     form: { action: subscribe ? 'sub' : 'unsub', sr_name: srName, skip_initial_defaults: true },
   })
   parseResponse(json, EmptyResponse, '/api/subscribe')
+  recordSubscription(accessToken, srName, subscribe)
 }
 
 /** Throws when the sign-in is known to lack `scope`. Unknown scopes pass: Reddit's refusal is the check then. */

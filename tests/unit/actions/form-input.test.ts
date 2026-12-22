@@ -26,7 +26,7 @@ const INVALID = { ok: false, error: { code: 'INVALID' } }
 const actions: Record<string, (...args: never[]) => Promise<unknown>> = {
   postComment: comments.postComment,
   editComment: comments.editComment,
-  deleteComment: comments.deleteComment,
+  deleteThing: comments.deleteThing,
   createMultiForm: (formData: unknown) => multis.createMultiForm(null, formData as FormData),
   updateMultiForm: (formData: unknown) => multis.updateMultiForm(null, formData as FormData),
   deleteMulti: multis.deleteMulti,

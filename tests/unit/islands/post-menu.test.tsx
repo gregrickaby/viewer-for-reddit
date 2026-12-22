@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -41,6 +42,8 @@ vi.mock('@/app/actions/things', () => ({
   vote,
   setSaved,
 }))
+const deleteThing = vi.fn<(formData: FormData) => Promise<Result>>()
+vi.mock('@/app/actions/comments', () => ({ deleteThing }))
 const toast = vi.fn()
 vi.mock('@/lib/browser/toasts', () => ({ toast }))
 
@@ -486,5 +489,107 @@ describe('a panel left open in a card', () => {
     menu.showPopover()
     await press('Hide')
     expect(menu.hasAttribute('data-open')).toBe(false)
+  })
+})
+
+describe('Delete post', () => {
+  /** Each test deletes a post of its own: a deleted post stays gone for the life of the tab. */
+  function mine(id: string, back?: ReactNode) {
+    const card = (name: string) => (
+      <PostCardHost back={back} fullname={`t3_${name}`} id={name}>
+        <article>
+          {back}
+          <p>Card {name}</p>
+          <PostMenu fullname={`t3_${name}`} id={name} mine permalink="/r/u_fern/x" removal={null} />
+          <a href={`#${name}`}>Title {name}</a>
+        </article>
+      </PostCardHost>
+    )
+    return render(
+      <ul>
+        <li>{card(id)}</li>
+        <li>
+          <PostCardHost fullname={`t3_${id}next`} id={`${id}next`}>
+            <a href="#next">Next post</a>
+          </PostCardHost>
+        </li>
+      </ul>,
+    )
+  }
+  const confirm = () => screen.getByRole('button', { hidden: true, name: 'Delete' })
+  const rows = (id: string) =>
+    [...document.querySelectorAll(`[id="post-menu-${id}"] li`)].map((li) => li.textContent)
+
+  beforeEach(() => deleteThing.mockReset())
+
+  it('is the last row on your own post, in place of Report', () => {
+    mine('d1')
+    expect(rows('d1')).toEqual([
+      'Follow post',
+      'Hide',
+      'Copy as Markdown',
+      'Open on Reddit',
+      'Delete post',
+    ])
+  })
+
+  it("is not offered on someone else's post", () => {
+    show()
+    expect(screen.queryByText('Delete post')).toBeNull()
+  })
+
+  it('asks first', async () => {
+    mine('d2')
+    await press('Delete post')
+    const panel = document.getElementById('delete-post-d2')!
+    expect(panel.hasAttribute('data-open')).toBe(true)
+    expect(panel.textContent).toContain('Delete this post?')
+    expect(panel.textContent).toContain("This can't be undone.")
+    expect(deleteThing).not.toHaveBeenCalled()
+  })
+
+  it('takes the post out of the list and moves focus to the next one', async () => {
+    deleteThing.mockResolvedValue(ok)
+    mine('d3')
+    await act(async () => fireEvent.click(confirm()))
+    expect(Object.fromEntries(deleteThing.mock.calls[0]![0])).toEqual({ thing: 't3_d3' })
+    expect(screen.queryByText('Card d3')).toBeNull()
+    expect(document.activeElement).toBe(screen.getByRole('link', { name: 'Next post' }))
+  })
+
+  it('stays gone where the same post is drawn again, as in a feed gone back to', async () => {
+    deleteThing.mockResolvedValue(ok)
+    mine('d4')
+    await act(async () => fireEvent.click(confirm()))
+    cleanup()
+    mine('d4')
+    expect(screen.queryByText('Card d4')).toBeNull()
+  })
+
+  it('goes back through the back link on the post page', async () => {
+    deleteThing.mockResolvedValue(ok)
+    const goBack = vi.fn((event: MouseEvent) => event.preventDefault())
+    mine(
+      'd5',
+      <nav aria-label="Breadcrumb">
+        <a href="#back" onClick={(event) => goBack(event.nativeEvent)}>
+          Back
+        </a>
+      </nav>,
+    )
+    await act(async () => fireEvent.click(confirm()))
+    expect(goBack).toHaveBeenCalledOnce()
+    expect(screen.queryByText('Card d5')).toBeNull()
+  })
+
+  it('keeps the post and says why when the delete fails', async () => {
+    deleteThing.mockResolvedValue(failure)
+    mine('d6')
+    await press('Delete post')
+    await act(async () => fireEvent.click(confirm()))
+    expect(screen.getByText('Card d6')).toBeTruthy()
+    expect(document.querySelector('#delete-post-d6 [role="alert"]')?.textContent).toBe(
+      'Reddit said no.',
+    )
   })
 })

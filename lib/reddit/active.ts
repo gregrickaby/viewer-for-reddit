@@ -25,14 +25,14 @@ const MAX_THREADS = 25
 
 /** `now` is in milliseconds, like `Date.now()`. */
 export async function getActiveThreads(now: number): Promise<PostView[]> {
-  const { accessToken } = await requireAuth()
+  const { accessToken, username } = await requireAuth()
   const path = '/search'
   const json = await redditFetch(path, {
     token: accessToken,
     query: { q: QUERY, sort: 'comments', t: 'day', type: 'link', limit: 100 },
   })
   return parseListing(json, LinkThing, path)
-    .items.map((item) => mapPost(item.data))
+    .items.map((item) => mapPost(item.data, username))
     .filter(
       (post) =>
         now / 1000 - post.createdUtc < ACTIVE_WINDOW_SECONDS &&

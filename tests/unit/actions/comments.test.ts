@@ -2,11 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const submitComment = vi.fn(async () => ({ id: 'new1', postId: 'abc' }))
 const editComment = vi.fn(async () => ({ postId: null, body: null }))
-const deleteComment = vi.fn(async () => {})
+const deleteThing = vi.fn(async () => {})
 const refresh = vi.fn()
 const waitForComment = vi.fn(async () => {})
 vi.mock('@/lib/reddit/thread', () => ({ waitForComment }))
-vi.mock('@/lib/reddit/writes', () => ({ submitComment, editComment, deleteComment }))
+vi.mock('@/lib/reddit/writes', () => ({ submitComment, editComment, deleteThing }))
 vi.mock('next/cache', () => ({ refresh }))
 /** A scripted call names its action in a header; a plain form post has none. */
 const posted = { scripted: true }
@@ -32,7 +32,7 @@ const form = (values: Record<string, string>) => {
 }
 
 beforeEach(() => {
-  for (const mock of [submitComment, editComment, deleteComment, refresh, waitForComment])
+  for (const mock of [submitComment, editComment, deleteThing, refresh, waitForComment])
     mock.mockClear()
 })
 
@@ -68,7 +68,7 @@ describe('postComment', () => {
   })
 })
 
-describe('editComment and deleteComment', () => {
+describe('editComment and deleteThing', () => {
   it('edit your own comment', async () => {
     expect(await actions.editComment(form({ thing: 't1_abc', text: 'Fixed' }))).toEqual({
       ok: true,
@@ -85,27 +85,57 @@ describe('editComment and deleteComment', () => {
   })
 
   it('delete your own comment', async () => {
-    expect((await actions.deleteComment(form({ thing: 't1_abc', post: 'p1' }))).ok).toBe(true)
-    expect(deleteComment).toHaveBeenCalledWith('t1_abc')
+    expect((await actions.deleteThing(form({ thing: 't1_abc', post: 'p1' }))).ok).toBe(true)
+    expect(deleteThing).toHaveBeenCalledWith('t1_abc')
     expect(waitForComment).toHaveBeenCalledWith('p1', 'abc', 'deleted')
   })
 
   it('delete anyway when the permalink yielded no post id to poll', async () => {
-    expect((await actions.deleteComment(form({ thing: 't1_abc', post: '' }))).ok).toBe(true)
-    expect(deleteComment).toHaveBeenCalledWith('t1_abc')
+    expect((await actions.deleteThing(form({ thing: 't1_abc', post: '' }))).ok).toBe(true)
+    expect(deleteThing).toHaveBeenCalledWith('t1_abc')
     expect(waitForComment).not.toHaveBeenCalled()
   })
 
+  it.each(['t3_abc', 't3_1xyz9'])(
+    'delete your own post %s, with no thread to re-render',
+    async (thing) => {
+      expect(await actions.deleteThing(form({ thing }))).toEqual({ ok: true, data: undefined })
+      expect(deleteThing).toHaveBeenCalledWith(thing)
+      expect(waitForComment).not.toHaveBeenCalled()
+      expect(refresh).not.toHaveBeenCalled()
+    },
+  )
+
+  it('says how long to wait when Reddit rate-limits a post delete', async () => {
+    deleteThing.mockRejectedValueOnce(new RedditRateLimitError(3))
+    expect(await actions.deleteThing(form({ thing: 't3_abc' }))).toEqual({
+      ok: false,
+      error: { code: 'RATE_LIMITED', message: 'Reddit is rate-limiting us. Try again in 3s.' },
+    })
+  })
+
+  it('signs out when a post delete meets an expired session, as a comment delete does', async () => {
+    redirect.mockClear()
+    deleteThing.mockRejectedValueOnce(new RedditAuthError())
+    await actions.deleteThing(form({ thing: 't3_abc' }))
+    expect(redirect).toHaveBeenCalledWith('/api/auth/signout?reason=expired')
+  })
+
+  it.each(['t5_abc', 't3_', 't3_abc/../x', 't2_abc'])('will not delete %s', async (thing) => {
+    expect((await actions.deleteThing(form({ thing }))).ok).toBe(false)
+    expect(deleteThing).not.toHaveBeenCalled()
+  })
+
   it('reports a failed delete to the confirmation panel', async () => {
-    deleteComment.mockRejectedValueOnce(new RedditRateLimitError(3))
-    const result = await actions.deleteComment(form({ thing: 't1_abc', post: 'p1' }))
+    deleteThing.mockRejectedValueOnce(new RedditRateLimitError(3))
+    const result = await actions.deleteThing(form({ thing: 't1_abc', post: 'p1' }))
     expect(result.ok).toBe(false)
     expect(refresh).not.toHaveBeenCalled()
   })
 
   it('reject forms with missing fields', async () => {
     const empty = new FormData()
-    for (const action of [actions.postComment, actions.editComment, actions.deleteComment]) {
+    for (const action of [actions.postComment, actions.editComment, actions.deleteThing]) {
       expect((await action(empty)).ok).toBe(false)
     }
     expect((await actions.postComment(form({ parent: 't3_abc' }))).ok).toBe(false)
@@ -114,9 +144,9 @@ describe('editComment and deleteComment', () => {
   it('reject posts, bad ids, and empty edits', async () => {
     expect((await actions.editComment(form({ thing: 't3_abc', text: 'x' }))).ok).toBe(false)
     expect((await actions.editComment(form({ thing: 't1_abc', text: '' }))).ok).toBe(false)
-    expect((await actions.deleteComment(form({ thing: 'abc' }))).ok).toBe(false)
+    expect((await actions.deleteThing(form({ thing: 'abc' }))).ok).toBe(false)
     expect(editComment).not.toHaveBeenCalled()
-    expect(deleteComment).not.toHaveBeenCalled()
+    expect(deleteThing).not.toHaveBeenCalled()
   })
 })
 

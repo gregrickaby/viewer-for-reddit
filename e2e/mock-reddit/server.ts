@@ -5,8 +5,10 @@
  *   POST /__mock/control  {"delayMs": 1500, "failNext": 1}  slow down or fail writes
  *   POST /__mock/control  {"readDelayMs": 2000}              slow the sidebar's community and feed reads
  *   POST /__mock/control  {"feedCopies": 4}                 a longer front page, for deep scrolls
+ *   POST /__mock/control  {"ownPost": true}                 the front page's first post is yours
  *   POST /__mock/control  {"revoked": true}                 refresh tokens are turned down
  *   POST /__mock/control  {"omitScope": "report"}           sign-ins after this lack that permission
+ *   POST /__mock/control  {"lagSubscriptions": true}        the subscriber list stops following writes
  *   POST /__mock/reset                                      back to the samples
  *   GET  /__mock/state                                      votes, saves, subscriptions, …
  */
@@ -134,6 +136,8 @@ interface State {
   votes: Map<string, number>
   saved: Set<string>
   subscribed: Set<string>
+  /** The subscriber list as it was when control `lagSubscriptions` froze it, as if it trailed writes. */
+  listedSubscriptions: string[] | null
   comments: Map<string, Json[]>
   deleted: Set<string>
   /** Posts made through `/api/submit`. */
@@ -165,6 +169,7 @@ function freshState(): State {
         String(sr.display_name).toLowerCase(),
       ),
     ),
+    listedSubscriptions: null,
     comments: new Map(),
     deleted: new Set(),
     posts: [],
@@ -266,7 +271,8 @@ function page(items: Json[], query: URLSearchParams): Json {
   const start = after ? items.findIndex((item) => item.name === after) + 1 : 0
   const slice = items.slice(start, start + PAGE)
   const next = start + PAGE < items.length ? String(slice.at(-1)?.name) : null
-  return listing('t3', slice.map(withViewerState), next)
+  const kept = slice.filter((item) => !state.deleted.has(String(item.name)))
+  return listing('t3', kept.map(withViewerState), next)
 }
 
 function subreddit(name: string): Json {
@@ -590,9 +596,14 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     state.readDelayMs = Number(form.readDelayMs ?? 0)
     state.failNext = Number(form.failNext ?? 0)
     if (form.feedCopies !== undefined) state.frontPage = links(Number(form.feedCopies))
+    if (form.ownPost) {
+      const [first, ...rest] = state.frontPage
+      state.frontPage = [{ ...first!, author: VIEWER }, ...rest]
+    }
     if (typeof form.liveBody === 'string') state.liveBody = form.liveBody
     if (typeof form.omitScope === 'string') state.omitScope = form.omitScope
     if (form.revoked !== undefined) state.revoked = Boolean(form.revoked)
+    if (form.lagSubscriptions) state.listedSubscriptions = [...state.subscribed]
     if (typeof form.addLiveComment === 'string') {
       const index = 2 + state.liveComments.length
       state.liveComments.push(liveComment(index, form.addLiveComment, isoNow()))
@@ -757,10 +768,18 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
       rules: [{ short_name: 'Be kind', description_html: '<p>Always.</p>', kind: 'all' }],
     })
   if ((match = /^\/comments\/([a-z0-9]+)$/.exec(p))) {
-    const link = [...LINKS, ...state.posts].find((candidate) => candidate.id === match![1])
+    const link = [...state.frontPage, ...LINKS, ...state.posts].find(
+      (candidate) => candidate.id === match![1],
+    )
     if (!link) return send(response, 404, { message: 'Not Found' })
     return send(response, 200, [
-      listing('t3', [withViewerState(link)]),
+      listing('t3', [
+        withViewerState(
+          state.deleted.has(String(link.name))
+            ? { ...link, author: '[deleted]', removed_by_category: 'deleted' }
+            : link,
+        ),
+      ]),
       listing('t1', threadComments(link)),
     ])
   }
@@ -774,7 +793,8 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
   if (state.readDelayMs && (p === '/subreddits/mine/subscriber' || p === '/api/multi/mine'))
     await sleep(state.readDelayMs)
   if (p === '/subreddits/mine/subscriber') {
-    const mine = [...state.subscribed].map((name) => subreddit(name))
+    const listed = state.listedSubscriptions ?? [...state.subscribed]
+    const mine = listed.map((name) => subreddit(name))
     return send(response, 200, listing('t5', mine))
   }
   if (p === '/subreddits/search' && q.get('q') === 'paged') {

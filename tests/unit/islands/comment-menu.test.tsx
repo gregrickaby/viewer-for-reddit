@@ -7,8 +7,8 @@ import type { ActionResult } from '@/lib/actions/result'
 type Result = ActionResult<{ saved: boolean }>
 const setSaved = vi.fn<(formData: FormData) => Promise<Result>>()
 vi.mock('@/app/actions/things', () => ({ setSaved, copyMarkdown: vi.fn() }))
-const deleteComment = vi.fn<(formData: FormData) => Promise<ActionResult>>()
-vi.mock('@/app/actions/comments', () => ({ deleteComment }))
+const deleteThing = vi.fn<(formData: FormData) => Promise<ActionResult>>()
+vi.mock('@/app/actions/comments', () => ({ deleteThing }))
 const toast = vi.fn()
 vi.mock('@/lib/browser/toasts', () => ({ toast }))
 const writeMarkdown = vi.fn<() => Promise<void>>()
@@ -33,7 +33,7 @@ beforeEach(() => {
   setSaved.mockReset()
   toast.mockReset()
   writeMarkdown.mockReset()
-  deleteComment.mockReset()
+  deleteThing.mockReset()
   HTMLElement.prototype.hidePopover = vi.fn()
   HTMLElement.prototype.showPopover = vi.fn()
 })
@@ -115,15 +115,15 @@ describe('CommentMenu', () => {
   it('sends one delete for two presses, and says it is working', async () => {
     // Settled at the end: React holds every later transition behind a pending one.
     let answer!: (result: ActionResult) => void
-    deleteComment.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    deleteThing.mockReturnValue(new Promise((resolve) => (answer = resolve)))
     render(<CommentMenu {...base} mine />)
     await act(async () => fireEvent.click(confirm()))
     expect(confirm().textContent).toBe('Deleting…')
     expect(confirm().getAttribute('aria-busy')).toBe('true')
     expect(confirm().getAttribute('aria-disabled')).toBe('true')
     await act(async () => fireEvent.click(confirm()))
-    expect(deleteComment).toHaveBeenCalledTimes(1)
-    expect(Object.fromEntries(deleteComment.mock.calls[0]![0])).toEqual({
+    expect(deleteThing).toHaveBeenCalledTimes(1)
+    expect(Object.fromEntries(deleteThing.mock.calls[0]![0])).toEqual({
       thing: 't1_c1',
       post: 'abc',
     })
@@ -142,7 +142,7 @@ describe('CommentMenu', () => {
     ['the connection drops', () => Promise.reject<ActionResult>(new Error('offline'))],
   ])('shows why in the panel when %s, with Delete focused', async (_, answer) => {
     panelOpen(true)
-    deleteComment.mockImplementation(answer)
+    deleteThing.mockImplementation(answer)
     render(<CommentMenu {...base} mine />)
     await act(async () => fireEvent.click(confirm()))
     expect(document.querySelector('#delete-c1 [role="alert"]')?.textContent).toBe(
@@ -174,14 +174,14 @@ describe('CommentMenu', () => {
     ],
   ])('says why in a toast when %s after Cancel closed the panel', async (_, answer, message) => {
     panelOpen(false)
-    deleteComment.mockImplementation(answer)
+    deleteThing.mockImplementation(answer)
     render(<CommentMenu {...base} mine />)
     await act(async () => fireEvent.click(confirm()))
     expect(toast).toHaveBeenCalledWith({ tone: 'error', message })
   })
 
   it('tells a live thread the comment is deleted', async () => {
-    deleteComment.mockResolvedValue({ ok: true, data: undefined })
+    deleteThing.mockResolvedValue({ ok: true, data: undefined })
     const onDeleted = vi.fn()
     render(
       <ThreadMeProvider me="me" onDeleted={onDeleted}>
@@ -193,7 +193,7 @@ describe('CommentMenu', () => {
   })
 
   it('closes the panel once the comment is deleted', async () => {
-    deleteComment.mockResolvedValue({ ok: true, data: undefined })
+    deleteThing.mockResolvedValue({ ok: true, data: undefined })
     render(<CommentMenu {...base} mine />)
     vi.mocked(HTMLElement.prototype.hidePopover).mockClear()
     await act(async () => fireEvent.click(confirm()))

@@ -102,7 +102,7 @@ export function isVotableFullname(value: string): boolean {
   return VOTABLE.test(value)
 }
 
-/** A comment (`t1_`): the only thing that can be edited or deleted here. */
+/** A comment (`t1_`): the only thing that can be edited here. */
 export function isCommentFullname(value: string): boolean {
   return COMMENT.test(value)
 }

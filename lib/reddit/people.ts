@@ -49,7 +49,7 @@ async function mixedListing(
   return {
     items: listing.items.map((thing): ListItem =>
       thing.kind === 't3'
-        ? { kind: 'post', post: mapPost(thing.data) }
+        ? { kind: 'post', post: mapPost(thing.data, username) }
         : { kind: 'comment', comment: mapComment(thing.data, username) },
     ),
     after: listing.after,

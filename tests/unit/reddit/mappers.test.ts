@@ -183,6 +183,26 @@ describe('mapPost', () => {
     expect(view.suggestedSort).toBe(expected)
   })
 
+  it.each([
+    ['your own', 'FernFan', null, true],
+    ["someone else's", 'other', null, false],
+    ['a deleted one', 'fernfan', 'deleted', false],
+  ])('knows %s post', (_, author, removed, mine) => {
+    const raw = { ...sample('Link', () => true), author, removed_by_category: removed }
+    expect(mapPost(Link.parse(raw), 'fernfan').mine).toBe(mine)
+    expect(mapPost(Link.parse(raw)).mine).toBe(false)
+  })
+
+  it('knows your own crosspost and your own post on your profile', () => {
+    const raw = {
+      ...sample('Link', () => true),
+      author: 'fernfan',
+      subreddit: 'u_fernfan',
+      crosspost_parent_list: [{ ...sample('Link', () => true), author: 'other' }],
+    }
+    expect(mapPost(Link.parse(raw), 'fernfan').mine).toBe(true)
+  })
+
   it('maps an image post', () => {
     const raw = sample('Link', (v) => v.post_hint === 'image' && v.over_18 === false)
     const view = mapPost(Link.parse(raw))

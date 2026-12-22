@@ -38,4 +38,22 @@ test.describe('subscriptions', () => {
     await expect(row).toHaveCount(0)
     expect((await mock.state()).subscribed).not.toContain('pics')
   })
+
+  test('joining and leaving show in the navigation before Reddit lists them', async ({
+    signedIn: page,
+    mock,
+  }) => {
+    await mock.control({ lagSubscriptions: true })
+    const nav = page.locator('#app-sidebar')
+    const joined = nav.getByRole('link', { name: 'r/typescript', exact: true })
+    await page.goto('/r/typescript')
+    await expect(nav.getByRole('link', { name: 'r/pics', exact: true })).toBeVisible()
+    await expect(joined).toHaveCount(0)
+
+    await page.getByRole('button', { name: 'Join r/typescript' }).click()
+    await expect(joined).toBeVisible()
+
+    await page.getByRole('button', { name: 'Joined r/typescript' }).click()
+    await expect(joined).toHaveCount(0)
+  })
 })

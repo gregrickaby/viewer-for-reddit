@@ -24,6 +24,8 @@ interface Fixtures {
       failNext?: number
       /** Repeat the front page's samples this many times, for a feed many pages deep. */
       feedCopies?: number
+      /** Make the front page's first post the signed-in reader's. */
+      ownPost?: boolean
       /** Post a comment to the busy game thread, /r/pics/comments/e2elive. */
       addLiveComment?: string
       /** Replace that thread's body, like a score bot editing it. */
@@ -34,6 +36,8 @@ interface Fixtures {
       omitScope?: string
       /** Turn refresh tokens down, as after a reader removes the app's access. */
       revoked?: boolean
+      /** Freeze the subscriber list as it is now, as when Reddit's list trails a join or leave. */
+      lagSubscriptions?: boolean
     }): Promise<void>
     state(): Promise<MockState>
   }

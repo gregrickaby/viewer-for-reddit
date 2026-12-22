@@ -135,6 +135,8 @@ export type PostMedia =
 // ── Posts and comments ───────────────────────────────────────────────────────
 
 export interface PostView {
+  /** Written by the signed-in user: they may delete it. */
+  mine: boolean
   id: string
   fullname: `t3_${string}`
   subreddit: string

@@ -60,6 +60,38 @@ export const Open = meta.story({
 })
 
 /**
+ * The post's author gets Delete post, last, with the trash icon, and no Report.
+ *
+ * @summary the menu on the reader's own post
+ */
+export const YourOwn = meta.story({
+  name: 'Your own',
+  render: () => (
+    <MenuStage>
+      <PostMenu
+        copyMarkdown={{ onClick: noop }}
+        delete={{ onClick: noop }}
+        follow={{ following: false, onClick: noop }}
+        hide={{ onClick: noop }}
+        openOnReddit={REDDIT}
+        postId="abc123"
+      />
+    </MenuStage>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const { panel } = await openMenu(canvasElement)
+    await expect(labelsIn(panel)).toEqual([
+      'Follow post',
+      'Hide',
+      'Copy as Markdown',
+      'Open on Reddit',
+      'Delete post',
+    ])
+    await expect(canvas.getByRole('button', { name: 'Delete post' })).toBeVisible()
+  },
+})
+
+/**
  * A post the reader follows: the first row says Following, on a gray row with `aria-pressed`,
  * and Hide is running, so it is dimmed and reads as busy.
  *

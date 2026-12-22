@@ -1,16 +1,14 @@
 'use client'
 
-import { startTransition, useEffect, useOptimistic, useRef, useState, type FormEvent } from 'react'
+import { startTransition, useOptimistic, useState, type FormEvent } from 'react'
 
-import { deleteComment } from '@/app/actions/comments'
 import { setSaved } from '@/app/actions/things'
 import { CommentMenu as CommentMenuView } from '@/components/design/comments/comment-menu'
-import { Button } from '@/components/design/ui/button'
-import { ConfirmPanel } from '@/components/design/ui/confirm-panel'
-import { unreachable, useEnhancedForm } from '@/components/islands/hooks/use-enhanced-form'
+import { unreachable } from '@/components/islands/hooks/use-enhanced-form'
 import { formAction } from '@/lib/actions/form-action'
 import { toast } from '@/lib/browser/toasts'
 
+import { DeleteConfirm } from './delete-confirm'
 import { useMarkDeleted } from './thread-me'
 import { writeMarkdown } from './write-markdown'
 import { trackWrite } from './writes-in-flight'
@@ -52,6 +50,7 @@ export function CommentMenu({
   mine,
   editPanelId,
 }: CommentMenuProps) {
+  const markDeleted = useMarkDeleted()
   const [confirmed, setConfirmed] = useState(saved)
   const [view, setView] = useOptimistic(confirmed)
   const menuId = `comment-menu-${id}`
@@ -133,62 +132,15 @@ export function CommentMenu({
           </span>
         ) : null}
       </span>
-      {mine ? <DeleteConfirm id={deleteId} postId={postId} thing={fullname} /> : null}
+      {mine ? (
+        <DeleteConfirm
+          id={deleteId}
+          onDeleted={() => markDeleted(fullname)}
+          postId={postId}
+          thing={fullname}
+          title="Delete this comment?"
+        />
+      ) : null}
     </>
-  )
-}
-
-/**
- * Asks before a comment is deleted. Its form posts without script; with it, the button says it is
- * working and a failure shows in the panel, or as a toast once the panel is closed.
- */
-function DeleteConfirm({ id, postId, thing }: { id: string; postId: string; thing: string }) {
-  const form = useRef<HTMLFormElement>(null)
-  const markDeleted = useMarkDeleted()
-  const { error, formProps, isPending } = useEnhancedForm(deleteComment, {
-    inlineError: true,
-    optimistic: () => {},
-    settled: (result) => {
-      const panel = document.getElementById(id)
-      if (result.ok) {
-        panel?.hidePopover()
-        markDeleted(thing)
-      }
-      // Cancel may have closed the panel while the delete was on its way: its error would go unseen.
-      else if (!panel?.matches(':popover-open')) {
-        toast({ tone: 'error', message: result.error.message })
-      }
-    },
-  })
-
-  // A button only takes focus from a press in some browsers, so a failure puts it there.
-  useEffect(() => {
-    if (!isPending && error) form.current?.querySelector('button')?.focus()
-  }, [error, isPending])
-
-  return (
-    <ConfirmPanel
-      body="This can't be undone."
-      confirm={
-        <form {...formProps} aria-busy={isPending || undefined} ref={form}>
-          <input name="thing" type="hidden" value={thing} />
-          <input name="post" type="hidden" value={postId} />
-          <Button
-            aria-busy={isPending}
-            aria-disabled={isPending}
-            // A second press while the first is on its way sends nothing.
-            onClick={(event) => {
-              if (isPending) event.preventDefault()
-            }}
-            type="submit"
-          >
-            {isPending ? 'Deleting…' : 'Delete'}
-          </Button>
-        </form>
-      }
-      error={isPending ? null : error}
-      id={id}
-      title="Delete this comment?"
-    />
   )
 }

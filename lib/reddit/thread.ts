@@ -50,7 +50,7 @@ export async function getThread({ id, query, focusCommentId }: ThreadRequest): P
   const link = parseListing(postListing, LinkThing, path).items[0]
   if (!link) throw new RedditNotFoundError()
 
-  const post = mapPost(link.data)
+  const post = mapPost(link.data, username)
   const sort = query.sort ?? post.suggestedSort ?? 'confidence'
   const tree = mapCommentTree(commentListing, path, username)
   const comments =
