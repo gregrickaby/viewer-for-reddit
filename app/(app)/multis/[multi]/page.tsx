@@ -148,6 +148,7 @@ async function Editor({ params }: Pick<Props, 'params'>) {
                         subreddit={subreddit}
                       />
                     }
+                    community={label.startsWith('r/')}
                     href={href}
                     name={label}
                   />
@@ -181,6 +182,7 @@ async function Editor({ params }: Pick<Props, 'params'>) {
                       subreddit={entry.name}
                     />
                   }
+                  community
                   href={entry.href}
                   name={`r/${entry.name}`}
                   src={entry.icon}

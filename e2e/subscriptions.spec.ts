@@ -8,11 +8,11 @@ test.describe('subscriptions', () => {
     await expect(rows).toHaveCount(7)
 
     const filter = page.getByRole('searchbox', { name: 'Filter communities' })
-    await filter.fill('web')
+    await filter.fill('garden')
     await filter.press('Enter')
-    await expect(page).toHaveURL(/\/subreddits\?q=web$/)
+    await expect(page).toHaveURL(/\/subreddits\?q=garden$/)
     await expect(rows).toHaveCount(1)
-    await expect(rows.getByRole('link', { name: /^r\/webdev/ })).toBeVisible()
+    await expect(rows.getByRole('link', { name: /^r\/gardening/ })).toBeVisible()
 
     await page.getByRole('link', { name: 'Clear filter' }).click()
     await expect(rows).toHaveCount(7)

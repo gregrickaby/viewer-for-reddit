@@ -74,7 +74,7 @@ Before running e2e for the first time, install the browsers with `npx playwright
 
 Types come from real Reddit JSON:
 
-1. Sign in on the dev server, then visit <https://localhost:3000/api/dev/capture>. It captures a scrubbed set of listings, threads, and account data into `tests/fixtures/reddit/raw/`. This is local only and git-ignored. The route returns 404 outside `next dev`.
+1. Sign in on the dev server, then visit <https://localhost:3000/api/dev/capture>. It captures a scrubbed set of listings, threads, and account data into `tests/fixtures/reddit/raw/`. Your account, saved items and home feed never reach committed samples; the `Me` and `LabeledMulti` samples are kept by hand. This is local only and git-ignored. The route returns 404 outside `next dev`.
 2. `npm run types:generate` extracts per-kind samples into `tests/fixtures/reddit/things/` (committed), then generates Zod schemas with quicktype.
 
 Curated schemas in `lib/reddit/schemas` sit on top of the generated ones.

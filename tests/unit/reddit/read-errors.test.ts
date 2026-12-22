@@ -78,7 +78,7 @@ describe('names', () => {
     expect([
       isMultiMember('pics'),
       isMultiMember('u_spez'),
-      isMultiMember('u_funsized-fucktoy'),
+      isMultiMember('u_potted-basil'),
       isMultiMember('u_'),
       isMultiMember('u_a b'),
       isMultiMember('../x'),

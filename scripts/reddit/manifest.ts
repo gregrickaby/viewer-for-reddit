@@ -45,11 +45,23 @@ const PROVIDER_SITES = [
   'soundcloud.com',
 ]
 
+/**
+ * Captures of the signed-in account. They stay in the gitignored raw folder: nothing committed is
+ * built from them, so the `Me` and `LabeledMulti` samples are kept by hand. The names no longer
+ * captured are listed too, for a raw folder that still has them.
+ */
+export const ACCOUNT_CAPTURES: ReadonlySet<string> = new Set([
+  'me.json',
+  'saved.json',
+  'home-best.json',
+  'home-new.json',
+  'subs-mine.json',
+  'multis-mine.json',
+])
+
 export function captures(username: string): Capture[] {
   return [
     { name: 'me', path: '/api/v1/me' },
-    { name: 'home-best', path: '/best', query: { limit: 100 } },
-    { name: 'home-new', path: '/new', query: { limit: 100 } },
     { name: 'all-top-day', path: '/r/all/top', query: { t: 'day', limit: 100 } },
     { name: 'popular-hot', path: '/r/popular/hot', query: { limit: 100 } },
     { name: 'askreddit-top-week', path: '/r/AskReddit/top', query: { t: 'week', limit: 50 } },
@@ -73,8 +85,6 @@ export function captures(username: string): Capture[] {
     })),
     { name: 'sub-about-pics', path: '/r/pics/about' },
     { name: 'sub-about-askreddit', path: '/r/AskReddit/about' },
-    { name: 'subs-mine', path: '/subreddits/mine/subscriber', query: { limit: 100 } },
-    { name: 'multis-mine', path: '/api/multi/mine', query: { expand_srs: 'true' } },
     { name: 'saved', path: `/user/${username}/saved`, query: { limit: 100 } },
     { name: 'user-about-spez', path: '/user/spez/about' },
     { name: 'user-overview-spez', path: '/user/spez/overview', query: { limit: 100 } },

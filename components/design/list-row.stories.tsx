@@ -284,3 +284,26 @@ export const Skeleton = meta.story({
     await expectApprovedLook(canvasElement, 'list-row-skeleton', { forcedStates: false })
   },
 })
+
+/**
+ * A community with no picture shows the r/ icon search results use, 40px like a picture. A
+ * person with no picture keeps the person icon.
+ *
+ * @summary rows with no picture: a community and a person
+ */
+export const NoPicture = meta.story({
+  name: 'No picture',
+  render: () => (
+    <Column>
+      <ListRows>
+        <ListRow community href="/r/fernclub" name="r/fernclub" />
+        <ListRow href="/user/fernfan" name="u/fernfan" />
+      </ListRows>
+    </Column>
+  ),
+  play: async ({ canvasElement }) => {
+    const [community, person] = canvasElement.querySelectorAll('li svg')
+    await expect(boxOf(community!)).toEqual({ width: 40, height: 40 })
+    await expect(boxOf(person!)).toEqual({ width: 26, height: 26 })
+  },
+})

@@ -3,6 +3,7 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 
 import { Avatar } from '@/components/design/avatar'
+import { Icon } from '@/components/design/icon'
 
 import styles from './list-row.module.css'
 
@@ -11,8 +12,10 @@ interface ListRowProps {
   name: string
   /** Where the row's link goes. */
   href: string
-  /** The picture, already passed through `safeMediaUrl()`. Without one, the avatar's icon shows. */
+  /** The picture, already passed through `safeMediaUrl()`. Without one, an icon shows. */
   src?: string | null
+  /** Marks a community's row: without a picture it shows the r/ icon, not the person icon. */
+  community?: boolean
   /** Plain text under the name, stopped at three lines. Without it the name is centered. */
   description?: string | null
   /** A short line between the name and the description, such as "12 communities · Private". */
@@ -29,7 +32,15 @@ interface ListRowProps {
  *
  * @summary a list row: picture, name, description and actions
  */
-export function ListRow({ actions, description, details, href, name, src }: ListRowProps) {
+export function ListRow({
+  actions,
+  community = false,
+  description,
+  details,
+  href,
+  name,
+  src,
+}: ListRowProps) {
   return (
     <li className={styles.row}>
       <Link
@@ -37,7 +48,13 @@ export function ListRow({ actions, description, details, href, name, src }: List
         data-centered={description || details ? undefined : ''}
         href={href as Route}
       >
-        <Avatar size={40} src={src} />
+        {community && !src ? (
+          <span className={styles.icon}>
+            <Icon name="community-fill" size={40} />
+          </span>
+        ) : (
+          <Avatar size={40} src={src} />
+        )}
         <span className={styles.text}>
           <span className={styles.name}>{name}</span>
           {details ? <span className={styles.meta}>{details}</span> : null}

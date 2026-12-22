@@ -175,15 +175,15 @@ describe('video hosts', () => {
 describe('animated hosts', () => {
   it('Redgifs embeds its own player (it has sound), from any URL form', () => {
     for (const url of [
-      'https://www.redgifs.com/watch/palegreensamelcont',
-      'https://redgifs.com/ifr/palegreensamelcont',
-      'https://v3.redgifs.com/watch/palegreensamelcont',
-      'https://thumbs2.redgifs.com/PaleGreenSamelCont-mobile.mp4',
+      'https://www.redgifs.com/watch/quietgreenmeadowlark',
+      'https://redgifs.com/ifr/quietgreenmeadowlark',
+      'https://v3.redgifs.com/watch/quietgreenmeadowlark',
+      'https://thumbs2.redgifs.com/QuietGreenMeadowLark-mobile.mp4',
     ]) {
-      expect(parse(redgifs, url)).toEqual({ id: 'palegreensamelcont' })
+      expect(parse(redgifs, url)).toEqual({ id: 'quietgreenmeadowlark' })
     }
-    expect(embedOf('https://www.redgifs.com/watch/palegreensamelcont').iframeSrc).toBe(
-      'https://www.redgifs.com/ifr/palegreensamelcont',
+    expect(embedOf('https://www.redgifs.com/watch/quietgreenmeadowlark').iframeSrc).toBe(
+      'https://www.redgifs.com/ifr/quietgreenmeadowlark',
     )
   })
 

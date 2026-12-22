@@ -17,6 +17,46 @@ describe('fixture scrubbing', () => {
     })
   })
 
+  it('replaces the login in a profile name, after u_', () => {
+    expect(scrub({ display_name: 'u_GregR', other: 'u_GregRite' }, 'GregR')).toEqual({
+      display_name: `u_${FIXTURE_USER}`,
+      other: 'u_GregRite',
+    })
+  })
+
+  it('drops what the account voted, saved, followed and wears', () => {
+    const post = (likes: boolean | null) => ({
+      likes,
+      saved: true,
+      hidden: true,
+      clicked: true,
+      visited: true,
+      user_is_subscriber: true,
+      user_has_favorited: true,
+      user_flair_text: 'Team',
+      user_flair_richtext: [{ e: 'text', t: 'Team' }],
+      user_is_banned: null,
+    })
+    const clean = scrub([post(true), post(true), post(true), post(null)], 'GregR') as Array<
+      ReturnType<typeof post>
+    >
+    for (const item of clean) {
+      expect(item).toMatchObject({
+        saved: false,
+        hidden: false,
+        clicked: false,
+        visited: false,
+        user_is_subscriber: false,
+        user_has_favorited: false,
+        user_flair_text: null,
+        user_flair_richtext: [],
+        user_is_banned: null,
+      })
+    }
+    // Votes are made up in turn, so the types still come out as true, false or null.
+    expect(clean.map((item) => item.likes)).toEqual([true, false, null, true])
+  })
+
   it('escapes regex characters in usernames', () => {
     expect(scrub({ a: 'a-b.c' }, 'a-b.c')).toEqual({ a: FIXTURE_USER })
   })

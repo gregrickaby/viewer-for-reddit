@@ -208,10 +208,10 @@ describe('setMembership', () => {
 
   it('removes a person without a lookup', async () => {
     await actions.setMembership(
-      form({ multi: 'news', subreddit: 'u_funsized-fucktoy', member: 'false' }),
+      form({ multi: 'news', subreddit: 'u_potted-basil', member: 'false' }),
     )
     expect(getProfile).not.toHaveBeenCalled()
-    expect(setMultiMembership).toHaveBeenCalledWith('news', 'u_funsized-fucktoy', false)
+    expect(setMultiMembership).toHaveBeenCalledWith('news', 'u_potted-basil', false)
   })
 
   it('removes without a lookup', async () => {

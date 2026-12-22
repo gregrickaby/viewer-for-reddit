@@ -1,5 +1,7 @@
+import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { Icon } from '@/components/design/icon'
 import type { MultiView, SubredditView } from '@/lib/view-models'
 import { renderServer } from '@/tests/helpers/render-server'
 import { multiView, subredditView } from '@/tests/helpers/views'
@@ -167,12 +169,24 @@ describe('/multis/[multi]', () => {
   })
 
   it('shows people as u/ links and removes them by member name', async () => {
-    state.multi = multiView({ subreddits: ['news', 'u_funsized-fucktoy'] })
+    state.multi = multiView({ subreddits: ['news', 'u_potted-basil'] })
     const out = await render()
-    expect(out).toContain('href="/user/funsized-fucktoy"')
-    expect(out).toContain('u/funsized-fucktoy</span>')
-    expect(out).toContain('aria-label="Remove u/funsized-fucktoy from News"')
+    expect(out).toContain('href="/user/potted-basil"')
+    expect(out).toContain('u/potted-basil</span>')
+    expect(out).toContain('aria-label="Remove u/potted-basil from News"')
     expect(out).toContain('Like r/pics or u/spez')
+  })
+
+  it('draws a community without a picture with the r/ icon, and a person with the person icon', async () => {
+    state.multi = multiView({ subreddits: ['news', 'u_potted-basil'] })
+    state.subscriptions = [subredditView({ name: 'aww', fullname: 't5_aww', icon: null })]
+    const rows = (await render()).split('<li').slice(1)
+    const icon = (name: 'community-fill' | 'you-filled', size: number) =>
+      renderToStaticMarkup(<Icon name={name} size={size} />)
+    expect(rows).toHaveLength(3)
+    expect(rows[0]).toContain(icon('community-fill', 40))
+    expect(rows[1]).toContain(icon('you-filled', 26))
+    expect(rows[2]).toContain(icon('community-fill', 40))
   })
 
   it('handles an empty multi and missing subscriptions', async () => {

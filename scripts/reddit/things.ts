@@ -10,6 +10,8 @@
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 
+import { ACCOUNT_CAPTURES } from './manifest'
+
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json }
 export interface JsonObject {
   [key: string]: Json
@@ -182,7 +184,7 @@ export async function extractThings({
   log = console.log,
 }: ExtractOptions): Promise<Map<string, Selection>> {
   const names = (await readdir(rawDir).catch(() => [] as string[]))
-    .filter((file) => file.endsWith('.json'))
+    .filter((file) => file.endsWith('.json') && !ACCOUNT_CAPTURES.has(file))
     .sort()
   if (names.length === 0) {
     throw new Error(`No fixtures in ${rawDir}. Capture them first: visit /api/dev/capture.`)
@@ -196,7 +198,6 @@ export async function extractThings({
   )
   const candidates = collectCandidates(files)
 
-  await rm(outDir, { recursive: true, force: true })
   await mkdir(schemaDir, { recursive: true })
 
   const results = new Map<string, Selection>()
@@ -204,6 +205,8 @@ export async function extractThings({
     const selection = selectSamples(samples)
     results.set(dir, selection)
     const target = path.join(outDir, dir)
+    // Only the kinds written here are replaced: the others are kept by hand.
+    await rm(target, { recursive: true, force: true })
     await mkdir(target, { recursive: true })
     await Promise.all(
       selection.selected.map((sample, index) =>

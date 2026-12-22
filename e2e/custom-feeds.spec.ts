@@ -92,3 +92,21 @@ test.describe('adding a community to a custom feed from search', () => {
     expect(await page.locator('[popover="auto"]:popover-open').count()).toBe(1)
   })
 })
+
+for (const width of [375, 768, 1280]) {
+  test(`the Add button is centered on its field, 8px after it, at ${width}px`, async ({
+    signedIn: page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('/multis/one')
+    const input = page.getByLabel('Add a community or person')
+    await expect(input).toBeVisible()
+    const field = (await input.locator('..').boundingBox())!
+    const add = (await page
+      .getByRole('button', { name: 'Add', exact: true })
+      .first()
+      .boundingBox())!
+    expect(add.y + add.height / 2).toBeCloseTo(field.y + field.height / 2, 0)
+    expect(add.x - (field.x + field.width)).toBeCloseTo(8, 0)
+  })
+}

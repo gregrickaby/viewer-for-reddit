@@ -1,5 +1,7 @@
+import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { Icon } from '@/components/design/icon'
 import type { CommentView, ListItem, Page, ProfileView, SubredditView } from '@/lib/view-models'
 import { renderServer } from '@/tests/helpers/render-server'
 import { html, multiView, postView, subredditView } from '@/tests/helpers/views'
@@ -239,6 +241,24 @@ describe('/subreddits', () => {
     expect(out).toContain('r/programming')
     expect(out).not.toContain('u/spez')
     expect(out).toContain('Leave r/programming?')
+  })
+
+  it('draws a community without a picture with the r/ icon, and a person with the person icon', async () => {
+    state.subscriptions = [
+      subredditView({ icon: null }),
+      subredditView({ name: 'spez', fullname: 't5_u', kind: 'user', icon: null }),
+    ]
+    const icon = (name: 'community-fill' | 'you-filled', size: number) =>
+      renderToStaticMarkup(<Icon name={name} size={size} />)
+    for (const [tab, expected] of [
+      ['communities', icon('community-fill', 40)],
+      ['people', icon('you-filled', 26)],
+    ] as const) {
+      const out = await renderServer(
+        <subscriptionsPage.default params={Promise.resolve({})} searchParams={search({ tab })} />,
+      )
+      expect(out).toContain(expected)
+    }
   })
 
   it('filters by name or title, and switches to people', async () => {

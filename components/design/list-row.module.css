@@ -32,6 +32,12 @@
     }
   }
 
+  .icon {
+    display: inline-flex;
+    inline-size: 40px;
+    block-size: 40px;
+  }
+
   .text {
     display: block;
     min-inline-size: 0;

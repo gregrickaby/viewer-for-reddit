@@ -172,6 +172,29 @@ describe('extractThings', () => {
     expect(log).toHaveBeenCalledTimes(2)
   })
 
+  it('leaves account captures out, and keeps the samples only they would write', async () => {
+    const rawDir = path.join(root, 'raw')
+    const outDir = path.join(root, 'things')
+    const schemaDir = path.join(root, 'schemas')
+    const fs = await import('node:fs/promises')
+    await fs.mkdir(rawDir)
+    await fs.mkdir(path.join(outDir, 'Me'), { recursive: true })
+    await writeFile(path.join(outDir, 'Me', '0000.json'), '{}')
+    const page = (id: string) =>
+      JSON.stringify({ kind: 'Listing', data: { children: [thing('t3', link(id))] } })
+    await writeFile(path.join(rawDir, 'all-top-day.json'), page('public'))
+    for (const name of ['saved', 'home-best', 'home-new', 'subs-mine', 'multis-mine']) {
+      await writeFile(path.join(rawDir, `${name}.json`), page(name))
+    }
+    await writeFile(path.join(rawDir, 'me.json'), JSON.stringify({ name: 'x', id: 'real' }))
+
+    const results = await extractThings({ rawDir, outDir, schemaDir, log: vi.fn() })
+
+    expect([...results.keys()]).toEqual(['Link'])
+    expect(await readdir(path.join(outDir, 'Link'))).toEqual(['0000.json'])
+    expect(await readFile(path.join(outDir, 'Me', '0000.json'), 'utf8')).toBe('{}')
+  })
+
   it('fails clearly when nothing has been captured', async () => {
     await expect(
       extractThings({

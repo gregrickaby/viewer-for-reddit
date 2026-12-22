@@ -44,6 +44,7 @@ export function SubscriptionRows({
               <LeaveButton kind={item.kind} name={item.name} />
             </div>
           }
+          community={item.kind === 'community'}
           description={previewText(item.description)}
           details={detailsOf(item)}
           href={item.href}
