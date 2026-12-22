@@ -23,6 +23,8 @@ const SLOP = 8
 const UPDATED_MS = 1000
 /** As long as the gap takes to close (pull-refresh.module.css). */
 const CLOSE_MS = 200
+/** This long with no scroll event, the scrolling and any momentum are over. */
+const SCROLL_IDLE_MS = 150
 const UNREACHABLE = "Couldn't reach the server. Try again."
 
 interface Drag {
@@ -83,6 +85,20 @@ function atTop(target: Element, scroller: HTMLElement | null): boolean {
   return (scroller ? scroller.scrollTop : window.scrollY) <= 0
 }
 
+/** Where the gap's box sits: what scrolls it, how far, and the gap's rendered height. */
+function measure(box: HTMLElement | null) {
+  const drawn = box?.firstElementChild
+  if (!box?.isConnected || !(drawn instanceof HTMLElement)) return null
+  const scroller = scrollRoot(box.parentElement)
+  const top = scroller ? scroller.scrollTop : window.scrollY
+  return { box, scroller, top, height: drawn.offsetHeight }
+}
+
+/** Scrolled far enough that the gap can go with the content staying where it is. */
+function isPast({ top, height }: { top: number; height: number }) {
+  return top > 0 && top >= height
+}
+
 /**
  * Pull to refresh in the installed app, on feeds and on an opened post: a finger dragged down
  * from the very top opens a gap, and letting go past 64px reads the page again, once per pull:
@@ -90,6 +106,10 @@ function atTop(target: Element, scroller: HTMLElement | null): boolean {
  * dropped read closes the gap, keeps the page and says so in a toast.
  *
  * The account menu's Refresh (`RefreshRow`) does the same, in a browser tab too.
+ *
+ * The gap counts towards the reader's place, so once they scroll away from it, or open a link
+ * while scrolled, it goes and the scroll position moves back by its height. It never moves
+ * under a finger.
  *
  * @summary pull to refresh in the installed app, and the menu's Refresh
  */
@@ -112,10 +132,49 @@ export function PullToRefresh() {
   /** The gap was closed on a dropped connection, so the answer has nothing left to show. */
   const abandoned = useRef(false)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  /** The gap's box while it is in the page. */
+  const shownBox = useRef<HTMLElement>(null)
+  const touching = useRef(false)
+  /** The gap was due to close while a finger was down. */
+  const owed = useRef(false)
+  /** The height the gap was headed for when it was stopped part way. */
+  const held = useRef<number>(null)
+  /** Waiting for the scroll to stop. */
+  const idle = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const resumeTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+
+  /** Takes the gap out at once, leaving the scroll at `top`. */
+  function drop(
+    { box, scroller }: { box: HTMLElement; scroller: HTMLElement | null },
+    top: number,
+  ) {
+    clearTimeout(timer.current)
+    clearTimeout(idle.current)
+    idle.current = undefined
+    owed.current = false
+    held.current = null
+    box.remove()
+    // A position, not a distance: where the browser anchors the scroll, this changes nothing.
+    ;(scroller ?? window).scrollTo({ top, behavior: 'instant' })
+    setGap(null)
+  }
 
   function close() {
     drag.current = null
     clearTimeout(timer.current)
+    if (touching.current) {
+      owed.current = true
+      return
+    }
+    // This close replaces whatever height a hold meant to go back to.
+    held.current = null
+    const at = measure(shownBox.current)
+    // Still scrolling: a position set now can be lost to momentum, so wait for the scroll to end.
+    if (at && isPast(at)) {
+      if (idle.current === undefined) return drop(at, at.top - at.height)
+      owed.current = true
+      return
+    }
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return setGap(null)
     setGap((current) => current && { ...current, height: 0, settling: true })
     timer.current = setTimeout(() => setGap(null), CLOSE_MS)
@@ -196,6 +255,91 @@ export function PullToRefresh() {
 
   useEffect(() => registerRefresh(() => onAsk()), [])
 
+  /** Stops a gap that is changing height where it is. */
+  function hold() {
+    const at = measure(shownBox.current)
+    if (!at || !gap?.settling || held.current !== null) return
+    held.current = gap.height
+    if (gap.height === 0) {
+      clearTimeout(timer.current)
+      owed.current = true
+    }
+    setGap((current) => current && { ...current, height: at.height, settling: false })
+  }
+
+  /** Carries on with what a finger or a scroll held up. */
+  function resume() {
+    if (touching.current) return
+    const height = held.current
+    held.current = null
+    if (owed.current) {
+      owed.current = false
+      close()
+    } else if (height !== null) {
+      setGap((current) => current && { ...current, height, settling: true })
+    }
+  }
+
+  function settle() {
+    idle.current = undefined
+    if (touching.current) return
+    const at = measure(shownBox.current)
+    if (!at) return
+    if (isPast(at)) drop(at, at.top - at.height)
+    else resume()
+  }
+
+  function awaitScrollEnd() {
+    clearTimeout(idle.current)
+    idle.current = setTimeout(settle, SCROLL_IDLE_MS)
+  }
+
+  const onScroll = useEffectEvent((event: Event) => {
+    const at = measure(shownBox.current)
+    if (!at || event.target !== (at.scroller ?? document) || at.top <= 0) return
+    hold()
+    awaitScrollEnd()
+  })
+
+  const onRelease = useEffectEvent(() => {
+    touching.current = false
+    // Later, so a tap's click lands on what was under the finger.
+    clearTimeout(resumeTimer.current)
+    resumeTimer.current = setTimeout(resume, CLOSE_MS)
+    if (measure(shownBox.current)) awaitScrollEnd()
+  })
+
+  const onHold = useEffectEvent((event: TouchEvent) => {
+    const target = event.target
+    if (!target) return
+    if (event.touches.length === 1) {
+      touching.current = true
+      clearTimeout(idle.current)
+      idle.current = undefined
+      clearTimeout(resumeTimer.current)
+      hold()
+    } else if (!touching.current) return
+    // On the target: a touch ends there even after a new answer has taken it off the page.
+    // A later finger is listened to as well: it can be the last one to lift.
+    const end = ((left: TouchEvent) => {
+      if (left.touches.length > 0) return
+      target.removeEventListener('touchend', end)
+      target.removeEventListener('touchcancel', end)
+      onRelease()
+    }) as EventListener
+    target.addEventListener('touchend', end)
+    target.addEventListener('touchcancel', end)
+  })
+
+  // Runs before the link navigates, so the place saved for Back doesn't count the gap.
+  const onLink = useEffectEvent((event: MouseEvent) => {
+    if (!(event.target instanceof Element) || !event.target.closest('a[href]')) return
+    const at = measure(shownBox.current)
+    if (!at || at.top <= 0) return
+    touching.current = false
+    drop(at, Math.max(0, at.top - at.height))
+  })
+
   const onStart = useEffectEvent((event: TouchEvent) => {
     if (event.touches.length !== 1) {
       if (drag.current?.locked) close()
@@ -238,6 +382,10 @@ export function PullToRefresh() {
       if (dy < SLOP) return
       current.locked = true
       clearTimeout(timer.current)
+      // This finger is pulling the gap, so nothing is held for it.
+      touching.current = false
+      owed.current = false
+      held.current = null
     }
     event.preventDefault()
     const height = gapFor(dy)
@@ -282,10 +430,36 @@ export function PullToRefresh() {
   useEffect(() => {
     if (!host || !parent) return
     parent.prepend(host)
-    return () => host.remove()
+    shownBox.current = host
+    return () => {
+      shownBox.current = null
+      owed.current = false
+      held.current = null
+      host.remove()
+    }
   }, [host, parent])
 
-  useEffect(() => () => clearTimeout(timer.current), [])
+  // A browser tab has no pull, but the menu's Refresh opens the same gap.
+  useEffect(() => {
+    // Capture: a post's own scroll doesn't bubble, and a link's click is read before it's followed.
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true })
+    document.addEventListener('touchstart', onHold, { passive: true })
+    document.addEventListener('click', onLink, { capture: true })
+    return () => {
+      document.removeEventListener('scroll', onScroll, { capture: true })
+      document.removeEventListener('touchstart', onHold)
+      document.removeEventListener('click', onLink, { capture: true })
+    }
+  }, [])
+
+  useEffect(
+    () => () => {
+      clearTimeout(timer.current)
+      clearTimeout(idle.current)
+      clearTimeout(resumeTimer.current)
+    },
+    [],
+  )
 
   return (
     <>

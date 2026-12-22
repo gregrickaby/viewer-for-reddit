@@ -368,3 +368,252 @@ describe('pull to refresh', () => {
     expect(read).not.toHaveBeenCalled()
   })
 })
+
+// The gap is above the feed, so the reader's place is counted with it until it goes.
+describe('a reader who scrolls away while the gap is up', () => {
+  const scrollTo = vi.fn()
+  /** The gap's rendered height, when it is part way through a transition. */
+  let midway: number | null
+
+  beforeEach(() => {
+    midway = null
+    scrollTo.mockReset()
+    vi.stubGlobal('scrollTo', scrollTo)
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return midway ?? (Number.parseFloat(this.style.height) || 0)
+    })
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  const advance = (ms: number) => act(async () => vi.advanceTimersByTime(ms))
+
+  function scrollPage(y: number, target: EventTarget = document) {
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: y })
+    act(() => {
+      target.dispatchEvent(new Event('scroll'))
+    })
+  }
+
+  /** A feed read and showing "Updated", with a link to tap. */
+  async function updated() {
+    const view = mount()
+    const link = document.createElement('a')
+    link.href = '#post'
+    view.card.after(link)
+    pull(view.card, 160)
+    await release(view.card)
+    expect(gap()!.textContent).toBe('Updated')
+    return { ...view, link }
+  }
+
+  /** The same, a second later: the gap is on its way to 0. */
+  async function closing() {
+    const view = await updated()
+    await advance(1000)
+    expect(gap()!.style.height).toBe('0px')
+    midway = 40
+    return view
+  }
+
+  const click = (target: Element) =>
+    act(() => {
+      target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+    })
+
+  it('loses the gap once scrolling stops, with the content left where it is', async () => {
+    await updated()
+    scrollPage(200)
+    await advance(100)
+    scrollPage(300)
+    await advance(100)
+    expect(gap()).not.toBeNull()
+    expect(scrollTo).not.toHaveBeenCalled()
+    await advance(100)
+    expect(gap()).toBeNull()
+    // A position, not a distance: a browser that anchors the scroll itself isn't moved twice.
+    expect(scrollTo.mock.calls).toEqual([[{ top: 236, behavior: 'instant' }]])
+  })
+
+  it('is left alone while a finger is still down', async () => {
+    const { card } = await updated()
+    touch(card, 'touchstart', [100, 400])
+    scrollPage(300)
+    await advance(2000)
+    expect(gap()!.style.height).toBe('64px')
+    expect(scrollTo).not.toHaveBeenCalled()
+    touch(card, 'touchend')
+    await advance(400)
+    expect(gap()).toBeNull()
+    expect(scrollTo.mock.calls).toEqual([[{ top: 236, behavior: 'instant' }]])
+  })
+
+  it('still closes when its time came mid-scroll and the reader scrolled back', async () => {
+    await updated()
+    for (let step = 0; step < 12; step++) {
+      scrollPage(300)
+      await advance(100)
+    }
+    scrollPage(30)
+    await advance(600)
+    expect(gap()).toBeNull()
+    expect(scrollTo).not.toHaveBeenCalled()
+  })
+
+  it('does not reopen a gap that began closing under a scroll within it', async () => {
+    await updated()
+    for (let step = 0; step < 9; step++) {
+      scrollPage(30)
+      await advance(100)
+    }
+    // The last event before the gap is due, and the scroll ends after it.
+    scrollPage(30)
+    await advance(110)
+    expect(gap()!.style.height).toBe('0px')
+    // Part way through the close, still taller than the scroll.
+    midway = 50
+    await advance(50)
+    expect(gap()?.style.height ?? '0px').toBe('0px')
+    midway = null
+    await advance(600)
+    expect(gap()).toBeNull()
+  })
+
+  it('keeps the gap while part of it is still in the scroll, then closes it as usual', async () => {
+    await updated()
+    scrollPage(30)
+    await advance(300)
+    expect(gap()).not.toBeNull()
+    await advance(1100)
+    expect(gap()).toBeNull()
+    expect(scrollTo).not.toHaveBeenCalled()
+  })
+
+  it('stops a close under way and takes off what is left of the gap', async () => {
+    await closing()
+    scrollPage(300)
+    expect(gap()!.style.height).toBe('40px')
+    await advance(200)
+    expect(gap()).toBeNull()
+    expect(scrollTo.mock.calls).toEqual([[{ top: 260, behavior: 'instant' }]])
+  })
+
+  it('loses the gap while the read is still on its way, and still hears the answer', async () => {
+    let finish!: (value: unknown) => void
+    read.mockReturnValue(new Promise((resolve) => (finish = resolve)))
+    const { card } = mount()
+    pull(card, 160)
+    await release(card)
+    scrollPage(300)
+    await advance(200)
+    expect(gap()).toBeNull()
+    await act(async () => finish({ error: null, apply }))
+    expect(screen.getByRole('status').textContent).toBe('Updated')
+    expect(gap()).toBeNull()
+  })
+
+  it.each([
+    ['held open', updated, 236],
+    ['closing', closing, 260],
+  ])('takes the gap off the place it leaves when a link is opened, %s', async (_, open, top) => {
+    const { link } = await open()
+    scrollPage(300)
+    click(link)
+    expect(gap()).toBeNull()
+    expect(scrollTo.mock.calls).toEqual([[{ top, behavior: 'instant' }]])
+  })
+
+  it('leaves from the top when the link is opened within the gap', async () => {
+    const { link } = await updated()
+    scrollPage(30)
+    click(link)
+    expect(gap()).toBeNull()
+    expect(scrollTo.mock.calls).toEqual([[{ top: 0, behavior: 'instant' }]])
+  })
+
+  it('works on the scroller of a post on a touch screen, not on the window', async () => {
+    window.history.replaceState(null, '', '/r/pics/comments/abc/title')
+    const stack = document.createElement('div')
+    stack.dataset.postStack = ''
+    stack.innerHTML = '<div data-scroll-root style="overflow-y: auto"><p>Post</p></div>'
+    const { card } = mount()
+    card.parentElement!.prepend(stack)
+    render(<OpenPost />)
+    const root = stack.firstElementChild as HTMLElement
+    root.checkVisibility = () => true
+    const rootScrollTo = vi.fn()
+    root.scrollTo = rootScrollTo
+    unregister.push(registerPullRead(read, true))
+    const text = root.firstElementChild!
+    pull(text, 160)
+    await release(text)
+    expect(root.contains(gap())).toBe(true)
+
+    // The page under the post scrolling says nothing about the post.
+    scrollPage(300)
+    await advance(200)
+    expect(gap()).not.toBeNull()
+
+    Object.defineProperty(root, 'scrollTop', { configurable: true, value: 200 })
+    act(() => {
+      root.dispatchEvent(new Event('scroll'))
+    })
+    await advance(200)
+    expect(gap()).toBeNull()
+    expect(rootScrollTo.mock.calls).toEqual([[{ top: 136, behavior: 'instant' }]])
+    expect(scrollTo).not.toHaveBeenCalled()
+  })
+
+  it('holds a closing gap still under a finger, so a tap lands where it was aimed', async () => {
+    const { link } = await closing()
+    touch(link, 'touchstart', [100, 100])
+    expect(gap()!.style.height).toBe('40px')
+    expect(gap()!.className).not.toContain('settling')
+    await advance(1000)
+    expect(gap()!.style.height).toBe('40px')
+    touch(link, 'touchend')
+    // The tap's click comes before anything moves.
+    expect(gap()!.style.height).toBe('40px')
+    midway = null
+    await advance(500)
+    expect(gap()).toBeNull()
+  })
+
+  it.each(['touchend', 'touchcancel'])(
+    'stays held until the last finger has gone, by %s',
+    async (type) => {
+      const { card, link } = await closing()
+      /** One finger of several leaving: `left` are still down. */
+      const lift = (target: Element, left: number) => {
+        const event = new Event(type, { bubbles: true })
+        Object.defineProperty(event, 'touches', { value: Array.from({ length: left }) })
+        act(() => {
+          target.dispatchEvent(event)
+        })
+      }
+      touch(link, 'touchstart', [100, 100])
+      touch(card, 'touchstart', [100, 100], [200, 200])
+      lift(link, 1)
+      await advance(1000)
+      expect(gap()!.style.height).toBe('40px')
+      lift(card, 0)
+      midway = null
+      await advance(500)
+      expect(gap()).toBeNull()
+    },
+  )
+
+  it('does not start closing under a finger', async () => {
+    const { card } = await updated()
+    touch(card, 'touchstart', [100, 100])
+    await advance(2000)
+    expect(gap()!.style.height).toBe('64px')
+    touch(card, 'touchend')
+    await advance(500)
+    expect(gap()).toBeNull()
+  })
+})

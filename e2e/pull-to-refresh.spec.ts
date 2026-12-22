@@ -42,6 +42,9 @@ test('a pull reads the feed, then a post over it, then the feed again', async ({
     await expect(updated(page)).toHaveCount(1, { timeout: 2000 })
   }).toPass()
 
+  // A title clicked while the gap still moved it left the feed scrolled in CI, and the last pull
+  // here has to start from the top.
+  await expect(page.locator('[data-pull-gap]')).toHaveCount(0)
   await titles.first().click()
   await page.waitForURL(/\/comments\//)
   const post = page.locator('[data-post-stack] article').first()
