@@ -22,6 +22,6 @@ CC BY 3.0, by the Blender Foundation (<https://peach.blender.org>, <https://crea
 
 - Big Buck Bunny, the still `embed-big-buck-bunny.jpg` is YouTube's own thumbnail for <https://www.youtube.com/watch?v=aqz-KE-bpKQ> (<https://i.ytimg.com/vi/aqz-KE-bpKQ/hq720.jpg>), resized to 1200px wide. The YouTube embed stories play this video.
 
-The Redgifs stories show a real clip's poster, loaded from Redgifs only after the cover opens (<https://www.redgifs.com/watch/secondhandbrokengar>); `blurred-embed-redgifs.jpg` is a 64px-wide blurred copy of it, the NSFW cover.
+The Redgifs stories show a real clip's poster, loaded from Redgifs only after the cover opens (<https://www.redgifs.com/watch/secondhandbrokengar>). The NSFW cover over it, `blurred-embed-redgifs.jpg`, is not made from the clip: it is a 64px-wide blurred copy of Matthew Wiebe's pug photo (`image-9-16.jpg`).
 
 The posters, the blurred copies (`blurred-*.jpg`, 64px wide, used as the NSFW covers), the community pictures (`avatar-*.jpg`) and the link thumbnail (`thumb-1.jpg`) are made from the files above: stills from the videos and crops of the photos.

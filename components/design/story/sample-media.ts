@@ -156,7 +156,7 @@ export function sampleBigBuckBunny() {
   }
 }
 
-/** A 64px-wide blurred copy of the Redgifs clip's poster (`REDGIFS.poster`), for the NSFW cover, so the sharp poster stays remote. */
+/** The NSFW cover over the Redgifs clip: a blurred sample photo, so nothing of the clip is stored here. */
 export function sampleRedgifsBlurred() {
   return file('blurred-embed-redgifs.jpg')
 }
