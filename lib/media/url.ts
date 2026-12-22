@@ -1,5 +1,8 @@
 import 'server-only'
 
+import { env } from '@/lib/env'
+import { plainPath } from '@/lib/plain-path'
+
 /*
  * Every media URL goes through here.
  * Hosts match exactly, or by suffix when the entry starts with a dot, so
@@ -30,11 +33,23 @@ export function safeMediaUrl(
   return hostMatches(url.hostname, hosts) ? url.href : null
 }
 
-/** An outbound link the user may follow: http or https, any host. */
+/** An outbound link the user may follow: http or https, any host but this site's own API. */
 export function safeLinkUrl(raw: unknown): string | null {
   const url = parse(raw)
   if (!url || (url.protocol !== 'https:' && url.protocol !== 'http:')) return null
-  return url.href
+  return isOwnApiUrl(url) ? null : url.href
+}
+
+/**
+ * Whether an address leads to this site's own `/api/`. Reddit content never links there:
+ * those addresses act for the signed-in reader. A relative address is read as this site's.
+ */
+export function isOwnApiUrl(raw: string | URL): boolean {
+  const url = URL.parse(String(raw).trim(), env.BASE_URL)
+  if (!url) return false
+  const host = (name: string) => name.replace(/\.$/, '').replace(/^www\./, '')
+  if (host(url.hostname) !== host(new URL(env.BASE_URL).hostname)) return false
+  return /^\/api(?:\/|$)/.test(plainPath(url.pathname))
 }
 
 function parse(raw: unknown): URL | null {

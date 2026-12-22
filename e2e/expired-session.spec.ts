@@ -11,7 +11,7 @@ const ENDED = 'Reddit needs you to sign in again.'
 /** The access token is gone and Reddit turns the refresh token down, so the proxy asks and hears no. */
 async function revoke(page: Page, mock: { control(options: { revoked: boolean }): Promise<void> }) {
   await mock.control({ revoked: true })
-  await page.context().clearCookies({ name: 'rv_at' })
+  await page.context().clearCookies({ name: '__Host-rv_at' })
 }
 
 const scrollToEnd = (page: Page) =>
@@ -98,7 +98,7 @@ test('reloading after a background request ended the session says it ended, once
     await field.fill('')
     await field.fill('pics')
     const names = (await page.context().cookies()).map((cookie) => cookie.name)
-    expect(names).not.toContain('rv_rt')
+    expect(names).not.toContain('__Host-rv_rt')
   }).toPass()
   await page.reload()
   await expect(page).toHaveURL(/error=session_expired/)

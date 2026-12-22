@@ -7,6 +7,7 @@ import { redirect } from 'next/navigation'
 import { COMMENT_MAX_CHARS } from '@/components/islands/composer-copy'
 import type { ActionResult } from '@/lib/actions/result'
 import { formText, invalid, runAction, sessionEnded } from '@/lib/actions/run-action'
+import { expiredSignOutUrl, rememberPath } from '@/lib/auth/ended'
 import { getUsername } from '@/lib/auth/session'
 import { isCommentFullname, isThingId, isVotableFullname } from '@/lib/reddit/names'
 import { waitForComment } from '@/lib/reddit/thread'
@@ -38,7 +39,7 @@ async function scripted(): Promise<boolean> {
  */
 async function withoutSession(keepPage: boolean): Promise<ActionResult<never> | null> {
   if (await getUsername()) return null
-  if (!keepPage) redirect('/api/auth/signout?reason=expired')
+  if (!keepPage) redirect(expiredSignOutUrl(await rememberPath()))
   return sessionEnded()
 }
 

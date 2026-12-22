@@ -165,7 +165,7 @@ describe('proxy: token refresh', () => {
     // …and downstream code sees it on the same request via the override headers.
     expect(response.headers.get('x-middleware-override-headers')).toContain('cookie')
     const forwarded = response.headers.get('x-middleware-request-cookie') ?? ''
-    const sealed = /rv_at=([^;]+)/.exec(forwarded)?.[1]
+    const sealed = new RegExp(`${ACCESS_COOKIE}=([^;]+)`).exec(forwarded)?.[1]
     expect((await unsealAccess(sealed))?.accessToken).toBe('new-access')
   })
 
@@ -344,5 +344,104 @@ describe('proxy: a rejected token met by a request behind the page', () => {
   it('clears an earlier marker on that page load, so it is not said twice', async () => {
     const response = await rejected(DOCUMENT, '; rv_ended=1')
     expect(response.headers.getSetCookie()).toContain('rv_ended=; Path=/; Max-Age=0; Secure')
+  })
+})
+
+describe('proxy: session cookies and ended sessions', () => {
+  const DOCUMENT = { accept: 'text/html,application/xhtml+xml,*/*;q=0.8' }
+  const revoked = () => mockTokenResponse({ error: 'invalid_grant' }, 400)
+  const stale = () => cookieHeader({ access: 'stale', refresh: true })
+  const locationOf = (response: Response) => new URL(response.headers.get('location')!)
+
+  it('keeps the page to return to when the grant was revoked, and does not repeat a form post', async () => {
+    revoked()
+    const response = await proxy(request('/r/pics?sort=top', await stale(), 'GET', DOCUMENT))
+    expect(response.status).toBe(303)
+    expect(locationOf(response).searchParams.get('next')).toBe('/r/pics?sort=top')
+    const posted = await proxy(request('/settings', await stale(), 'POST'))
+    expect(posted.status).toBe(303)
+  })
+
+  it('expires the session cookies in a way a browser accepts for `__Host-` names', async () => {
+    revoked()
+    const response = await proxy(request('/home', await stale(), 'GET', DOCUMENT))
+    for (const name of [ACCESS_COOKIE, REFRESH_COOKIE]) {
+      const cookie = response.headers.getSetCookie().find((set) => set.startsWith(`${name}=;`))
+      expect(cookie).toContain('Secure')
+      expect(cookie).toContain('Path=/')
+    }
+  })
+
+  it.each(['/about', '/donate', '/no-such-page', '/signout'])(
+    'shows %s to a reader whose access was revoked, without the session',
+    async (path) => {
+      revoked()
+      const response = await proxy(request(path, await stale(), 'GET', DOCUMENT))
+      expect(response.headers.get('location')).toBeNull()
+      expect(response.headers.get('x-middleware-request-cookie')).toBe('')
+      expect(response.headers.getSetCookie().join()).toContain(`${REFRESH_COOKIE}=;`)
+    },
+  )
+
+  it('does not ask Reddit for a token on the way through the sign-in routes', async () => {
+    const fetchMock = revoked()
+    const response = await proxy(request('/api/auth/login?next=/saved', await stale()))
+    expect(response.headers.get('location')).toBeNull()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('clears the old cookie names', async () => {
+    const response = await proxy(request('/about', 'rv_at=a; rv_rt=b'))
+    expect(response.headers.getSetCookie()).toEqual([
+      'rv_at=; Path=/; Max-Age=0; Secure',
+      'rv_rt=; Path=/; Max-Age=0; Secure',
+    ])
+  })
+
+  it('tells the page which address was asked for, whatever the client sent', async () => {
+    const cookie = await cookieHeader({ access: 'fresh', refresh: true })
+    const response = await proxy(
+      request('/saved?t=week', cookie, 'GET', { 'x-rv-path': '/elsewhere' }),
+    )
+    expect(response.headers.get('x-middleware-request-x-rv-path')).toBe('/saved?t=week')
+  })
+
+  it.each(['denied', 'state', 'exchange'])(
+    'shows a signed-in reader why signing in again failed (%s)',
+    async (error) => {
+      const cookie = await cookieHeader({ access: 'fresh', refresh: true })
+      const response = await proxy(request(`/?error=${error}`, cookie))
+      expect(response.headers.get('location')).toBeNull()
+    },
+  )
+
+  it('logs why a refresh failed, without any token', async () => {
+    mockTokenResponse({ message: 'down' }, 503)
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    await proxy(request('/home', await stale()))
+    const logged = JSON.stringify(warn.mock.calls)
+    expect(logged).toContain('token refresh failed')
+    expect(logged).toContain('503')
+    expect(logged).not.toContain('old-access')
+    expect(logged).not.toContain('"rt"')
+    warn.mockRestore()
+  })
+
+  it('keeps a response that sets session cookies out of every cache', async () => {
+    mockTokenResponse({
+      access_token: 'new',
+      token_type: 'bearer',
+      expires_in: 3600,
+      scope: 'read',
+    })
+    const response = await proxy(request('/about', await stale()))
+    expect(response.headers.get('cache-control')).toBe('private, no-store')
+  })
+
+  it('keeps a signed-in page out of every cache', async () => {
+    const cookie = await cookieHeader({ access: 'fresh', refresh: true })
+    const response = await proxy(request('/r/x/comments/id/a.css', cookie))
+    expect(response.headers.get('cache-control')).toBe('private, no-store')
+    expect((await proxy(request('/about'))).headers.get('cache-control')).toBeNull()
   })
 })

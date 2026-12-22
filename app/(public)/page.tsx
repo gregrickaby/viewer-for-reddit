@@ -23,17 +23,29 @@ export const metadata: Metadata = {
   openGraph: { ...OPEN_GRAPH, url: '/' },
 }
 
+const REDDIT_APPS = 'https://www.reddit.com/prefs/apps'
+
 const ERROR_MESSAGES = {
   denied: "Sign-in was cancelled on Reddit. Try again when you're ready.",
   state: 'That sign-in attempt expired or was already used. Please try again.',
   exchange: "Reddit didn't finish signing you in. Please try again in a moment.",
   session_expired: 'Your session ended. Sign in again to pick up where you left off.',
+  revoke_failed: (
+    <span>
+      You&apos;re signed out, but Reddit didn&apos;t confirm that it removed this app&apos;s access.
+      Remove it in your{' '}
+      <a href={REDDIT_APPS} rel="noopener noreferrer" target="_blank">
+        Reddit app settings
+      </a>
+      .
+    </span>
+  ),
 } as const
 
 type ErrorCode = keyof typeof ERROR_MESSAGES
 
 function isErrorCode(value: unknown): value is ErrorCode {
-  return typeof value === 'string' && value in ERROR_MESSAGES
+  return typeof value === 'string' && Object.hasOwn(ERROR_MESSAGES, value)
 }
 
 /** Plain GET form so sign-in works before hydration or without JavaScript. */
@@ -109,7 +121,7 @@ export default function LandingPage({ searchParams }: PageProps<'/'>) {
             Reddit ended public API access in June 2026, so you need to sign in before this site can
             show you anything. You approve access on reddit.com, and your password stays there. You
             can remove access anytime in your{' '}
-            <a href="https://www.reddit.com/prefs/apps" rel="noopener noreferrer" target="_blank">
+            <a href={REDDIT_APPS} rel="noopener noreferrer" target="_blank">
               Reddit app settings
             </a>
             .

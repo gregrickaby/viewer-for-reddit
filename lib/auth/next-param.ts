@@ -1,9 +1,21 @@
 import 'server-only'
 
+import { plainPath } from '@/lib/plain-path'
+
+/** The request header the proxy sets to the address asked for, for the sign-in that follows. */
+export const PATH_HEADER = 'x-rv-path'
+
+/** Keeps the sealed cookie that carries `next` through Reddit under the browser's 4 KB. */
+const MAX_LENGTH = 2048
+
+/** Addresses that do something to the session, which signing in must not lead to. */
+const SESSION_PATHS = /^\/(?:api|signout)(?:\/|$)/
+
 /**
  * Accept a post-login redirect target only if it is a same-origin relative path.
  * Anything else (absolute URLs, protocol-relative `//host`, backslash tricks,
- * encoded variants) falls back, preventing open redirects.
+ * encoded variants) falls back, preventing open redirects. So do `/api/` and `/signout`.
+ * A long address loses its query, then gives way to the fallback.
  */
 export function safeNext(value: string | null | undefined, fallback = '/home'): string {
   if (!value) return fallback
@@ -32,7 +44,9 @@ export function safeNext(value: string | null | undefined, fallback = '/home'): 
   const url = new URL(value, 'https://app.invalid')
   if (url.origin !== 'https://app.invalid') return fallback
 
-  if (url.pathname.startsWith('//')) return fallback
+  if (url.pathname.startsWith('//') || SESSION_PATHS.test(plainPath(url.pathname))) return fallback
 
-  return `${url.pathname}${url.search}${url.hash}`
+  const next = `${url.pathname}${url.search}${url.hash}`
+  if (next.length <= MAX_LENGTH) return next
+  return url.pathname.length <= MAX_LENGTH ? url.pathname : fallback
 }

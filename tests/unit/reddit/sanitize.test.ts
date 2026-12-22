@@ -238,3 +238,27 @@ describe('resolveRedditLink', () => {
     expect(resolveRedditLink('ftp://example.com')).toBeNull()
   })
 })
+
+describe("sanitizeRedditHtml: the site's own API", () => {
+  it.each([
+    'https://localhost:3000/api/auth/signout',
+    'http://LOCALHOST:3000/api/auth/signout',
+    '//localhost:3000/api/auth/signout',
+    'https://www.localhost./API/auth/signout',
+    'https://localhost:3000/%61pi/auth/signout',
+    'https://localhost:3000/api%2Fauth%2Fsignout',
+    'https://localhost:3000/%2561pi/auth/signout',
+    'https://localhost:3000//api/auth/signout',
+    'https:\\\\localhost:3000\\api\\auth\\signout',
+    '/api/auth/signout',
+  ])('shows the text of a link to %s, without the link', (href) => {
+    expect(sanitizeRedditHtml(`<p><a href="${href}">here</a></p>`)).toBe('<p><span>here</span></p>')
+  })
+
+  it.each(['https://localhost:3000/about', 'https://example.org/api/auth/signout'])(
+    'still links %s',
+    (href) => {
+      expect(sanitizeRedditHtml(`<a href="${href}">here</a>`)).toContain('<a href=')
+    },
+  )
+})

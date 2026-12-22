@@ -4,18 +4,23 @@ import {
   ACCESS_COOKIE,
   cookieOptions,
   ENDED_COOKIE,
+  expiredCookie,
   needsRefresh,
+  OLD_SESSION_COOKIES,
   REFRESH_COOKIE,
   REFRESH_MAX_AGE,
   sealAccess,
   sealRefresh,
   secondsUntil,
+  sessionCookie,
   unsealAccess,
   unsealRefresh,
 } from '@/lib/auth/cookies'
+import { PATH_HEADER } from '@/lib/auth/next-param'
 import { refreshAccessToken } from '@/lib/auth/oauth'
 import { postIdOf } from '@/lib/back-label'
 import { env } from '@/lib/env'
+import { logger } from '@/lib/logger'
 import { securityHeaders } from '@/lib/security/headers'
 import { isPrivatePath, PUBLIC_PAGES } from '@/lib/site'
 
@@ -24,6 +29,9 @@ const PUBLIC_PATHS = new Set<string>([...PUBLIC_PAGES, '/manifest.webmanifest', 
 function isPublicPath(pathname: string): boolean {
   return PUBLIC_PATHS.has(pathname) || pathname.startsWith('/api/auth/')
 }
+
+/** Why signing in failed, shown on the landing page even to a reader who is signed in. */
+const SIGN_IN_ERRORS = new Set(['denied', 'state', 'exchange'])
 
 interface OutgoingCookie {
   name: string
@@ -43,24 +51,37 @@ export async function proxy(request: NextRequest) {
   const refresh = await unsealRefresh(request.cookies.get(REFRESH_COOKIE)?.value)
   const access = await unsealAccess(request.cookies.get(ACCESS_COOKIE)?.value)
   const outgoing: OutgoingCookie[] = []
+  // Over whatever the client sent.
+  request.headers.set(PATH_HEADER, `${pathname}${search}`)
 
-  if (refresh && needsRefresh(access)) {
+  // The sign-in routes set and clear the session themselves.
+  if (refresh && !pathname.startsWith('/api/auth/') && needsRefresh(access)) {
     const result = await refreshAccessToken(refresh.refreshToken)
 
     if (result.kind === 'invalid_grant') {
-      if (request.method === 'POST' && request.headers.has('next-action')) {
-        return withoutSession(request)
-      }
+      const isAction = request.method === 'POST' && request.headers.has('next-action')
+      // A page anyone may read is shown, without the session.
+      const isOpen = pathname !== '/' && (isPublicPath(pathname) || !isPrivatePath(pathname))
+      if (isAction || isOpen) return withoutSession(request)
       const url = new URL('/', request.url)
       url.searchParams.set('error', 'session_expired')
-      const response = NextResponse.redirect(url)
-      response.cookies.delete(ACCESS_COOKIE)
-      response.cookies.delete(REFRESH_COOKIE)
+      if (request.method === 'GET' && isPrivatePath(pathname)) {
+        url.searchParams.set('next', `${pathname}${search}`)
+      }
+      // 303, so a form post is not sent again to the landing page.
+      const response = NextResponse.redirect(url, 303)
+      response.cookies.delete(sessionCookie(ACCESS_COOKIE))
+      response.cookies.delete(sessionCookie(REFRESH_COOKIE))
       // After `cookies.delete`, which would drop a header added by hand. A page load shows
       // the message now. Anything else, such as a prefetch, leaves a note for the next one.
       if (!isPageLoad(request)) markEnded(response)
       else if (request.cookies.has(ENDED_COOKIE)) clearEnded(response)
-      return withSecurityHeaders(response)
+      return finish(request, response, true)
+    }
+
+    if (result.kind === 'error') {
+      // `error` is Reddit's code or the fetch failure's message, never a token.
+      logger.warn('[auth] token refresh failed', { status: result.status, error: result.error })
     }
 
     if (result.kind === 'ok') {
@@ -98,7 +119,11 @@ export async function proxy(request: NextRequest) {
     response = NextResponse.redirect(url)
     // Only a page load shows the reader the message. A prefetch leaves the note for one.
     if (ended && isPageLoad(request)) clearEnded(response)
-  } else if (signedIn && pathname === '/') {
+  } else if (
+    signedIn &&
+    pathname === '/' &&
+    !SIGN_IN_ERRORS.has(request.nextUrl.searchParams.get('error') ?? '')
+  ) {
     response = NextResponse.redirect(new URL('/home', request.url))
   } else {
     if (isSamePost(request)) request.headers.delete('next-url')
@@ -110,7 +135,7 @@ export async function proxy(request: NextRequest) {
   }
   // Signed in again. After `cookies.set`, which would drop a header added by hand.
   if (signedIn && request.cookies.has(ENDED_COOKIE)) clearEnded(response)
-  return withSecurityHeaders(response)
+  return finish(request, response, outgoing.length > 0 || (signedIn && isPrivatePath(pathname)))
 }
 
 /**
@@ -124,9 +149,22 @@ function withoutSession(request: NextRequest): NextResponse {
   request.cookies.delete(REFRESH_COOKIE)
   const response = NextResponse.next({ request: { headers: request.headers } })
   for (const name of [ACCESS_COOKIE, REFRESH_COOKIE]) {
-    response.headers.append('set-cookie', `${name}=; Path=/; Max-Age=0; Secure`)
+    response.headers.append('set-cookie', expiredCookie(name))
   }
   markEnded(response)
+  return finish(request, response, true)
+}
+
+/**
+ * What every response gets: the security headers, `no-store` when it is one reader's own
+ * (`personal`), and the end of any session cookie under its old name. Call it after the last
+ * `response.cookies` change, which would drop a header added by hand.
+ */
+function finish(request: NextRequest, response: NextResponse, personal: boolean): NextResponse {
+  for (const name of OLD_SESSION_COOKIES) {
+    if (request.cookies.has(name)) response.headers.append('set-cookie', expiredCookie(name))
+  }
+  if (personal) response.headers.set('Cache-Control', 'private, no-store')
   return withSecurityHeaders(response)
 }
 
@@ -145,7 +183,7 @@ function markEnded(response: NextResponse) {
 
 /** A plain header, so Next doesn't render the page again for it. */
 function clearEnded(response: NextResponse) {
-  response.headers.append('set-cookie', `${ENDED_COOKIE}=; Path=/; Max-Age=0; Secure`)
+  response.headers.append('set-cookie', expiredCookie(ENDED_COOKIE))
 }
 
 /**

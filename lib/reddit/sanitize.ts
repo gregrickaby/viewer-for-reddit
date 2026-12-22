@@ -3,6 +3,7 @@ import 'server-only'
 import sanitizeHtml from 'sanitize-html'
 
 import { inlineMedia } from '@/lib/media/inline'
+import { isOwnApiUrl } from '@/lib/media/url'
 import type { SafeHtml } from '@/lib/view-models'
 
 import { resolveRedditLink } from './links'
@@ -27,7 +28,8 @@ const alignedCell: sanitizeHtml.Transformer = (tagName, attribs) => {
 
 /** Internal links stay in-app; external ones open safely in a new tab; unsafe ones lose the link. */
 const rewriteLink: sanitizeHtml.Transformer = (tagName, attribs) => {
-  const resolved = attribs.href ? resolveRedditLink(attribs.href) : null
+  const resolved =
+    attribs.href && !isOwnApiUrl(attribs.href) ? resolveRedditLink(attribs.href) : null
   if (!resolved) return { tagName: 'span', attribs: {} }
   const kept: Attributes = { href: resolved.href }
   if (!resolved.internal) {

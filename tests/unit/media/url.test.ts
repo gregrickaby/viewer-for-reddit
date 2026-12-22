@@ -61,3 +61,11 @@ describe('safeLinkUrl', () => {
     expect(safeLinkUrl(undefined)).toBeNull()
   })
 })
+
+describe("safeLinkUrl: the site's own API", () => {
+  it('refuses it, so a link post cannot point there', async () => {
+    const { safeLinkUrl } = await import('@/lib/media/url')
+    expect(safeLinkUrl('https://localhost:3000/api/auth/signout')).toBeNull()
+    expect(safeLinkUrl('https://localhost:3000/about')).toBe('https://localhost:3000/about')
+  })
+})

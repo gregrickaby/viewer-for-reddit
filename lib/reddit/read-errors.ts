@@ -2,6 +2,8 @@ import 'server-only'
 
 import { notFound, redirect, unstable_rethrow } from 'next/navigation'
 
+import { expiredSignOutUrl } from '@/lib/auth/ended'
+
 import {
   RedditAuthError,
   RedditForbiddenError,
@@ -18,7 +20,7 @@ import {
  */
 export function handleReadError(error: unknown): ForbiddenReason {
   unstable_rethrow(error)
-  if (error instanceof RedditAuthError) redirect('/api/auth/signout?reason=expired')
+  if (error instanceof RedditAuthError) redirect(expiredSignOutUrl())
   if (error instanceof RedditNotFoundError) notFound()
   if (error instanceof RedditForbiddenError) return error.reason
   throw error

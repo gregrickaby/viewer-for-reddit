@@ -139,6 +139,20 @@ export async function revokeToken(refreshToken: string): Promise<boolean> {
   }
 }
 
+/** Whether Reddit turns this access token down. False when Reddit can't say. */
+export async function isTokenRejected(accessToken: string): Promise<boolean> {
+  try {
+    const response = await fetch(new URL('/api/v1/me?raw_json=1', env.REDDIT_API_BASE), {
+      headers: { Authorization: `Bearer ${accessToken}`, 'User-Agent': env.USER_AGENT },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(OAUTH_TIMEOUT_MS),
+    })
+    return response.status === 401
+  } catch {
+    return false
+  }
+}
+
 /**
  * Username lookup for the OAuth callback, before any session cookie exists.
  * Everything else goes through the Data Access Layer.

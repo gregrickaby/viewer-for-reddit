@@ -2,6 +2,7 @@ import 'server-only'
 
 import { redirect, unstable_rethrow } from 'next/navigation'
 
+import { expiredSignOutUrl, rememberPath } from '@/lib/auth/ended'
 import { inPlace } from '@/lib/auth/in-place'
 import { SessionUnavailableError } from '@/lib/auth/session'
 import { logger } from '@/lib/logger'
@@ -64,7 +65,7 @@ export async function runAction<T>(
     unstable_rethrow(error)
     if (error instanceof RedditAuthError) {
       if (keepPage) return sessionEnded()
-      redirect('/api/auth/signout?reason=expired')
+      redirect(expiredSignOutUrl(await rememberPath()))
     }
     return { ok: false, error: describe(error, write) }
   }

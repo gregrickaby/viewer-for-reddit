@@ -12,8 +12,14 @@ import { env } from '@/lib/env'
  * not import `next/headers`.
  */
 
-export const ACCESS_COOKIE = 'rv_at'
-export const REFRESH_COOKIE = 'rv_rt'
+/*
+ * `__Host-` names can only be set by this host, so a sibling subdomain can't plant a session.
+ * A browser ignores a `Set-Cookie` for them without `Secure` and `Path=/`, deletions included.
+ */
+export const ACCESS_COOKIE = '__Host-rv_at'
+export const REFRESH_COOKIE = '__Host-rv_rt'
+/** The session cookies' earlier names, cleared wherever a browser still sends one. */
+export const OLD_SESSION_COOKIES = ['rv_at', 'rv_rt'] as const
 export const OAUTH_COOKIE = 'rv_oauth'
 /** Says only that a session ended behind the page, so the next page load can say so. */
 export const ENDED_COOKIE = 'rv_ended'
@@ -97,6 +103,16 @@ export function cookieOptions(maxAgeSeconds: number, path = '/') {
     path,
     maxAge: maxAgeSeconds,
   } as const
+}
+
+/** What `cookies().delete` needs to remove a session cookie. */
+export function sessionCookie(name: string) {
+  return { name, path: '/', secure: true }
+}
+
+/** A `Set-Cookie` header that removes a cookie set with `Path=/`. */
+export function expiredCookie(name: string): string {
+  return `${name}=; Path=/; Max-Age=0; Secure`
 }
 
 /** Whether the access token is missing, expired, or about to expire. */

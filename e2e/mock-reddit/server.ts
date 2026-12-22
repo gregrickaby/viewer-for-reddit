@@ -557,6 +557,9 @@ async function readForm(request: IncomingMessage): Promise<Json> {
   return Object.fromEntries(new URLSearchParams(text))
 }
 
+/** Access tokens handed out. A reset keeps them: a signed-in browser outlives it. */
+const issued = new Set<string>()
+
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 async function handle(request: IncomingMessage, response: ServerResponse) {
@@ -608,8 +611,10 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     if (state.revoked && form.grant_type === 'refresh_token') {
       return send(response, 400, { error: 'invalid_grant' })
     }
+    const accessToken = `mock-access-${Date.now()}`
+    issued.add(accessToken)
     return send(response, 200, {
-      access_token: `mock-access-${Date.now()}`,
+      access_token: accessToken,
       token_type: 'bearer',
       expires_in: 3600,
       scope: SCOPES.filter((scope) => !state.omitScope.split(' ').includes(scope)).join(' '),
@@ -617,6 +622,11 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     })
   }
   if (p === '/api/v1/revoke_token') return send(response, 200, {})
+
+  // Everything from here is the API (oauth.reddit.com), which takes only a token from above.
+  if (!issued.has(/^Bearer (.+)$/.exec(request.headers.authorization ?? '')?.[1] ?? '')) {
+    return send(response, 401, { message: 'Unauthorized', error: 401 })
+  }
 
   // Writes: optionally slow or failing.
   const isWrite = method !== 'GET'

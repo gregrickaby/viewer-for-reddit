@@ -59,10 +59,13 @@ function setCookies(response: APIResponse): Array<{ name: string; value: string 
 
 /**
  * Signs in by following the OAuth redirects with the request client, then gives
- * the page the session cookies without their `Secure` flag. WebKit on Linux drops
- * `Secure` cookies on http://localhost, so the browser flow loses its state cookie.
+ * the page the session. WebKit drops a `__Host-` cookie that a response sets over
+ * http://localhost, and on Linux any `Secure` one, so the browser flow can't sign in there.
+ * Nor does Linux WebKit keep a `__Host-` cookie added without `Secure`, so WebKit sends the
+ * session as a header. That header replaces the jar's cookies: a cookie the app sets
+ * afterwards is not sent back.
  */
-async function signInWithoutSecure(page: Page, request: APIRequestContext, baseURL: string) {
+export async function signInWithoutSecure(page: Page, request: APIRequestContext, baseURL: string) {
   const login = await request.get(`${baseURL}/api/auth/login`, { maxRedirects: 0 })
   const authorize = await request.get(login.headers().location!, { maxRedirects: 0 })
   const state = setCookies(login).map(({ name, value }) => `${name}=${value}`)
@@ -71,9 +74,14 @@ async function signInWithoutSecure(page: Page, request: APIRequestContext, baseU
     maxRedirects: 0,
   })
   const session = setCookies(callback)
-  expect(session.map(({ name }) => name).sort()).toEqual(['rv_at', 'rv_rt'])
-  await page.context().addCookies(session.map((cookie) => ({ ...cookie, url: baseURL })))
-  await page.goto('/home')
+  expect(session.map(({ name }) => name).sort()).toEqual(['__Host-rv_at', '__Host-rv_rt'])
+  if (page.context().browser()?.browserType().name() === 'webkit') {
+    const cookie = session.map(({ name, value }) => `${name}=${value}`).join('; ')
+    await page.context().setExtraHTTPHeaders({ cookie })
+  } else {
+    await page.context().addCookies(session.map((cookie) => ({ ...cookie, url: baseURL })))
+  }
+  await page.goto(`${baseURL}/home`)
 }
 
 export async function signIn(page: Page) {

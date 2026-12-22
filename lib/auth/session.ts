@@ -8,6 +8,7 @@ import { cache } from 'react'
 import { RedditAuthError } from '@/lib/reddit/errors'
 
 import { ACCESS_COOKIE, REFRESH_COOKIE, unsealAccess, unsealRefresh } from './cookies'
+import { expiredSignOutUrl, rememberPath } from './ended'
 import { inPlace } from './in-place'
 
 export interface Auth {
@@ -60,9 +61,10 @@ export async function getUsername(): Promise<string | null> {
  */
 export async function requireAuth(): Promise<Auth> {
   const { access, refresh } = await readSession()
+  const path = await rememberPath()
   if (!refresh) {
     if (inPlace.getStore()) throw new RedditAuthError()
-    redirect('/api/auth/signout?reason=expired')
+    redirect(expiredSignOutUrl(path))
   }
   if (!access) throw new SessionUnavailableError()
   return {
