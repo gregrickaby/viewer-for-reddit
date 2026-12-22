@@ -60,6 +60,19 @@ describe('CommentBox', () => {
     },
   )
 
+  it.each(['metaKey', 'ctrlKey'])('ignores a repeated Enter with %s held', async (key) => {
+    postComment.mockReset()
+    postComment.mockResolvedValue({ ok: true, data: { id: 'x' } })
+    render(<CommentBox label="Comment" me="spez" parent="t3_abc" />)
+    type('Hello')
+    const requestSubmit = vi.spyOn(HTMLFormElement.prototype, 'requestSubmit')
+    const box = screen.getByLabelText('Comment')
+    await act(async () => fireEvent.keyDown(box, { key: 'Enter', [key]: true, repeat: true }))
+    expect(requestSubmit).not.toHaveBeenCalled()
+    expect(postComment).not.toHaveBeenCalled()
+    requestSubmit.mockRestore()
+  })
+
   it('brings the draft back with the reason when Reddit refuses it', async () => {
     postComment.mockResolvedValue({ ok: false, error: { code: 'REDDIT', message: 'Locked.' } })
     render(<CommentBox label="Comment" me="spez" parent="t3_abc" />)

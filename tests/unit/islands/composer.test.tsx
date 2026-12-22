@@ -170,4 +170,15 @@ describe('CommentEdit', () => {
     fireEvent.keyDown(field(), { key: 'Enter', ctrlKey: true })
     expect(requestSubmit).toHaveBeenCalledTimes(2)
   })
+
+  it('ignores a repeated shortcut key and one while a word is composing', () => {
+    open()
+    const requestSubmit = vi.fn()
+    Object.assign(document.querySelector('form')!, { requestSubmit })
+    fireEvent.keyDown(field(), { key: 'Enter', metaKey: true, repeat: true })
+    fireEvent.keyDown(field(), { key: 'Enter', ctrlKey: true, repeat: true })
+    fireEvent.keyDown(field(), { key: 'Enter', metaKey: true, isComposing: true })
+    fireEvent.keyDown(field(), { key: 'Enter', ctrlKey: true, isComposing: true })
+    expect(requestSubmit).not.toHaveBeenCalled()
+  })
 })
