@@ -6,13 +6,14 @@ import { LandingScreen } from '@/components/site/landing-screen'
 import { LandingPreview, SignInForm, SignInPanel } from '@/components/site/landing-sign-in'
 import { safeNext } from '@/lib/auth/next-param'
 import { env } from '@/lib/env'
-import { OPEN_GRAPH, SITE, structuredData } from '@/lib/site'
+import { HOME_TITLE, OPEN_GRAPH, TWITTER, structuredData } from '@/lib/site'
 
 /** The description is the site default (app/layout.tsx). */
 export const metadata: Metadata = {
-  title: { absolute: SITE.name },
+  title: { absolute: HOME_TITLE },
   alternates: { canonical: '/' },
-  openGraph: { ...OPEN_GRAPH, url: '/' },
+  openGraph: { ...OPEN_GRAPH, title: HOME_TITLE, url: '/' },
+  twitter: { ...TWITTER, title: HOME_TITLE },
 }
 
 type SearchParams = Awaited<PageProps<'/'>['searchParams']>

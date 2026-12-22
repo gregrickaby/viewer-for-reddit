@@ -238,6 +238,9 @@ export const SHARE_IMAGE = {
   type: 'image/png',
 } as const
 
+/** The home page's title in search results, link previews, and Twitter cards. */
+export const HOME_TITLE = `${SITE.name}: Browse Reddit Without Ads`
+
 /**
  * Open Graph fields every page shares. Next merges metadata shallowly, so a
  * page that sets `openGraph` spreads this in rather than losing it. (The

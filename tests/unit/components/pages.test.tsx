@@ -27,9 +27,16 @@ describe('landing page', () => {
     const html = await renderServer(
       <LandingPage params={Promise.resolve({})} searchParams={params({})} />,
     )
-    expect(landingMetadata.title).toEqual({ absolute: 'Reddit Viewer' })
+    expect(landingMetadata.title).toEqual({ absolute: 'Reddit Viewer: Browse Reddit Without Ads' })
     expect(html).toContain('Reddit Viewer')
     expect(html).toContain('What is a Reddit viewer?')
+  })
+
+  it('titles the home page the same in search, Open Graph, and Twitter', () => {
+    const title = 'Reddit Viewer: Browse Reddit Without Ads'
+    expect(landingMetadata.title).toEqual({ absolute: title })
+    expect(landingMetadata.openGraph).toMatchObject({ title })
+    expect(landingMetadata.twitter).toMatchObject({ title })
   })
 
   it('offers a no-JS sign-in form', async () => {
