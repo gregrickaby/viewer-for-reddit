@@ -179,10 +179,10 @@ export function PreviewSkeleton() {
     <div aria-busy="true" className={styles.card}>
       <span className="visually-hidden">Loading preview…</span>
       <div aria-hidden="true" className={styles.identity}>
-        <span className={`${styles.shape} ${styles.circle}`} />
+        <span className={`skeleton-sweep ${styles.shape} ${styles.circle}`} />
         <div className={styles.names}>
-          <span className={`${styles.shape} ${styles.line}`} />
-          <span className={`${styles.shape} ${styles.line} ${styles.short}`} />
+          <span className={`skeleton-sweep ${styles.shape} ${styles.line}`} />
+          <span className={`skeleton-sweep ${styles.shape} ${styles.line} ${styles.short}`} />
         </div>
       </div>
     </div>

@@ -18,33 +18,41 @@ export function FeedSkeleton({ view = 'card' }: { view?: 'card' | 'compact' }) {
         view === 'compact' ? (
           <div aria-hidden="true" className={styles.compact} key={index}>
             <span className={styles.compactHeader}>
-              <span className={`${styles.shape} ${styles.compactAvatar}`} />
-              <span className={`${styles.shape} ${styles.compactByline}`} />
+              <span className={`skeleton-sweep ${styles.shape} ${styles.compactAvatar}`} />
+              <span className={`skeleton-sweep ${styles.shape} ${styles.compactByline}`} />
             </span>
-            <span className={`${styles.shape} ${styles.picture}`} />
+            <span className={`skeleton-sweep ${styles.shape} ${styles.picture}`} />
             <span className={styles.compactText}>
-              <span className={`${styles.shape} ${styles.compactTitle}`} />
+              <span className={`skeleton-sweep ${styles.shape} ${styles.compactTitle}`} />
             </span>
             <span className={styles.compactActions}>
-              <span className={`${styles.shape} ${styles.compactAction} ${styles.medium}`} />
-              <span className={`${styles.shape} ${styles.compactAction} ${styles.small}`} />
+              <span
+                className={`skeleton-sweep ${styles.shape} ${styles.compactAction} ${styles.medium}`}
+              />
+              <span
+                className={`skeleton-sweep ${styles.shape} ${styles.compactAction} ${styles.small}`}
+              />
             </span>
           </div>
         ) : (
           <div aria-hidden="true" className={styles.card} key={index}>
             <span className={styles.top}>
-              <span className={`${styles.shape} ${styles.avatar}`} />
-              <span className={`${styles.shape} ${styles.byline}`} />
+              <span className={`skeleton-sweep ${styles.shape} ${styles.avatar}`} />
+              <span className={`skeleton-sweep ${styles.shape} ${styles.byline}`} />
             </span>
             <span className={styles.title}>
-              <span className={`${styles.shape} ${styles.titleLine}`} />
-              <span className={`${styles.shape} ${styles.titleLine} ${styles.titleSecond}`} />
+              <span className={`skeleton-sweep ${styles.shape} ${styles.titleLine}`} />
+              <span
+                className={`skeleton-sweep ${styles.shape} ${styles.titleLine} ${styles.titleSecond}`}
+              />
             </span>
-            <span className={`${styles.shape} ${styles.media}`} />
+            <span className={`skeleton-sweep ${styles.shape} ${styles.media}`} />
             <span className={styles.actions}>
-              <span className={`${styles.shape} ${styles.pill} ${styles.vote}`} />
-              <span className={`${styles.shape} ${styles.pill} ${styles.comments}`} />
-              <span className={`${styles.shape} ${styles.pill} ${styles.share}`} />
+              <span className={`skeleton-sweep ${styles.shape} ${styles.pill} ${styles.vote}`} />
+              <span
+                className={`skeleton-sweep ${styles.shape} ${styles.pill} ${styles.comments}`}
+              />
+              <span className={`skeleton-sweep ${styles.shape} ${styles.pill} ${styles.share}`} />
             </span>
           </div>
         ),

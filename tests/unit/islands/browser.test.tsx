@@ -81,6 +81,11 @@ describe('PopoverDismiss', () => {
     open.remove()
   })
 
+  it('leaves a menu opened before the script arrived open', () => {
+    render(<PopoverDismiss />)
+    expect(hidePopover).not.toHaveBeenCalled()
+  })
+
   it('closes open auto popovers, not the manual toaster, when the route changes', () => {
     const { rerender } = render(<PopoverDismiss />)
     hidePopover.mockClear()

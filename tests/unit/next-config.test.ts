@@ -46,3 +46,9 @@ describe('/u/name redirects', () => {
     }
   })
 })
+
+describe('CSS chunks', () => {
+  it('are grouped by the routes that import them, so a page loads less of the others', () => {
+    expect(nextConfig.experimental?.cssChunking).toMatchObject({ type: 'graph' })
+  })
+})

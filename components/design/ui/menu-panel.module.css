@@ -166,6 +166,13 @@
     background: var(--divider);
   }
 
+  /* The handle sheet's Close shows while a keyboard is on it, as the titled sheet's does. */
+  .handleClose:focus-visible {
+    position: absolute;
+    inset-block-start: var(--space-2);
+    inset-inline-end: var(--space-2);
+  }
+
   /* Text under the title's line, in line with the title: 16px of the head's margin and 16px of its own. */
   .text {
     margin: 0;

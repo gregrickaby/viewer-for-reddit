@@ -55,7 +55,7 @@ export function AppSidebar({
   )
 }
 
-/** Custom Feeds and Communities, or nothing signed out or when Reddit can't be reached. */
+/** Custom Feeds and Communities, or nothing signed out. A failed read reaches the `FeedError`. */
 async function SidebarLists({ path }: { path?: string }) {
   const username = await getUsername()
   if (!username) return null

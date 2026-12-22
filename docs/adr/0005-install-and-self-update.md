@@ -29,7 +29,7 @@ Updating: the script carries the deployment id, so every deployment changes its 
 
 - after `update()` succeeded on this return, which shows the server can be reached (`navigator.onLine` doesn't);
 - within two seconds of the return, with the tab still visible, and before a tap, key, scroll or wheel event;
-- with no text box or editor holding text that wasn't sent, no open dialog or `auto` popover panel, no write being sent, and no video playing (a muted loop, such as a GIF, doesn't count);
+- with no text box or editor holding text that wasn't sent, no open dialog or `auto` popover panel, no write being sent, no embedded player (an iframe, which only its own page knows the position of), and no video playing (a muted loop, such as a GIF, doesn't count);
 - once per deployment id per tab (`sessionStorage`). Where storage is blocked this limit is lost, and a tab whose ids still differ can reload again on each later return.
 
 Otherwise it waits for the next return. Both return events can fire together, so a return is checked once. There is no JSON fetch and no Reddit call: the check is the worker script request.

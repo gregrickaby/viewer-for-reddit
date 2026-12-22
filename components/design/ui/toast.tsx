@@ -22,7 +22,7 @@ interface ToastProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children' | '
  */
 export function Toast({ message, onClose, tone, ...rest }: ToastProps) {
   return (
-    <div {...rest} className={styles.toast} data-tone={tone}>
+    <div {...rest} className={styles.toast} data-keeps-fade="" data-tone={tone}>
       <Icon name={tone === 'error' ? 'alert' : 'check'} size={20} />
       <p className={styles.message}>{message}</p>
       <button

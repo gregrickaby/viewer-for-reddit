@@ -118,16 +118,20 @@ export function CommunityHeaderSkeleton() {
     <div aria-busy="true" className={styles.root}>
       <span className="visually-hidden">Loading community…</span>
       <div aria-hidden="true">
-        <div className={`${styles.shape} ${styles.banner} ${styles.skeletonBanner}`} />
+        <div
+          className={`skeleton-sweep ${styles.shape} ${styles.banner} ${styles.skeletonBanner}`}
+        />
         <div className={styles.identity}>
-          <span className={`${styles.shape} ${styles.icon} ${styles.skeletonIcon}`} />
+          <span
+            className={`skeleton-sweep ${styles.shape} ${styles.icon} ${styles.skeletonIcon}`}
+          />
           <div className={styles.info}>
-            <span className={`${styles.shape} ${styles.skeletonName}`} />
-            <span className={`${styles.shape} ${styles.skeletonMeta}`} />
+            <span className={`skeleton-sweep ${styles.shape} ${styles.skeletonName}`} />
+            <span className={`skeleton-sweep ${styles.shape} ${styles.skeletonMeta}`} />
           </div>
           <div className={styles.actions}>
-            <span className={`${styles.shape} ${styles.skeletonPill}`} />
-            <span className={`${styles.shape} ${styles.skeletonPill}`} />
+            <span className={`skeleton-sweep ${styles.shape} ${styles.skeletonPill}`} />
+            <span className={`skeleton-sweep ${styles.shape} ${styles.skeletonPill}`} />
           </div>
         </div>
       </div>

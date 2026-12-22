@@ -87,6 +87,7 @@ const QUESTIONS = [
           <a href="https://www.datadoghq.com/legal/privacy/">Datadog&apos;s privacy policy</a> for
           how it handles that data.
         </p>
+        <p>I also use Cloudflare Web Analytics to count page views and measure load times.</p>
       </>
     ),
   },

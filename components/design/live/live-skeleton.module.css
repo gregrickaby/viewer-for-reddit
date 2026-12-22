@@ -55,35 +55,6 @@
     inline-size: 60%;
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    .shape {
-      background-image: var(--skeleton-band), var(--skeleton-shine);
-      background-attachment: fixed, scroll;
-      background-repeat: no-repeat;
-      background-size:
-        100vw 100%,
-        200% 100%;
-      background-position:
-        -100vw 0,
-        0 0;
-      animation: sweep 1.5s linear infinite;
-    }
-  }
-
-  @keyframes sweep {
-    from {
-      background-position:
-        -100vw 0,
-        0 0;
-    }
-
-    to {
-      background-position:
-        100vw 0,
-        0 0;
-    }
-  }
-
   @media (forced-colors: active) {
     .shape {
       forced-color-adjust: none;

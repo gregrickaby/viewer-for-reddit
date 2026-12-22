@@ -267,6 +267,12 @@ describe('AppUpdater', () => {
         },
       ],
       [
+        'an embedded player, which only its own page knows the position of',
+        () => {
+          document.body.append(document.createElement('iframe'))
+        },
+      ],
+      [
         'a playing video',
         () => {
           const video = document.createElement('video')

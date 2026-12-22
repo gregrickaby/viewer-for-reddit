@@ -128,7 +128,6 @@
 
   .pending {
     color: var(--text-2);
-    cursor: progress;
     pointer-events: none;
   }
 

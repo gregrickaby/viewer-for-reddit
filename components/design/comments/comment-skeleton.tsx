@@ -5,17 +5,17 @@ function Shapes() {
   return (
     <>
       <span className={styles.header}>
-        <span className={`${styles.shape} ${styles.avatar}`} />
-        <span className={`${styles.shape} ${styles.byline}`} />
+        <span className={`skeleton-sweep ${styles.shape} ${styles.avatar}`} />
+        <span className={`skeleton-sweep ${styles.shape} ${styles.byline}`} />
       </span>
       <span className={styles.text}>
-        <span className={`${styles.shape} ${styles.textLine}`} />
-        <span className={`${styles.shape} ${styles.textLine} ${styles.short}`} />
+        <span className={`skeleton-sweep ${styles.shape} ${styles.textLine}`} />
+        <span className={`skeleton-sweep ${styles.shape} ${styles.textLine} ${styles.short}`} />
       </span>
       <span className={styles.actions}>
-        <span className={`${styles.shape} ${styles.action} ${styles.wide}`} />
-        <span className={`${styles.shape} ${styles.action} ${styles.medium}`} />
-        <span className={`${styles.shape} ${styles.action} ${styles.small}`} />
+        <span className={`skeleton-sweep ${styles.shape} ${styles.action} ${styles.wide}`} />
+        <span className={`skeleton-sweep ${styles.shape} ${styles.action} ${styles.medium}`} />
+        <span className={`skeleton-sweep ${styles.shape} ${styles.action} ${styles.small}`} />
       </span>
     </>
   )

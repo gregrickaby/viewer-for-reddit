@@ -31,7 +31,6 @@ export const LEVEL_ORDER: Record<string, Order> = {
     'Scroll to top',
     'Switch',
     'Text field',
-    'Tooltip',
     'Vote arrow',
     '*',
   ],

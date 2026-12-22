@@ -5,7 +5,7 @@ import './styles/base.css'
 import './styles/utilities.css'
 
 import type { Metadata, Viewport } from 'next'
-import { Reddit_Mono, Reddit_Sans } from 'next/font/google'
+import { Reddit_Mono } from 'next/font/google'
 import { Suspense } from 'react'
 import { DatadogAppRouter } from '@datadog/browser-rum-nextjs'
 
@@ -13,12 +13,6 @@ import { env } from '@/lib/env'
 import { LAUNCH_SCREENS, PAGE_COLORS } from '@/lib/launch-screens'
 import { OPEN_GRAPH, SITE, TWITTER } from '@/lib/site'
 import { THEME_COOKIE } from '@/lib/theme-cookie'
-
-const redditSans = Reddit_Sans({
-  subsets: ['latin'],
-  variable: '--font-reddit-sans',
-  display: 'swap',
-})
 
 const redditMono = Reddit_Mono({
   subsets: ['latin'],
@@ -72,12 +66,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html
-      className={`${redditSans.variable} ${redditMono.variable}`}
-      data-theme="system"
-      lang="en"
-      suppressHydrationWarning
-    >
+    <html className={redditMono.variable} data-theme="system" lang="en" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>

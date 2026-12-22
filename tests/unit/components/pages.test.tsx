@@ -5,7 +5,6 @@ import { FAQ, SAMPLE_POSTS } from '@/lib/site'
 import { renderServer } from '@/tests/helpers/render-server'
 
 vi.mock('next/font/google', () => ({
-  Reddit_Sans: () => ({ variable: 'font-sans-var' }),
   Reddit_Mono: () => ({ variable: 'font-mono-var' }),
 }))
 
@@ -53,6 +52,27 @@ describe('landing page', () => {
     )
     expect(html).toContain('role="alert"')
     expect(html).toContain(message)
+  })
+
+  it.each(['toString', 'constructor', '__proto__'])(
+    'ignores error=%s, which names no error',
+    async (error) => {
+      const html = await renderServer(
+        <LandingPage params={Promise.resolve({})} searchParams={params({ error })} />,
+      )
+      expect(html).not.toContain('role="alert"')
+      expect(html).toContain('action="/api/auth/login"')
+    },
+  )
+
+  it('says where to remove the app when Reddit did not confirm the revocation', async () => {
+    const html = await renderServer(
+      <LandingPage
+        params={Promise.resolve({})}
+        searchParams={params({ error: 'revoke_failed' })}
+      />,
+    )
+    expect(html).toMatch(/role="alert".*href="https:\/\/www\.reddit\.com\/prefs\/apps"/s)
   })
 
   it('ignores unknown errors and carries a safe `next` through', async () => {
@@ -278,7 +298,7 @@ describe('root layout', () => {
       </RootLayout>,
     )
     expect(html).toMatch(
-      /^<!DOCTYPE html><html class="font-sans-var font-mono-var" data-theme="system" lang="en">/,
+      /^<!DOCTYPE html><html class="font-mono-var" data-theme="system" lang="en">/,
     )
     expect(html).toContain('rv_theme=(system|light|dark)')
     expect(html).toContain('<body><p>x</p></body>')
@@ -304,6 +324,11 @@ describe('site pages', () => {
     expect(html).toContain('href="https://www.datadoghq.com/legal/privacy/"')
     expect(html).not.toContain('replay')
     expect(html).not.toContain('analytics scripts')
+  })
+
+  it('names Cloudflare Web Analytics among what the site records', async () => {
+    const html = await renderServer(<AboutPage />)
+    expect(html).toContain('Cloudflare Web Analytics')
   })
 
   it('links the FAQ to the documentation it names', async () => {
@@ -436,5 +461,16 @@ describe('SEO', () => {
     expect(app.icons?.map((icon) => icon.sizes)).toEqual(
       expect.arrayContaining(['192x192', '512x512']),
     )
+  })
+})
+
+describe('sign-out confirmation', () => {
+  it('posts the sign-out, offers to stay, and is kept out of search engines', async () => {
+    const { default: SignOutPage, metadata } = await import('@/app/(public)/signout/page')
+    const html = await renderServer(<SignOutPage />)
+    expect(html).toContain('Sign out?')
+    expect(html).toMatch(/<form[^>]*>.*<button[^>]*type="submit"[^>]*>Sign out<\/button>/s)
+    expect(html).toContain('Stay signed in')
+    expect(metadata.robots).toEqual({ index: false, follow: false })
   })
 })

@@ -1,8 +1,22 @@
+import type { ComponentProps } from 'react'
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { Button, ButtonLink } from '@/components/design/ui/button'
+
+// Stands in for the router's link, to tell it from a plain `a`.
+const routed = vi.hoisted(() => vi.fn())
+vi.mock('next/link', () => ({
+  default: ({
+    transitionTypes,
+    ...props
+  }: ComponentProps<'a'> & { transitionTypes?: string[] }) => {
+    routed({ ...props, transitionTypes })
+    const { children, ...rest } = props
+    return <a {...rest}>{children}</a>
+  },
+}))
 
 afterEach(cleanup)
 
@@ -76,6 +90,7 @@ describe('button link', () => {
 
 describe('button link, in the app', () => {
   it('is a router link for an app page, and keeps the button look', () => {
+    routed.mockClear()
     render(
       <ButtonLink href="/home" transitionTypes={['nav-back']} variant="secondary">
         Home
@@ -84,9 +99,13 @@ describe('button link, in the app', () => {
     const link = screen.getByRole('link', { name: 'Home' })
     expect(link.getAttribute('href')).toBe('/home')
     expect(link.className).toContain('secondary')
+    expect(routed).toHaveBeenCalledWith(
+      expect.objectContaining({ href: '/home', transitionTypes: ['nav-back'] }),
+    )
   })
 
   it('stays a plain link for an outside address, without the transition types', () => {
+    routed.mockClear()
     render(
       <ButtonLink href="https://example.com/x" transitionTypes={['nav-back']}>
         Out
@@ -95,5 +114,6 @@ describe('button link, in the app', () => {
     expect(screen.getByRole('link', { name: 'Out' }).getAttribute('href')).toBe(
       'https://example.com/x',
     )
+    expect(routed).not.toHaveBeenCalled()
   })
 })

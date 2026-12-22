@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react'
-import { expect, waitFor } from 'storybook/test'
+import { expect, waitFor, within } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { ActivityComment } from '@/components/design/comments/activity-comment'
@@ -12,6 +12,7 @@ import {
   expectApprovedLook,
   hoverWithMouse,
   interact,
+  withMoves,
 } from '@/components/design/story/play'
 import columns from '@/components/design/story/post-card-column.module.css'
 import { sampleAvatar } from '@/components/design/story/sample-media'
@@ -352,6 +353,16 @@ export const Phone = meta.story({
   },
 })
 
+async function hoverRow({ canvasElement }: { canvasElement: HTMLElement }) {
+  const row = canvasElement.querySelector('article')!
+  const post = within(canvasElement).getByRole('link', { name: 'Repotting a rootbound fern' })
+  await interact(async () => {
+    if (!(await hoverWithMouse(post))) return
+    await expect(getComputedStyle(row).backgroundColor).toBe(byTheme(...HOVER))
+    await expect(getComputedStyle(post).textDecorationLine).toBe('underline')
+  })
+}
+
 /**
  * Hovering the row tints it, and a link in it turns blue and underlined.
  *
@@ -359,13 +370,12 @@ export const Phone = meta.story({
  */
 export const Hovered = meta.story({
   name: 'Hovered',
-  play: async ({ canvas, canvasElement }) => {
-    const row = canvasElement.querySelector('article')!
-    const post = canvas.getByRole('link', { name: 'Repotting a rootbound fern' })
-    await interact(async () => {
-      if (!(await hoverWithMouse(post))) return
-      await expect(getComputedStyle(row).backgroundColor).toBe(byTheme(...HOVER))
-      await expect(getComputedStyle(post).textDecorationLine).toBe('underline')
-    })
-  },
+  play: hoverRow,
+})
+
+/** The hover steps, which the story above skips while a person looks. */
+export const HoveredRow = meta.story({
+  name: 'Hovered, checked',
+  tags: ['!dev', '!autodocs', '!manifest'],
+  play: withMoves(hoverRow),
 })

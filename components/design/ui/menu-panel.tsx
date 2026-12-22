@@ -100,11 +100,14 @@ export function MenuPanel({
             </div>
             <button
               aria-label="Close"
-              className={`visually-hidden ${styles.handleClose}`}
+              className={`visually-hidden ${styles.close} ${styles.handleClose}`}
+              data-shown-on-focus=""
               popoverTarget={id}
               popoverTargetAction="hide"
               type="button"
-            />
+            >
+              <Icon name="close" size={20} />
+            </button>
           </>
         ) : (
           <div className={title === undefined ? `${styles.head} ${styles.untitled}` : styles.head}>

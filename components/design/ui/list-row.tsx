@@ -75,5 +75,10 @@ export function ListRow({
  * @summary the list for list rows
  */
 export function ListRows({ children }: { children: ReactNode }) {
-  return <ul className={styles.list}>{children}</ul>
+  return (
+    // Safari drops a list without bullets from the accessibility tree unless its role says it.
+    <ul className={styles.list} role="list">
+      {children}
+    </ul>
+  )
 }

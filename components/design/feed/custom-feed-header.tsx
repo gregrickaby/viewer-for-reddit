@@ -121,11 +121,11 @@ export function CustomFeedHeaderSkeleton() {
       <span className="visually-hidden">Loading custom feed…</span>
       <span
         aria-hidden="true"
-        className={`${styles.shape} ${styles.icon} ${styles.skeletonIcon}`}
+        className={`skeleton-sweep ${styles.shape} ${styles.icon} ${styles.skeletonIcon}`}
       />
       <div aria-hidden="true" className={styles.info}>
-        <span className={`${styles.shape} ${styles.skeletonName}`} />
-        <span className={`${styles.shape} ${styles.skeletonMeta}`} />
+        <span className={`skeleton-sweep ${styles.shape} ${styles.skeletonName}`} />
+        <span className={`skeleton-sweep ${styles.shape} ${styles.skeletonMeta}`} />
       </div>
     </div>
   )

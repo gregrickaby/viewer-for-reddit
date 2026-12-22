@@ -21,7 +21,10 @@ const USE_EVENTS = ['pointerdown', 'keydown', 'touchstart', 'wheel', 'scroll'] a
 /** Whether something on the page would be interrupted by a reload. */
 function isBusy(): boolean {
   if (holdsUnsentText() || hasWritesInFlight()) return true
-  if (document.querySelector('dialog[open], form[aria-busy="true"], form [aria-busy="true"]')) {
+  // An iframe is an embedded player someone pressed: only its own page knows where it is.
+  if (
+    document.querySelector('dialog[open], iframe, form[aria-busy="true"], form [aria-busy="true"]')
+  ) {
     return true
   }
   // A popover panel never gets the `open` attribute. The toaster is a manual popover.
@@ -56,7 +59,7 @@ function rememberReload(id: string) {
  * its deployment id and it tells the page. A page on an older deployment reloads, but only
  * once that check has reached the server, within two seconds of the return, before the person
  * taps, types or scrolls, and never over unsent text, an open dialog or panel, a write still
- * being sent, or a playing video (muted loops aside). Otherwise it waits for the next return. A
+ * being sent, an embedded player, or a playing video (muted loops aside). Otherwise it waits for the next return. A
  * tab reloads at most once for each deployment, unless session storage is blocked. With
  * `enabled` false it removes any worker the browser holds and registers none.
  *

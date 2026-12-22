@@ -1,5 +1,8 @@
+/* The whole order, as in layers.css: a chunk may load this sheet first. */
+@layer reset, tokens, design-tokens, base, components, utilities;
+
 /* Design values, measured from reddit.com. Loaded after tokens.css in Storybook, the signed-in layout and the signed-out pages. */
-@layer tokens {
+@layer design-tokens {
   :root {
     --surface-page: light-dark(#fff, #0e1113);
     --surface-card: light-dark(#fff, #0e1113);

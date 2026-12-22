@@ -98,7 +98,9 @@ export function MenuList({
   dropdown?: boolean
 }) {
   return (
-    <ul className={dropdown ? `${styles.list} ${styles.dropdownList}` : styles.list}>{children}</ul>
+    <ul className={dropdown ? `${styles.list} ${styles.dropdownList}` : styles.list} role="list">
+      {children}
+    </ul>
   )
 }
 

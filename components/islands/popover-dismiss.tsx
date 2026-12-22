@@ -1,7 +1,7 @@
 'use client'
 
 import { usePathname, useSearchParams } from 'next/navigation'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 
 function openPopovers() {
   return document.querySelectorAll<HTMLElement>('[popover="auto"]:popover-open')
@@ -21,7 +21,12 @@ export function PopoverDismiss() {
   const search = useSearchParams().toString()
   const location = `${pathname}?${search}`
 
+  const shown = useRef(location)
+
   useEffect(() => {
+    // Not on mount: a menu works before the script does, and may already be open.
+    if (shown.current === location) return
+    shown.current = location
     for (const popover of openPopovers()) popover.hidePopover()
   }, [location])
 

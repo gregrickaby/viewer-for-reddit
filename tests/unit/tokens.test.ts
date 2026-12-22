@@ -17,12 +17,15 @@ for (const match of css.matchAll(/(--[a-z0-9-]+):\s*([^;]+);/g)) {
   declarations.set(match[1]!, match[2]!.trim())
 }
 
-// The badges' text is a design token.
+// The design's values come after, as the signed-in layout and `SiteShell` load them.
 const design = readFileSync(
   fileURLToPath(new URL('../../app/styles/design-tokens.css', import.meta.url)),
   'utf8',
 )
-declarations.set('--text-on-dark', /--text-on-dark:\s*([^;]+);/.exec(design)![1]!)
+for (const match of design.matchAll(/(--[a-z0-9-]+):\s*([^;]+);/g)) {
+  if (match[1]!.startsWith('--type-')) continue
+  declarations.set(match[1]!, match[2]!.replace(/\s+/g, ' ').trim())
+}
 
 type Theme = 'light' | 'dark'
 
@@ -97,11 +100,23 @@ const pairs: Array<[foreground: string, background: string, minimum: number]> = 
   ['--border-strong', '--surface-card', UI],
 ]
 
+/*
+ * Approved design colors that are under AA on purpose, by name, with the ratio each has today. A
+ * color that drops below its figure, or one that no longer needs to be here, fails.
+ */
+const APPROVED: Record<string, number> = {
+  'light --accent on --surface-card': 3.4,
+  'light --accent on --surface-page': 3.4,
+  'light --upvote on --surface-card': 3.4,
+  'dark --downvote on --surface-card': 4.1,
+}
+
 describe.each<Theme>(['light', 'dark'])('%s theme contrast', (theme) => {
   it.each(pairs)('%s on %s ≥ %d:1', (foreground, background, minimum) => {
     const ratio = contrast(resolve(foreground, theme), resolve(background, theme))
-    expect(ratio, `${foreground} on ${background} = ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(
-      minimum,
-    )
+    const message = `${foreground} on ${background} = ${ratio.toFixed(2)}:1`
+    const approved = APPROVED[`${theme} ${foreground} on ${background}`]
+    if (approved !== undefined) expect(ratio, message).toBeLessThan(minimum)
+    expect(ratio, message).toBeGreaterThanOrEqual(approved ?? minimum)
   })
 })

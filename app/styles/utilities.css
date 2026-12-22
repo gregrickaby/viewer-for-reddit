@@ -1,6 +1,10 @@
+/* The whole order, as in layers.css: a chunk may load this sheet first. */
+@layer reset, tokens, design-tokens, base, components, utilities;
+
 /* A closed set of utilities. Style components with a CSS Module class instead of adding one. */
 @layer utilities {
-  .visually-hidden {
+  /* `data-shown-on-focus` is for a control that has to be seen while a keyboard is on it. */
+  .visually-hidden:not([data-shown-on-focus]:focus-visible) {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -23,8 +27,17 @@
     background-size: 200% 100%;
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    .skeleton {
+  /*
+   * One band sweeps across the shapes of a skeleton: it is fixed to the window, so where the
+   * browser honors that, each shape shows the part of the band that crosses its own box and they
+   * move in step. iOS Safari treats a fixed background as scroll, so there each shape runs its
+   * own band. The first frame has the band off screen, which is the still look. The resting
+   * position is off screen too, so a browser or tool that stops the animation shows the still
+   * look. `skeleton-sweep` adds it to a shape a module paints. Forced colors keep the flat shape.
+   */
+  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    .skeleton,
+    .skeleton-sweep {
       background-image: var(--skeleton-band), var(--skeleton-shine);
       background-attachment: fixed, scroll;
       background-repeat: no-repeat;

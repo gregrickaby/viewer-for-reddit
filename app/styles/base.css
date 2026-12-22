@@ -1,8 +1,11 @@
+/* The whole order, as in layers.css: a chunk may load this sheet first. */
+@layer reset, tokens, design-tokens, base, components, utilities;
+
 @layer base {
   html {
     background: var(--surface-page);
     color: var(--text-1);
-    font-family: var(--font-sans);
+    font-family: var(--font-ui);
     font-size: 100%;
     accent-color: var(--accent);
 
@@ -164,7 +167,8 @@
       animation-delay: 0s !important;
     }
 
-    *,
+    /* `data-keeps-fade` marks a gentle fade that its own stylesheet swaps in for the motion. */
+    *:where(:not([data-keeps-fade])),
     *::before,
     *::after {
       animation-duration: 0.01ms !important;

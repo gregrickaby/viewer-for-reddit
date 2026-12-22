@@ -26,6 +26,9 @@ const nextConfig: NextConfig = {
     ]
   },
   experimental: {
+    // Splits CSS by which routes import it. The default merged unrelated routes' styles into the
+    // chunks every signed-in page loads; a request has to save about this many bytes to be worth it.
+    cssChunking: { type: 'graph', requestCost: 5000 },
     // Runs the React Compiler natively instead of through Babel: about 15% faster builds here.
     turbopackRustReactCompiler: true,
     // Retries navigations, prefetches, and Server Actions after a dropped connection.

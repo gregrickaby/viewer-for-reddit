@@ -16,12 +16,12 @@ export function ListRowSkeleton({ count = 6 }: { count?: number }) {
       <ListRows>
         {Array.from({ length: count }, (_, index) => (
           <li aria-hidden="true" className={styles.row} key={index}>
-            <span className={`${styles.shape} ${styles.picture}`} />
+            <span className={`skeleton-sweep ${styles.shape} ${styles.picture}`} />
             <span className={styles.text}>
-              <span className={`${styles.shape} ${styles.name}`} />
-              <span className={`${styles.shape} ${styles.line}`} />
+              <span className={`skeleton-sweep ${styles.shape} ${styles.name}`} />
+              <span className={`skeleton-sweep ${styles.shape} ${styles.line}`} />
             </span>
-            <span className={`${styles.shape} ${styles.action}`} />
+            <span className={`skeleton-sweep ${styles.shape} ${styles.action}`} />
           </li>
         ))}
       </ListRows>
