@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { Comment } from '@/components/design/comments/comment'
@@ -156,10 +156,39 @@ function reply(id: string, depth: number, replies?: Replies, author = `user${id}
 }
 
 describe('comment replies and folding', () => {
-  it('has no details, circle or list when it has no replies and is not folded', () => {
+  it('folds a comment with no replies like one with replies, hiding its body', () => {
     const { container } = render(<Comment {...base} />)
-    expect(container.querySelector('details')).toBeNull()
-    expect(container.querySelector('summary')).toBeNull()
+    const details = root(container).querySelector<HTMLDetailsElement>(':scope > details')!
+    const summary = details.querySelector(':scope > summary')!
+    expect(summary.getAttribute('aria-label')).toBe('Comment thread by fernfan')
+
+    const withReplies = render(<Comment {...base} id="with-replies" replies={reply('r1', 1)} />)
+    const replySummary = root(withReplies.container).querySelector(':scope > details > summary')!
+    expect(summary.getAttribute('aria-label')).toBe(replySummary.getAttribute('aria-label'))
+
+    expect(details.open).toBe(true)
+    fireEvent.click(summary)
+    expect(details.open).toBe(false)
+    expect(details.querySelector(':scope > div > p')?.closest('details')).toBe(details)
+
+    const { container: folded } = render(<Comment {...base} collapsed />)
+    const foldedDetails = root(folded).querySelector<HTMLDetailsElement>(':scope > details')!
+    expect(foldedDetails.open).toBe(false)
+    expect(foldedDetails.querySelector(':scope > summary')?.getAttribute('aria-label')).toBe(
+      'Comment thread by fernfan',
+    )
+    expect(foldedDetails.querySelector(':scope > div > p')?.closest('details')).toBe(foldedDetails)
+    fireEvent.click(foldedDetails.querySelector(':scope > summary')!)
+    expect(foldedDetails.open).toBe(true)
+  })
+
+  it('has details and a fold circle but no list when it has no replies and is not folded', () => {
+    const { container } = render(<Comment {...base} />)
+    const details = container.querySelector(':scope > article > details')!
+    expect(details).not.toBeNull()
+    expect(details.querySelector(':scope > summary')?.getAttribute('aria-label')).toBe(
+      'Comment thread by fernfan',
+    )
     expect(container.querySelector('ul')).toBeNull()
   })
 
@@ -237,8 +266,8 @@ describe('comment replies and folding', () => {
     }
     expect(container.querySelector('#c-r1 > details > ul > li > #c-r2')).not.toBeNull()
     expect(container.querySelector('#c-r2 > details > ul > li > #c-r3')).not.toBeNull()
-    expect(container.querySelector('#c-r3 details')).toBeNull()
-    expect(container.querySelectorAll('details')).toHaveLength(3)
+    expect(container.querySelector('#c-r3 > details > summary')).not.toBeNull()
+    expect(container.querySelectorAll('details')).toHaveLength(4)
   })
 
   it('gives each of several replies its own list item, in order', () => {
@@ -270,9 +299,11 @@ describe('comment replies and folding', () => {
 
   it('treats an empty replies slot as no replies', () => {
     const { container } = render(<Comment {...base} replies={[]} />)
-    expect(container.querySelector('details')).toBeNull()
+    expect(container.querySelector('details > summary')).not.toBeNull()
+    expect(container.querySelector('ul')).toBeNull()
     render(<Comment {...base} id="z" replies={null} />)
-    expect(document.querySelector('#c-z details')).toBeNull()
+    expect(document.querySelector('#c-z details > summary')).not.toBeNull()
+    expect(document.querySelector('#c-z ul')).toBeNull()
   })
 
   it('puts the deeper slot in a list of its own after the replies', () => {

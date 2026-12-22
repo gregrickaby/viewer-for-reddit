@@ -41,7 +41,7 @@ interface CommentProps {
   depth: number
   /**
    * The replies, as `Comment`s one level deeper: each goes in its own list item under this
-   * comment. With none and `collapsed` off, the comment has no fold circle or thread line.
+   * comment. With none, the comment still folds to its header.
    */
   replies?: ReactNode
   /**
@@ -304,11 +304,12 @@ function CommentFold({ author }: { author: string | null }) {
  * line saying so where the text was, with no actions and none of those marks; its replies stay.
  * Archived and locked comments come from the slots: pass the vote disabled and leave Reply out.
  *
- * With replies, or folded by default, the part under the header is a `<details>`: a thread line
- * runs down the replies, with a fold circle beside the action row (or the deleted line), and the
- * header stays when it folds. It works without JavaScript. Replies nest as lists, each reply a
- * `Comment` one level deeper. In a `CommentThread`, the list's width decides how many levels
- * show: the comment on the last one swaps its replies for `deeper`.
+ * Every comment puts the part under the header in a `<details>`: a thread line runs down the
+ * replies, with a fold circle beside the action row (or the deleted line), and the header stays
+ * when it folds. With no replies the line stops at the circle, and the comment still folds to its
+ * header. It works without JavaScript.
+ * Replies nest as lists, each reply a `Comment` one level deeper. In a `CommentThread`, the list's
+ * width decides how many levels show: the comment on the last one swaps its replies for `deeper`.
  *
  * @summary a comment with its author line, flair, text and action row
  */
@@ -343,10 +344,6 @@ export function Comment({
 }: CommentProps) {
   const items = Children.toArray(replies)
   const deeperItems = Children.toArray(deeper)
-  const foldable = collapsed || items.length > 0 || deeperItems.length > 0
-  // One that can be replied to is a `<details>` from the start, with no fold control until it
-  // has a reply, so the first reply remounts nothing in it: a box keeps what is typed.
-  const wrapped = foldable || hasContent(replyBox)
   // A deleted account has no name to mark, so it carries no flair or marks.
   const anonymous = author === null
   const content = (
@@ -404,18 +401,10 @@ export function Comment({
         stickied={removal ? false : stickied}
         time={time}
       />
-      {wrapped ? (
-        <details className={foldable ? styles.details : styles.leaf} open={!collapsed}>
-          {foldable ? (
-            <CommentFold author={author} />
-          ) : (
-            <summary aria-label="No replies" className={styles.noFold} />
-          )}
-          {content}
-        </details>
-      ) : (
-        content
-      )}
+      <details className={styles.details} open={!collapsed}>
+        <CommentFold author={author} />
+        {content}
+      </details>
     </article>
   )
 }

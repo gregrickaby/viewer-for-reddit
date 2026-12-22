@@ -340,19 +340,13 @@
 }
 
 @layer components {
-  .details,
-  .leaf {
+  .details {
     display: block;
   }
 
   /* A live thread shows this comment in its stream, so only its replies show here. */
-  .comment[data-replies-only] > :not(.details, .leaf, .replies),
-  .comment[data-replies-only] > :is(.details, .leaf) > :not(.replies) {
-    display: none;
-  }
-
-  /* A comment with no replies yet has nothing to fold. */
-  .noFold {
+  .comment[data-replies-only] > :not(.details, .replies),
+  .comment[data-replies-only] > .details > :not(.replies) {
     display: none;
   }
 
@@ -464,6 +458,12 @@
       inset-block: anchor(--header bottom) anchor(--last top, 0);
     }
 
+    /* With no replies the line stops at the circle. With no action row the circle is right under
+       the header, so there is no line. */
+    .details:not(:has(> .replies, > .deeper)) .line {
+      inset-block-end: anchor(--actions center, 100%);
+    }
+
     .fold {
       position-anchor: --actions;
       inset-block: anchor(top) anchor(bottom);
@@ -555,6 +555,22 @@
     .replies > li:not(:last-child)::after {
       inset-block-end: calc(-1 * var(--space-1));
       inset-inline-start: calc(-1 * (var(--avatar) / 2 + 0.5px));
+    }
+
+    /* With no replies the only stroke is the line's own, down to the circle's center. */
+    .details:not(:has(> .replies, > .deeper)) {
+      & > :is(.body, .actions, .replyBox, .gone)::before {
+        display: none;
+      }
+
+      & .line {
+        inset-block-end: auto;
+        height: 18px;
+
+        &::before {
+          display: block;
+        }
+      }
     }
   }
 
@@ -850,7 +866,7 @@
       }
 
       /* With no action row, the box ends under the text. */
-      &:has(> .bodyOnly, > :is(.details, .leaf) > .bodyOnly)::before {
+      &:has(> .bodyOnly, > .details > .bodyOnly)::before {
         inset-block-end: calc(anchor(--body bottom) - var(--space-1));
       }
 
@@ -861,14 +877,14 @@
 
       /* The row keeps its place: 12px of padding at its end, and 1px left under the box. */
       & > :is(.actions, .gone),
-      & > :is(.details, .leaf) > :is(.actions, .gone) {
+      & > .details > :is(.actions, .gone) {
         padding-inline-end: 12px;
         margin-block-end: calc(var(--space-1) + 1px);
       }
 
       /* With no action row, the text's end is the box's, and 1px is left under it. */
       & > .bodyOnly,
-      & > :is(.details, .leaf) > .bodyOnly {
+      & > .details > .bodyOnly {
         margin-block-end: calc(var(--space-1) + 1px);
       }
 
@@ -899,17 +915,17 @@
     .comment:is([data-focus], :target) {
       & > .header,
       & > :is(.body, .actions, .gone),
-      & > :is(.details, .leaf) > :is(.body, .actions, .gone) {
+      & > .details > :is(.body, .actions, .gone) {
         background: var(--surface-linked);
       }
 
       & > :is(.body, .gone),
-      & > :is(.details, .leaf) > :is(.body, .gone) {
+      & > .details > :is(.body, .gone) {
         box-shadow: calc(-1 * var(--avatar)) 0 0 var(--surface-linked);
       }
 
       & > .actions,
-      & > :is(.details, .leaf) > .actions {
+      & > .details > .actions {
         box-shadow: calc(-1 * var(--avatar) - var(--space-2)) 0 0 var(--surface-linked);
       }
 

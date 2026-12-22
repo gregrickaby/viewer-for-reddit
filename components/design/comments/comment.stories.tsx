@@ -108,7 +108,7 @@ async function expectDefaultLook(canvasElement: HTMLElement) {
   const avatar = root.querySelector('header > span')!
   const name = root.querySelector('header a')!
   const time = root.querySelector('time')!
-  const body = root.children[1]!
+  const body = root.querySelector(':scope > details > div')!
   const paragraph = body.querySelector('p')!
   const avatarSize = wide ? 32 : 24
   await expect(boxOf(avatar)).toEqual({ width: avatarSize, height: avatarSize })
@@ -507,7 +507,7 @@ export const LongText = meta.story({
     await expect(getComputedStyle(link).color).toBe(
       byTheme('rgb(17, 91, 202)', 'rgb(100, 142, 252)'),
     )
-    const body = canvasElement.querySelector('article > div')!
+    const body = canvasElement.querySelector('article > details > div')!
     const text = [...paragraphs].filter((p) => body.contains(p))
     await expect(text).toHaveLength(3)
     await expect(getComputedStyle(text[0]!).marginTop).toBe('0px')
@@ -1174,7 +1174,7 @@ export const Folded = meta.story({
     await expectFolded(articleOf(canvasElement, 'fd4'))
     await expectOpen(articleOf(canvasElement, 'fd3'))
     await expect(articleOf(canvasElement, 'fd2')).not.toBeVisible()
-    await expect(canvasElement.querySelectorAll('summary')).toHaveLength(3)
+    await expect(canvasElement.querySelectorAll('summary')).toHaveLength(5)
     await expectApprovedLook(canvasElement, 'comment-folded', { forcedStates: false })
   },
 })
@@ -1449,7 +1449,17 @@ export const HitAreas = meta.story({
     const above = articleOf(canvasElement, 'ha2')
     const folded = articleOf(canvasElement, 'ha3')
     const { fold } = partsOf(folded)
-    const row = above.querySelector(':scope > [role="group"]')!
+    const row = above.querySelector(':scope > details > [role="group"]')!
+    // With no replies, the line stops at the circle, and the circle stays clear of the row and the next comment.
+    const leaf = partsOf(above)
+    const circle = leaf.fold.getBoundingClientRect()
+    await expect(leaf.line.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      center(circle).y + 0.5,
+    )
+    await expect(circle.right).toBeLessThanOrEqual(
+      row.querySelector('button')!.getBoundingClientRect().left,
+    )
+    await expect(circle.bottom).toBeLessThanOrEqual(folded.getBoundingClientRect().top)
     await expect(fold.getBoundingClientRect().top).toBeGreaterThanOrEqual(
       row.getBoundingClientRect().bottom,
     )
@@ -2437,7 +2447,7 @@ export const Deleted = meta.story({
     await expectGoneLine(article, 'Comment deleted by user')
     await expect(canvas.queryByRole('button')).toBeNull()
     await expect(canvas.queryByText('edited')).toBeNull()
-    await expect(article.querySelector('details')).toBeNull()
+    await expect(article.querySelector('details > summary')).not.toBeNull()
     await expectNoOverflow(canvasElement)
   },
 })
@@ -2467,7 +2477,7 @@ export const DeletedWithReplies = meta.story({
     await expect(articleOf(canvasElement, 'gr1')).toBeVisible()
     await expect(articleOf(canvasElement, 'gr2')).toBeVisible()
     await expect(canvas.getAllByRole('button', { name: 'Reply' })).toHaveLength(2)
-    await expect(canvasElement.querySelectorAll('summary')).toHaveLength(2)
+    await expect(canvasElement.querySelectorAll('summary')).toHaveLength(3)
     await expectNoOverflow(canvasElement)
     await expectApprovedLook(canvasElement, 'comment-deleted', { forcedStates: false })
   },
@@ -2863,7 +2873,7 @@ async function expectTint(article: HTMLElement, bottom: number) {
   await expect(tint.style.animationName).toBe('none')
   await expect(tint.style.transitionDuration).toBe('0s')
   const box = article.getBoundingClientRect()
-  // A comment with no replies has no line to measure against.
+  // Every comment has a thread line in its summary.
   const line = (
     article.querySelector(':scope > details > summary')?.firstElementChild ?? article
   ).getBoundingClientRect()
