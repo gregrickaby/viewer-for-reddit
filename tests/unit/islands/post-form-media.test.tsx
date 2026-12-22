@@ -58,7 +58,7 @@ const values = { sr: 'pics', title: 'T', url: '', text: '', nsfw: false, spoiler
 
 describe('the tabs', () => {
   it('show one field at a time, keep what was typed, and move with the arrow keys', () => {
-    render(<PostForm files={files} picker={picker} sr="pics" />)
+    render(<PostForm files={files} picker={picker} reader="me" sr="pics" />)
     fireEvent.change(screen.getByRole('textbox', { name: /Body text/ }), {
       target: { value: 'Words' },
     })
@@ -81,17 +81,22 @@ describe('the tabs', () => {
         body="none"
         files={{ images: false, videos: false, galleries: false }}
         picker={picker}
+        reader="me"
         sr="pics"
       />,
     )
     expect(screen.queryByRole('tab')).toBeNull()
     cleanup()
-    render(<PostForm body="none" files={files} links={false} picker={picker} sr="pics" />)
+    render(
+      <PostForm body="none" files={files} links={false} picker={picker} reader="me" sr="pics" />,
+    )
     expect(screen.getAllByRole('tab').map((each) => each.textContent)).toEqual(['Images & Video'])
   })
 
   it('are not there before script runs, where every field shows', () => {
-    const html = renderToStaticMarkup(<PostForm files={files} picker={picker} sr="pics" />)
+    const html = renderToStaticMarkup(
+      <PostForm files={files} picker={picker} reader="me" sr="pics" />,
+    )
     expect(html).not.toContain('role="tab"')
     expect(html).toContain('name="url"')
     expect(html).toContain('name="text"')
@@ -101,7 +106,7 @@ describe('the tabs', () => {
 describe('posting files', () => {
   it('sends the references and captions in the order shown', async () => {
     createPost.mockResolvedValue({ ok: true, href: '/user/me?tab=submitted', processing: true })
-    render(<PostForm files={files} picker={picker} sr="pics" />)
+    render(<PostForm files={files} picker={picker} reader="me" sr="pics" />)
     fireEvent.click(tab('Images & Video'))
     fireEvent.change(title(), { target: { value: 'T' } })
     await choose(image('a.png'), image('b.png'))
@@ -121,7 +126,7 @@ describe('posting files', () => {
   })
 
   it('does not send with nothing chosen', async () => {
-    render(<PostForm files={files} picker={picker} sr="pics" />)
+    render(<PostForm files={files} picker={picker} reader="me" sr="pics" />)
     fireEvent.click(tab('Images & Video'))
     await act(async () => submit())
     expect(screen.getByRole('alert').textContent).toBe('Add an image or a video.')
@@ -129,7 +134,7 @@ describe('posting files', () => {
   })
 
   it('takes a drop and a paste, and keeps the files over a move to another community', async () => {
-    const first = render(<PostForm files={files} picker={picker} sr="pics" />)
+    const first = render(<PostForm files={files} picker={picker} reader="me" sr="pics" />)
     fireEvent.click(tab('Images & Video'))
     const drop = screen.getByText(/Drag, drop or paste/).parentElement!
     const dataTransfer = { files: [image('dropped.png')], types: ['Files'] }
@@ -143,14 +148,14 @@ describe('posting files', () => {
     )
     fireEvent.click(screen.getByRole('link', { name: 'r/aww' }))
     first.unmount()
-    render(<PostForm files={files} picker={picker} sr="aww" />)
+    render(<PostForm files={files} picker={picker} reader="me" sr="aww" />)
     expect(tab('Images & Video').getAttribute('aria-selected')).toBe('true')
     expect(screen.getByRole('img', { name: 'dropped.png' })).toBeTruthy()
     expect(screen.getByRole('img', { name: 'pasted.png' })).toBeTruthy()
   })
 
   it('removes a file', async () => {
-    render(<PostForm files={files} picker={picker} sr="pics" />)
+    render(<PostForm files={files} picker={picker} reader="me" sr="pics" />)
     fireEvent.click(tab('Images & Video'))
     await choose(image('a.png'))
     fireEvent.click(screen.getByRole('button', { name: 'Remove a.png' }))
@@ -175,7 +180,7 @@ describe('flair', () => {
       field: 'flair',
       values: { ...values, flairId: 'f2', flairText: 'Mine' },
     })
-    render(<PostForm flair={flair} picker={picker} sr="pics" />)
+    render(<PostForm flair={flair} picker={picker} reader="me" sr="pics" />)
     await act(async () => submit())
     expect(screen.getByRole('alert').textContent).toContain('requires post flair')
     expect(createPost).not.toHaveBeenCalled()
@@ -190,7 +195,7 @@ describe('flair', () => {
   })
 
   it('has no words to send for a flair that does not allow them', () => {
-    render(<PostForm flair={{ ...flair, required: false }} picker={picker} sr="pics" />)
+    render(<PostForm flair={{ ...flair, required: false }} picker={picker} reader="me" sr="pics" />)
     fireEvent.click(screen.getByRole('radio', { name: 'News', hidden: true }))
     expect(screen.queryByRole('textbox', { name: 'Flair text', hidden: true })).toBeNull()
     fireEvent.click(screen.getByRole('radio', { name: 'No flair', hidden: true }))
@@ -202,7 +207,12 @@ describe('flair', () => {
     ['unavailable', /Couldn't load/],
   ] as const)('explains %s', (status, words) => {
     const { container } = render(
-      <PostForm flair={{ status, required: true, choices: [] }} picker={picker} sr="pics" />,
+      <PostForm
+        flair={{ status, required: true, choices: [] }}
+        picker={picker}
+        reader="me"
+        sr="pics"
+      />,
     )
     expect(container.textContent).toMatch(words)
     if (status === 'sign-in') {
@@ -218,10 +228,20 @@ describe('a kept form', () => {
     const pages = (shown: 'pics' | 'aww') => (
       <>
         <Activity mode={shown === 'pics' ? 'visible' : 'hidden'}>
-          <PostForm files={files} picker={<Link href="/r/aww/submit">to aww</Link>} sr="pics" />
+          <PostForm
+            files={files}
+            picker={<Link href="/r/aww/submit">to aww</Link>}
+            reader="me"
+            sr="pics"
+          />
         </Activity>
         <Activity mode={shown === 'aww' ? 'visible' : 'hidden'}>
-          <PostForm files={files} picker={<Link href="/r/pics/submit">to pics</Link>} sr="aww" />
+          <PostForm
+            files={files}
+            picker={<Link href="/r/pics/submit">to pics</Link>}
+            reader="me"
+            sr="aww"
+          />
         </Activity>
       </>
     )
@@ -242,7 +262,7 @@ describe('a kept form', () => {
   })
 
   it('lets a bad link on the hidden Link tab through', () => {
-    render(<PostForm files={files} picker={picker} sr="pics" />)
+    render(<PostForm files={files} picker={picker} reader="me" sr="pics" />)
     fireEvent.change(title(), { target: { value: 'T' } })
     fireEvent.click(tab('Link'))
     fireEvent.change(screen.getByRole('textbox', { name: /Link URL/ }), {
@@ -257,7 +277,7 @@ describe('a kept form', () => {
   })
 
   it('does not post on Enter in a gallery caption', async () => {
-    render(<PostForm files={files} picker={picker} sr="pics" />)
+    render(<PostForm files={files} picker={picker} reader="me" sr="pics" />)
     fireEvent.click(tab('Images & Video'))
     await choose(image('a.png'), image('b.png'))
     const caption = screen.getByRole('textbox', { name: 'Caption for image 1' })
@@ -275,6 +295,7 @@ describe('a kept form', () => {
           choices: [{ id: 'a', text: 'Fan', editable: true }],
         }}
         picker={picker}
+        reader="me"
         sr="pics"
       />,
     )
@@ -292,7 +313,12 @@ describe('the flair radios', () => {
   it('close the panel on Enter, keep the choice and do not post', () => {
     const hide = vi.fn()
     render(
-      <PostForm flair={{ status: 'ready', required: false, choices }} picker={picker} sr="pics" />,
+      <PostForm
+        flair={{ status: 'ready', required: false, choices }}
+        picker={picker}
+        reader="me"
+        sr="pics"
+      />,
     )
     const radio = screen.getByRole<HTMLInputElement>('radio', { name: 'Fan', hidden: true })
     fireEvent.click(radio)
@@ -323,11 +349,17 @@ describe('two kept forms', () => {
                 <Link href="/r/pics/submit">stay on pics</Link>
               </>
             }
+            reader="me"
             sr="pics"
           />
         </Activity>
         <Activity mode={shown === 'aww' ? 'visible' : 'hidden'}>
-          <PostForm files={allowed} picker={<Link href="/r/pics/submit">to pics</Link>} sr="aww" />
+          <PostForm
+            files={allowed}
+            picker={<Link href="/r/pics/submit">to pics</Link>}
+            reader="me"
+            sr="aww"
+          />
         </Activity>
       </>
     )

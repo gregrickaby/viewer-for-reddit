@@ -37,12 +37,14 @@ vi.mock('@/app/actions/things', () => ({
   copyMarkdown: sent.action,
 }))
 vi.mock('@/app/actions/settings', () => ({ setTheme: sent.action }))
+vi.mock('@/app/actions/submit', () => ({ createPost: sent.action, prepareUpload: sent.action }))
 
 const { CommentBox } = await import('@/components/islands/comment-box')
 const { Vote } = await import('@/components/islands/vote')
 const { CommentMenu } = await import('@/components/islands/comment-menu')
 const { CommentEdit } = await import('@/components/islands/comment-edit')
 const { PostCardHost, usePostActions } = await import('@/components/islands/post-card-host')
+const { PostForm } = await import('@/components/islands/post-form')
 
 const MORE_THAN_A_MINUTE = CHECK_EVERY_MS + 1000
 
@@ -451,6 +453,24 @@ describe('AppUpdater', () => {
       await press('Comment')
       expect((screen.getByLabelText('Comment') as HTMLTextAreaElement).value).toBe('')
       await expectNoReloadUntilAnswered()
+    })
+
+    it('keeps a refused post, whose words are still unsent', async () => {
+      await show(<PostForm picker={null} reader="me" sr="pics" />)
+      fireEvent.change(screen.getByRole('textbox', { name: /^Title/ }), {
+        target: { value: 'Hello' },
+      })
+      await act(async () => fireEvent.submit(screen.getByRole('form', { name: 'Create post' })))
+      await act(async () =>
+        sent.waiting.splice(0)[0]!.resolve({
+          ok: false,
+          error: { code: 'REDDIT', message: 'No.' },
+          field: null,
+          values: { sr: 'pics', title: 'Hello', url: '', text: '', nsfw: false, spoiler: false },
+        }),
+      )
+      await comeBack()
+      expect(reload).not.toHaveBeenCalled()
     })
 
     it('waits for a vote, even once its card is gone', async () => {

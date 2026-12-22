@@ -6,12 +6,14 @@ import { REFUSALS } from '@/components/errors/refusals'
 import { rateLimited } from '@/components/feed/read-failure'
 import { PostForm } from '@/components/islands/post-form'
 import { RedditHtml } from '@/components/reddit-html'
+import { getUsername } from '@/lib/auth/session'
 import { communityName } from '@/lib/format'
 import { RedditRateLimitError } from '@/lib/reddit/errors'
 import { optionalRead } from '@/lib/reddit/optional-read'
 import { getPostingCommunity, getPostingRules, type PostingCommunity } from '@/lib/reddit/posting'
 import { handleReadError } from '@/lib/reddit/read-errors'
 import { getMySubscriptions } from '@/lib/reddit/reads'
+import { readerTag } from '@/lib/reddit/recent'
 
 import styles from './submit-screen.module.css'
 
@@ -28,15 +30,21 @@ async function myCommunities() {
     .map(({ icon, name }) => ({ icon, name }))
 }
 
+/** Whose draft the form carries. Only a signed-in reader reaches these pages. */
+async function draftReader() {
+  return readerTag((await getUsername()) ?? '')
+}
+
 /** `/submit`: the form, with no community picked yet. */
 export async function SubmitAnywhere() {
-  const communities = await myCommunities()
+  const [communities, reader] = await Promise.all([myCommunities(), draftReader()])
   return (
     <div className={styles.page}>
       <h1 className="visually-hidden">Create post</h1>
       <PostForm
         files={{ images: true, videos: true, galleries: true }}
         picker={<CommunityPicker communities={communities} id="submit-community" />}
+        reader={reader}
         sr=""
       />
     </div>
@@ -57,7 +65,11 @@ export async function SubmitTo({ name }: { name: string }) {
       </EmptyState>
     )
   }
-  const [communities, rules] = await Promise.all([myCommunities(), getPostingRules(community.name)])
+  const [communities, rules, reader] = await Promise.all([
+    myCommunities(),
+    getPostingRules(community.name),
+    draftReader(),
+  ])
   const picker = (
     <CommunityPicker communities={communities} id="submit-community" selected={community} />
   )
@@ -82,6 +94,7 @@ export async function SubmitTo({ name }: { name: string }) {
               links={community.links}
               nsfw={community.nsfw}
               picker={picker}
+              reader={reader}
               spoilers={community.spoilers}
               sr={community.name}
             />

@@ -32,6 +32,8 @@ const CARRIED = 'post-draft'
 const CARRIED_FIELDS = ['title', 'url', 'text']
 /** The community whose form carried the draft. */
 const CARRIED_FROM = 'from'
+/** Whose draft it is, as a `readerTag`. */
+const CARRIED_READER = 'reader'
 /** The files, carried the same way. They only need to outlast a move within the app. */
 let carriedUploads: Uploads | null = null
 
@@ -50,6 +52,8 @@ interface PostFormProps extends Omit<
   | 'picker'
 > {
   picker: ReactNode
+  /** The reader's `readerTag`. A carried draft fills only their forms. */
+  reader: string
   /** The files the community takes. Without it the form posts text and links only. */
   files?: Allowed
   flair?: {
@@ -171,6 +175,7 @@ export function PostForm(props: PostFormProps) {
 function Draft({
   files,
   flair,
+  reader,
   restart,
   ...props
 }: PostFormProps & { restart: Dispatch<SetStateAction<number>> }) {
@@ -191,6 +196,9 @@ function Draft({
   )
   const [unready, setUnready] = useState<{ message: string; field: PostField } | null>(null)
   const refused = state && !state.ok ? state : null
+  // Only a post made before the scripts loaded comes back to empty fields. After that the fields
+  // still hold what was typed, and giving it to them as their default would hide that it is unsent.
+  const returned = posted && !posted.ok ? posted.values : undefined
   const error =
     unready ?? (refused ? { message: refused.error.message, field: refused.field } : undefined)
   const processing = state?.ok && state.processing ? state.href : null
@@ -214,7 +222,7 @@ function Draft({
     const given = gave.current
     shown.current = true
     gave.current = false
-    const { [CARRIED_FROM]: from, ...typed } = readCarried()
+    const { [CARRIED_FROM]: from, ...typed } = readCarried(reader)
     // A press that went nowhere leaves this form's own words behind, older than what it has now.
     if (again && from === props.sr) return
     if (carried) takeFiles(carried, given)
@@ -226,7 +234,7 @@ function Draft({
         field.dispatchEvent(new Event('input', { bubbles: true }))
       }
     }
-  }, [props.sr])
+  }, [props.sr, reader])
 
   // A form whose post is processing starts over once it is out of sight.
   useLayoutEffect(
@@ -279,6 +287,7 @@ function Draft({
     if (link.getAttribute('href')!.toLowerCase() === `/r/${props.sr}/submit`.toLowerCase()) return
     const typed = Object.fromEntries([
       [CARRIED_FROM, props.sr],
+      [CARRIED_READER, reader],
       ...CARRIED_FIELDS.flatMap((name) => {
         const field = form.current?.elements.namedItem(name)
         return field && 'value' in field ? [[name, field.value]] : []
@@ -315,8 +324,8 @@ function Draft({
           flair ? (
             <FlairPicker
               choices={flair.choices}
-              defaultText={refused?.values.flairText}
-              defaultValue={refused?.values.flairId}
+              defaultText={returned?.flairText}
+              defaultValue={returned?.flairId}
               error={error?.field === 'flair' ? error.message : undefined}
               id="post-flair"
               required={flair.required}
@@ -342,7 +351,7 @@ function Draft({
         }}
         pending={isPending || state?.ok}
         ref={form}
-        values={refused?.values}
+        values={returned}
       />
     </div>
   )
@@ -355,12 +364,14 @@ function focusField(form: HTMLFormElement | null, name: PostField) {
   else form?.querySelector<HTMLElement>(`[data-field="${name}"] button`)?.focus()
 }
 
-/** What the last form carried over, read once. */
-function readCarried(): Record<string, string> {
+/** What this reader's last form carried over, read once. Anyone else's is thrown away. */
+function readCarried(reader: string): Record<string, string> {
   try {
-    const typed = sessionStorage.getItem(CARRIED)
+    const stored = sessionStorage.getItem(CARRIED)
     sessionStorage.removeItem(CARRIED)
-    return typed ? (JSON.parse(typed) as Record<string, string>) : {}
+    if (!stored) return {}
+    const { [CARRIED_READER]: owner, ...typed } = JSON.parse(stored) as Record<string, string>
+    return owner === reader ? typed : {}
   } catch {
     return {}
   }

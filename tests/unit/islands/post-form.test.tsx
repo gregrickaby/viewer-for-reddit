@@ -14,6 +14,7 @@ vi.mock('next/navigation', () => ({
   usePathname: () => pathname,
 }))
 
+const { holdsUnsentText } = await import('@/lib/browser/unsent-text')
 const { PostForm } = await import('@/components/islands/post-form')
 const { CreatePostLink } = await import('@/components/islands/create-post-link')
 
@@ -35,7 +36,7 @@ describe('the create-post form', () => {
     vi.stubGlobal('location', { replace })
     let finish: (state: PostFormState) => void = () => {}
     createPost.mockImplementation(() => new Promise((resolve) => (finish = resolve)))
-    render(<PostForm picker={picker} sr="pics" />)
+    render(<PostForm picker={picker} reader="me" sr="pics" />)
     fireEvent.change(title(), { target: { value: 'Hello' } })
     await act(async () => {
       submit()
@@ -56,7 +57,7 @@ describe('the create-post form', () => {
       field: 'title',
       values,
     })
-    render(<PostForm picker={picker} sr="pics" />)
+    render(<PostForm picker={picker} reader="me" sr="pics" />)
     fireEvent.change(title(), { target: { value: 'Kept' } })
     await act(async () => submit())
     expect(screen.getByText('Title needs a tag.')).toBeTruthy()
@@ -66,19 +67,60 @@ describe('the create-post form', () => {
 
   it('keeps the text when the server cannot be reached', async () => {
     createPost.mockRejectedValue(new Error('offline'))
-    render(<PostForm picker={picker} sr="pics" />)
+    render(<PostForm picker={picker} reader="me" sr="pics" />)
     fireEvent.change(title(), { target: { value: 'Kept' } })
     await act(async () => submit())
     expect(screen.getByRole('alert').textContent).toContain("Couldn't reach the server")
     expect(title().value).toBe('Kept')
   })
 
+  it.each([
+    [
+      'a refusal',
+      () =>
+        createPost.mockResolvedValue({
+          ok: false,
+          error: { code: 'REDDIT', message: 'No.' },
+          field: null,
+          values,
+        }),
+    ],
+    ['a rejected action', () => createPost.mockRejectedValue(new Error('offline'))],
+  ])('still counts as unsent text after %s', async (_, refuse) => {
+    refuse()
+    render(<PostForm picker={picker} reader="me" sr="pics" />)
+    const body = screen.getByRole('textbox', { name: /^Body text/ }) as HTMLTextAreaElement
+    fireEvent.change(title(), { target: { value: 'Kept' } })
+    fireEvent.change(body, { target: { value: 'Body' } })
+    await act(async () => submit())
+    expect(screen.getByRole('alert')).toBeTruthy()
+    expect(holdsUnsentText()).toBe(true)
+    expect([title().value, body.value]).toEqual(['Kept', 'Body'])
+  })
+
+  it("fills the same reader's next form with a carried draft, and nobody else's", () => {
+    const carry = () => {
+      const first = render(<PostForm picker={picker} reader="a" sr="pics" />)
+      fireEvent.change(title(), { target: { value: 'Mine' } })
+      fireEvent.click(screen.getByRole('link', { name: 'r/aww' }))
+      first.unmount()
+    }
+    carry()
+    const same = render(<PostForm picker={picker} reader="a" sr="aww" />)
+    expect(title().value).toBe('Mine')
+    same.unmount()
+    carry()
+    render(<PostForm picker={picker} reader="b" sr="aww" />)
+    expect(title().value).toBe('')
+    expect(sessionStorage.getItem('post-draft')).toBeNull()
+  })
+
   it("carries what was typed to another community's form", () => {
-    const first = render(<PostForm picker={picker} sr="pics" />)
+    const first = render(<PostForm picker={picker} reader="me" sr="pics" />)
     fireEvent.change(title(), { target: { value: 'Carried' } })
     fireEvent.click(screen.getByRole('link', { name: 'r/aww' }))
     first.unmount()
-    render(<PostForm picker={picker} sr="aww" />)
+    render(<PostForm picker={picker} reader="me" sr="aww" />)
     expect(title().value).toBe('Carried')
   })
 
@@ -86,7 +128,7 @@ describe('the create-post form', () => {
     createPost.mockResolvedValue({ ok: true, processing: true, href: '/user/me?tab=submitted' })
     const form = (mode: 'visible' | 'hidden') => (
       <Activity mode={mode}>
-        <PostForm picker={picker} sr="pics" />
+        <PostForm picker={picker} reader="me" sr="pics" />
       </Activity>
     )
     const view = render(form('visible'))
@@ -106,10 +148,10 @@ describe('the create-post form', () => {
     const pages = (shown: 'pics' | 'aww') => (
       <>
         <Activity mode={shown === 'pics' ? 'visible' : 'hidden'}>
-          <PostForm picker={<Link href="/r/aww/submit">to aww</Link>} sr="pics" />
+          <PostForm picker={<Link href="/r/aww/submit">to aww</Link>} reader="me" sr="pics" />
         </Activity>
         <Activity mode={shown === 'aww' ? 'visible' : 'hidden'}>
-          <PostForm picker={<Link href="/r/pics/submit">to pics</Link>} sr="aww" />
+          <PostForm picker={<Link href="/r/pics/submit">to pics</Link>} reader="me" sr="aww" />
         </Activity>
       </>
     )
@@ -132,10 +174,10 @@ describe('the create-post form', () => {
     const pages = (shown: 'pics' | 'aww') => (
       <>
         <Activity mode={shown === 'pics' ? 'visible' : 'hidden'}>
-          <PostForm picker={<Link href="/r/aww/submit">to aww</Link>} sr="pics" />
+          <PostForm picker={<Link href="/r/aww/submit">to aww</Link>} reader="me" sr="pics" />
         </Activity>
         <Activity mode={shown === 'aww' ? 'visible' : 'hidden'}>
-          <PostForm picker={<Link href="/r/pics/submit">to pics</Link>} sr="aww" />
+          <PostForm picker={<Link href="/r/pics/submit">to pics</Link>} reader="me" sr="aww" />
         </Activity>
       </>
     )
@@ -151,7 +193,7 @@ describe('the create-post form', () => {
   it("keeps the newer words after a press on its own community's link", async () => {
     const form = (mode: 'visible' | 'hidden') => (
       <Activity mode={mode}>
-        <PostForm picker={<Link href="/r/pics/submit">to pics</Link>} sr="pics" />
+        <PostForm picker={<Link href="/r/pics/submit">to pics</Link>} reader="me" sr="pics" />
       </Activity>
     )
     const view = render(form('visible'))
@@ -164,7 +206,9 @@ describe('the create-post form', () => {
   })
 
   it('has no field for what the community does not take', () => {
-    render(<PostForm body="none" links={false} picker={picker} spoilers={false} sr="pics" />)
+    render(
+      <PostForm body="none" links={false} picker={picker} reader="me" spoilers={false} sr="pics" />,
+    )
     expect(screen.queryByRole('textbox', { name: /Body text/ })).toBeNull()
     expect(screen.queryByRole('textbox', { name: /Link URL/ })).toBeNull()
     expect(screen.queryByRole('checkbox', { name: /Spoiler/ })).toBeNull()
