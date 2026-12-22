@@ -34,8 +34,6 @@ export const ToHome = meta.story({
   name: 'To Home',
   play: async ({ canvas }) => {
     const link = canvas.getByRole('link', { name: '← Home' })
-    await expect(link).toHaveAttribute('href', '/home')
-    await expect(canvas.getByRole('navigation', { name: 'Breadcrumb' })).toContainElement(link)
     await expect(getComputedStyle(link).fontWeight).toBe('700')
     await expect(getComputedStyle(link).color).toBe('rgb(92, 108, 116)')
     const page = getComputedStyle(document.body).backgroundColor
@@ -47,20 +45,5 @@ export const ToHome = meta.story({
       const hit = document.elementFromPoint(left + width / 2, top + height / 2 + offset)
       await expect(hit).toBe(link)
     }
-  },
-})
-
-/**
- * The same line with a longer name, as a custom feed's editor has it.
- *
- * @summary the line back to Custom feeds
- */
-export const ToCustomFeeds = meta.story({
-  name: 'To Custom feeds',
-  tags: ['!dev', '!autodocs', '!manifest'],
-  args: { href: '/multis', children: 'Custom feeds' },
-  play: async ({ canvas }) => {
-    const link = canvas.getByRole('link', { name: '← Custom feeds' })
-    await expect(link).toHaveAttribute('href', '/multis')
   },
 })

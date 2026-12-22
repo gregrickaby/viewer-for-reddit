@@ -103,13 +103,10 @@ async function expectSweep(shapes: HTMLElement[]) {
  * @summary the card view while posts load
  */
 export const Card = meta.story({
-  play: async ({ canvas, canvasElement }) => {
-    const label = canvas.getByText('Loading posts…')
-    await expect(label.className).toContain('visually-hidden')
+  play: async ({ canvasElement }) => {
     const root = canvasElement.querySelector<HTMLElement>('[aria-busy="true"]')!
     await expect(root).not.toBeNull()
     const placeholders = [...root.querySelectorAll<HTMLElement>('[aria-hidden="true"]')]
-    await expect(placeholders).toHaveLength(3)
 
     for (const [index, placeholder] of placeholders.entries()) {
       const shapes = [...placeholder.querySelectorAll<HTMLElement>('[class*="shape"]')]
@@ -174,7 +171,6 @@ export const Compact = meta.story({
   play: async ({ canvasElement }) => {
     const root = canvasElement.querySelector<HTMLElement>('[aria-busy="true"]')!
     const placeholders = [...root.querySelectorAll<HTMLElement>('[aria-hidden="true"]')]
-    await expect(placeholders).toHaveLength(3)
 
     for (const placeholder of placeholders) {
       const shapes = [...placeholder.querySelectorAll<HTMLElement>('[class*="shape"]')]

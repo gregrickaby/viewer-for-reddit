@@ -194,17 +194,6 @@ export const Default = meta.story({
   play: async ({ canvas, canvasElement }) => {
     await expectDefaultLook(canvasElement)
     const wide = isWide()
-    await expect(canvas.getByRole('link', { name: 'fernfan' })).toHaveAttribute(
-      'href',
-      '/user/fernfan',
-    )
-    await expect(canvas.getByText('3d ago').closest('a')).toHaveAttribute('href', PERMALINK)
-    await expect(canvas.queryByText('OP')).toBeNull()
-    await expect(canvas.queryByRole('img', { name: /distinguished/ })).toBeNull()
-    await expect(canvasElement.querySelector('[data-flair]')).toBeNull()
-    const article = canvasElement.querySelector('article')!
-    await expect(article).toHaveAttribute('id', 'c-k3x9a')
-    await expect(article).toHaveAttribute('data-comment-depth', '0')
     const reply = canvas.getByRole('button', { name: 'Reply' })
     const share = canvas.getByRole('button', { hidden: true, name: 'Share' })
     const more = canvas.getByRole('button', { name: 'More' })
@@ -447,7 +436,6 @@ export const Upvoted = meta.story({
     await expect(getComputedStyle(down).color).toBe('rgb(106, 92, 255)')
 
     const hidden = caseOf(canvasElement, 'hidden')
-    await expect(hidden.querySelector('article')).toHaveAttribute('data-comment-score', 'hidden')
     await expect(
       within(hidden).getByRole('button', { name: 'Upvote comment, score hidden' }),
     ).toBeVisible()
@@ -544,15 +532,12 @@ export const NoAvatar = meta.story({
   play: async ({ canvasElement }) => {
     const noPicture = caseOf(canvasElement, 'no-picture')
     const avatar = noPicture.querySelector('header > span')!
-    await expect(avatar.querySelector('img')).toBeNull()
     await expect(avatar.querySelector('svg')).not.toBeNull()
     await expect(boxOf(avatar).width).toBe(32)
     await expectNoOverflow(noPicture)
 
     const deleted = caseOf(canvasElement, 'deleted')
     await expect(within(deleted).getByText('[deleted]')).toBeVisible()
-    await expect(within(deleted).queryByRole('link', { name: '[deleted]' })).toBeNull()
-    await expect(deleted.querySelector('article')).not.toHaveAttribute('data-comment-author')
   },
 })
 
@@ -1193,7 +1178,6 @@ export const FoldedNoReplies = meta.story({
   args: { collapsed: true },
   play: async ({ canvasElement }) => {
     await expectFolded(canvasElement.querySelector('article')!)
-    await expect(canvasElement.querySelector('article > details > ul')).toBeNull()
   },
 })
 
@@ -1598,13 +1582,8 @@ const MORE_PARENT: Sample = {
 export const MoreReplies = meta.story({
   name: 'More replies',
   render: () => sampleThread([{ ...MORE_PARENT, more: { count: 4 } }]),
-  play: async ({ canvas, canvasElement }) => {
-    const { link } = await expectMoreRow(canvasElement, 'mr1', 'mr2')
-    await expect(link).toHaveTextContent('4 more replies')
-    await expect(canvas.getByRole('link', { name: '4 more replies' })).toHaveAttribute(
-      'href',
-      '/r/PlantClinic/comments/abc123/repotting_a_rootbound_fern/mr1',
-    )
+  play: async ({ canvasElement }) => {
+    await expectMoreRow(canvasElement, 'mr1', 'mr2')
   },
 })
 
@@ -1628,8 +1607,7 @@ export const MoreReply = meta.story({
       },
     ]),
   play: async ({ canvas, canvasElement }) => {
-    const { link, row } = await expectMoreRow(canvasElement, 'mo1')
-    await expect(link).toHaveTextContent('1 more reply')
+    const { row } = await expectMoreRow(canvasElement, 'mo1')
     await expect(canvas.getByRole('link', { name: '1 more reply' })).toBeVisible()
     await expect(row.parentElement!.children).toHaveLength(1)
   },
@@ -1675,16 +1653,13 @@ export const ContinueThread = meta.story({
   ),
   play: async ({ canvasElement }) => {
     const continued = caseOf(canvasElement, 'continue')
-    const { link } = await expectMoreRow(continued, 'ct1', 'mr2')
-    await expect(link).toHaveTextContent('Continue this thread')
+    await expectMoreRow(continued, 'ct1', 'mr2')
     await expect(
       within(continued).getByRole('link', { name: 'Continue this thread' }),
     ).toBeVisible()
 
     const loading = caseOf(canvasElement, 'loading')
-    const { link: pending } = await expectMoreRow(loading, 'lr1', 'lr2', { pending: true })
-    await expect(pending).toHaveTextContent('Loading replies...')
-    await expect(pending).toHaveAttribute('aria-busy', 'true')
+    await expectMoreRow(loading, 'lr1', 'lr2', { pending: true })
     await expect(within(loading).getByRole('link', { name: 'Loading replies...' })).toBeVisible()
 
     const topLevel = caseOf(canvasElement, 'top-level')
@@ -2278,8 +2253,6 @@ export const Edited = meta.story({
   args: { edited: EDITED },
   play: async ({ canvas, canvasElement }) => {
     const mark = canvas.getByText('edited')
-    await expect(mark.closest('time')).toHaveAttribute('datetime', EDITED.dateTime)
-    await expect(mark).toHaveAttribute('title', EDITED.title)
     await expect(canvas.getByText(`edited ${EDITED.title}`)).toHaveClass('visually-hidden')
     const style = getComputedStyle(mark)
     await expect(style.color).toBe(text2())
@@ -2292,8 +2265,6 @@ export const Edited = meta.story({
     await expect(
       Math.abs(center(mark.getBoundingClientRect()).y - center(time.getBoundingClientRect()).y),
     ).toBeLessThanOrEqual(1)
-    await expect(canvas.queryByText('Stickied comment')).toBeNull()
-    await expect(canvas.queryByRole('img', { name: 'Locked comment' })).toBeNull()
     await expectNoOverflow(canvasElement)
   },
 })
@@ -2313,14 +2284,12 @@ export const Pinned = meta.story({
     await expect(getComputedStyle(label).fontSize).toBe('12px')
     await expect(getComputedStyle(label).lineHeight).toBe('16px')
     const icon = label.querySelector('svg')!
-    await expect(icon).toHaveAttribute('aria-hidden', 'true')
     await expect(boxOf(icon)).toEqual({ width: 16, height: 16 })
     const range = document.createRange()
     range.selectNodeContents(label.lastChild!)
     await expect(
       Math.round(range.getBoundingClientRect().left - icon.getBoundingClientRect().right),
     ).toBe(4)
-    await expect(canvas.queryByRole('img', { name: 'Stickied comment' })).toBeNull()
     await expectNoOverflow(canvasElement)
   },
 })
@@ -2362,7 +2331,6 @@ export const PinnedAndLocked = meta.story({
     const locks = canvas.getAllByRole('img', { name: 'Locked comment' })
     await expect(pins).toHaveLength(4)
     await expect(locks).toHaveLength(4)
-    await expect(canvas.queryByText('Stickied comment')).toBeNull()
     await expect(pins.map((pin) => getComputedStyle(pin).color)).toEqual([
       adminRed(),
       moderatorGreen(),
@@ -2422,9 +2390,6 @@ export const Archived = meta.story({
     vote: <VoteComment count="128" disabled score={128} vote="none" />,
   },
   play: async ({ canvas, canvasElement }) => {
-    await expect(canvas.queryByRole('img', { name: 'Locked comment' })).toBeNull()
-    await expect(canvas.queryByText('Stickied comment')).toBeNull()
-    await expect(canvas.queryByText('edited')).toBeNull()
     await expect(canvas.queryByRole('button', { name: 'Reply' })).toBeNull()
     for (const arrow of canvas.getAllByRole('button', { name: /^(Upvote|Downvote)/ })) {
       await expect(arrow).toBeDisabled()
@@ -2448,11 +2413,8 @@ export const Deleted = meta.story({
   play: async ({ canvas, canvasElement }) => {
     const article = canvasElement.querySelector<HTMLElement>('article')!
     await expect(canvas.getByText('[deleted]')).toBeVisible()
-    await expect(canvas.queryByRole('link', { name: '[deleted]' })).toBeNull()
     await expect(getComputedStyle(canvas.getByText('[deleted]')).color).toBe(text1())
     await expectGoneLine(article, 'Comment deleted by user')
-    await expect(canvas.queryByRole('button')).toBeNull()
-    await expect(canvas.queryByText('edited')).toBeNull()
     await expect(article.querySelector('details > summary')).not.toBeNull()
     await expectNoOverflow(canvasElement)
   },

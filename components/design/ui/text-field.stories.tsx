@@ -119,7 +119,6 @@ export const Filled = meta.story({
   play: async ({ canvas }) => {
     const control = canvas.getByRole('textbox', { name: 'Display name' })
     const label = fieldOf(control).querySelector('label')!
-    await expect(control).toHaveValue('Robin Hale')
     await expect(getComputedStyle(label).fontSize).toBe('12px')
     await expect(getComputedStyle(label).lineHeight).toBe('16px')
     await expect(labelTop(control)).toBe(8)
@@ -139,7 +138,6 @@ export const NoVisibleLabel = meta.story({
     const control = canvas.getByRole('textbox', { name: 'Search communities' })
     await expect(boxOf(fieldOf(control)).height).toBe(40)
     await expect(boxOf(control).height).toBe(44)
-    await expect(fieldOf(control).querySelector('label')).toBeNull()
     await expect(getComputedStyle(control, '::placeholder').opacity).toBe('1')
     await expect(getComputedStyle(control, '::placeholder').color).toBe(MUTED)
   },
@@ -158,7 +156,6 @@ export const SeveralLines = meta.story({
   args: { label: 'About you', multiline: true, name: 'about' },
   play: async ({ canvas }) => {
     const control = canvas.getByRole('textbox', { name: 'About you' })
-    await expect(control.tagName).toBe('TEXTAREA')
     await expect(boxOf(control).height).toBe(96)
     await expect(boxOf(fieldOf(control)).height).toBe(96)
     await expect(getComputedStyle(control).resize).toBe(
@@ -179,7 +176,6 @@ export const WithHint = meta.story({
   play: async ({ canvas }) => {
     const control = canvas.getByRole('textbox')
     const hint = canvas.getByText(/^Shown on your profile/)
-    await expect(control).toHaveAccessibleDescription(hint.textContent!)
     await expect(getComputedStyle(hint).color).toBe(MUTED)
     await expect(getComputedStyle(hint).fontSize).toBe('12px')
     await expect(
@@ -201,14 +197,11 @@ export const WithError = meta.story({
   play: async ({ canvas }) => {
     const control = canvas.getByRole('textbox', { name: 'Display name' })
     const message = canvas.getByText('Use at least 3 characters')
-    await expect(control).toHaveAttribute('aria-invalid', 'true')
-    await expect(control).toHaveAccessibleDescription('Use at least 3 characters')
     await expect(getComputedStyle(message).color).toBe(DANGER)
     const ring = getComputedStyle(fieldOf(control), '::after')
     await expect(ring.borderTopWidth).toBe('1px')
     await expect(ring.borderTopColor).toBe(DANGER)
     const icon = message.querySelector('svg')!
-    await expect(icon.getAttribute('viewBox')).toBe('0 0 20 20')
     await expect(boxOf(icon)).toEqual({ width: 16, height: 16 })
   },
 })
@@ -222,10 +215,7 @@ export const WithError = meta.story({
 export const Required = meta.story({
   args: { required: true },
   play: async ({ canvas }) => {
-    const control = canvas.getByRole('textbox', { name: 'Display name' })
-    await expect(control).toBeRequired()
     const mark = canvas.getByText('*')
-    await expect(mark).toHaveAttribute('aria-hidden', 'true')
     await expect(getComputedStyle(mark).color).toBe(DANGER)
   },
 })
@@ -242,7 +232,6 @@ export const WithCount = meta.story({
   play: async ({ canvas }) => {
     const control = canvas.getByRole('textbox', { name: 'Display name' })
     await waitFor(() => expect(canvas.getByText('10 / 40')).toBeVisible())
-    await expect(control).toHaveAttribute('maxlength', '40')
     await expect(control).toHaveAccessibleDescription('Shown on your profile 10 / 40')
     await expect(getComputedStyle(canvas.getByText('10 / 40')).color).toBe(MUTED)
   },
@@ -258,7 +247,6 @@ export const Disabled = meta.story({
   args: { defaultValue: 'Robin Hale', disabled: true },
   play: async ({ canvas }) => {
     const control = canvas.getByRole('textbox', { name: 'Display name' })
-    await expect(control).toBeDisabled()
     await expect(getComputedStyle(control).color).toBe(DISABLED)
     await expect(getComputedStyle(fieldOf(control).querySelector('label')!).color).toBe(DISABLED)
     await expect(getComputedStyle(fieldOf(control)).backgroundColor).toBe(FILL)

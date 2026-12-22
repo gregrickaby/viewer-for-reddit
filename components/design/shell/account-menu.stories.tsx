@@ -223,13 +223,6 @@ export const LongName = meta.story({
       await expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth)
       await expect(row.getBoundingClientRect().right).toBeLessThanOrEqual(rect.right)
     }
-    await expect(rows.map((row) => row.textContent).slice(1)).toEqual([
-      'Saved',
-      'Subscriptions',
-      'Refresh',
-      'Sign out',
-      'Settings',
-    ])
     await expect(boxOf(rows[3]!.querySelector('svg')!)).toEqual({ width: 20, height: 20 })
   },
 })

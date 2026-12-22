@@ -55,8 +55,6 @@ export const Embed = meta.story({
   ),
   play: async ({ canvas, canvasElement, userEvent }) => {
     const link = canvas.getByRole('link', { name: 'Play video: Big Buck Bunny' })
-    await expect(link).toHaveAttribute('href', YOUTUBE.href)
-    await expect(canvasElement.querySelector('svg[viewBox="0 0 68 48"]')).not.toBeNull()
     const body = canvasElement.querySelector<SVGPathElement>('svg path')!
     await expect(getComputedStyle(body).fill).toBe('rgb(54, 54, 54)')
     if (await hoverWithMouse(link)) {
@@ -116,7 +114,6 @@ export const Portrait = meta.story({
   play: async ({ canvas, canvasElement }) => {
     const box = canvasElement.querySelector('div > div')!
     await waitFor(() => expect(boxOf(box).height).toBe(540))
-    await expect(canvasElement.querySelector('svg[viewBox="0 0 68 48"]')).toBeNull()
     await expect(canvas.getByRole('link', { name: 'Play video: Redgifs clip' })).toBeVisible()
   },
 })

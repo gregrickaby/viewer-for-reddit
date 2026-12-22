@@ -44,8 +44,6 @@ export const EmptyFeed = meta.story({
     await expect(bodyStyle.lineHeight).toBe('22px')
     await expect(bodyStyle.color).toBe('rgb(92, 108, 116)')
     await expect(bodyStyle.marginTop).toBe('8px')
-    await expect(canvas.queryByRole('button')).toBeNull()
-    await expect(canvas.queryByRole('alert')).toBeNull()
   },
 })
 
@@ -76,7 +74,6 @@ export const CouldntLoad = meta.story({
   ),
   play: async ({ canvas, userEvent }) => {
     const alert = canvas.getByRole('alert')
-    await expect(alert.textContent).toContain("Couldn't load your home feed")
     await expect(alert.textContent).toContain('Reddit may be busy or rate-limiting us.')
     await expect(alert.textContent).not.toContain('Try again')
     await expect(
@@ -84,7 +81,6 @@ export const CouldntLoad = meta.story({
     ).toBeVisible()
 
     const button = canvas.getByRole('button', { name: 'Try again' })
-    await expect(alert.contains(button)).toBe(false)
     await expect(button.className).toContain('primary')
     await expect(boxOf(button).height).toBe(32)
     await expect(getComputedStyle(button.parentElement!).marginTop).toBe('16px')

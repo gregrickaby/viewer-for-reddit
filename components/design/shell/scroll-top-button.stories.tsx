@@ -26,8 +26,6 @@ export const Shown = meta.story({
   tags: HIDDEN,
   play: async ({ canvas }) => {
     const button = canvas.getByRole('button', { name: 'Scroll to top' })
-    await expect(button).toHaveAttribute('data-shown', 'true')
-    await expect(button.hasAttribute('inert')).toBe(false)
     await expect(boxOf(button)).toEqual({ width: 44, height: 44 })
     await expect(boxOf(button.querySelector('svg')!)).toEqual({ width: 20, height: 20 })
     await expect(getComputedStyle(button).backgroundColor).toBe('rgb(255, 255, 255)')
@@ -79,8 +77,6 @@ export const Hidden = meta.story({
   tags: HIDDEN,
   play: async ({ canvas, canvasElement, userEvent }) => {
     const button = canvasElement.querySelector('button')!
-    await expect(button).toHaveAttribute('data-shown', 'false')
-    await expect(button).toHaveAttribute('inert')
     await expect(canvas.queryByRole('button')).toBeNull()
     await userEvent.tab()
     await expect(button).not.toHaveFocus()

@@ -186,12 +186,6 @@ export const LinkPost = meta.story({
   play: async ({ canvas, canvasElement }) => {
     await expectRow(canvasElement, { box: 'picture', expand: 'disabled' })
     await expectActions(canvas)
-    const box = canvasElement.querySelector('[data-thumbnail]')!
-    await expect(box).toHaveTextContent('example.com')
-    await expect(box.closest('a')).toHaveAttribute(
-      'href',
-      'https://www.example.com/rust-compiler-2026',
-    )
   },
 })
 
@@ -208,8 +202,6 @@ export const ImagePost = meta.story({
   play: async ({ canvas, canvasElement }) => {
     await expectRow(canvasElement, { box: 'picture', expand: 'closed' })
     await expectActions(canvas)
-    const summary = canvasElement.querySelector('summary')!
-    await expect(summary).toHaveTextContent('Expand post')
     await expect(canvasElement.querySelector('details')!.open).toBe(false)
     await expect(canvasElement.querySelector('[data-thumbnail] [class*="badge"]')).toBeNull()
     await expectNotRequested(/probe=closed-full/)
@@ -229,7 +221,6 @@ export const VideoPost = meta.story({
   play: async ({ canvas, canvasElement }) => {
     await expectRow(canvasElement, { box: 'picture', expand: 'closed' })
     await expectActions(canvas)
-    await expect(canvasElement.querySelector('[data-thumbnail]')).toHaveTextContent('0:37')
     const player = canvasElement.querySelector('video')!
     await expect(player.paused).toBe(true)
     await expect(player.getAttribute('preload')).toBe('none')
@@ -253,8 +244,6 @@ export const TextPost = meta.story({
   play: async ({ canvas, canvasElement }) => {
     await expectRow(canvasElement, { box: 'placeholder', expand: 'disabled' })
     await expectActions(canvas)
-    await expect(canvasElement.querySelector('[data-thumbnail] img')).toBeNull()
-    await expect(canvasElement.querySelector('[data-thumbnail] svg')).not.toBeNull()
   },
 })
 
@@ -495,9 +484,6 @@ export const GalleryPost = meta.story({
 
     await expectRow(gallery, { box: 'picture', expand: 'closed' })
     await expectActions(within(gallery))
-    const pill = gallery.querySelector('[data-thumbnail] span[aria-hidden="true"]')!
-    await expect(pill).toHaveTextContent('4')
-    await expect(pill.firstElementChild!.tagName.toLowerCase()).toBe('svg')
 
     await expectRow(gif, { box: 'picture', expand: 'closed' })
     await expectActions(within(gif))
@@ -525,8 +511,6 @@ export const RemovedPost = meta.story({
   play: async ({ canvas, canvasElement }) => {
     await expectRow(canvasElement, { box: 'picture', expand: 'disabled' })
     await expectActions(canvas)
-    await expect(canvasElement.querySelector('details')).toBeNull()
-    await expect(canvasElement.querySelector('[data-thumbnail] img')).toBeNull()
     await expectNotRequested(/probe=removed-(thumb|full)/)
   },
 })

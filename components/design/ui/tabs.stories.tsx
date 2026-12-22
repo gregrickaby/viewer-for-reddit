@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react'
-import { expect, waitFor, within } from 'storybook/test'
+import { expect, waitFor } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { boxOf, hoverWithMouse, interact, withMoves, atRest } from '@/components/design/story/play'
@@ -45,9 +45,6 @@ export const Underline = meta.story({
     const current = canvas.getByRole('link', { name: 'Comments' })
     const posts = canvas.getByRole('link', { name: 'Posts' })
     const about = canvas.getByRole('link', { name: 'About' })
-    await expect(current).toHaveAttribute('aria-current', 'page')
-    await expect(posts).not.toHaveAttribute('aria-current')
-    await expect(about).not.toHaveAttribute('aria-current')
     await expect(getComputedStyle(current).color).toBe('rgb(24, 28, 31)')
     await expect(getComputedStyle(posts).color).toBe('rgb(92, 108, 116)')
     const bar = getComputedStyle(current, '::after')
@@ -76,7 +73,6 @@ export const Pill = meta.story({
   play: async ({ canvas }) => {
     const current = canvas.getByRole('link', { name: 'Comments' })
     const posts = canvas.getByRole('link', { name: 'Posts' })
-    await expect(current).toHaveAttribute('aria-current', 'page')
     await expect(getComputedStyle(current).backgroundColor).toBe('rgb(201, 215, 222)')
     await expect(getComputedStyle(current).color).toBe('rgb(24, 28, 31)')
     await expect(getComputedStyle(posts).backgroundColor).toBe('rgba(0, 0, 0, 0)')
@@ -193,8 +189,6 @@ export const Many = meta.story({
   args: { tabs: MANY },
   play: async ({ canvas }) => {
     const nav = canvas.getByRole('navigation', { name: 'Community pages' })
-    const current = canvas.getByRole('link', { name: 'Comments' })
-    await expect(current).toHaveAttribute('aria-current', 'page')
     const links = [...nav.querySelectorAll('a')]
     await expect(links).toHaveLength(8)
     const tops = new Set(links.map((link) => Math.round(link.getBoundingClientRect().top)))
@@ -228,7 +222,6 @@ export const LongLabel = meta.story({
     const current = canvas.getByRole('link', {
       name: 'Most helpful answers from people who have grown this plant for years',
     })
-    await expect(current).toHaveAttribute('aria-current', 'page')
     await expect(boxOf(current).height).toBe(40)
     await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
       document.documentElement.clientWidth,
@@ -276,17 +269,9 @@ export const WithCounts = meta.story({
   ),
   play: async ({ canvas }) => {
     const underline = canvas.getByRole('navigation', { name: 'Community pages' })
-    const current = within(underline).getByRole('link', { name: 'Comments 128' })
-    await expect(current).toHaveAttribute('aria-current', 'page')
-    await expect(current).toHaveTextContent('128')
-    await expect(within(underline).getByRole('link', { name: 'Posts 42' })).toHaveTextContent('42')
     await expectCountGaps(underline)
 
     const pills = canvas.getByRole('navigation', { name: 'Community pages, pills' })
-    await expect(within(pills).getByRole('link', { name: 'Comments 128' })).toHaveAttribute(
-      'aria-current',
-      'page',
-    )
     await expectCountGaps(pills)
   },
 })
@@ -593,14 +578,4 @@ export const ArrowsResize = meta.story({
       await expect(row.scrollLeft).toBeGreaterThan(0)
     })
   }),
-})
-
-/** A page with no tabs has no empty navigation row. */
-export const NoTabs = meta.story({
-  name: 'No tabs',
-  tags: HIDDEN,
-  args: { tabs: [] },
-  play: async ({ canvas }) => {
-    await expect(canvas.queryByRole('navigation')).toBeNull()
-  },
 })

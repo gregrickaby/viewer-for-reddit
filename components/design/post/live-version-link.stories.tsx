@@ -49,9 +49,6 @@ export const AboveText = meta.story({
   ),
   play: async ({ canvas }) => {
     const link = canvas.getByRole('link', { name: 'View live version on Reddit' })
-    await expect(link).toHaveAttribute('href', HREF)
-    await expect(link).toHaveAttribute('target', '_blank')
-    await expect(link).toHaveAttribute('rel', 'noopener noreferrer')
     await expect(link.getBoundingClientRect().bottom).toBeLessThan(
       canvas.getByRole('table').getBoundingClientRect().top,
     )

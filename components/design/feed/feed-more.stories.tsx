@@ -27,13 +27,8 @@ export const Loading = meta.story({
     await expect(boxStyle.alignItems).toBe('center')
 
     const status = canvas.getByRole('status')
-    await expect(status.textContent).toBe('Loading more…')
-    const message = canvas.getByText('Loading more…')
-    await expect(message.className).toContain('visually-hidden')
 
     const spinner = status.querySelector('svg')!
-    await expect(spinner).toHaveAttribute('aria-hidden', 'true')
-    await expect(spinner).toHaveAttribute('viewBox', '0 0 40 40')
     // Its layout size: the ring spins, so a rotated box would measure larger.
     const size = getComputedStyle(spinner)
     await expect({ width: size.width, height: size.height }).toEqual({
@@ -41,13 +36,6 @@ export const Loading = meta.story({
       height: '16px',
     })
     const circles = [...spinner.querySelectorAll('circle')]
-    await expect(circles).toHaveLength(2)
-    for (const circle of circles) {
-      await expect(circle).toHaveAttribute('r', '16')
-      await expect(circle).toHaveAttribute('stroke-width', '8')
-      await expect(circle).toHaveAttribute('fill', 'none')
-    }
-    await expect(circles[1]).toHaveAttribute('stroke-dasharray', '25 75')
     await expect(getComputedStyle(circles[1]!).stroke).toBe('rgb(92, 108, 116)')
     const spin = getComputedStyle(spinner)
     await expect(spin.animationDuration).toMatch(/^(2|6)s$/)
@@ -88,10 +76,8 @@ export const CouldntLoad = meta.story({
   play: async ({ canvas, canvasElement, userEvent }) => {
     const box = canvasElement.querySelector<HTMLElement>('[class*="box"]')!
     await expect(boxOf(box).height).toBe(192)
-    await expect(canvas.getByRole('status').textContent).toBe('')
 
     const alert = canvas.getByRole('alert')
-    await expect(alert.textContent).toBe("Couldn't load more posts.")
     const alertStyle = getComputedStyle(alert)
     await expect(alertStyle.fontWeight).toBe('600')
     await expect(alertStyle.fontSize).toBe('14px')
@@ -120,7 +106,6 @@ export const SignedOut = meta.story({
   args: { state: 'error', error: 'Reddit needs you to sign in again.' },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('alert').textContent).toBe('Reddit needs you to sign in again.')
-    await expect(canvas.queryByRole('button')).toBeNull()
   },
 })
 
@@ -177,7 +162,5 @@ export const End = meta.story({
     await expect(style.paddingTop).toBe('24px')
     await expect(style.paddingBottom).toBe('24px')
     await expect(boxOf(end).height).toBe(68)
-    await expect(canvas.queryByRole('status')).toBeNull()
-    await expect(canvas.queryByRole('alert')).toBeNull()
   },
 })

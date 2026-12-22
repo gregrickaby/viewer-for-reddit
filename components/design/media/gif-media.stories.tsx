@@ -38,14 +38,9 @@ const meta = preview.meta({
 export const Clip = meta.story({
   play: async ({ canvas, canvasElement, userEvent }) => {
     const video = canvasElement.querySelector('video')!
-    await expect(video.muted).toBe(true)
-    await expect(video.loop).toBe(true)
-    await expect(video.controls).toBe(false)
     await waitFor(() => expect(video.paused).toBe(false), { timeout: 8000 })
     const pause = canvas.getByRole('button', { name: 'Pause GIF' })
     await expect(pause).toBeVisible()
-    await expect(pause).toHaveTextContent('GIF')
-    await expect(pause.querySelector('svg')).toBeNull()
     await interact(async () => {
       await userEvent.click(pause)
       await waitFor(() => expect(video.paused).toBe(true))

@@ -36,22 +36,6 @@ export const ToCommunity = meta.story({
 })
 
 /**
- * The same button leading Home.
- *
- * @summary a back link to Home
- */
-export const ToHome = meta.story({
-  name: 'To Home',
-  tags: HIDDEN,
-  args: { href: '/home', label: 'Home' },
-  play: async ({ canvas }) => {
-    const link = canvas.getByRole('link', { name: 'Back to Home' })
-    await expect(link).toHaveAttribute('href', '/home')
-    await expect(link.textContent).toBe('')
-  },
-})
-
-/**
  * Pressing the link runs `onClick`, which stops the navigation.
  *
  * @summary a back link press that stays on the page

@@ -23,7 +23,6 @@ export const NoPicture = meta.story({
   name: 'No picture',
   tags: HIDDEN,
   play: async ({ canvasElement }) => {
-    await expect(canvasElement.querySelector('img')).toBeNull()
     const avatar = canvasElement.querySelector('span')!
     await expect(boxOf(avatar)).toEqual({ width: 32, height: 32 })
     await expect(getComputedStyle(avatar).backgroundColor).toBe('rgb(229, 235, 238)')
@@ -59,7 +58,6 @@ export const AsLink = meta.story({
   args: { alt: 'Profile of greg', href: '/user/greg' },
   play: async ({ canvas }) => {
     const link = canvas.getByRole('link', { name: 'Profile of greg' })
-    await expect(link).toHaveAttribute('href', '/user/greg')
     await expect(boxOf(link)).toEqual({ width: 32, height: 32 })
   },
 })

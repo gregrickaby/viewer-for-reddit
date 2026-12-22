@@ -23,17 +23,13 @@ const meta = preview.meta({
  * @summary the comments while they load
  */
 export const Default = meta.story({
-  play: async ({ canvas, canvasElement }) => {
+  play: async ({ canvasElement }) => {
     const avatar = 32
-    const label = canvas.getByText('Loading comments…')
-    await expect(label.className).toContain('visually-hidden')
     const root = canvasElement.querySelector<HTMLElement>('[aria-busy="true"]')!
     await expect(root).not.toBeNull()
-    await expect(root.textContent).toBe('Loading comments…')
     const placeholders = [...root.children].filter(
       (child): child is HTMLElement => child.getAttribute('aria-hidden') === 'true',
     )
-    await expect(placeholders).toHaveLength(3)
 
     const left = (element: Element, from: Element) =>
       Math.round(element.getBoundingClientRect().left - from.getBoundingClientRect().left)

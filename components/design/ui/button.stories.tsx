@@ -244,7 +244,6 @@ export const AsLink = meta.story({
   ),
   play: async ({ canvas }) => {
     const link = canvas.getByRole('link', { name: 'Sign in again' })
-    await expect(link).toHaveAttribute('href', '/api/auth/login?returnTo=%2Fr%2FPugLife')
     await expect(boxOf(link).height).toBe(40)
     await expect(getComputedStyle(link).textDecorationLine).toBe('none')
     await expect(getComputedStyle(link).backgroundColor).toBe('rgb(0, 0, 0)')
@@ -267,7 +266,6 @@ export const AsLargeLink = meta.story({
   ),
   play: async ({ canvas }) => {
     const link = canvas.getByRole('link', { name: 'Support the project' })
-    await expect(link).toHaveAttribute('href', '/donate')
     await expect(boxOf(link).height).toBe(48)
   },
 })

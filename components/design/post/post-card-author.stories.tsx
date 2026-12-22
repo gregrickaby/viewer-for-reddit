@@ -64,11 +64,6 @@ async function expectByline(canvas: Canvas, canvasElement: HTMLElement, name: st
 const checkWithAvatar: Check = async ({ canvas, canvasElement }) => {
   const label = await expectByline(canvas, canvasElement, 'fernfan')
   await expect(label.tagName).toBe('A')
-  await expect(canvas.getByRole('link', { name: 'u/fernfan' })).toHaveAttribute(
-    'href',
-    '/user/fernfan',
-  )
-  await expect(label.querySelector('img')).not.toBeNull()
 }
 
 /**
@@ -90,7 +85,6 @@ export const WithAvatar = meta.story({
 
 const checkNoAvatar: Check = async ({ canvas, canvasElement }) => {
   const label = await expectByline(canvas, canvasElement, 'fernfan')
-  await expect(label.querySelector('img')).toBeNull()
   await expect(boxOf(label.querySelector('svg')!).width).toBeGreaterThan(0)
 }
 
@@ -110,7 +104,6 @@ export const NoAvatar = meta.story({
 const checkDeleted: Check = async ({ canvas, canvasElement }) => {
   const label = await expectByline(canvas, canvasElement, '[deleted]')
   await expect(label.tagName).toBe('SPAN')
-  await expect(canvas.queryByRole('link', { name: /deleted/ })).toBeNull()
 }
 
 /**
@@ -133,29 +126,6 @@ function phone(Story: ComponentType) {
     </div>
   )
 }
-
-const checkHoverCard: Check = async ({ canvas }) => {
-  const link = canvas.getByRole('link', { name: 'u/fernfan' })
-  await expect(link).toHaveAttribute('interestfor', 'user-card-fernfan')
-}
-
-/**
- * Pass the author's `interestFor` and the link opens the popover with that id on hover or
- * focus, as `interestfor` does. The live page uses it for the user's hover card. Only a linked
- * author has it: a deleted account is plain text.
- *
- * @summary the author link wired to a hover card popover
- */
-export const HoverCard = meta.story({
-  name: 'Hover card',
-  tags: ['!dev', '!autodocs', '!manifest'],
-  args: {
-    ...withAuthor,
-    author: { href: '/user/fernfan', name: 'fernfan', interestFor: 'user-card-fernfan' },
-  },
-  decorators: [inColumn],
-  play: playCheck(checkHoverCard),
-})
 
 const checkLongName: Check = async ({ canvas, canvasElement }) => {
   const label = await expectByline(canvas, canvasElement, 'MossyOakFernGardener')

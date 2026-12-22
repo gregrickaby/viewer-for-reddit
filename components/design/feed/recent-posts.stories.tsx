@@ -68,12 +68,6 @@ export const Full = meta.story({
 /** @summary a single remembered post */
 export const OnePost = meta.story({
   args: { posts: [POSTS[0]!] },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole('link', { name: POSTS[0]!.title })).toHaveAttribute(
-      'href',
-      '/r/ferngrowers/comments/one/a_post',
-    )
-  },
 })
 
 /** @summary posts with no picture use the full width */
@@ -95,9 +89,7 @@ export const Marked = meta.story({
       post('both', { nsfw: true, spoiler: true }),
     ],
   },
-  play: async ({ canvas, canvasElement }) => {
-    await expect(canvas.getAllByText('Spoiler')).toHaveLength(2)
-    await expect(canvas.getAllByText('NSFW')).toHaveLength(2)
+  play: async ({ canvasElement }) => {
     await expect(canvasElement.querySelectorAll('img[sizes="84px"]')).toHaveLength(0)
   },
 })

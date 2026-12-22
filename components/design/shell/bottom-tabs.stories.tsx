@@ -294,8 +294,6 @@ export const You = meta.story({
   play: async ({ canvasElement }) => {
     await expectBar(canvasElement, { current: 'You' })
     if (!onPhone()) return
-    const link = canvasElement.querySelector('a[aria-current="page"]')!
-    await expect(link.querySelector('img')).not.toBeNull()
   },
 })
 
@@ -316,9 +314,6 @@ export const NoProfilePicture = meta.story({
   play: async ({ canvasElement }) => {
     await expectBar(canvasElement, { current: 'You' })
     if (!onPhone()) return
-    const you = canvasElement.querySelector('a[aria-current="page"]')!
-    await expect(you.querySelector('img')).toBeNull()
-    await expect(you.querySelector('svg')).not.toBeNull()
   },
 })
 

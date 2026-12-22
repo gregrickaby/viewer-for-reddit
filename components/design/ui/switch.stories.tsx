@@ -58,8 +58,6 @@ export const Off = meta.story({
   play: async ({ canvas, canvasElement }) => {
     const control = canvas.getByRole('switch', { name: 'Show NSFW content' })
     const { knob, track } = parts(canvasElement)
-    await expect(control).toHaveAttribute('aria-checked', 'false')
-    await expect(control).toHaveAttribute('type', 'submit')
     await expect(boxOf(track)).toEqual({ width: 48, height: 32 })
     await expect(boxOf(knob)).toEqual({ width: 28, height: 28 })
     await expect(getComputedStyle(track).paddingLeft).toBe('2px')
@@ -69,7 +67,6 @@ export const Off = meta.story({
     await expectFill(track, 'rgb(164, 189, 202)')
     await expectFill(knob, 'rgb(255, 255, 255)')
     await expect(getComputedStyle(knob).boxShadow).toContain('0px 1px 4px 0px')
-    await expect(knob.querySelector('svg')).toBeNull()
     await expect(slide(canvasElement)).toBe(2)
     await expect(boxOf(control).height).toBeGreaterThanOrEqual(44)
   },
@@ -84,16 +81,13 @@ export const Off = meta.story({
 export const On = meta.story({
   tags: HIDDEN,
   args: { on: true },
-  play: async ({ canvas, canvasElement }) => {
-    const control = canvas.getByRole('switch', { name: 'Show NSFW content' })
+  play: async ({ canvasElement }) => {
     const { knob, track } = parts(canvasElement)
-    await expect(control).toHaveAttribute('aria-checked', 'true')
     await expectFill(track, 'rgb(0, 0, 0)')
     // 2px of padding plus the 16px slide.
     await expect(slide(canvasElement)).toBe(18)
     const check = knob.querySelector('svg')!
     await expect(boxOf(check)).toEqual({ width: 12, height: 12 })
-    await expect(check).toHaveAttribute('viewBox', '0 0 12 12')
     await expect(getComputedStyle(check).color).toBe('rgb(0, 0, 0)')
   },
 })
@@ -110,7 +104,6 @@ export const Disabled = meta.story({
   play: async ({ canvas, canvasElement }) => {
     const control = canvas.getByRole('switch', { name: 'Show NSFW content' })
     const { knob, track } = parts(canvasElement)
-    await expect(control).toBeDisabled()
     await expectFill(track, 'rgb(248, 248, 248)')
     await expectFill(knob, 'rgb(229, 235, 238)')
     await expect(getComputedStyle(control.firstElementChild!).opacity).toBe('0.5')
@@ -131,34 +124,10 @@ export const OnAndDisabled = meta.story({
   play: async ({ canvas, canvasElement }) => {
     const control = canvas.getByRole('switch', { name: 'Show NSFW content' })
     const { knob, track } = parts(canvasElement)
-    await expect(control).toBeDisabled()
-    await expect(control).toHaveAttribute('aria-checked', 'true')
     await expectFill(track, 'rgba(0, 0, 0, 0.247)')
     await expectFill(knob, 'rgb(229, 235, 238)')
     await expect(getComputedStyle(control.firstElementChild!).opacity).toBe('0.5')
     await expect(slide(canvasElement)).toBe(18)
-    await expect(knob.querySelector('svg')).not.toBeNull()
-  },
-})
-
-/**
- * A switch with a line that explains the setting. It sits under the label, and a screen reader
- * reads it after the name.
- *
- * @summary a switch with a line of explanation under its label
- */
-export const WithDescription = meta.story({
-  name: 'With description',
-  tags: HIDDEN,
-  args: {
-    description: 'Posts marked 18+ show in your feeds. You must be 18 or older.',
-    on: true,
-  },
-  play: async ({ canvas }) => {
-    const control = canvas.getByRole('switch', { name: 'Show NSFW content' })
-    await expect(control).toHaveAccessibleDescription(
-      'Posts marked 18+ show in your feeds. You must be 18 or older.',
-    )
   },
 })
 

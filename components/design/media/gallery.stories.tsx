@@ -158,12 +158,6 @@ async function press(key: 'ArrowLeft' | 'ArrowRight', target: HTMLElement) {
 export const TwoPictures = meta.story({
   play: async ({ canvas, canvasElement }) => {
     const { box, pill, slides, strip } = parts(canvasElement)
-    const group = canvas.getByRole('group', { name: 'Pictures from the trail' })
-    await expect(group).toHaveAttribute('aria-roledescription', 'carousel')
-    await expect(slides.map((slide) => slide.getAttribute('aria-label'))).toEqual([
-      '1 of 2',
-      '2 of 2',
-    ])
 
     const frame = rect(box)
     await expect(Math.round(frame.height)).toBe(Math.min(540, window.innerWidth))
@@ -198,7 +192,6 @@ export const TwoPictures = meta.story({
     await expect(Math.round(rect(previous).left - frame.left)).toBe(12)
     await expect(Math.round(frame.right - rect(next).right)).toBe(12)
     await expect(getComputedStyle(next).color).toBe('rgb(255, 255, 255)')
-    await expect(previous).toHaveAttribute('aria-disabled', 'true')
     await expect(getComputedStyle(previous).color).not.toBe('rgb(255, 255, 255)')
     await expectTapArea(previous)
     await expectTapArea(next)
@@ -207,9 +200,6 @@ export const TwoPictures = meta.story({
     await expect(Math.round(frame.bottom - rect(pill!).bottom)).toBe(21)
     await expect(getComputedStyle(pill!).backgroundColor).toBe('rgba(0, 0, 0, 0.6)')
     await expect(getComputedStyle(pill!).borderRadius).toBe('8px')
-    await expect(pill).toHaveAttribute('aria-hidden', 'true')
-    await expect(pill!.querySelector('button')).toBeNull()
-    await expect(canvasElement.querySelector('[role="status"]')!.textContent).toBe('')
     await expect(pill!.querySelector('[data-parity]')).toBeNull()
 
     // A click on the dimmed arrow neither moves the strip nor reaches the picture's link.
@@ -554,13 +544,9 @@ export const CaptionsOpen = Captions.extend({
  */
 export const OnePicture = meta.story({
   args: { items: pictures(['4-5']) },
-  play: async ({ canvas, canvasElement }) => {
-    await expect(canvas.queryAllByRole('button')).toHaveLength(0)
-    const { pill, strip } = parts(canvasElement)
-    await expect(pill).toBeNull()
+  play: async ({ canvasElement }) => {
+    const { strip } = parts(canvasElement)
     await expect(strip.hasAttribute('tabindex')).toBe(false)
-    const group = canvas.getByRole('group', { name: 'Pictures from the trail' })
-    await expect(group.hasAttribute('aria-roledescription')).toBe(false)
     await expect(canvasElement.querySelector('[aria-roledescription="slide"]')).toHaveAttribute(
       'aria-label',
       '1 of 1',

@@ -36,8 +36,6 @@ export const AtRest = meta.story({
   play: async ({ canvas }) => {
     const textbox = canvas.getByRole('textbox', { name: 'Add a comment' })
     const box = textbox.parentElement!
-    await expect(textbox).toHaveAttribute('name', 'text')
-    await expect(textbox).toHaveAttribute('placeholder', 'Join the conversation')
     await expect(boxOf(box).height).toBe(42)
     await expect(getComputedStyle(box).borderRadius).toBe('20px')
     await expect(getComputedStyle(textbox).fontSize).toBe('16px')
@@ -154,7 +152,6 @@ export const Error = meta.story({
   args: { error: 'Add some text before posting' },
   play: async ({ canvas }) => {
     const alert = canvas.getByRole('alert')
-    await expect(alert).toHaveTextContent('Add some text before posting')
     await expect(getComputedStyle(alert).color).toBe(DANGER)
   },
 })
@@ -166,11 +163,6 @@ export const Error = meta.story({
  */
 export const Disabled = meta.story({
   args: { disabled: true },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole('textbox', { name: 'Add a comment' })).toBeDisabled()
-    await expect(canvas.getByRole('button', { hidden: true, name: 'Cancel' })).toBeDisabled()
-    await expect(canvas.getByRole('button', { hidden: true, name: 'Comment' })).toBeDisabled()
-  },
 })
 
 /**

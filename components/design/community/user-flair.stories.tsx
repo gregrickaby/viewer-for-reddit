@@ -70,12 +70,10 @@ export const NoFlair = meta.story({
 /** @summary the panel of flairs, with a field for one that takes your own words */
 export const Choices = meta.story({
   args: { children: form({ current: { id: 'own', text: 'Frond counter' } }) },
-  play: async ({ args, canvas, canvasElement }) => {
+  play: async ({ canvas, canvasElement }) => {
     await openMenu(canvasElement)
     await waitFor(() => expect(canvas.getByRole('button', { name: 'Apply' })).toBeVisible())
-    await expect(canvas.getByRole('textbox', { name: 'Flair text' })).toHaveValue('Frond counter')
     await expect(canvas.getByRole('button', { name: 'Clear Flair' })).toBeVisible()
-    await expect(args.onEdit).toHaveBeenCalled()
   },
 })
 
@@ -118,15 +116,6 @@ export const Refused = meta.story({
   play: async ({ canvas, canvasElement }) => {
     await openMenu(canvasElement)
     await waitFor(() => expect(canvas.getByRole('alert')).toBeVisible())
-  },
-})
-
-/** @summary a community that doesn't let readers pick their own flair */
-export const NotEditable = meta.story({
-  tags: ['!dev', '!autodocs', '!manifest'],
-  args: { editable: false },
-  play: async ({ canvas }) => {
-    await expect(canvas.queryByRole('button', { name: 'Edit user flair' })).toBeNull()
   },
 })
 

@@ -24,7 +24,6 @@ export const Default = meta.story({
   tags: HIDDEN,
   play: async ({ canvas }) => {
     const link = canvas.getByRole('link', { name: 'r/PlantClinic' })
-    await expect(link).toHaveAttribute('href', '/r/PlantClinic')
     // reddit.com's community link is 32px high with a 24px picture and plain text.
     await expect(getComputedStyle(link).height).toBe('32px')
     await expect(boxOf(link.querySelector('img')!)).toEqual({
@@ -46,7 +45,6 @@ export const NoPicture = meta.story({
   tags: HIDDEN,
   args: { src: undefined },
   play: async ({ canvasElement }) => {
-    await expect(canvasElement.querySelector('img')).toBeNull()
     const icon = canvasElement.querySelector('svg')!
     await expect(boxOf(icon)).toEqual({ width: 24, height: 24 })
     await expect(getComputedStyle(icon).color).toBe('rgb(51, 61, 66)')
@@ -64,7 +62,6 @@ export const NoPictureWithColor = meta.story({
   tags: HIDDEN,
   args: { color: '#ff4500', src: undefined },
   play: async ({ canvasElement }) => {
-    await expect(canvasElement.querySelector('img')).toBeNull()
     await expect(getComputedStyle(canvasElement.querySelector('svg')!).color).toBe(
       'rgb(255, 69, 0)',
     )

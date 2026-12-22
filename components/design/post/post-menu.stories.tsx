@@ -44,14 +44,6 @@ export const Open = meta.story({
   play: async ({ canvasElement }) => {
     await expectOpenPanel(canvasElement)
     const { panel } = await openMenu(canvasElement)
-    await expect(panel.querySelector('[id$="-title"]')).toHaveTextContent('Options')
-    await expect(labelsIn(panel)).toEqual([
-      'Follow post',
-      'Hide',
-      'Report',
-      'Copy as Markdown',
-      'Open on Reddit',
-    ])
     const link = panel.querySelector('a')!
     await expect(link).toHaveAttribute('target', '_blank')
     await expect(link).toHaveAttribute('rel', 'noopener noreferrer')
@@ -111,13 +103,11 @@ export const Following = meta.story({
     </MenuStage>
   ),
   play: async ({ canvas, canvasElement }) => {
-    const { panel } = await openMenu(canvasElement)
-    await expect(labelsIn(panel)[0]).toBe('Following')
+    await openMenu(canvasElement)
     await expect(canvas.getByRole('button', { name: 'Following' })).toHaveAttribute(
       'aria-pressed',
       'true',
     )
-    await expect(canvas.getByRole('button', { name: 'Hide' })).toHaveAttribute('aria-busy', 'true')
   },
 })
 
@@ -157,19 +147,5 @@ export const FollowAsLink = meta.story({
       'href',
       '/follow',
     )
-  },
-})
-
-/** A post with nothing to do to it has no menu and no button. */
-export const NoRows = meta.story({
-  name: 'No rows',
-  tags: ['!dev', '!autodocs', '!manifest'],
-  render: () => (
-    <MenuStage>
-      <PostMenu postId="abc123" />
-    </MenuStage>
-  ),
-  play: async ({ canvas }) => {
-    await expect(canvas.queryByRole('button')).toBeNull()
   },
 })

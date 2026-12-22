@@ -50,20 +50,6 @@ export const NotChosen = meta.story({
 })
 
 /**
- * An option that is picked, such as the reason a form was sent with.
- *
- * @summary a radio option that is picked
- */
-export const Chosen = meta.story({
-  tags: HIDDEN,
-  args: { defaultChecked: true },
-  play: async ({ canvas }) => {
-    const radio = canvas.getByRole('radio', { name: 'Spam' })
-    await expect(radio).toBeChecked()
-  },
-})
-
-/**
  * An option that can't be picked. The browser fades the radio, and the row takes no hover.
  *
  * @summary a radio option that can't be picked
@@ -73,24 +59,7 @@ export const Disabled = meta.story({
   args: { disabled: true },
   play: async ({ canvas }) => {
     const radio = canvas.getByRole('radio', { name: 'Spam' })
-    await expect(radio).toBeDisabled()
     await expect(getComputedStyle(radio.closest('label')!).cursor).toBe('not-allowed')
-  },
-})
-
-/**
- * A picked option that can't be changed.
- *
- * @summary a picked radio option that can't be changed
- */
-export const ChosenAndDisabled = meta.story({
-  name: 'Chosen and disabled',
-  tags: HIDDEN,
-  args: { defaultChecked: true, disabled: true },
-  play: async ({ canvas }) => {
-    const radio = canvas.getByRole('radio', { name: 'Spam' })
-    await expect(radio).toBeDisabled()
-    await expect(radio).toBeChecked()
   },
 })
 

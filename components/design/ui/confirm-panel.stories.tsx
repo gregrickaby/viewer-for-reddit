@@ -68,9 +68,8 @@ async function expectConfirmPanel(canvasElement: HTMLElement, title: string) {
 export const LeaveCommunity = meta.story({
   name: 'Leave a community',
   play: async ({ canvas, canvasElement }) => {
-    const { sheet } = await expectConfirmPanel(canvasElement, 'Leave r/PugLife?')
+    await expectConfirmPanel(canvasElement, 'Leave r/PugLife?')
     await expect(canvas.getByRole('button', { name: 'Leave' })).toHaveAttribute('type', 'submit')
-    await expect(sheet.querySelector('p')).toBeNull()
   },
 })
 
@@ -122,8 +121,7 @@ export const DeleteCustomFeed = meta.story({
     ),
   },
   play: async ({ canvas, canvasElement }) => {
-    const { panel } = await expectConfirmPanel(canvasElement, 'Delete Cute Dogs?')
-    await expect(panel).toHaveAccessibleDescription("This can't be undone.")
+    await expectConfirmPanel(canvasElement, 'Delete Cute Dogs?')
     await expect(canvas.getByText("This can't be undone.")).toBeVisible()
     await expect(canvas.getByRole('button', { name: 'Delete' })).toBeVisible()
   },

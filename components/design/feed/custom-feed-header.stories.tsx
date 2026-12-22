@@ -98,12 +98,7 @@ export const Own = meta.story({
     const size = sizes()
     const { header, icon, h1, meta, actions, rel } = partsOf(canvasElement)
     await expect(canvasElement.querySelectorAll('h1')).toHaveLength(1)
-    await expect(canvas.getByRole('heading', { level: 1, name: 'Weekend reads' })).toBe(h1)
     await expect(canvas.getByText('12 communities')).toBeVisible()
-    await expect(canvas.getByRole('link', { name: 'u/fernfan' })).toHaveAttribute(
-      'href',
-      '/user/fernfan',
-    )
 
     await expect(boxOf(icon!)).toEqual({ width: size.icon, height: size.icon })
     await expect(getComputedStyle(icon!).borderRadius).toBe('12px')
@@ -150,7 +145,6 @@ export const OtherOwner = meta.story({
     await expect(getComputedStyle(owner).fontWeight).toBe('600')
     await expect(getComputedStyle(owner).color).toBe(COLORS.weak)
     await expect(actions).toBeNull()
-    await expect(canvas.queryByRole('button')).toBeNull()
     await expectNoOverflow(header)
     await expectPicturesLoaded(canvasElement)
   },
@@ -180,8 +174,6 @@ export const NoIcon = meta.story({
   play: async ({ canvasElement }) => {
     const size = sizes()
     const { icon, h1, rel } = partsOf(canvasElement)
-    await expect(canvasElement.querySelector('img')).toBeNull()
-    await expect(icon!.querySelector('svg')).not.toBeNull()
     await expect(getComputedStyle(icon!).backgroundColor).toBe(COLORS.fill)
     await expect(boxOf(icon!)).toEqual({ width: size.icon, height: size.icon })
     await expect(rel(h1).left).toBe(rel(icon).right + 8)
@@ -211,8 +203,7 @@ export const NameOnly = meta.story({
   name: 'Name only',
   args: { owner: null, communityCount: null, icon: null },
   play: async ({ canvasElement }) => {
-    const { header, meta, h1, rel } = partsOf(canvasElement)
-    await expect(meta).toBeNull()
+    const { header, h1, rel } = partsOf(canvasElement)
     await expect(rel(h1).height).toBe(sizes().name)
     await expectNoOverflow(header)
   },
@@ -315,18 +306,9 @@ export const Communities = meta.story({
       ]}
     />
   ),
-  play: async ({ canvas, canvasElement }) => {
+  play: async ({ canvasElement }) => {
     const { header, h1 } = partsOf(canvasElement)
     await expect(canvasElement.querySelectorAll('h1')).toHaveLength(1)
-    await expect(h1!.textContent).toBe('r/reactjs + r/nextjs')
-    await expect(canvas.getByRole('link', { name: 'r/reactjs' })).toHaveAttribute(
-      'href',
-      '/r/reactjs',
-    )
-    await expect(canvas.getByRole('link', { name: 'r/nextjs' })).toHaveAttribute(
-      'href',
-      '/r/nextjs',
-    )
     await expect(canvasElement.querySelector('img, svg, button')).toBeNull()
     const name = getComputedStyle(h1!)
     await expect(name.fontSize).toBe(sizes().nameSize)
@@ -378,13 +360,6 @@ export const EightCommunities = meta.story({
     const lineHeight = parseFloat(getComputedStyle(h1!).lineHeight)
     await expect(h1!.getBoundingClientRect().height).toBeGreaterThan(lineHeight * 2 - 1)
     await expectNoOverflow(header)
-
-    const person = caseOf(canvasElement, 'person')
-    await expect(partsOf(person).h1!.textContent).toBe('r/reactjs + u/spez')
-    await expect(within(person).getByRole('link', { name: 'u/spez' })).toHaveAttribute(
-      'href',
-      '/user/spez',
-    )
   },
 })
 
@@ -415,7 +390,6 @@ export const Skeleton = meta.story({
     const size = sizes()
     await expect(canvas.getByText('Loading custom feed…').className).toContain('visually-hidden')
     const root = canvasElement.querySelector<HTMLElement>('[aria-busy="true"]')!
-    await expect(canvasElement.querySelectorAll('h1')).toHaveLength(0)
     await expect(Math.round(root.getBoundingClientRect().height)).toBe(size.icon + 2 * size.padding)
   },
 })

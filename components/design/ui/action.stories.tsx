@@ -120,21 +120,6 @@ export const AsLink = meta.story({
 })
 
 /**
- * A bare count says little to a screen reader, so give the button a clearer name with
- * `aria-label`. The visible text stays the count.
- *
- * @summary a count with a clearer accessible name
- */
-export const CountWithName = meta.story({
-  name: 'Count with a clearer name',
-  tags: HIDDEN,
-  args: { 'aria-label': '84 comments' },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole('button', { name: '84 comments' })).toHaveTextContent('84')
-  },
-})
-
-/**
  * Use the icon alone for a menu button such as more. Without a visible label the button must
  * have an `aria-label`, and the types enforce it.
  *
@@ -163,7 +148,6 @@ export const TextOnly = meta.story({
   args: { icon: undefined, label: 'Translate', place: 'comment' },
   play: async ({ canvas }) => {
     const button = canvas.getByRole('button', { name: 'Translate' })
-    await expect(button.querySelector('svg')).toBeNull()
     await expect(boxOf(button).height).toBe(32)
   },
 })

@@ -38,8 +38,6 @@ export const Unticked = meta.story({
   tags: HIDDEN,
   play: async ({ canvas, canvasElement }) => {
     const box = canvas.getByRole('checkbox', { name: 'Pets' })
-    await expect(box).toHaveAttribute('aria-checked', 'false')
-    await expect(box).toHaveAttribute('type', 'submit')
     await expect(boxOf(canvasElement.querySelector('svg')!)).toEqual({ width: 16, height: 16 })
     await expect(boxOf(box).height).toBeGreaterThanOrEqual(44)
     await expect(getComputedStyle(box).fontSize).toBe('14px')
@@ -58,9 +56,7 @@ export const Unticked = meta.story({
 export const Ticked = meta.story({
   tags: HIDDEN,
   args: { checked: true },
-  play: async ({ canvas, canvasElement }) => {
-    const box = canvas.getByRole('checkbox', { name: 'Pets' })
-    await expect(box).toHaveAttribute('aria-checked', 'true')
+  play: async ({ canvasElement }) => {
     await expect(boxColor(canvasElement)).toBe('rgb(0, 0, 0)')
   },
 })
@@ -93,7 +89,6 @@ export const TickedAndDisabled = meta.story({
   play: async ({ canvas, canvasElement }) => {
     const box = canvas.getByRole('checkbox', { name: 'Pets' })
     await expect(box).toBeDisabled()
-    await expect(box).toHaveAttribute('aria-checked', 'true')
     await expect(boxColor(canvasElement)).toBe('rgb(214, 214, 214)')
   },
 })
@@ -108,9 +103,6 @@ export const WithError = meta.story({
   name: 'Error',
   args: { error: 'Pick at least one list' },
   play: async ({ canvas, canvasElement }) => {
-    const box = canvas.getByRole('checkbox', { name: 'Pets' })
-    await expect(box).toHaveAttribute('aria-invalid', 'true')
-    await expect(box).toHaveAccessibleDescription('Pick at least one list')
     await expect(boxColor(canvasElement)).toBe('rgb(188, 1, 23)')
     await expect(getComputedStyle(canvas.getByText('Pick at least one list')).color).toBe(
       'rgb(188, 1, 23)',

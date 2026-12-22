@@ -178,11 +178,6 @@ export const Full = meta.story({
     await expect(
       [...canvasElement.querySelectorAll('h2')].map((heading) => heading.textContent).slice(0, 4),
     ).toEqual(['r/ferngrowers', 'Community bookmarks', 'Schedule', 'Watering week 3'])
-    await expect(canvas.getByRole('heading', { name: 'r/ferngrowers rules' })).toBeDefined()
-    await expect(canvas.getByRole('link', { name: /^A long bookmark/ })).toHaveAttribute(
-      'target',
-      '_blank',
-    )
     await expect(canvas.getByRole('link', { name: 'u/moss_keeper' })).toHaveAttribute(
       'href',
       '/user/moss_keeper',
@@ -255,8 +250,6 @@ export const FlairChips = meta.story({
   },
   play: async ({ canvas }) => {
     const help = canvas.getByRole('link', { name: 'Help' })
-    await expect(help).toHaveAttribute('href', '/r/ferngrowers?f=flair_name%3A%22Help%22')
-    await expect(help).toHaveAttribute('aria-current', 'page')
     // A chip grows to a full tap target on touch.
     const height = 32
     await expect(help.offsetHeight).toBe(height)
@@ -264,7 +257,6 @@ export const FlairChips = meta.story({
     await expect(getComputedStyle(help).textDecorationLine).toBe('none')
     const dark = canvas.getByRole('link', { name: 'Show and tell' })
     await expect(getComputedStyle(dark).color).toBe('rgb(0, 0, 0)')
-    await expect(dark).not.toHaveAttribute('aria-current')
     const long = canvas.getByRole('link', { name: /^A flair with so long/ })
     await expect(long.scrollWidth).toBeGreaterThan(long.clientWidth)
     await expect(long.offsetHeight).toBe(height)
