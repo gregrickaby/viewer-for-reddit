@@ -69,4 +69,14 @@
   :root[data-theme='dark'] {
     color-scheme: dark;
   }
+
+  @media (scripting: none) {
+    :root:has(input[name='theme'][value='dark']:checked) {
+      color-scheme: dark;
+    }
+
+    :root:has(input[name='theme'][value='light']:checked) {
+      color-scheme: light;
+    }
+  }
 }

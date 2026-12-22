@@ -120,3 +120,16 @@ describe.each<Theme>(['light', 'dark'])('%s theme contrast', (theme) => {
     expect(ratio, message).toBeGreaterThanOrEqual(approved ?? minimum)
   })
 })
+
+describe('the display mode without scripts', () => {
+  it('follows the checked theme radio when scripting is off', () => {
+    const layer = /@layer tokens \{([\s\S]*)\}\s*$/.exec(css)?.[1] ?? ''
+    const noScript = /@media \(scripting: none\) \{([\s\S]*?)\n  \}/.exec(layer)?.[1] ?? ''
+    expect(noScript).toMatch(
+      /:root:has\(input\[name='theme'\]\[value='dark'\]:checked\)\s*\{\s*color-scheme:\s*dark;/,
+    )
+    expect(noScript).toMatch(
+      /:root:has\(input\[name='theme'\]\[value='light'\]:checked\)\s*\{\s*color-scheme:\s*light;/,
+    )
+  })
+})
