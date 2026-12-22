@@ -20,6 +20,7 @@ import {
   PROFILE_SORTS,
   PROFILE_TABS,
   SAVED_TYPES,
+  searchTab,
   sortHref,
   SUBSCRIPTION_TABS,
   threadSortHref,
@@ -194,6 +195,17 @@ describe('list state', () => {
     expect(sortHref('/user/spez', 'top', 'week', 'new', { tab: 'comments' })).toBe(
       '/user/spez?tab=comments&sort=top&t=week',
     )
+  })
+})
+
+describe('search tab', () => {
+  it('reads an old community cursor as Communities when the tab is missing', () => {
+    expect(searchTab(undefined, 't5_prev')).toBe('communities')
+    expect(searchTab(null, 't5_prev')).toBe('communities')
+    expect(searchTab(undefined, 't3_prev')).toBe('all')
+    expect(searchTab('posts', 't5_prev')).toBe('posts')
+    expect(searchTab('all', 't5_prev')).toBe('all')
+    expect(searchTab(null, undefined)).toBe('all')
   })
 })
 

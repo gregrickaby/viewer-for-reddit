@@ -260,6 +260,17 @@ export function pick<T extends string>(
   return values.find((candidate) => candidate === wanted) ?? values[0]!
 }
 
+/** A search tab; an old community cursor with no `tab` means Communities. */
+export function searchTab(
+  tab: string | string[] | null | undefined,
+  cursor: string | null | undefined,
+): SearchTab {
+  const wanted = first(tab ?? undefined)
+  return wanted === undefined && cursor?.startsWith('t5_')
+    ? 'communities'
+    : pick(SEARCH_TABS, wanted)
+}
+
 /** A free-text query (search, filter): trimmed and capped; empty is "". */
 export function parseText(value: string | string[] | undefined, max = 100): string {
   return (first(value) ?? '').trim().slice(0, max)

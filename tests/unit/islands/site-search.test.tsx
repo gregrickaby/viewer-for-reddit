@@ -72,6 +72,15 @@ describe('SiteSearch', () => {
     expect(container.querySelector<HTMLInputElement>('input[name="tab"]')?.value).toBe('posts')
   })
 
+  it('keeps Communities for an old community cursor with no tab', () => {
+    nav.pathname = '/search'
+    nav.params = new URLSearchParams('q=plants&after=t5_prev')
+    const { container } = render(<SiteSearch />)
+    expect(container.querySelector<HTMLInputElement>('input[name="tab"]')?.value).toBe(
+      'communities',
+    )
+  })
+
   it('sends no tab for the first one, and replaces typed text when the query changes', () => {
     nav.pathname = '/search'
     nav.params = new URLSearchParams('q=one&tab=all')

@@ -34,8 +34,8 @@ import {
   pageOffset,
   parseFeedQuery,
   parseText,
-  pick,
   prevHref,
+  searchTab,
   SEARCH_TABS,
   type FeedQuery,
   type HrefQuery,
@@ -168,10 +168,7 @@ export async function SearchResults({ searchParams }: Pick<PageProps<'/search'>,
   }
 
   const query = parseFeedQuery(params, SORTS)
-  // Search once listed only communities, so an old next or previous link has their cursor and no tab.
-  const oldCommunities =
-    params.tab === undefined && (query.after ?? query.before)?.startsWith('t5_')
-  const tab = oldCommunities ? 'communities' : pick(SEARCH_TABS, params.tab)
+  const tab = searchTab(params.tab, query.after ?? query.before)
   let found: Found
   try {
     found = await readResults(q, tab, query)

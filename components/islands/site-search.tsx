@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { suggestCommunities } from '@/app/actions/search'
 import { SearchBox, type SearchSuggestion } from '@/components/design/search/search-box'
-import { parseText, pick, SEARCH_TABS } from '@/lib/url-state'
+import { parseText, searchTab } from '@/lib/url-state'
 
 import styles from './site-search.module.css'
 
@@ -23,7 +23,9 @@ export function SiteSearch({ blurNsfw = false }: { blurNsfw?: boolean }) {
   const searching = pathname === '/search'
   const params = useSearchParams()
   const q = searching ? parseText(params?.get('q') ?? undefined) : ''
-  const tab = searching ? pick(SEARCH_TABS, params?.get('tab') ?? undefined) : 'all'
+  const tab = searching
+    ? searchTab(params?.get('tab'), params?.get('after') ?? params?.get('before'))
+    : 'all'
   const [suggestions, setSuggestions] = useState<SearchSuggestion[] | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const newest = useRef('')
