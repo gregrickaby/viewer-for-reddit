@@ -33,6 +33,8 @@ interface VideoPlayerProps {
   loop?: boolean
   /** Names the player for a screen reader, such as the post's title. */
   label: string
+  /** The video has no sound: a "No audio" note sits in its top right corner. */
+  noAudio?: boolean
   /** A player with the browser's own controls, which covers this one when JavaScript is off. */
   noScript?: ReactNode
   /** Called with a quality label such as `720p`, or `null` for Auto, when someone chooses one. */
@@ -73,6 +75,7 @@ export function VideoPlayer({
   initialMuted = false,
   label,
   loop,
+  noAudio,
   noScript,
   onQualityChange,
   onRetry,
@@ -188,6 +191,8 @@ export function VideoPlayer({
       >
         {children}
       </video>
+      {/* Before the controls, so their loading and error layers cover it. */}
+      {noAudio ? <span className={styles.noAudio}>No audio</span> : null}
       {Chrome ? (
         // oxlint-disable-next-line react/static-components -- a module's export, the same on every render
         <Chrome

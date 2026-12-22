@@ -564,6 +564,11 @@
     background: var(--video-fill);
   }
 
+  /* An audio player's box is the player's own height, which the card sets. */
+  .audioBox {
+    background: var(--video-fill);
+  }
+
   /* A video sits on black, with no blurred backdrop. */
   .videoBox {
     background: var(--video-fill);

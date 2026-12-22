@@ -82,6 +82,7 @@ function Player({ gate, media, title }: { gate: boolean; media: VideoMedia; titl
   return (
     <HlsVideoPlayer
       gate={gate}
+      hasAudio={media.video.hasAudio}
       hls={hls}
       key={hls}
       label={title}
@@ -260,26 +261,21 @@ function contentOf(
     }
     case 'embed': {
       const { embed } = media
-      // A fixed-height player (audio) doesn't fit the embed box, so it opens as a link.
-      if (embed.height !== null) {
-        return {
-          kind: 'link',
-          thumbnail: media.poster?.src,
-          thumbnailSrcSet: media.poster?.srcSet,
-          thumbnailBlurred: blurredOf(media.poster),
-          url: embed.originalUrl,
-        }
-      }
+      const aspectRatio = embed.aspectRatio > 0 ? embed.aspectRatio : 16 / 9
+      // An audio player has a fixed height in place of a shape.
+      const height = embed.height ?? undefined
       return {
         kind: 'embed',
         embed: {
-          aspectRatio: embed.aspectRatio > 0 ? embed.aspectRatio : 16 / 9,
+          aspectRatio,
           blurred: blurredOf(media.poster),
+          height,
           view: (
             <FeedEmbed
-              aspectRatio={embed.aspectRatio > 0 ? embed.aspectRatio : 16 / 9}
+              aspectRatio={aspectRatio}
               badge={embed.provider === 'youtube' ? 'youtube' : 'play'}
               cover={stillSrc(media.poster) ?? null}
+              height={height}
               href={embed.originalUrl}
               label={post.title}
               player={{

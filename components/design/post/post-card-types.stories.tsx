@@ -2,9 +2,10 @@ import { expect, waitFor } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { Gallery } from '@/components/design/media/gallery'
+import { EmbedPreview } from '@/components/design/post/embed-preview'
 import { PostCard } from '@/components/design/post/post-card'
 import { VotePost } from '@/components/design/post/vote'
-import { REDGIFS } from '@/components/design/story/embed-players'
+import { AUDIO, REDGIFS } from '@/components/design/story/embed-players'
 import { boxOf, byTheme, interact } from '@/components/design/story/play'
 import {
   CardPlayer,
@@ -552,6 +553,54 @@ export const Redgifs = meta.story({
   args: { ...base, ...mediaProps('redgifs'), embed: cardEmbed('redgifs'), kind: 'embed' },
   decorators: [remountable, inColumn],
   play: playCheck(checkRedgifs),
+})
+
+const audioArgs = {
+  ...base,
+  embed: {
+    aspectRatio: 16 / 9,
+    height: AUDIO.spotifyTrack.height,
+    blurred: sampleThumbnailBlurred(1),
+    view: <EmbedPreview cover={sampleThumbnail(1)} {...AUDIO.spotifyTrack} />,
+  },
+  kind: 'embed' as const,
+  title: AUDIO.spotifyTrack.label,
+}
+
+/**
+ * A Spotify or SoundCloud post: the preview is the player's own fixed height, not a shape, and a
+ * press loads the player there. Nothing is requested from the provider before it.
+ *
+ * @summary an audio post whose preview a tap turns into the player
+ */
+export const Audio = meta.story({
+  name: 'Audio',
+  args: audioArgs,
+  decorators: [inColumn],
+  play: async ({ canvas, canvasElement }) => {
+    const link = canvas.getByRole('link', { name: `Play audio: ${AUDIO.spotifyTrack.label}` })
+    await expect(boxOf(link.parentElement!).height).toBe(152)
+    await expect(boxOf(link.parentElement!.closest('[style*="height"]')!).height).toBe(152)
+    await expect(hitOnPicture(link)).toBe(link)
+    await expect(canvasElement.querySelector('iframe')).toBeNull()
+  },
+})
+
+/**
+ * The same post behind an NSFW cover, which is the player's height too.
+ *
+ * @summary an audio post behind an NSFW cover
+ */
+export const AudioCovered = meta.story({
+  name: 'Audio covered',
+  args: { ...audioArgs, gate: true, nsfw: true },
+  decorators: [inColumn],
+  play: async ({ canvas, canvasElement }) => {
+    const summary = canvasElement.querySelector('summary')!
+    await expect(boxOf(summary).height).toBe(152)
+    await expect(canvas.queryByRole('link', { name: /Play audio/ })).toBeNull()
+    await expect(canvasElement.querySelector('iframe')).toBeNull()
+  },
 })
 
 /** The steps that change the screen run here, out of the sidebar, so the stories above never leave their named state. */

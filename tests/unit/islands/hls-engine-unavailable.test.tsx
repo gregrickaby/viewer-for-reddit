@@ -74,6 +74,7 @@ describe('a player whose engine cannot be fetched', () => {
     const view = setup(MP4)
     const video = view.container.querySelector('video')!
     await vi.waitFor(() => expect(video.getAttribute('src')).toBe(MP4))
+    expect(view.queryByText('No audio')).not.toBeNull()
   })
 
   it('brings the stream back, where it was and as loud, when a later try fetches the engine', async () => {

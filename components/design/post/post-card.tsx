@@ -262,13 +262,14 @@ type PostCardContentProps =
        * border, so it replaces the picture box instead of sitting in it. The view is a slot
        * because it has a link of its own: it sits above the card's link, so a tap never opens
        * the post. With JavaScript the tap loads the player in place; without it the link opens
-       * the original page. The player isn't requested before the tap; the preview's own picture is. This
-       * kind has no fixed height, so an audio embed such as Spotify's doesn't fit it.
+       * the original page. The player isn't requested before the tap; the preview's own picture is. An
+       * audio player passes its fixed `height` in px, to both, and the box takes that in place of
+       * the ratio.
        *
        * On a gated post the view sits in a closed `<details>` that is not displayed until the
        * reveal, so find in page can't open it, and the preview's picture isn't requested.
        */
-      embed: { aspectRatio: number; blurred?: string; view: ReactNode }
+      embed: { aspectRatio: number; blurred?: string; height?: number; view: ReactNode }
     }
   | {
       kind: 'gif'
@@ -549,8 +550,12 @@ export function PostMedia(
 
       {props.kind === 'embed' ? (
         <div
-          className={`${styles.slotBox} ${styles.embedBox}`}
-          style={{ aspectRatio: String(props.embed.aspectRatio) }}
+          className={`${styles.slotBox} ${props.embed.height === undefined ? styles.embedBox : styles.audioBox}`}
+          style={
+            props.embed.height === undefined
+              ? { aspectRatio: String(props.embed.aspectRatio) }
+              : { height: props.embed.height }
+          }
         >
           <Gate cover={props.embed.blurred} enabled={gate} label={label}>
             <div className={`${styles.slotView} ${styles.interactive}`}>{props.embed.view}</div>

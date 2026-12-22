@@ -1,8 +1,9 @@
+import type { ReactNode } from 'react'
 import { expect, waitFor } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
-import { EmbedPreview } from '@/components/design/post/embed-preview'
-import { REDGIFS, YOUTUBE } from '@/components/design/story/embed-players'
+import { EmbedPreview, type EmbedPlayer } from '@/components/design/post/embed-preview'
+import { AUDIO, REDGIFS, YOUTUBE } from '@/components/design/story/embed-players'
 import {
   boxOf,
   expectApprovedLook,
@@ -12,6 +13,7 @@ import {
   withMoves,
   atRest,
 } from '@/components/design/story/play'
+import type { Check } from '@/components/design/story/post-card-kit'
 import { Remountable, remountStory } from '@/components/design/story/remount'
 import { sampleBigBuckBunny } from '@/components/design/story/sample-media'
 
@@ -129,4 +131,108 @@ export const Portrait = meta.story({
     await expect(canvasElement.querySelector('svg[viewBox="0 0 68 48"]')).toBeNull()
     await expect(canvas.getByRole('link', { name: 'Play video: Redgifs clip' })).toBeVisible()
   },
+})
+
+type AudioContext = Pick<Parameters<Check>[0], 'canvas' | 'canvasElement' | 'userEvent'> & {
+  args: { height?: number; href?: string; label?: string; player?: EmbedPlayer }
+}
+
+/** The preview rests with no player; in the hidden twins a press loads a blank page in its place. */
+async function playAudio({ args, canvas, canvasElement, userEvent }: AudioContext) {
+  const name = `Play audio: ${args.label}`
+  const link = canvas.getByRole('link', { name })
+  await expect(link).toHaveAttribute('href', args.href)
+  await expect(boxOf(link.parentElement!).height).toBe(args.height)
+  await expectTapArea(link)
+  await expect(canvasElement.querySelector('iframe')).toBeNull()
+  await interact(async () => {
+    await userEvent.click(link)
+    const frame = await waitFor(() => {
+      const found = canvasElement.querySelector('iframe')
+      if (!found) throw new Error('The player has not loaded')
+      return found
+    })
+    await expect(frame).toHaveAccessibleName(args.player!.title)
+    await expect(frame.getAttribute('src')).toBe(args.player!.src)
+    await expect(frame.getAttribute('allow')).toBe(args.player!.allow)
+    await expect(frame.getAttribute('sandbox')).toBe(args.player!.sandbox)
+    await expect(document.activeElement).toBe(frame)
+    await expect(boxOf(frame).height).toBe(args.height)
+    remountStory()
+    await waitFor(() => expect(canvasElement.querySelector('iframe')).toBeNull())
+  })
+}
+
+/** The twins load a blank page, never the provider's player. */
+function blank(player: EmbedPlayer): EmbedPlayer {
+  return { ...player, src: 'about:blank' }
+}
+
+const remountable = [
+  (Story: () => ReactNode) => (
+    <Remountable>
+      <Story />
+    </Remountable>
+  ),
+]
+
+/**
+ * A Spotify track: the box is the player's own 152px, with the play button over Reddit's picture.
+ * Nothing is requested from Spotify before the press.
+ *
+ * @summary a 152px audio player's preview
+ */
+export const SpotifyTrack = meta.story({
+  args: { ...AUDIO.spotifyTrack, badge: 'play' },
+  decorators: remountable,
+  play: playAudio,
+})
+
+/**
+ * A Spotify album, playlist or show, whose player is 352px high.
+ *
+ * @summary a 352px audio player's preview
+ */
+export const SpotifyAlbum = meta.story({
+  args: { ...AUDIO.spotifyAlbum, badge: 'play' },
+  decorators: remountable,
+  play: playAudio,
+})
+
+/**
+ * A SoundCloud track, whose player is 166px high.
+ *
+ * @summary a 166px audio player's preview
+ */
+export const SoundCloud = meta.story({
+  args: { ...AUDIO.soundcloud, badge: 'play' },
+  decorators: remountable,
+  play: playAudio,
+})
+
+export const SpotifyTrackPlays = SpotifyTrack.extend({
+  name: 'Spotify track plays in place',
+  args: { player: blank(AUDIO.spotifyTrack.player) },
+  tags: ['!dev', '!autodocs', '!manifest'],
+  play: withMoves(async (context) => {
+    await playAudio(context)
+  }),
+})
+
+export const SpotifyAlbumPlays = SpotifyAlbum.extend({
+  name: 'Spotify album plays in place',
+  args: { player: blank(AUDIO.spotifyAlbum.player) },
+  tags: ['!dev', '!autodocs', '!manifest'],
+  play: withMoves(async (context) => {
+    await playAudio(context)
+  }),
+})
+
+export const SoundCloudPlays = SoundCloud.extend({
+  name: 'SoundCloud plays in place',
+  args: { player: blank(AUDIO.soundcloud.player) },
+  tags: ['!dev', '!autodocs', '!manifest'],
+  play: withMoves(async (context) => {
+    await playAudio(context)
+  }),
 })

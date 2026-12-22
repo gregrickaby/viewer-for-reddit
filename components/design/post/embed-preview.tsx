@@ -32,6 +32,11 @@ interface EmbedPreviewProps {
   aspectRatio?: number
   /** Reddit's preview picture, shown as a cover. Null leaves the black box with only the badge. It must already be validated. */
   cover: string | null
+  /**
+   * The fixed height in px of an audio player, in place of `aspectRatio`. The link is then named
+   * "Play audio: <title>".
+   */
+  height?: number
   /** The original page, which opens on a modifier click, a middle click or without JavaScript. It must already be validated. */
   href: string
   /** The post's title, used in the accessible name "Play video: <title>". */
@@ -56,6 +61,7 @@ export function EmbedPreview({
   aspectRatio = 16 / 9,
   badge = 'play',
   cover,
+  height,
   href,
   label,
   player,
@@ -66,7 +72,9 @@ export function EmbedPreview({
   const frameRef = useRef<HTMLIFrameElement>(null)
   const linkRef = useRef<HTMLAnchorElement>(null)
   const restoreFocus = useRef(false)
-  const box = { aspectRatio: String(aspectRatio) }
+  const fixed = height !== undefined
+  const boxClass = fixed ? `${styles.box} ${styles.fixed}` : styles.box
+  const box = fixed ? { height } : { aspectRatio: String(aspectRatio) }
 
   // Keyboard users land in the player they asked for, and come back to the link if it is dropped.
   useEffect(() => {
@@ -115,7 +123,7 @@ export function EmbedPreview({
 
   if (active) {
     return (
-      <div className={styles.box} ref={boxRef} style={box}>
+      <div className={boxClass} ref={boxRef} style={box}>
         <iframe
           allow={player.allow}
           allowFullScreen
@@ -131,12 +139,12 @@ export function EmbedPreview({
   }
 
   return (
-    <div className={styles.box} style={box}>
+    <div className={boxClass} style={box}>
       {cover ? (
         <img alt="" className={styles.cover} decoding="async" loading="lazy" src={cover} />
       ) : null}
       <a
-        aria-label={`Play video: ${label}`}
+        aria-label={`Play ${fixed ? 'audio' : 'video'}: ${label}`}
         className={youtube ? styles.link : `${playButton.root} ${styles.playLink}`}
         href={href}
         onClick={activate}

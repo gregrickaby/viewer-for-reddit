@@ -35,6 +35,7 @@ function fromRedditVideo(video: RedditVideoData, poster: ImageSet | null): PostM
       width,
       height,
       durationSec: video.duration ?? null,
+      hasAudio: video.has_audio,
     },
     poster,
   }

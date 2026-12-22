@@ -21,6 +21,11 @@
     }
   }
 
+  /* An audio player is shorter than the least height above. */
+  .fixed {
+    min-height: 0;
+  }
+
   .cover {
     position: absolute;
     inset: 0;

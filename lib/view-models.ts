@@ -71,6 +71,8 @@ interface StreamVideo {
   width: number
   height: number
   durationSec: number | null
+  /** Reddit's `has_audio`. Left out when Reddit doesn't say. */
+  hasAudio?: boolean
 }
 
 export type ProviderId =

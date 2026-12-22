@@ -849,3 +849,27 @@ describe('a rebuilt stream that fails before it is ready', () => {
     expect(play).not.toHaveBeenCalled()
   })
 })
+
+describe('the "No audio" note', () => {
+  it('shows once the silent MP4 takes over from a failed stream', async () => {
+    const { queryByText, frame } = setup()
+    approach(frame)
+    const hls = await attached()
+    expect(queryByText('No audio')).toBeNull()
+    act(() => hls.handlers.hlsError!('hlsError', fatal('otherError')))
+    expect(queryByText('No audio')).not.toBeNull()
+  })
+
+  it('stays away from a stream the browser plays itself', async () => {
+    hlsState.supported = false
+    vi.spyOn(HTMLMediaElement.prototype, 'canPlayType').mockReturnValue('maybe')
+    const { video, frame, queryByText } = setup()
+    approach(frame)
+    await vi.waitFor(() => expect(video.getAttribute('src')).toBe(HLS))
+    expect(queryByText('No audio')).toBeNull()
+  })
+
+  it('shows from the start for a video Reddit says has no sound', () => {
+    expect(setup({ hasAudio: false }).queryByText('No audio')).not.toBeNull()
+  })
+})

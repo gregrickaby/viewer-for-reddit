@@ -847,3 +847,40 @@ export const KeyboardAfterPictureClick = Keyboard.extend({
     await waitFor(() => expect(video.paused).toBe(true))
   },
 })
+
+/**
+ * A video with no sound: a "No audio" note in the top right corner, over the picture. It takes no
+ * clicks and stays clear of the controls.
+ *
+ * @summary the "No audio" note on a silent video
+ */
+export const NoAudio = meta.story({
+  name: 'No audio',
+  render: () => (
+    <VideoFrame maxHeight={540} ratio="16-9" width={588}>
+      <VideoPlayer initialMuted label="Sample clip" noAudio poster={sampleVideo('16-9').poster}>
+        <source src={sampleVideo('16-9').src} type="video/webm" />
+      </VideoPlayer>
+    </VideoFrame>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const note = canvas.getByText('No audio')
+    const box = note.parentElement!.getBoundingClientRect()
+    const rect = note.getBoundingClientRect()
+    await expect(Math.round(box.right - rect.right)).toBe(8)
+    await expect(Math.round(rect.top - box.top)).toBe(8)
+    await expect(getComputedStyle(note).pointerEvents).toBe('none')
+    await loaded(canvasElement.querySelector('video')!)
+    const controls = canvas.getAllByRole('button')
+    for (const control of controls) {
+      // What it draws: the big Play button's tap area is the whole picture.
+      const other = (control.querySelector('svg') ?? control).getBoundingClientRect()
+      const overlaps =
+        other.bottom > rect.top &&
+        other.top < rect.bottom &&
+        other.right > rect.left &&
+        other.left < rect.right
+      await expect(overlaps ? control.getAttribute('aria-label') : null).toBeNull()
+    }
+  },
+})

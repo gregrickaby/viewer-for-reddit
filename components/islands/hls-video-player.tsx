@@ -17,6 +17,8 @@ export const loadHlsEngine = engine.load
 interface HlsVideoPlayerProps {
   /** A cover is over the video: nothing loads until Play. */
   gate: boolean
+  /** Reddit's `has_audio`. Only `false` says the video has no sound. */
+  hasAudio?: boolean
   /** Reddit's HLS playlist, the stream with sound. */
   hls: string
   label: string
@@ -35,6 +37,7 @@ interface HlsVideoPlayerProps {
  */
 export function HlsVideoPlayer({
   gate,
+  hasAudio,
   hls,
   label,
   mp4Fallback,
@@ -86,6 +89,9 @@ export function HlsVideoPlayer({
     void Promise.resolve(videoRef.current?.play()).catch(() => {})
   }, [stranded, fallback])
 
+  // Reddit's MP4 is video only. A native stream has the sound.
+  const noAudio = hasAudio === false || (fallback !== undefined && fallback === mp4Fallback)
+
   function chooseQuality(next: string | null) {
     chosen.current = next
     setQuality(next)
@@ -102,6 +108,7 @@ export function HlsVideoPlayer({
     <>
       <VideoPlayer
         label={label}
+        noAudio={noAudio}
         noScript={
           // oxlint-disable-next-line jsx-a11y/media-has-caption -- Reddit gives its videos no captions file
           <video aria-label={label} controls playsInline poster={poster} preload="none">

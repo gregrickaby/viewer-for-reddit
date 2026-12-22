@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { CompactPostCard } from '@/components/design/post/compact-post-card'
@@ -260,6 +260,31 @@ describe('video posts', () => {
   })
 })
 
+describe('videos without sound', () => {
+  const video = (hasAudio?: boolean): PostMedia => ({
+    type: 'video',
+    video: {
+      hls: 'https://v.redd.it/x/HLSPlaylist.m3u8',
+      mp4Fallback: null,
+      width: 720,
+      height: 1280,
+      durationSec: 10,
+      hasAudio,
+    },
+    poster: null,
+  })
+
+  it('says "No audio" when Reddit says the video has none', () => {
+    show(postView({ media: video(false) }))
+    expect(screen.getByText('No audio')).toBeTruthy()
+  })
+
+  it.each([true, undefined])('says nothing when has_audio is %s', (hasAudio) => {
+    show(postView({ media: video(hasAudio) }))
+    expect(screen.queryByText('No audio')).toBeNull()
+  })
+})
+
 describe('gallery posts', () => {
   it('opens the post from every picture and carries captions, links and every kind of slide', () => {
     const media: PostMedia = {
@@ -396,21 +421,31 @@ describe('embed posts', () => {
     expect(container.querySelector('[style*="aspect-ratio: 1.77"]')).not.toBeNull()
   })
 
-  it('opens a fixed-height player, such as audio, as a link to the original', () => {
+  it.each([
+    ['spotify', 152, 'https://open.spotify.com/track/1'],
+    ['spotify', 352, 'https://open.spotify.com/album/1'],
+    ['soundcloud', 166, 'https://soundcloud.com/a/b'],
+  ] as const)('plays %s in place at %ipx, loading nothing before Play', (provider, height, url) => {
+    const iframeSrc = `about:blank?${provider}`
     const media: PostMedia = {
       type: 'embed',
-      embed: {
-        ...youtube,
-        provider: 'spotify',
-        height: 152,
-        originalUrl: 'https://open.spotify.com/track/1',
-      },
+      embed: { ...youtube, provider, height, iframeSrc, originalUrl: url },
       poster: imageSet({ src: 'https://preview.redd.it/s.jpg' }),
     }
     const { container } = show(postView({ media }))
-    expect(screen.queryByRole('link', { name: /Play video/ })).toBeNull()
-    expect(screen.getByRole('link', { name: 'https://open.spotify.com/track/1' })).toBeTruthy()
-    expect(container.querySelector('img[src*="s.jpg"]')).not.toBeNull()
+    expect(container.querySelector('iframe')).toBeNull()
+    expect(container.innerHTML).not.toContain(iframeSrc)
+    const play = screen.getByRole('link', { name: 'Play audio: A post' })
+    expect(play.getAttribute('href')).toBe(url)
+    expect(container.querySelector('[style*="aspect-ratio"]')).toBeNull()
+    fireEvent.click(play)
+    const frame = container.querySelector('iframe')!
+    expect(frame.getAttribute('src')).toBe(iframeSrc)
+    expect(frame.getAttribute('sandbox')).toBe('allow-scripts')
+    expect(frame.getAttribute('allow')).toBe('autoplay')
+    expect(frame.getAttribute('title')).toBe('A clip')
+    expect(frame.parentElement!.style.height).toBe(`${height}px`)
+    expect(document.activeElement).toBe(frame)
   })
 })
 

@@ -20,6 +20,21 @@
     object-fit: contain;
   }
 
+  /* The compact card's badge, in the top right corner, clear of the controls. It never takes a click. */
+  .noAudio {
+    position: absolute;
+    inset: var(--space-2) var(--space-2) auto auto;
+    display: flex;
+    align-items: center;
+    height: 20px;
+    padding-inline: var(--space-1);
+    border-radius: var(--radius-pill);
+    background: var(--scrim);
+    color: var(--text-on-dark);
+    font: var(--type-tab);
+    pointer-events: none;
+  }
+
   /* Rendered only without JavaScript, over the picture and the controls that can't work then. */
   .noScript {
     position: absolute;

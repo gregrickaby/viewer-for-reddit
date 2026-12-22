@@ -415,3 +415,10 @@ describe('addresses that only look like videos', () => {
     expect(media).toMatchObject({ embed: { originalUrl: 'https://www.reddit.com/@example.test/' } })
   })
 })
+
+describe('audio players in the content security policy', () => {
+  it('frames exactly the Spotify and SoundCloud player hosts', () => {
+    expect(spotify.csp).toEqual({ frameSrc: ['https://open.spotify.com'] })
+    expect(soundcloud.csp).toEqual({ frameSrc: ['https://w.soundcloud.com'] })
+  })
+})
