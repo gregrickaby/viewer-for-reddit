@@ -12,11 +12,14 @@ import type {
 import { redditFetch } from './client'
 import { RedditForbiddenError, RedditNotFoundError } from './errors'
 import { parseResponse } from './listing'
+import { wasReadNow } from './mappers/community'
 import { mapRules, mapWidgets, type PanelWidget } from './mappers/community-panel'
 import { isSubredditName, memberUsername } from './names'
 import { optionalRead } from './optional-read'
+import { processMap, sweepEvery } from './process-map'
 import { EXTRA_RESERVE, secondsUntilAllowed } from './rate-limit'
 import { requireReader } from './reader'
+import { tokenHash } from './reader-cache'
 import { getMySubscriptions, getSubreddit } from './reads'
 import { readRules } from './rules'
 import { WidgetsResponse } from './schemas/community-panel'
@@ -28,8 +31,9 @@ import { WidgetsResponse } from './schemas/community-panel'
  * The about page is read for each reader (once a request, shared with the page's header), since
  * it says whether they joined and whether they may see the community at all. Rules and widgets
  * are saved for `PANEL_TTL_MS`. A public or restricted community's are saved under its name and
- * shared by every reader. Anything else (private, quarantined, or read by a moderator) is saved
- * under the reader's own name, and only that reader looks there.
+ * shared by every reader, when the about page was read in this request: one kept from earlier may
+ * no longer be true. Anything else (private, quarantined, or read by a moderator) is saved under
+ * the reader's own name and a hash of the token that read it, and only that token looks there.
  */
 
 export const PANEL_TTL_MS = 15 * 60 * 1000
@@ -40,8 +44,11 @@ interface Saved<T> {
   value: T[]
 }
 
-function store<T>() {
-  const entries = new Map<string, Saved<T>>()
+function store<T>(name: string) {
+  const entries = processMap<Saved<T>>(name)
+  const sweep = (now: number) => {
+    for (const [key, { at }] of entries) if (now - at >= PANEL_TTL_MS) entries.delete(key)
+  }
   return {
     get(key: string, now: number): T[] | null {
       const entry = entries.get(key)
@@ -54,6 +61,7 @@ function store<T>() {
       // Oldest first: a Map iterates in insertion order.
       while (entries.size >= PANEL_MAX) entries.delete(entries.keys().next().value!)
       entries.set(key, { at: now, value })
+      sweepEvery(name, sweep)
     },
     clear(): void {
       entries.clear()
@@ -62,8 +70,8 @@ function store<T>() {
 }
 
 /** Rules as Reddit sends them, for the sidebar and the create-post page. */
-const savedRules = store<Rule>()
-const savedWidgets = store<PanelWidget>()
+const savedRules = store<Rule>('panel:rules')
+const savedWidgets = store<PanelWidget>('panel:widgets')
 
 /** Test hook. */
 export function clearCommunityPanels(): void {
@@ -91,6 +99,8 @@ interface Keys {
   auth: Auth
   /** Null when what this reader reads is theirs alone. */
   shared: string | null
+  /** Whether what is read now may be saved under `shared`. */
+  publish: boolean
   own: string
   now: number
 }
@@ -101,7 +111,7 @@ const reading = new Map<string, Promise<unknown[]>>()
 /** Rules or widgets, from the saved copy or from Reddit. A failed read is an empty list. */
 async function part<T>(
   { saved, label, read }: Part<T>,
-  { auth, shared, own, now }: Keys,
+  { auth, shared, publish, own, now }: Keys,
 ): Promise<T[]> {
   const hit = (shared === null ? null : saved.get(shared, now)) ?? saved.get(own, now)
   if (hit) return hit
@@ -113,7 +123,7 @@ async function part<T>(
   const request = optionalRead(label, async () => {
     try {
       const value = await read(auth.accessToken)
-      saved.set(shared ?? own, value, now)
+      saved.set(publish && shared !== null ? shared : own, value, now)
       return value
     } catch (error) {
       if (!isRefusal(error)) throw error
@@ -153,6 +163,10 @@ function bookmarksOf(subreddit: SubredditView, widgets: PanelWidget[]): Communit
   return [{ text: 'Wiki', link: { href, internal: false } }, ...items]
 }
 
+function ownKey({ username, accessToken }: Auth, id: string): string {
+  return `reader/${username}/${tokenHash(accessToken)}/${id}`
+}
+
 /** Which saved copies are this reader's to look at, and where a new one goes. */
 function keysOf(auth: Auth, subreddit: SubredditView, name: string, now: number): Keys {
   const { type } = subreddit
@@ -162,7 +176,8 @@ function keysOf(auth: Auth, subreddit: SubredditView, name: string, now: number)
   return {
     auth,
     shared: readableByAnyone ? `public/${id}` : null,
-    own: `reader/${auth.username}/${id}`,
+    publish: wasReadNow(subreddit),
+    own: ownKey(auth, id),
     now,
   }
 }
@@ -195,7 +210,7 @@ export async function getWidgetFlairs(
   if (!isSubredditName(name) || memberUsername(name)) return []
   const auth = await requireReader()
   const id = name.toLowerCase()
-  const own = `reader/${auth.username}/${id}`
+  const own = ownKey(auth, id)
   const now = Date.now()
   let widgets =
     savedWidgets.get(`public/${id}`, now) ??

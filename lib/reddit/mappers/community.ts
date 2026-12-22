@@ -10,12 +10,24 @@ import type { MeView, MultiView, SubredditView, UserView } from '@/lib/view-mode
 
 import { flairFrom, hexColor } from './shared'
 
+/** Abouts, and the views made of them, that Reddit answered with in the current request. */
+const readNow = new WeakSet<object>()
+
+export function markReadNow(about: RedditSubreddit): void {
+  readNow.add(about)
+}
+
+/** False for an about kept from an earlier request, which may no longer be true. */
+export function wasReadNow(view: SubredditView): boolean {
+  return readNow.has(view)
+}
+
 /** Communities and followed users (`subreddit_type: "user"`, `display_name: "u_<name>"`). */
 export function mapSubreddit(subreddit: RedditSubreddit): SubredditView {
   // Only a profile's community can be named `u_`, whatever type Reddit gives it.
   const isUser = subreddit.subreddit_type === 'user' || isProfileCommunity(subreddit.display_name)
   const name = isUser ? subreddit.display_name.replace(/^u_/, '') : subreddit.display_name
-  return {
+  const view: SubredditView = {
     name,
     fullname: `t5_${subreddit.id}`,
     title: subreddit.title,
@@ -36,6 +48,8 @@ export function mapSubreddit(subreddit: RedditSubreddit): SubredditView {
     ...(subreddit.wiki_enabled ? { wiki: true } : {}),
     ...userFlairOf(subreddit),
   }
+  if (readNow.has(subreddit)) readNow.add(view)
+  return view
 }
 
 /** Nothing when user flair is off, or there is none to show and none to pick. */

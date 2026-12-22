@@ -12,6 +12,7 @@ vi.mock('@/lib/reddit/reads', () => ({ readSubreddit }))
 const { getPostingCommunity, getPostingRules } = await import('@/lib/reddit/posting')
 const { requireAuth } = await import('@/lib/auth/session')
 const { RedditForbiddenError } = await import('@/lib/reddit/errors')
+const { markReadNow } = await import('@/lib/reddit/mappers/community')
 const { clearCommunityPanels } = await import('@/lib/reddit/community-panel')
 
 const about = (more: object = {}) => ({
@@ -194,6 +195,10 @@ describe('the rules remembered between pages', () => {
   })
 
   it('are read once, and by every reader of a public community', async () => {
+    const current = about()
+    // As `reads` marks an about Reddit has just answered with.
+    markReadNow(current as never)
+    readSubreddit.mockResolvedValue(current)
     redditFetch.mockResolvedValue(rules)
     await getPostingRules('pics')
     await getPostingRules('pics')

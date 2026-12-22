@@ -32,11 +32,20 @@ const { setSubscription } = await import('@/lib/reddit/writes')
 const { createMulti, deleteMulti, setMultiMembership, updateMulti } =
   await import('@/lib/reddit/multis')
 const { selectUserFlair } = await import('@/lib/reddit/user-flair')
-const { clearCommunityPanels, getCommunityPanel } = await import('@/lib/reddit/community-panel')
+const { clearCommunityPanels, getCommunityPanel, PANEL_TTL_MS } =
+  await import('@/lib/reddit/community-panel')
 const { clearHoverCards, getHoverCard } = await import('@/lib/reddit/cards')
 const cache = await import('@/lib/reddit/reader-cache')
-const { processMap } = await import('@/lib/reddit/process-map')
-const { resetRateLimit } = await import('@/lib/reddit/rate-limit')
+const { clearProcessMaps, processMap, SWEEP_MS } = await import('@/lib/reddit/process-map')
+const {
+  countRequest,
+  noteReader,
+  readerAllowance,
+  readerOf,
+  recordRefusal,
+  resetRateLimit,
+  secondsUntilAllowed,
+} = await import('@/lib/reddit/rate-limit')
 const { RedditAuthError, RedditForbiddenError, RedditRateLimitError, RedditApiError } =
   await import('@/lib/reddit/errors')
 
@@ -109,12 +118,15 @@ describe('one reader, one copy', () => {
     expect(count(paths, '/r/secret/about')).toBe(2)
   })
 
-  it('keeps the copy through a refreshed token, and takes a name’s case as one reader', async () => {
+  it('takes a name’s case as one reader, and reads again with a refreshed token', async () => {
     const paths = byToken()
     await names()
-    signIn('Alice', 'token-refreshed')
+    signIn('Alice', 'token-alice')
     expect(await names()).toEqual(['club_alice'])
     expect(count(paths, LIST)).toBe(1)
+    signIn('alice', 'token-refreshed')
+    expect(await names()).toEqual(['club_refreshed'])
+    expect(count(paths, LIST)).toBe(2)
   })
 
   it('keeps nothing for a session that names nobody', async () => {
@@ -141,6 +153,233 @@ describe('one reader, one copy', () => {
     await getMe()
     await getMe()
     expect(count(paths, '/api/v1/me')).toBe(2)
+  })
+})
+
+describe('nothing outstays its time', () => {
+  const size = (name: string) => processMap(name).size
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    // So the timer is one the fake clock runs.
+    clearProcessMaps('sweep-timer')
+  })
+
+  it('drops a reader’s entries without the reader asking again', async () => {
+    fakeReddit()
+    await names()
+    await getMyMultis()
+    await getMe()
+    await getSubreddit('pics')
+    await setSubscription('movies', true)
+    await names()
+    expect(size('reader-cache')).toBeGreaterThan(0)
+    expect(size('recent-subscriptions')).toBe(1)
+    await vi.advanceTimersByTimeAsync(cache.LIST_STALE_MS)
+    expect(size('reader-cache')).toBe(0)
+    expect(size('recent-subscriptions')).toBe(0)
+  })
+
+  it('keeps a list for as long as it may be shown', async () => {
+    fakeReddit()
+    await names()
+    await vi.advanceTimersByTimeAsync(cache.LIST_STALE_MS - 2 * SWEEP_MS)
+    expect(size('reader-cache')).toBe(1)
+  })
+
+  it('drops a community’s saved rules and widgets', async () => {
+    fakeReddit({ about: (name) => community(name, { subreddit_type: 'private' }) })
+    await getCommunityPanel('secret')
+    expect(size('panel:rules') + size('panel:widgets')).toBe(2)
+    await vi.advanceTimersByTimeAsync(PANEL_TTL_MS + SWEEP_MS)
+    expect(size('panel:rules') + size('panel:widgets')).toBe(0)
+  })
+
+  it('drops the budget, the token’s name and the allowance once their time is over', async () => {
+    const allowance = readerAllowance('test', 1, 0)
+    const reset = 600
+    noteReader('token-alice', 'alice')
+    recordRefusal('token-alice', reset)
+    const settle = countRequest('token-alice')
+    allowance.spend({ username: 'alice', accessToken: 'token-bob' })
+    // Each is still counting.
+    await vi.advanceTimersByTimeAsync(SWEEP_MS - 1000)
+    expect(() => allowance.spend({ username: 'alice', accessToken: 'token-bob' })).toThrow()
+    await vi.advanceTimersByTimeAsync(2 * SWEEP_MS)
+    expect(size('allowance:test')).toBe(0)
+    expect(size('budgets')).toBe(1)
+    expect(secondsUntilAllowed('token-alice')).toBeGreaterThan(0)
+    await vi.advanceTimersByTimeAsync(reset * 1000)
+    expect(size('budgets')).toBe(0)
+    expect(readerOf('token-alice')).toBe('alice')
+    await vi.advanceTimersByTimeAsync(cache.LIST_STALE_MS)
+    expect(size('token-readers')).toBe(0)
+    // A request still out is counted until it is answered.
+    expect(size('pending-requests')).toBe(1)
+    settle()
+    expect(size('pending-requests')).toBe(0)
+  })
+
+  /** A read of one section that answers when told to. */
+  const held = () => {
+    let answer: (value: string) => void = () => {}
+    const read = () => new Promise<string>((resolve) => (answer = resolve))
+    const done = cache.readThrough('alice\nhash', 'list', read, { freshMs: cache.LIST_FRESH_MS })
+    return { done, answer: (value: string) => answer(value) }
+  }
+  const readAgain = () =>
+    cache.readThrough('alice\nhash', 'list', async () => 'new', { freshMs: cache.LIST_FRESH_MS })
+
+  it('holds a read to the write it followed, though the hold is swept while it runs', async () => {
+    cache.forget('alice', 'list')
+    await vi.advanceTimersByTimeAsync(cache.SETTLE_MS - 1)
+    const early = held()
+    await vi.advanceTimersByTimeAsync(SWEEP_MS)
+    early.answer('old')
+    await early.done
+    expect(await readAgain()).toBe('new')
+  })
+
+  it('keeps the answer of a read that a sweep overtakes on an expired entry', async () => {
+    await cache.readThrough('alice\nhash', 'list', async () => 'old', { freshMs: 1000 })
+    await vi.advanceTimersByTimeAsync(2000)
+    const late = held()
+    await vi.advanceTimersByTimeAsync(SWEEP_MS)
+    late.answer('kept')
+    await late.done
+    expect(await readAgain()).toBe('kept')
+  })
+
+  it('runs one timer however often it is asked for', async () => {
+    fakeReddit()
+    await names()
+    await getSubreddit('pics')
+    await setSubscription('movies', true)
+    vi.resetModules()
+    const again = await import('@/lib/reddit/reader-cache')
+    await again.readThrough('r0', 'me', async () => 0, { freshMs: 1000 })
+    expect(vi.getTimerCount()).toBe(1)
+  })
+})
+
+describe('what one token read', () => {
+  /** A private community: its details, rules and widgets follow the token that asks. */
+  const own = () =>
+    fakeReddit({
+      joined: (token) => [token.replace('token-', 'club_')],
+      about: (name, token) =>
+        community(name, { subreddit_type: 'private', title: token.replace('token-', 'seen_by_') }),
+      reply: (path, token) => {
+        if (path === '/api/multi/mine') {
+          return Response.json([
+            {
+              kind: 'LabeledMulti',
+              data: {
+                name: token.replace('token-', 'feed_'),
+                display_name: token.replace('token-', 'feed_'),
+                owner: 'alice',
+                path: '/user/alice/m/news',
+                visibility: 'private',
+                can_edit: true,
+                created_utc: 1,
+                subreddits: [],
+              },
+            },
+          ])
+        }
+        if (path === '/api/v1/me') return Response.json(account('alice'))
+        if (path.endsWith('/about/rules')) {
+          return Response.json({ rules: [{ short_name: token.replace('token-', 'rule_') }] })
+        }
+        return undefined
+      },
+    })
+
+  const everything = async () =>
+    JSON.stringify([
+      await getMySubscriptions(),
+      await getMyMultis(),
+      await getSubreddit('secret'),
+      await getCommunityPanel('secret'),
+    ])
+
+  it.each([
+    ['one', 'other'],
+    ['other', 'one'],
+  ])('is all that token is answered with, %s first', async (first, second) => {
+    const paths = own()
+    signIn('alice', `token-${first}`)
+    await everything()
+    await getMe()
+    signIn('alice', `token-${second}`)
+    const seen = await everything()
+    expect(seen).toContain(`seen_by_${second}`)
+    expect(seen).toContain(`rule_${second}`)
+    expect(seen).not.toContain(first === 'one' ? '_one' : '_other')
+    await getMe()
+    expect(count(paths, '/api/v1/me')).toBe(2)
+  })
+
+  it('takes a join into no other token’s list, and clears every token’s copy', async () => {
+    const paths = own()
+    signIn('alice', 'token-one')
+    await names()
+    signIn('alice', 'token-two')
+    await setSubscription('movies', true)
+    expect(await names()).toEqual(['club_two', 'movies'])
+    signIn('alice', 'token-one')
+    expect(await names()).toEqual(['club_one'])
+    expect(count(paths, LIST)).toBe(3)
+  })
+
+  it('stays with that token when read again after the response', async () => {
+    let round = 'before'
+    fakeReddit({ joined: (token) => [`${token.replace('token-', '')}_${round}`] })
+    signIn('alice', 'token-one')
+    await names()
+    round = 'after'
+    advance(cache.LIST_FRESH_MS)
+    await names()
+    signIn('alice', 'token-two')
+    await runLater()
+    expect(await names()).toEqual(['two_after'])
+    signIn('alice', 'token-one')
+    expect(await names()).toEqual(['one_after'])
+  })
+
+  it('leaves out a refusal made to an earlier token', async () => {
+    fakeReddit({
+      reply: (path, token) =>
+        path.endsWith('/api/widgets') && token === 'token-granted'
+          ? Response.json({
+              items: { w: { kind: 'textarea', shortName: 'Hello', textHtml: '<p>Hi</p>' } },
+              layout: { sidebar: { order: ['w'] } },
+            })
+          : undefined,
+    })
+    expect((await getCommunityPanel('ferns'))?.widgets).toEqual([])
+    signIn('alice', 'token-granted')
+    expect((await getCommunityPanel('ferns'))?.widgets).toHaveLength(1)
+  })
+})
+
+describe('rules and widgets read after the details were', () => {
+  it('are kept to that reader, since the community may have closed since', async () => {
+    let type = 'public'
+    fakeReddit({
+      about: (name) => community(name, { subreddit_type: type }),
+      reply: (path, token) =>
+        path.endsWith('/about/rules')
+          ? Response.json({ rules: [{ short_name: token.replace('token-', 'rule_') }] })
+          : undefined,
+    })
+    // Alice's details are kept from a moment when anyone could read the community.
+    await getSubreddit('ferns')
+    type = 'private'
+    await getCommunityPanel('ferns')
+    type = 'public'
+    signIn('bob')
+    expect(JSON.stringify(await getCommunityPanel('ferns'))).not.toContain('rule_alice')
   })
 })
 
@@ -429,7 +668,9 @@ describe('signing out and in', () => {
         headers: { cookie },
       }),
     )
-    expect([...processMap('reader-cache').keys()]).toEqual(['carol\nsubscriptions'])
+    expect([...processMap('reader-cache').keys()]).toEqual([
+      expect.stringMatching(/^carol\n[0-9a-f]{64}\nsubscriptions$/),
+    ])
   })
 })
 

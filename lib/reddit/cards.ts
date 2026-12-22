@@ -40,7 +40,7 @@ export const READER_LIMIT = 10
 const CARD_RESERVE = 25
 
 const cards = new Map<string, { at: number; card: HoverCardData }>()
-const allowance = readerAllowance(READER_LIMIT, CARD_RESERVE)
+const allowance = readerAllowance('cards', READER_LIMIT, CARD_RESERVE)
 
 /** Test hook. */
 export function clearHoverCards(): void {

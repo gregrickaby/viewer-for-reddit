@@ -18,7 +18,7 @@ import type { MeView, MultiView, Page, PostView, SubredditView } from '@/lib/vie
 import { redditFetch } from './client'
 import { RedditNotFoundError } from './errors'
 import { parseItems, parseListing, parseResponse } from './listing'
-import { mapMe, mapMulti, mapSubreddit } from './mappers/community'
+import { mapMe, mapMulti, mapSubreddit, markReadNow } from './mappers/community'
 import { mapPost } from './mappers/post'
 import { isMultiName, isSubredditName, isUsername, joinedSubreddits } from './names'
 import { EXTRA_RESERVE, LIST_RESERVE, secondsUntilAllowed } from './rate-limit'
@@ -28,6 +28,7 @@ import {
   communitySection,
   LIST_FRESH_MS,
   LIST_STALE_MS,
+  ownerKey,
   readerKey,
   readThrough,
 } from './reader-cache'
@@ -122,21 +123,29 @@ export async function getFeed(
 /**
  * A subreddit's about page as Reddit sends it, for callers that need fields the view drops.
  * One read per request, shared by the header, the sort menus and the sidebar, and kept for
- * this reader alone for `ABOUT_MS`.
+ * this reader alone for `ABOUT_MS`. One read from Reddit just now is marked (`markReadNow`).
  */
 export const readSubreddit = cache(async (name: string): Promise<RedditSubreddit> => {
   if (!isSubredditName(name)) throw new RedditNotFoundError()
   const { accessToken, username } = await requireReader()
   const path = `/r/${name}/about`
-  return readThrough(
-    readerKey(username),
+  let fromReddit = false
+  const about = await readThrough(
+    ownerKey(username, accessToken),
     communitySection(name),
     async () => {
       const json = await redditFetch(path, { token: accessToken })
-      return parseResponse(json, SubredditThing, path).data
+      const { data } = parseResponse(json, SubredditThing, path)
+      fromReddit = true
+      return data
     },
     { freshMs: ABOUT_MS },
   )
+  if (!fromReddit) return about
+  // A copy, so the mark ends with this request and never reaches what is kept.
+  const current = { ...about }
+  markReadNow(current)
+  return current
 })
 
 export async function getSubreddit(name: string): Promise<SubredditView> {
@@ -179,7 +188,7 @@ export const getMySubscriptions = cache(async (): Promise<SubredditView[]> => {
   // The page about the list, and the one that picks from it, don't give way to a low budget.
   const main = own || (address?.split('?')[0]?.endsWith('/submit') ?? false)
   const listed = await readThrough(
-    readerKey(auth.username),
+    ownerKey(auth.username, auth.accessToken),
     'subscriptions',
     () => readSubscriptions(auth.accessToken),
     {
@@ -192,7 +201,8 @@ export const getMySubscriptions = cache(async (): Promise<SubredditView[]> => {
     },
   )
 
-  return [...withRecentSubscriptions(auth.username, listed)].sort((a, b) =>
+  const owner = ownerKey(auth.username, auth.accessToken) ?? ''
+  return [...withRecentSubscriptions(owner, listed)].sort((a, b) =>
     a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }),
   )
 })
@@ -207,7 +217,7 @@ export const getMyMultis = cache(async (): Promise<MultiView[]> => {
   const own = isUnder(await rememberPath(), '/multis')
   const path = '/api/multi/mine'
   return readThrough(
-    readerKey(username),
+    ownerKey(username, accessToken),
     'multis',
     async () => {
       const json = await redditFetch(path, { token: accessToken })
@@ -233,9 +243,8 @@ export async function getMe(): Promise<MeView> {
   'use cache: private'
   cacheLife({ stale: 300 })
   const auth = await requireReader()
-  const reader = readerKey(auth.username)
   return readThrough(
-    reader,
+    ownerKey(auth.username, auth.accessToken),
     'me',
     async () => {
       const json = await redditFetch('/api/v1/me', { token: auth.accessToken })
@@ -244,7 +253,7 @@ export async function getMe(): Promise<MeView> {
     {
       freshMs: LIST_FRESH_MS,
       // Only an account Reddit names as this reader's is kept under their name.
-      keep: (me) => readerKey(me.name) === reader,
+      keep: (me) => readerKey(me.name) === readerKey(auth.username),
       wait: () => secondsUntilAllowed(auth.accessToken, Date.now(), EXTRA_RESERVE),
     },
   )

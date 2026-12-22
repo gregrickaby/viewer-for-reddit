@@ -16,6 +16,7 @@ vi.mock('@/lib/auth/session', () => ({
 }))
 
 const { createPost } = await import('@/app/actions/submit')
+const { requireAuth } = await import('@/lib/auth/session')
 const { forgetSentPosts } = await import('@/lib/actions/sent-posts')
 const { RedditRateLimitError, RedditTimeoutError } = await import('@/lib/reddit/errors')
 
@@ -119,6 +120,14 @@ describe('createPost', () => {
     forgetSentPosts('spez')
     await createPost(null, data)
     expect(redditFetch).toHaveBeenCalledTimes(2)
+  })
+
+  it('posts once when the repeat arrives after the token was refreshed', async () => {
+    const data = post()
+    await createPost(null, data)
+    vi.mocked(requireAuth).mockResolvedValue({ accessToken: 'tok-2', username: 'spez' } as never)
+    await createPost(null, data)
+    expect(redditFetch).toHaveBeenCalledOnce()
   })
 
   it('can be tried again after a refusal', async () => {

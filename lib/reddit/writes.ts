@@ -9,7 +9,7 @@ import { RedditApiError, RedditScopeError } from './errors'
 import { parseItems, parseResponse } from './listing'
 import { mapComment } from './mappers/comment'
 import { requireReader } from './reader'
-import { communitySection, forget } from './reader-cache'
+import { communitySection, forget, ownerKey } from './reader-cache'
 import { recordSubscription } from './recent-subscriptions'
 import { CommentThing } from './schemas/comment'
 import {
@@ -113,7 +113,7 @@ export async function setSubscription(srName: string, subscribe: boolean): Promi
       form: { action: subscribe ? 'sub' : 'unsub', sr_name: srName, skip_initial_defaults: true },
     })
     parseResponse(json, EmptyResponse, '/api/subscribe')
-    recordSubscription(username, srName, subscribe)
+    recordSubscription(ownerKey(username, accessToken) ?? '', srName, subscribe)
   } finally {
     // Reddit may have taken a write that failed here, so it is read again either way.
     forget(username, 'subscriptions', communitySection(srName))

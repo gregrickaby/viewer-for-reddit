@@ -33,6 +33,8 @@ import { refreshAccessToken } from '@/lib/auth/oauth'
 import { postIdOf } from '@/lib/back-label'
 import { env } from '@/lib/env'
 import { logger } from '@/lib/logger'
+import { forgetReader, ownerKey } from '@/lib/reddit/reader-cache'
+import { carrySubscriptions } from '@/lib/reddit/recent-subscriptions'
 import { securityHeaders } from '@/lib/security/headers'
 import { isPrivatePath, PUBLIC_PAGES } from '@/lib/site'
 
@@ -76,6 +78,7 @@ export async function proxy(request: NextRequest) {
     const result = await refreshAccessToken(refresh.refreshToken)
 
     if (result.kind === 'invalid_grant') {
+      forgetReader(refresh.username)
       const isAction = request.method === 'POST' && request.headers.has('next-action')
       // A page anyone may read is shown, without the session.
       const isOpen = pathname !== '/' && (isPublicPath(pathname) || !isPrivatePath(pathname))
@@ -102,6 +105,14 @@ export async function proxy(request: NextRequest) {
     }
 
     if (result.kind === 'ok') {
+      // Reddit's list can still trail a join, which the new token must go on showing.
+      if (access) {
+        const { username } = refresh
+        carrySubscriptions(
+          ownerKey(username, access.accessToken)!,
+          ownerKey(username, result.accessToken)!,
+        )
+      }
       const sealedAccess = await sealAccess({
         accessToken: result.accessToken,
         expiresAt: result.expiresAt,

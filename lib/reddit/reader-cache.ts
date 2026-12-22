@@ -1,6 +1,7 @@
 import 'server-only'
 
 import { AsyncLocalStorage } from 'node:async_hooks'
+import { createHash } from 'node:crypto'
 import { after } from 'next/server'
 
 import { logger } from '@/lib/logger'
@@ -11,18 +12,20 @@ import {
   RedditNotFoundError,
   RedditRateLimitError,
 } from './errors'
-import { processMap } from './process-map'
+import { processMap, SWEEP_MS, sweepEvery } from './process-map'
 
 /*
  * What Reddit said about one reader, kept for that reader alone: the communities they joined,
  * their custom feeds, their account, and a community's details as they see it. Never a feed,
  * a post, a comment or the inbox.
  *
- * A reader is told apart by the username in their sealed session, which Reddit gave at sign-in
- * and never gives to a second account. Without one, nothing is kept. No token is kept, and no
- * failed read is.
+ * What is kept is filed under the username in the sealed session and a hash of the access
+ * token that read it, and answers only a request that uses that token. A refreshed token
+ * starts empty. Without a username, nothing is kept. No token is kept, and no failed read is.
  *
- * A write removes what it changed. A read that was under way at the time finds its slot gone
+ * Nothing stays longer than `LIST_STALE_MS`, asked for again or not.
+ *
+ * A write removes what it changed, for every token of that username. A read that was under way at the time finds its slot gone
  * and keeps nothing. Reddit's own answers can trail a write, so a read made within
  * `SETTLE_MS` of one is kept no longer than that.
  */
@@ -47,12 +50,19 @@ interface Saved {
 
 interface Slot {
   saved?: Saved
-  /** A read that starts before this is kept no longer than this. */
+  /** On a hold's slot: a read that starts before this is kept no longer than this. */
   holdUntil: number
   refreshing: boolean
+  /** Reads of Reddit under way, which keep the slot in place. */
+  reading?: number
+  /** The first sweep from this time on removes the slot. */
+  dropAt: number
 }
 
-/** By reader and section. A username holds no newline, so no two readers share a key. */
+/**
+ * By username, token hash and section, a line each: none holds a newline, so no two share a
+ * key. A write's hold has an empty hash, which no token has.
+ */
 const entries = processMap<Slot>('reader-cache')
 
 const fresh = new AsyncLocalStorage<boolean>()
@@ -62,29 +72,57 @@ export function uncached<T>(read: () => Promise<T>): Promise<T> {
   return fresh.run(true, read)
 }
 
-/** The key of a reader, or null when the session names nobody: then nothing is kept. */
+/** The username as keys hold it, or null when the session names nobody: then nothing is kept. */
 export function readerKey(username: string | null | undefined): string | null {
   return username ? username.toLowerCase() : null
 }
 
-function keyOf(reader: string, section: string): string {
-  return `${reader}\n${section}`
+export function tokenHash(token: string): string {
+  return createHash('sha256').update(token).digest('hex')
+}
+
+/** What one token of a reader's reads is kept under, or null when the session names nobody. */
+export function ownerKey(username: string | null | undefined, token: string): string | null {
+  const name = readerKey(username)
+  return name ? `${name}\n${tokenHash(token)}` : null
+}
+
+function keyOf(owner: string, section: string): string {
+  return `${owner}\n${section}`
+}
+
+function holdKey(name: string, section: string): string {
+  return `${name}\n\n${section}`
+}
+
+function sweep(now: number): void {
+  for (const [key, slot] of entries) {
+    if (slot.dropAt > now) continue
+    // Only what was kept goes while a read is under way, so the read can still keep its answer.
+    if (slot.reading) delete slot.saved
+    else entries.delete(key)
+  }
 }
 
 /** Puts the slot last, so the Map stays ordered by last use. */
 function place(key: string, slot: Slot): Slot {
   entries.delete(key)
   entries.set(key, slot)
+  sweepEvery('reader-cache', sweep)
   while (entries.size > MAX_ENTRIES) entries.delete(entries.keys().next().value!)
   return slot
 }
 
 /** Drops these sections of one reader's, after a write that changed them. */
 export function forget(username: string | null | undefined, ...sections: string[]): void {
-  const reader = readerKey(username)
-  if (!reader) return
+  const name = readerKey(username)
+  if (!name) return
   for (const section of sections) {
-    place(keyOf(reader, section), { holdUntil: Date.now() + SETTLE_MS, refreshing: false })
+    for (const key of entries.keys()) {
+      if (key.startsWith(`${name}\n`) && key.endsWith(`\n${section}`)) entries.delete(key)
+    }
+    const holdUntil = Date.now() + SETTLE_MS
+    place(holdKey(name, section), { holdUntil, refreshing: false, dropAt: holdUntil })
   }
 }
 
@@ -100,9 +138,9 @@ export function forgetCommunity(username: string | null | undefined, name: strin
 
 /** Drops everything of one reader's: at sign-out, sign-in, and when Reddit refuses the token. */
 export function forgetReader(username: string | null | undefined): void {
-  const reader = readerKey(username)
-  if (!reader) return
-  const prefix = keyOf(reader, '')
+  const name = readerKey(username)
+  if (!name) return
+  const prefix = `${name}\n`
   for (const key of entries.keys()) if (key.startsWith(prefix)) entries.delete(key)
 }
 
@@ -134,23 +172,31 @@ async function load<T>(
   { freshMs, staleMs = freshMs, keep }: Options<T>,
 ): Promise<T> {
   const startedAt = Date.now()
+  // Taken now: a sweep may remove the hold before Reddit answers. A later write drops the slot.
+  const parts = key.split('\n')
+  const hold = entries.get(holdKey(parts[0]!, parts.at(-1)!))?.holdUntil ?? 0
+  slot.reading = (slot.reading ?? 0) + 1
   try {
     const value = await read()
     // A slot no longer in the Map was dropped by a write or a sign-out while Reddit answered.
     const current = entries.get(key) === slot && startedAt >= (slot.saved?.startedAt ?? 0)
     if (current && (keep?.(value) ?? true)) {
-      const until = slot.holdUntil > startedAt ? slot.holdUntil : Infinity
+      const until = hold > startedAt ? hold : Infinity
       slot.saved = {
         value,
         startedAt,
         freshUntil: Math.min(startedAt + freshMs, until),
         staleUntil: Math.min(startedAt + staleMs, until),
       }
+      // A sweep early, so the oldest list is gone by the time it may no longer be kept.
+      slot.dropAt = Math.min(slot.saved.staleUntil, startedAt + LIST_STALE_MS - SWEEP_MS)
     }
     return value
   } catch (error) {
     if (isRefusal(error)) delete slot.saved
     throw error
+  } finally {
+    slot.reading -= 1
   }
 }
 
@@ -179,11 +225,11 @@ function refreshAfter(slot: Slot, task: () => Promise<unknown>): boolean {
 /**
  * `section` of one reader's, from what is kept or from Reddit.
  *
- * @param reader From `readerKey`. Null reads Reddit and keeps nothing.
+ * @param owner From `ownerKey`. Null reads Reddit and keeps nothing.
  * @param read Uses no request API: it may run after the response.
  */
 export async function readThrough<T>(
-  reader: string | null,
+  owner: string | null,
   section: string,
   read: () => Promise<T>,
   options: Options<T>,
@@ -193,13 +239,16 @@ export async function readThrough<T>(
     const seconds = wait()
     if (seconds > 0) throw new RedditRateLimitError(seconds)
   }
-  if (!reader) {
+  if (!owner) {
     waitFirst()
     return read()
   }
 
-  const key = keyOf(reader, section)
-  const slot = place(key, entries.get(key) ?? { holdUntil: 0, refreshing: false })
+  const key = keyOf(owner, section)
+  const slot = place(
+    key,
+    entries.get(key) ?? { holdUntil: 0, refreshing: false, dropAt: Date.now() + SETTLE_MS },
+  )
   const { saved } = slot
   const now = Date.now()
   if (!force && saved && now < saved.staleUntil) {

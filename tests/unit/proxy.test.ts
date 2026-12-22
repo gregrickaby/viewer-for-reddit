@@ -9,6 +9,9 @@ import {
   sealRefresh,
   unsealAccess,
 } from '@/lib/auth/cookies'
+import { processMap } from '@/lib/reddit/process-map'
+import { ownerKey, readThrough } from '@/lib/reddit/reader-cache'
+import { recordSubscription, withRecentSubscriptions } from '@/lib/reddit/recent-subscriptions'
 import { config, proxy } from '@/proxy'
 
 const ORIGIN = 'https://localhost:3000'
@@ -485,5 +488,34 @@ describe('proxy: session cookies and ended sessions', () => {
     const response = await proxy(request('/r/x/comments/id/a.css', cookie))
     expect(response.headers.get('cache-control')).toBe('private, no-store')
     expect((await proxy(request('/about'))).headers.get('cache-control')).toBeNull()
+  })
+})
+
+describe('proxy: a refreshed token', () => {
+  it('still lists what the reader just joined, and shows it to no other token', async () => {
+    const owner = (token: string) => ownerKey('spez', token)!
+    recordSubscription(owner('old-access'), 'movies', true)
+    mockTokenResponse({
+      access_token: 'new-access',
+      token_type: 'bearer',
+      expires_in: 3600,
+      scope: 'read',
+    })
+    await proxy(request('/home', await cookieHeader({ access: 'stale', refresh: true })))
+    const names = (token: string) =>
+      withRecentSubscriptions(owner(token), []).map((entry) => entry.name)
+    expect(names('new-access')).toEqual(['movies'])
+    expect(names('unrelated')).toEqual([])
+  })
+})
+
+describe('proxy: a session Reddit no longer refreshes', () => {
+  it('drops what was remembered for that reader, and nobody else’s', async () => {
+    for (const owner of ['spez\nhash', 'other\nhash']) {
+      await readThrough(owner, 'me', async () => 1, { freshMs: 60_000 })
+    }
+    mockTokenResponse({ error: 'invalid_grant' })
+    await proxy(request('/home', await cookieHeader({ access: 'stale', refresh: true })))
+    expect([...processMap('reader-cache').keys()]).toEqual(['other\nhash\nme'])
   })
 })
