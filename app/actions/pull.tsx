@@ -12,11 +12,12 @@ import { drawThread } from '@/components/thread/thread-section'
 import type { ActionResult } from '@/lib/actions/result'
 import { invalid, runAction } from '@/lib/actions/run-action'
 import { getUsername } from '@/lib/auth/session'
+import { feedRoute } from '@/lib/feed-route'
 import { isCommunityFeed } from '@/lib/feed-source'
 import { isOwnProfile } from '@/lib/profile'
 import { getActiveThreads } from '@/lib/reddit/active'
 import { CommunityNames } from '@/lib/reddit/community-names'
-import { RedditAuthError, RedditForbiddenError } from '@/lib/reddit/errors'
+import { RedditAuthError, RedditForbiddenError, RedditNotFoundError } from '@/lib/reddit/errors'
 import { isThingId } from '@/lib/reddit/names'
 import { getSaved, getUserListing } from '@/lib/reddit/people'
 import { getFeed } from '@/lib/reddit/reads'
@@ -25,6 +26,7 @@ import { requestTime } from '@/lib/request-time'
 import {
   Fullname,
   HOME_SORTS,
+  parseFeedQuery,
   parseThreadQuery,
   PROFILE_TABS,
   SAVED_TYPES,
@@ -48,16 +50,15 @@ const Request = z.discriminatedUnion('type', [
     focus: z.string().refine(isThingId).nullable(),
     search: z.object({ sort: z.string().optional(), more: z.string().max(500).optional() }),
   }),
-  z.object({
+  // Strict: an address or sort list sent along is turned away, never used.
+  z.strictObject({
     type: z.literal('listing'),
     source: z.discriminatedUnion('type', [
       z.object({ type: z.literal('home') }),
       z.object({ type: z.literal('subreddit'), name: CommunityNames }),
       z.object({ type: z.literal('multi'), owner: z.string().max(50), name: z.string().max(50) }),
     ]),
-    // A path on this site: the sort and page links start with it.
-    base: z.string().regex(/^(\/[\w+-]+)+$/),
-    sorts: z.array(z.enum(HOME_SORTS)).min(1),
+    mine: z.boolean().optional(),
     query: Query,
   }),
   z.object({ type: z.literal('saved'), filter: z.enum(SAVED_TYPES), query: Query }),
@@ -87,9 +88,16 @@ async function draw(request: z.output<typeof Request>): Promise<ReactNode> {
       return drawThread(await getThread({ id, query, focusCommentId: focus }), query)
     }
     case 'listing': {
-      const { source, query } = request
+      const { source, mine } = request
+      const route = feedRoute(source, mine)
+      if (!route) throw new RedditNotFoundError()
+      const { after, before, count, sort, t } = request.query
+      const query = parseFeedQuery(
+        { sort, t, after: after ?? undefined, before: before ?? undefined, count: String(count) },
+        route.sorts,
+      )
       const page = await getFeed(source, query, { communityDetail: !isCommunityFeed(source) })
-      return drawListing(request, page)
+      return drawListing({ ...route, source, query }, page)
     }
     case 'saved':
       return drawSaved(request, await getSaved(request.filter, request.query))

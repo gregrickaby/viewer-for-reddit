@@ -47,8 +47,10 @@ export async function openMenu(root: HTMLElement, index = 0) {
     if (!(await clickAt(left + width / 2, top + height / 2))) trigger.click()
   }
   await waitFor(() => expect(panel.matches(':popover-open')).toBe(true))
-  // The sheet slides up, so wait for it to stop before measuring.
+  // The sheet slides up, which a busy machine can stretch past what `waitFor` allows, so wait for
+  // the slide itself before measuring.
   const sheet = sheetOf(panel)
+  await Promise.allSettled(sheet.getAnimations().map((animation) => animation.finished))
   await waitFor(() => expect(getComputedStyle(sheet).transform).toBe('none'))
   return { panel, trigger }
 }

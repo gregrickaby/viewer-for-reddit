@@ -13,6 +13,7 @@ import { InfiniteFeed } from '@/components/islands/infinite-feed'
 import { Pulled } from '@/components/islands/pulled'
 import { ContentReveal } from '@/components/motion/transitions'
 import { SORT_LABELS, TIME_RANGE_LABELS } from '@/lib/design-sorts'
+import { feedRoute } from '@/lib/feed-route'
 import { isCommunityFeed } from '@/lib/feed-source'
 import { RedditForbiddenError } from '@/lib/reddit/errors'
 import { getFeed, getSubreddit, type FeedSource } from '@/lib/reddit/reads'
@@ -148,9 +149,10 @@ async function ListingFeedBody({
   const query = parseFeedQuery(await searchParams, sorts)
   const { blurNsfw, feedView } = await getSettings()
 
-  const toolbar = (
+  // A name that isn't one has nothing to sort.
+  const toolbar = feedRoute(source) ? (
     <Toolbar base={base} feedView={feedView} idPrefix={idPrefix} query={query} sorts={sorts} />
-  )
+  ) : null
 
   return (
     <>
@@ -248,7 +250,9 @@ async function ListingFeedPosts({
       panel
     )
   }
-  const request: PullRequest = { type: 'listing', source, base, sorts: [...sorts], query }
+  // The action builds the address itself; only which of a custom feed's two it is comes from here.
+  const mine = base.startsWith('/m/')
+  const request: PullRequest = { type: 'listing', source, mine, query }
   return (
     <Pulled request={request}>
       {await drawListing({ base, source, sorts, query }, page, { blurNsfw, feedView })}

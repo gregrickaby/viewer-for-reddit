@@ -62,7 +62,8 @@ for (const path of ['/r/pics', '/search?q=cats', '/saved', '/u/e2e_user', '/acti
   test(`a pull reads ${path}`, async ({ signedIn: page }) => {
     await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }))
     await page.goto(path)
-    await expect(page.locator('main a[href*="/comments/"]').first()).toBeVisible()
+    // A post's title: each card's menu also holds a link to Reddit, hidden until it opens.
+    await expect(page.locator('main :is(h2, h3) a[href*="/comments/"]').first()).toBeVisible()
     // The first pull can beat hydration.
     await expect(async () => {
       await pull(page)

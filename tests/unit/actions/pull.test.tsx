@@ -34,8 +34,6 @@ const { RedditRateLimitError } = await import('@/lib/reddit/errors')
 const listing: Extract<PullRequest, { type: 'listing' }> = {
   type: 'listing',
   source: { type: 'subreddit', name: 'pics' },
-  base: '/r/pics',
-  sorts: ['hot', 'new'],
   query: { sort: 'new', t: 'day', after: null, before: null, count: 0 },
 }
 
@@ -124,7 +122,8 @@ describe('loadPulled', () => {
     expect((await loadPulled({ type: 'thread', id: '../x', focus: null, search: {} })).ok).toBe(
       false,
     )
-    expect((await loadPulled({ ...listing, base: 'https://elsewhere' })).ok).toBe(false)
+    const addressed = { ...listing, base: 'https://elsewhere' } as PullRequest
+    expect((await loadPulled(addressed)).ok).toBe(false)
     expect(getThread).not.toHaveBeenCalled()
     expect(getFeed).not.toHaveBeenCalled()
   })
