@@ -29,9 +29,7 @@ npm run format        # Oxfmt (CI runs format:check)
 npm run test:watch    # Vitest in watch mode
 npm run test:e2e      # Playwright: builds and runs against e2e/mock-reddit (no credentials)
 npm run storybook     # Storybook on port 6006
-npm run test:storybook           # Every story, in all browsers and themes
-npm run verify:component -- <name>  # One design component, once it's built
-npm run verify:design # format:check, check, then test:storybook; run once at the end
+npm run test:storybook           # Every story once, plus the `webkit` stories in WebKit
 npm run build         # Production build
 ```
 
@@ -75,7 +73,7 @@ Ask before changing the auth flow or adding dependencies.
 The design follows [reddit.com](https://www.reddit.com) first, then Reddit's [brand guidelines](https://reddit.lingoapp.com/k/Brand-foundation-oYYL4W) for anything reddit.com doesn't answer. Approved values live in `app/styles/design-tokens.css` (space and radius tokens in `app/styles/tokens.css`, shown in Storybook under Foundations/Spacing and Foundations/Corners) and Storybook ([ADR 0007](docs/adr/0007-design-rules.md)).
 
 - Don't guess. Build from the approved values. For anything they don't cover, do what reddit.com does, then check the guidelines. If neither answers it, stop and ask. Using an approved token for a new purpose, or choosing a size, is your pick: list it, and ask before the PR is ready.
-- When you show the owner a look or ask about one, mark each value as measured (name the page or file) or as your pick. Never say it matches reddit.com without a measurement. Show it with Storybook links, never a page built to preview it.
+- When you show the owner a look or ask about one, mark each value as measured (name the page or file) or as your pick. Never say it matches reddit.com without a measurement. Show it with Storybook links, never a page built to preview it, and open each story before you send its link.
 - Never change an approved value, for contrast or any other reason, without asking.
 - reddit.com decides how it looks. Chrome's [Modern Web Guidance](https://developer.chrome.com/docs/modern-web-guidance) decides how it's built: run the `modern-web-guidance` skill before writing HTML, CSS or client-side JS, and use the fallbacks it gives for features that aren't Baseline Widely available. It's required: if it can't run, stop and tell the owner instead of building without it.
 - When the two conflict on something people can see, match reddit.com and say so in the report.
@@ -85,11 +83,11 @@ The design follows [reddit.com](https://www.reddit.com) first, then Reddit's [br
 
 Unit tests live in `tests/unit/`; `docs/code-standards.md` covers how to write them and the helpers. Every design component has stories with `play` functions.
 
-Read `docs/design-components.md` before you add or change a design component or a story. Two rules from it: approved screenshots change only after the owner approves, and while building, run only that component's stories in one browser.
+Read `docs/design-components.md` before you add or change a design component or a story. While building, run only that component's stories; CI runs them all.
 
 ## Definition of done
 
-Work on a branch up to date with `main`; `npm run format:check`, `npm run check` and `npm run typecheck:clean` pass, and `npm run test:storybook` too when a design component or story changed. CI runs on each PR and each push to `main`. Changes to only Markdown, `docs/`, or `.claude/` skip `npm run test:e2e` and Storybook.
+Work on a branch up to date with `main`; `npm run format:check`, `npm run check` and `npm run typecheck:clean` pass. CI runs on each PR and each push to `main`, and owns the full E2E and Storybook runs. It skips either one when the files that can affect it already passed (`.github/scripts/inputs-hash.sh`).
 
 ## Deploy
 
@@ -119,6 +117,7 @@ Local reviews and the GitHub review both follow [docs/review.md](docs/review.md)
 `commit` reads this section.
 
 - Ships by PR: work on a branch (`issue-<n>` for an issue), open a PR with `gh pr create`, and never commit or push to `main`. CI runs on each PR. Turn on auto-merge with `gh pr merge --auto --merge` once the PR is open: `main` needs the checks and an approval, and the Claude review approves when no blocker is open. Never merge directly or with `--admin`.
+- On a long branch, push at least daily and comment `@claude review` after each finished screen: a draft gets no automatic review.
 - Types: `feat`, `fix`, `perf`, `refactor`, `test`, `docs`, `chore`. A plain dependency bump uses the subject `dependency bump`.
 - Tests go with their code, including e2e specs and `e2e/mock-reddit`. `lib/reddit/schemas/generated.ts` and its `tests/fixtures/reddit/things` inputs go with the code needing them.
 - Dependency changes in `package.json` and the lockfile get their own commit, unless added for a feature in the change. Other `package.json` edits go with the change that needs them.
