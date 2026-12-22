@@ -1,4 +1,7 @@
-import { ActivityComment } from '@/components/design/comments/activity-comment'
+import { unstable_rethrow } from 'next/navigation'
+import { Suspense, type ReactNode } from 'react'
+
+import { ActivityComment, ReplyLine } from '@/components/design/comments/activity-comment'
 import { CompactPostCard } from '@/components/design/post/compact-post-card'
 import { PostCard } from '@/components/design/post/post-card'
 import { Action } from '@/components/design/ui/action'
@@ -32,11 +35,11 @@ interface ActivityProps {
 function CommentRow({
   comment,
   now,
-  replyTo,
+  replyLine,
 }: {
   comment: CommentView
   now: number
-  replyTo: string | null
+  replyLine?: ReactNode
 }) {
   const gone = comment.removal !== null
   const locked = comment.flags.locked || comment.flags.archived
@@ -89,7 +92,7 @@ function CommentRow({
           <Action href={comment.permalink} icon="comment" label="Reply" place="comment" />
         )
       }
-      replyTo={replyTo}
+      replyLine={replyLine}
       share={<Share permalink={comment.permalink} place="comment" title={title} />}
       time={<LiveTime now={now} utc={comment.createdUtc} />}
       timeTitle={absoluteTime(comment.createdUtc)}
@@ -108,30 +111,52 @@ function CommentRow({
   )
 }
 
+async function ArrivingReply({
+  parent,
+  targets,
+}: {
+  parent: string
+  targets: Promise<Map<string, string>>
+}) {
+  return <ReplyLine name={(await targets).get(parent)} />
+}
+
 /**
  * The `<li>`s of a list of posts and comments (saved items, a profile): the first page and each
  * page the infinite feed appends. Posts are the Home feed's cards, in the reader's Card or
  * Compact view and without the author; comments are `ActivityComment` rows. One `/api/info`
- * request names the people the page's replies answer.
+ * request names the people the page's replies answer. The rows don't wait for it: each reply
+ * reads "replied" until its name arrives.
  */
-export async function ActivityItems({ items, view, blurNsfw, now }: ActivityProps) {
+export function ActivityItems({ items, view, blurNsfw, now }: ActivityProps) {
   const rows = uniqueBy(items, fullnameOf)
-  const targets = await getReplyTargets(
+  // Started once and left unawaited, so every row shares the one request.
+  const targets = getReplyTargets(
     rows.flatMap((item) => {
       const parent = item.kind === 'comment' ? (item.comment.parentFullname ?? '') : ''
       return isCommentFullname(parent) ? [parent] : []
     }),
-  )
+  ).catch((error: unknown) => {
+    unstable_rethrow(error)
+    return new Map<string, string>()
+  })
 
   return rows.map((item) => {
     if (item.kind === 'comment') {
       const { comment } = item
+      const parent = comment.parentFullname ?? ''
       return (
         <li className={styles.comment} data-fullname={comment.fullname} key={comment.fullname}>
           <CommentRow
             comment={comment}
             now={now}
-            replyTo={targets.get(comment.parentFullname ?? '') ?? null}
+            replyLine={
+              isCommentFullname(parent) ? (
+                <Suspense fallback={<ReplyLine />}>
+                  <ArrivingReply parent={parent} targets={targets} />
+                </Suspense>
+              ) : undefined
+            }
           />
         </li>
       )

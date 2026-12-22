@@ -2,7 +2,7 @@ import type { ComponentType } from 'react'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
-import { ActivityComment } from '@/components/design/comments/activity-comment'
+import { ActivityComment, ReplyLine } from '@/components/design/comments/activity-comment'
 import { CommentMenu } from '@/components/design/comments/comment-menu'
 import { VoteComment } from '@/components/design/post/vote'
 import { noop } from '@/components/design/story/menu-play'
@@ -179,6 +179,22 @@ export const RepliedAlone = meta.story({
     await expect(row).toHaveTextContent(/fernfan replied/)
     await expect(row).not.toHaveTextContent(/replied to/)
     await expect(row).not.toHaveTextContent(/commented/)
+  },
+})
+
+/**
+ * A list that reads the name late gives the line as a slot, and it looks as `replyTo` does.
+ *
+ * @summary a reply whose line comes as a slot
+ */
+export const ReplyLineSlot = meta.story({
+  name: 'Reply line slot',
+  tags: HIDDEN,
+  args: { reply: true, replyLine: <ReplyLine name="ivydan" /> },
+  play: async ({ canvas, canvasElement }) => {
+    const row = canvasElement.querySelector('article')!
+    await expect(row).toHaveTextContent(/fernfan replied to ivydan/)
+    await expect(getComputedStyle(canvas.getByText('ivydan')).color).toBe(STRONG)
   },
 })
 
