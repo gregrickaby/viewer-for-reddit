@@ -3,8 +3,8 @@
 import { useEffect, useRef } from 'react'
 
 import { setTheme } from '@/app/actions/settings'
-import { Button } from '@/components/design/button'
-import { ThemeChoice } from '@/components/design/theme-choice'
+import { ThemeChoice } from '@/components/design/settings/theme-choice'
+import { Button } from '@/components/design/ui/button'
 import { formAction } from '@/lib/actions/form-action'
 import type { Theme } from '@/lib/settings'
 import { SETTINGS_MAX_AGE, THEME_COOKIE } from '@/lib/theme-cookie'

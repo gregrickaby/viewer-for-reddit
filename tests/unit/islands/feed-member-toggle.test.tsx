@@ -14,7 +14,7 @@ const setMembership = vi.fn<(formData: FormData) => Promise<Result>>(
 )
 const resolve = (value: Result) => answers.at(-1)!(value)
 const toast = vi.fn()
-vi.mock('@/lib/toasts', () => ({ toast }))
+vi.mock('@/lib/browser/toasts', () => ({ toast }))
 vi.mock('@/app/actions/multis', () => ({ setMembership }))
 
 const { FeedMemberButton, FeedMemberMenu } = await import('@/components/islands/feed-member-toggle')

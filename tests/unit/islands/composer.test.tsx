@@ -12,20 +12,20 @@ vi.mock('@/app/actions/comments', () => ({
   deleteComment: vi.fn(),
 }))
 
-const { DesignPendingButton } = await import('@/components/islands/design-pending-button')
-const { DesignCommentEdit } = await import('@/components/islands/design-comment-edit')
+const { PendingButton } = await import('@/components/islands/pending-button')
+const { CommentEdit } = await import('@/components/islands/comment-edit')
 
 afterEach(() => {
   cleanup()
   editComment.mockReset()
 })
 
-describe('DesignPendingButton', () => {
+describe('PendingButton', () => {
   it('is busy and disabled while its form sends', async () => {
     let finish = () => {}
     render(
       <form action={() => new Promise<void>((resolve) => (finish = resolve))}>
-        <DesignPendingButton>Go</DesignPendingButton>
+        <PendingButton>Go</PendingButton>
       </form>,
     )
     const button = screen.getByRole('button', { name: 'Go' })
@@ -37,7 +37,7 @@ describe('DesignPendingButton', () => {
   })
 })
 
-describe('DesignCommentEdit', () => {
+describe('CommentEdit', () => {
   const field = () => screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Edit comment' })
   const type = (value: string) => fireEvent.change(field(), { target: { value } })
   const press = (name: string) =>
@@ -49,7 +49,7 @@ describe('DesignCommentEdit', () => {
       <article>
         <details open>
           <summary>Edit</summary>
-          <DesignCommentEdit initial="Hello" thing="t1_c1" />
+          <CommentEdit initial="Hello" thing="t1_c1" />
         </details>
         <button popoverTarget="comment-menu-c1" type="button">
           More
@@ -130,7 +130,7 @@ describe('DesignCommentEdit', () => {
   it('counts no unsent text once a save that ended in a newline lands', async () => {
     editComment.mockResolvedValue({ ok: true, data: undefined })
     // The refreshed page brings the text as the server trimmed it.
-    const page = (initial: string) => <DesignCommentEdit initial={initial} thing="t1_c1" />
+    const page = (initial: string) => <CommentEdit initial={initial} thing="t1_c1" />
     const view = render(<details open>{page('Hello')}</details>)
     type('Changed\n')
     await press('Save edit')

@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { TranslateButton as TranslateButtonType } from '@/components/islands/translate-button'
 
 const toast = vi.fn()
-vi.mock('@/lib/toasts', () => ({ toast }))
+vi.mock('@/lib/browser/toasts', () => ({ toast }))
 const warnLog = vi.fn()
 vi.mock('@datadog/browser-logs', () => ({ datadogLogs: { logger: { warn: warnLog } } }))
 

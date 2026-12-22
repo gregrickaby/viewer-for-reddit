@@ -1,4 +1,4 @@
-import type { EmbedPlayer } from '@/components/design/embed-preview'
+import type { EmbedPlayer } from '@/components/design/post/embed-preview'
 
 /** The sandbox and `allow` list the app gives every embed (`lib/media/providers/shared.ts`). */
 const SANDBOX = 'allow-scripts allow-same-origin allow-presentation allow-popups'

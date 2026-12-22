@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { BottomTab } from '@/components/design/bottom-tabs'
+import type { BottomTab } from '@/components/design/shell/bottom-tabs'
 
 const { BottomBar } = await import('@/components/islands/bottom-bar')
 

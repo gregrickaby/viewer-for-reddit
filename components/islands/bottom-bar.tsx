@@ -3,13 +3,13 @@
 import { useEffect, useRef, useState, type FocusEvent, type MouseEvent } from 'react'
 import { flushSync } from 'react-dom'
 
-import { BottomTabs, type BottomTab } from '@/components/design/bottom-tabs'
+import { BottomTabs, type BottomTab } from '@/components/design/shell/bottom-tabs'
+import { usePagePath } from '@/components/islands/hooks/use-page-path'
+import { scrollRoot } from '@/lib/browser/scroll-root'
+import { scrollToTop } from '@/lib/browser/scroll-to-top'
 import { currentHref } from '@/lib/nav-current'
-import { scrollRoot } from '@/lib/scroll-root'
-import { scrollToTop } from '@/lib/scroll-to-top'
 
 import styles from './bottom-bar.module.css'
-import { usePagePath } from './use-page-path'
 
 /** How far the page scrolls before the bar shrinks, and how far down from its highest point an opened bar stays. */
 const SHRINK_AFTER = 64

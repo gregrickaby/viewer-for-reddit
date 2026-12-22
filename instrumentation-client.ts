@@ -1,5 +1,5 @@
-import { startDatadog } from '@/lib/datadog-client'
-import { pageLoadContext, trackPageState } from '@/lib/page-load'
+import { pageLoadContext, trackPageState } from '@/lib/browser/page-load'
+import { startDatadog } from '@/lib/logging/datadog-client'
 
 export { onRouterTransitionStart } from '@gregrickaby/next-datadog/client'
 

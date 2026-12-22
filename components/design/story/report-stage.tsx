@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
-import { Action } from '@/components/design/action'
 import { MenuStage } from '@/components/design/story/menu-stage'
+import { Action } from '@/components/design/ui/action'
 
 /**
  * A stage for a panel that has no trigger of its own: a Report button at the end of a row, which

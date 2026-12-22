@@ -5,8 +5,8 @@ import { createContext, use, useEffect, useEffectEvent, useState, type ReactNode
 
 import type { PullRequest } from '@/app/actions/pull'
 import { InPost } from '@/components/islands/post-open'
-import { registerPullRead } from '@/lib/pull-refresh'
-import { holdsUnsentText } from '@/lib/unsent-text'
+import { registerPullRead } from '@/lib/browser/pull-refresh'
+import { holdsUnsentText } from '@/lib/browser/unsent-text'
 
 const PullCount = createContext(0)
 

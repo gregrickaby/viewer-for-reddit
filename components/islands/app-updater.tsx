@@ -3,8 +3,8 @@
 import { useEffect } from 'react'
 import { datadogLogs } from '@datadog/browser-logs'
 
-import { DEPLOYMENT_MESSAGE, DEPLOYMENT_QUESTION } from '@/lib/service-worker'
-import { holdsUnsentText } from '@/lib/unsent-text'
+import { DEPLOYMENT_MESSAGE, DEPLOYMENT_QUESTION } from '@/lib/browser/service-worker'
+import { holdsUnsentText } from '@/lib/browser/unsent-text'
 
 import { hasWritesInFlight } from './writes-in-flight'
 

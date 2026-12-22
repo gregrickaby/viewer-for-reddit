@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react'
 import * as z from 'zod'
 
-import { PreviewNotice } from '@/components/design/hover-card'
+import { PreviewNotice } from '@/components/design/ui/hover-card'
 import { HoverCardBody } from '@/components/hover-card/hover-card'
 import type { ActionResult } from '@/lib/actions/result'
 import { invalid, runInPlace } from '@/lib/actions/run-action'

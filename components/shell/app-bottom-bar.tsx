@@ -1,8 +1,8 @@
 import { Suspense } from 'react'
 
-import { Avatar } from '@/components/design/avatar'
-import type { BottomTab } from '@/components/design/bottom-tabs'
-import { Icon } from '@/components/design/icon'
+import { Avatar } from '@/components/design/people/avatar'
+import type { BottomTab } from '@/components/design/shell/bottom-tabs'
+import { Icon } from '@/components/design/ui/icon'
 import { BottomBar } from '@/components/islands/bottom-bar'
 import { getUsername } from '@/lib/auth/session'
 

@@ -3,9 +3,8 @@
 import { useOptimistic, useState } from 'react'
 
 import { setBlurNsfw } from '@/app/actions/settings'
-import { Switch } from '@/components/design/switch'
-
-import { useEnhancedForm } from './use-enhanced-form'
+import { Switch } from '@/components/design/ui/switch'
+import { useEnhancedForm } from '@/components/islands/hooks/use-enhanced-form'
 
 /**
  * The blur setting as a design `Switch` in its own form. The switch flips at once; the action

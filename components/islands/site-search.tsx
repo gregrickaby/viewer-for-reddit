@@ -4,7 +4,7 @@ import { usePathname, useSearchParams } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 
 import { suggestCommunities } from '@/app/actions/search'
-import { SearchBox, type SearchSuggestion } from '@/components/design/search-box'
+import { SearchBox, type SearchSuggestion } from '@/components/design/search/search-box'
 import { parseText, pick, SEARCH_TABS } from '@/lib/url-state'
 
 const DELAY = 300

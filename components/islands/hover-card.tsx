@@ -11,7 +11,7 @@ import {
 } from 'react'
 
 import { loadHoverCard } from '@/app/actions/hover-card'
-import { HoverCardBox, PreviewNotice, PreviewSkeleton } from '@/components/design/hover-card'
+import { HoverCardBox, PreviewNotice, PreviewSkeleton } from '@/components/design/ui/hover-card'
 import { HOVER_CARD_ID, hoverCardTarget } from '@/lib/hover-card'
 
 /** Hover cards are for a mouse or trackpad. Touch keeps the plain links. */

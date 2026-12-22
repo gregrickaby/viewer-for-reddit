@@ -2,9 +2,9 @@
 
 import { useSyncExternalStore } from 'react'
 
-import { MenuItem } from '@/components/design/menu'
+import { MenuItem } from '@/components/design/ui/menu'
 import { isPostOpen, watchPostOpen } from '@/components/islands/post-open'
-import { askForRefresh, pullRead, watchPullReads } from '@/lib/pull-refresh'
+import { askForRefresh, pullRead, watchPullReads } from '@/lib/browser/pull-refresh'
 
 /** A section coming or going, or a post opening over them. */
 function watch(onChange: () => void) {

@@ -1,5 +1,5 @@
-import { EmptyState } from '@/components/design/empty-state'
-import { FeedMore } from '@/components/design/feed-more'
+import { FeedMore } from '@/components/design/feed/feed-more'
+import { EmptyState } from '@/components/design/ui/empty-state'
 import { ActivityList } from '@/components/feed/activity-list'
 import styles from '@/components/feed/listing-feed.module.css'
 import { readFailure } from '@/components/feed/read-failure'

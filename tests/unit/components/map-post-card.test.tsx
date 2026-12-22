@@ -2,8 +2,8 @@
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { CompactPostCard } from '@/components/design/compact-post-card'
-import { PostCard } from '@/components/design/post-card'
+import { CompactPostCard } from '@/components/design/post/compact-post-card'
+import { PostCard } from '@/components/design/post/post-card'
 import {
   mapCompactCard,
   mapPostCard,

@@ -13,15 +13,15 @@ import {
 } from 'react'
 
 import { pollThreadLive, type LiveItem } from '@/app/actions/thread-live'
-import { Button } from '@/components/design/button'
-import { LiveStatus, type LiveState } from '@/components/design/live-status'
+import { LiveStatus, type LiveState } from '@/components/design/live/live-status'
+import { Button } from '@/components/design/ui/button'
+import { holdsInput, useHandover } from '@/components/islands/hooks/use-handover'
+import { POLL_MS, usePolling } from '@/components/islands/hooks/use-polling'
 import { usePullCount } from '@/components/islands/pulled'
 import { ThreadMeProvider } from '@/components/islands/thread-me'
-import { holdsInput, useHandover } from '@/components/islands/use-handover'
-import { POLL_MS, usePolling } from '@/components/islands/use-polling'
 import styles from '@/components/live/live.module.css'
+import { scrollRoot } from '@/lib/browser/scroll-root'
 import { compactNumber, plural } from '@/lib/format'
-import { scrollRoot } from '@/lib/scroll-root'
 
 /** Past this scroll offset, the reader is mid-page: new comments must not move what they see. */
 const READING_OFFSET = 240

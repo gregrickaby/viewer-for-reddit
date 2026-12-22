@@ -5,11 +5,17 @@ import { useOffline } from 'next/offline'
 import { useEffect, useEffectEvent, useRef, useState, useTransition } from 'react'
 import { createPortal } from 'react-dom'
 
-import { PullRefresh, type PullState } from '@/components/design/pull-refresh'
+import { PullRefresh, type PullState } from '@/components/design/feed/pull-refresh'
 import { isPostOpen } from '@/components/islands/post-open'
-import { gapFor, pullRead, READY_GAP, registerRefresh, type PullRead } from '@/lib/pull-refresh'
-import { scrollRoot } from '@/lib/scroll-root'
-import { toast } from '@/lib/toasts'
+import {
+  gapFor,
+  pullRead,
+  READY_GAP,
+  registerRefresh,
+  type PullRead,
+} from '@/lib/browser/pull-refresh'
+import { scrollRoot } from '@/lib/browser/scroll-root'
+import { toast } from '@/lib/browser/toasts'
 
 /** How far the finger travels before the drag counts as a pull and not as something else. */
 const SLOP = 8

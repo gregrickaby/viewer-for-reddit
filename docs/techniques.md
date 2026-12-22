@@ -32,7 +32,7 @@ Settled cases are in [docs/archive/techniques-phase-0.md](archive/techniques-pha
 
 - **Adopted**: `expectApprovedLook()` sets `scrollbar-gutter: auto` on `<html>` while it takes the picture. `scrollbar-gutter: stable` reserved 15px in some runs and 0 in others, and 15px puts the centered panel on a half pixel (x=352.5).
   - Result: The report panel stories matched the 480px baselines in 10 of 10 runs. What switches the gutter between 15px and 0 isn't proven.
-  - Where: branch `redesign`. Judged by: Claude, scripted.
+  - Where: the reddit.com redesign. Judged by: Claude, scripted.
 
 ## Photos in screenshots sometimes differ from the baseline
 
@@ -40,10 +40,10 @@ Seen in the orange avatar in Comment Thread (about 150 pixels) and Single commen
 
 - **Rejected**: Load images eagerly, wait for `decode()`, then two frames.
   - Result: No gain: 20 of 25 filtered runs passed with it, 11 of 12 without. The cause isn't known.
-  - Where: branch `redesign`. Judged by: Claude, scripted.
+  - Where: the reddit.com redesign. Judged by: Claude, scripted.
 - **Rejected** (and the report panel width): Move the element to whole pixels with `translate` before the picture.
   - Result: The report panel came out 480px wide, but its pixels still differed (Choosing about 4,430, Sent about 175). Half pixels don't explain the photo differences.
-  - Where: branch `redesign`. Judged by: Claude, scripted.
+  - Where: the reddit.com redesign. Judged by: Claude, scripted.
 - **Adopted**: `expectApprovedLook()` takes `allowedPixels`. The two comment pictures allow 200 differing pixels; every other picture still allows none.
   - Result: The comment pictures no longer fail on the avatar. Gallery pictures can still fail in a full run; `docs/design-components.md`, Stories, says when to move on. The cause isn't known.
   - Where: 6e16c7e6. Judged by: Claude, scripted.
@@ -52,7 +52,7 @@ Seen in the orange avatar in Comment Thread (about 150 pixels) and Single commen
 
 - **Rejected**: Read the size, spacing and color off a screenshot.
   - Result: The first Tabs build put the underline in the wrong place, with the wrong spacing and colors, and had to be redone.
-  - Where: branch `redesign`. Judged by: maintainer.
+  - Where: the reddit.com redesign. Judged by: maintainer.
 - **Adopted**: Open a saved copy of the page offline in Playwright, read each value with `getComputedStyle` and `getBoundingClientRect`, find the color's name in the page's CSS, then confirm against a screenshot's pixels.
   - Result: The underline, its hover state, the 32px spacing and the pill colors all came from reddit.com's own values. The gap between a label and its count isn't on any page we have, so 4px is our pick.
   - Where: fdf3cfa5, 4e34c88c. Judged by: maintainer.
@@ -88,4 +88,4 @@ Seen in the orange avatar in Comment Thread (about 150 pixels) and Single commen
 
 - **Tried, left out**: `content-visibility: auto`, `contain-intrinsic-block-size: auto 40rem` (outside WebKit) and `contain: layout paint` on the post list items, as the old feed had ([docs/archive/techniques-phase-0.md](archive/techniques-phase-0.md)). The card's margins and hairline had to move into the item's padding so containment didn't clip them.
   - Result: no gain. `e2e/feed-scroll.ts perf` (Chromium at 4x, 200 posts), task time: 4437, 4645 and 4920ms without it, 6136 and 4555ms with it. Not measured on an iPhone, where the old feed's gain from `contain` was.
-  - Where: branch `redesign`, not committed. Judged by: Claude, scripted.
+  - Where: the reddit.com redesign, not committed. Judged by: Claude, scripted.

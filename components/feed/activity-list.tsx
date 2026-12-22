@@ -1,16 +1,15 @@
-import { Action } from '@/components/design/action'
-import { ActivityComment } from '@/components/design/activity-comment'
-import { CompactPostCard } from '@/components/design/compact-post-card'
-import { FormattedText } from '@/components/design/formatted-text'
-import { PostCard } from '@/components/design/post-card'
-import { DesignCommentMenu } from '@/components/islands/design-comment-menu'
-import { DesignLiveTime } from '@/components/islands/design-live-time'
-import { DesignShare } from '@/components/islands/design-share'
-import { DesignVote } from '@/components/islands/design-vote'
+import { ActivityComment } from '@/components/design/comments/activity-comment'
+import { CompactPostCard } from '@/components/design/post/compact-post-card'
+import { PostCard } from '@/components/design/post/post-card'
+import { Action } from '@/components/design/ui/action'
+import { FormattedText } from '@/components/design/ui/formatted-text'
+import { CommentMenu } from '@/components/islands/comment-menu'
+import { LiveTime } from '@/components/islands/live-time'
 import { PostCardHost } from '@/components/islands/post-card-host'
+import { Share } from '@/components/islands/share'
+import { Vote } from '@/components/islands/vote'
 import { RedditHtml } from '@/components/reddit-html'
-import { designTimeAgo } from '@/lib/design-format'
-import { absoluteTime, isoTime } from '@/lib/format'
+import { absoluteTime, isoTime, timeAgo } from '@/lib/format'
 import { isCommentFullname } from '@/lib/reddit/names'
 import { getReplyTargets } from '@/lib/reddit/reply-targets'
 import type { FeedView } from '@/lib/settings'
@@ -78,8 +77,8 @@ function CommentRow({
       flair={comment.flair}
       locked={comment.flags.locked}
       more={
-        <DesignCommentMenu
-          about={`comment on ${title}, ${designTimeAgo(comment.createdUtc, now)}`}
+        <CommentMenu
+          about={`comment on ${title}, ${timeAgo(comment.createdUtc, now)}`}
           editPanelId={null}
           fullname={comment.fullname}
           gone={gone}
@@ -104,11 +103,11 @@ function CommentRow({
         )
       }
       replyTo={replyTo}
-      share={<DesignShare permalink={comment.permalink} place="comment" title={title} />}
-      time={<DesignLiveTime now={now} utc={comment.createdUtc} />}
+      share={<Share permalink={comment.permalink} place="comment" title={title} />}
+      time={<LiveTime now={now} utc={comment.createdUtc} />}
       timeTitle={absoluteTime(comment.createdUtc)}
       vote={
-        <DesignVote
+        <Vote
           disabled={locked || gone}
           fullname={comment.fullname}
           hideScore={comment.scoreHidden}

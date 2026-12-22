@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useSyncExternalStore, type FocusEvent, type MouseEvent } from 'react'
 
-import { Toast } from '@/components/design/toast'
+import { Toast } from '@/components/design/ui/toast'
 import {
   dismiss,
   getServerSnapshot,
@@ -11,7 +11,7 @@ import {
   resume,
   subscribe,
   type Toast as ToastData,
-} from '@/lib/toasts'
+} from '@/lib/browser/toasts'
 
 import styles from './toaster.module.css'
 

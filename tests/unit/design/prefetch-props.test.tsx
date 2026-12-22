@@ -18,9 +18,9 @@ vi.mock('next/link', () => ({
   },
 }))
 
-const { CommentMore } = await import('@/components/design/comment-more')
-const { SingleThreadNotice } = await import('@/components/design/comment-thread')
-const { Comment } = await import('@/components/design/comment')
+const { CommentMore } = await import('@/components/design/comments/comment-more')
+const { SingleThreadNotice } = await import('@/components/design/comments/comment-thread')
+const { Comment } = await import('@/components/design/comments/comment')
 
 describe('prefetch on links to the post a comment is shown on', () => {
   it('turns it off for the more link, the notice link and the time link when asked', async () => {

@@ -1,5 +1,5 @@
-import type { SortOption } from '@/components/design/dropdown-menu'
-import { SORT_LABELS, TIME_RANGE_LABELS } from '@/lib/design-sorts'
+import type { SortOption } from '@/components/design/ui/dropdown-menu'
+import { SORT_LABELS, TIME_RANGE_LABELS } from '@/lib/feed/sorts'
 import { HOME_SORTS, TIME_RANGES, type FeedSort, type TimeRange } from '@/lib/url-state'
 
 export type { FeedSort }

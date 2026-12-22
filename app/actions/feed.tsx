@@ -12,8 +12,8 @@ import {
 } from '@/components/search/search-rows'
 import type { ActionResult } from '@/lib/actions/result'
 import { invalid, runInPlace } from '@/lib/actions/run-action'
-import type { MoreSource } from '@/lib/feed-more'
-import { isCommunityFeed } from '@/lib/feed-source'
+import type { MoreSource } from '@/lib/feed/feed-more'
+import { isCommunityFeed } from '@/lib/feed/feed-source'
 import { CommunityNames } from '@/lib/reddit/community-names'
 import { optionalRead } from '@/lib/reddit/optional-read'
 import {

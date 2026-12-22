@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 
-import { ButtonLink } from '@/components/design/button'
+import { ButtonLink } from '@/components/design/ui/button'
 import { SiteShell } from '@/components/site/site-shell'
 import site from '@/components/site/site.module.css'
 import { SITE } from '@/lib/site'

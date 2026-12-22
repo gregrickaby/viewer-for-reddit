@@ -10,7 +10,7 @@ const setSubscription = vi.fn<(formData: FormData) => Promise<Result>>(
   () => new Promise<Result>((r) => (resolve = r)),
 )
 const toast = vi.fn()
-vi.mock('@/lib/toasts', () => ({ toast }))
+vi.mock('@/lib/browser/toasts', () => ({ toast }))
 vi.mock('@/app/actions/subscriptions', () => ({ setSubscription }))
 
 const { SubscribeButton } = await import('@/components/islands/subscribe-button')

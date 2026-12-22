@@ -1,4 +1,4 @@
-import type { ReportReason } from '@/components/design/report-panel'
+import type { ReportReason } from '@/components/design/ui/report-panel'
 
 /**
  * Reddit's own rules, offered by the report panel. A community's rules aren't fetched when a feed

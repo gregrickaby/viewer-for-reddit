@@ -25,10 +25,10 @@ const setSaved = vi.fn<Action<{ saved: boolean }>>(() => pending.save.promise)
 const setBlurNsfw = vi.fn<Action<{ blur: boolean }>>(() => pending.blur.promise)
 vi.mock('@/app/actions/things', () => ({ vote, setSaved }))
 const toast = vi.fn()
-vi.mock('@/lib/toasts', () => ({ toast }))
+vi.mock('@/lib/browser/toasts', () => ({ toast }))
 vi.mock('@/app/actions/settings', () => ({ setBlurNsfw, setTheme: vi.fn() }))
 
-const { applyVote } = await import('@/components/islands/use-vote')
+const { applyVote } = await import('@/components/islands/hooks/use-vote')
 const { SettingSwitch } = await import('@/components/islands/setting-switch')
 
 beforeEach(() => {

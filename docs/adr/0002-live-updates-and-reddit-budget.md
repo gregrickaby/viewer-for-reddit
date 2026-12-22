@@ -11,7 +11,7 @@ A client component or CSS module that a Server Action renders first, and that th
 
 ## Decision
 
-Islands poll through Server Actions (`pollThreadLive`, `pollLive` in `app/actions/`) with `usePolling` (`components/islands/use-polling.ts`), which slows on quiet threads and pauses in hidden tabs.
+Islands poll through Server Actions (`pollThreadLive`, `pollLive` in `app/actions/`) with `usePolling` (`components/islands/hooks/use-polling.ts`), which slows on quiet threads and pauses in hidden tabs.
 
 `lib/reddit/thread-live.ts` caches a public thread's newest comments for 10 seconds and shares them across watchers. The cache is fetched with one reader's token, so only threads anyone may read are kept, and per-reader fields are cleared first. Private and quarantined threads are never shared, and neither is a read by a moderator of the community, since Reddit can show moderators text that other readers never see.
 

@@ -1,6 +1,6 @@
 import Link from 'next/link'
 
-import { Icon } from '@/components/design/icon'
+import { Icon } from '@/components/design/ui/icon'
 import { SITE } from '@/lib/site'
 
 /** About, Donate, and the source on GitHub, for the footer of the signed-out pages. */

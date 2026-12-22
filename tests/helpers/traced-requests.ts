@@ -1,5 +1,5 @@
 /*
- * Run by `tests/unit/lib/trace-scrub.test.ts` under the real tracer, as `npm start` runs the
+ * Run by `tests/unit/lib/logging/trace-scrub.test.ts` under the real tracer, as `npm start` runs the
  * server: it answers and makes requests whose addresses hold names, then exits to flush.
  */
 import { once } from 'node:events'
@@ -7,7 +7,7 @@ import type * as Http from 'node:http'
 import { createRequire } from 'node:module'
 import type { AddressInfo } from 'node:net'
 
-import { scrubTraces } from '@/lib/trace-scrub'
+import { scrubTraces } from '@/lib/logging/trace-scrub'
 
 // Required, not imported: the preload patches `require`, which is how Next loads it.
 const http = createRequire(import.meta.url)('node:http') as typeof Http

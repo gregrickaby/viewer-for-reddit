@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 
-import { PostCard } from '@/components/design/post-card'
+import { PostCard } from '@/components/design/post/post-card'
 import { mapPostCard, type MapPostCardOptions } from '@/components/feed/map-post-card'
 import { PictureViewer } from '@/components/islands/picture-viewer'
 import { RedditHtml } from '@/components/reddit-html'

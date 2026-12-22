@@ -1,15 +1,14 @@
 import type { ReactNode } from 'react'
 
-import { CommunityRow } from '@/components/design/community-row'
-import { PersonRow } from '@/components/design/person-row'
-import { SearchPost } from '@/components/design/search-post'
-import sections from '@/components/design/search-section.module.css'
+import { CommunityRow } from '@/components/design/community/community-row'
+import { PersonRow } from '@/components/design/people/person-row'
+import { SearchPost } from '@/components/design/search/search-post'
+import sections from '@/components/design/search/search-section.module.css'
 import { mapCompactCard } from '@/components/feed/map-post-card'
 import { previewText } from '@/components/feed/preview-text'
 import { SubscribeButton } from '@/components/islands/subscribe-button'
 import { AddToMultiMenu } from '@/components/multi/add-to-multi-menu'
-import { designTimeAgo } from '@/lib/design-format'
-import { isoTime } from '@/lib/format'
+import { isoTime, timeAgo } from '@/lib/format'
 import type { ListItem, MultiView, PostView, SubredditView } from '@/lib/view-models'
 
 import styles from './search-rows.module.css'
@@ -49,7 +48,7 @@ export function SearchPostRows({
         score={post.hideScore ? null : post.score}
         spoiler={post.flags.spoiler}
         thumb={thumb}
-        time={designTimeAgo(post.createdUtc, now)}
+        time={timeAgo(post.createdUtc, now)}
         title={post.title}
       />
     )

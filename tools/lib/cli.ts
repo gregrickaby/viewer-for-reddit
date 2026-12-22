@@ -153,7 +153,7 @@ function moduleName(file: string): string {
 
 function importsModule(source: string, name: string): boolean {
   const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  return new RegExp(`from '(?:\\./|@/components/design/)(?:story/)?${escaped}'`).test(source)
+  return new RegExp(`from '(?:\\./|@/components/design/)(?:[a-z]+/)?${escaped}'`).test(source)
 }
 
 /**

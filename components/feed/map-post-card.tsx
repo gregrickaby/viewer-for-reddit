@@ -1,15 +1,14 @@
 import type { ComponentProps, ReactNode } from 'react'
 
-import type { CommunityHighlight } from '@/components/design/community-highlights'
-import { EmbedPreview } from '@/components/design/embed-preview'
-import { Gallery, type GalleryItem as DesignGalleryItem } from '@/components/design/gallery'
-import { GifMedia } from '@/components/design/gif-media'
-import type { PostCard } from '@/components/design/post-card'
-import { VotePost } from '@/components/design/vote'
+import type { CommunityHighlight } from '@/components/design/community/community-highlights'
+import { Gallery, type GalleryItem as DesignGalleryItem } from '@/components/design/media/gallery'
+import { GifMedia } from '@/components/design/media/gif-media'
+import { EmbedPreview } from '@/components/design/post/embed-preview'
+import type { PostCard } from '@/components/design/post/post-card'
+import { VotePost } from '@/components/design/post/vote'
 import { previewText } from '@/components/feed/preview-text'
 import { HlsVideoPlayer } from '@/components/islands/hls-video-player'
-import { designDuration, designTimeAgo } from '@/lib/design-format'
-import { compactNumber, isoTime, plural } from '@/lib/format'
+import { compactNumber, duration, isoTime, plural, timeAgo } from '@/lib/format'
 import { HOVER_CARD_ID } from '@/lib/hover-card'
 import type {
   AnimatedMedia,
@@ -283,7 +282,7 @@ function crosspostOf(post: PostView, now: number): DesignCardProps['crosspost'] 
     community: { href: `/r/${from.subreddit}`, name: from.subreddit },
     dateTime: isoTime(from.createdUtc),
     href: from.permalink,
-    time: designTimeAgo(from.createdUtc, now),
+    time: timeAgo(from.createdUtc, now),
     title: from.title,
     upvotes: from.hideScore ? 'Score hidden' : plural(from.score ?? 0, 'upvote'),
   }
@@ -358,7 +357,7 @@ export function mapPostCard(
     save: slots.save ?? null,
     share: slots.share ?? null,
     spoiler: flags.spoiler,
-    time: designTimeAgo(post.createdUtc, now),
+    time: timeAgo(post.createdUtc, now),
     title: post.title,
     vote: slots.vote ?? (
       <VotePost
@@ -403,7 +402,7 @@ export function mapCompactCard(post: PostView, options: MapPostCardOptions) {
     ...card,
     duration:
       durationSec !== null && Number.isFinite(durationSec) && durationSec > 0
-        ? designDuration(durationSec)
+        ? duration(durationSec)
         : undefined,
     galleryCount: media.type === 'gallery' ? media.items.length : undefined,
     poster: media.type === 'video' && !card.gate ? media.poster?.src : undefined,

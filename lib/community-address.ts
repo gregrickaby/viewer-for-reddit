@@ -1,4 +1,4 @@
-import { isPseudoSubreddit } from '@/lib/feed-source'
+import { isPseudoSubreddit } from '@/lib/feed/feed-source'
 import { joinedSubreddits } from '@/lib/reddit/names'
 
 /** The address as written: `pics%2Baww` reads as `pics+aww`. */

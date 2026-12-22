@@ -5,7 +5,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { InPost } from '@/components/islands/post-open'
-import { pullRead } from '@/lib/pull-refresh'
+import { pullRead } from '@/lib/browser/pull-refresh'
 
 const loadPulled = vi.fn()
 vi.mock('@/app/actions/pull', () => ({ loadPulled }))

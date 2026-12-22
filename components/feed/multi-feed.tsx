@@ -1,8 +1,11 @@
 import { Suspense } from 'react'
 
-import { ButtonLink } from '@/components/design/button'
-import { CustomFeedHeader, CustomFeedHeaderSkeleton } from '@/components/design/custom-feed-header'
-import { FeedSkeleton } from '@/components/design/feed-skeleton'
+import {
+  CustomFeedHeader,
+  CustomFeedHeaderSkeleton,
+} from '@/components/design/feed/custom-feed-header'
+import { FeedSkeleton } from '@/components/design/feed/feed-skeleton'
+import { ButtonLink } from '@/components/design/ui/button'
 import { PageTransition, Reveal, SkeletonExit } from '@/components/motion/transitions'
 import { getUsername } from '@/lib/auth/session'
 import { optionalRead } from '@/lib/reddit/optional-read'

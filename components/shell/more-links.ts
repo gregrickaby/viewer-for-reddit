@@ -1,4 +1,4 @@
-import type { NavRow } from '@/components/design/nav-list'
+import type { NavRow } from '@/components/design/shell/nav-list'
 import { SITE } from '@/lib/site'
 
 /**

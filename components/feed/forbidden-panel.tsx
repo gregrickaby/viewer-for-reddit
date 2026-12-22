@@ -1,5 +1,5 @@
-import { ButtonLink } from '@/components/design/button'
-import { EmptyState } from '@/components/design/empty-state'
+import { ButtonLink } from '@/components/design/ui/button'
+import { EmptyState } from '@/components/design/ui/empty-state'
 import { safeLinkUrl } from '@/lib/media/url'
 import type { ForbiddenReason } from '@/lib/reddit/errors'
 import { isSubredditName } from '@/lib/reddit/names'

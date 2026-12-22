@@ -58,7 +58,7 @@ vi.mock('next/navigation', () => ({
 }))
 
 const { LiveSection } = await import('@/components/live/live-section')
-const { LiveSkeleton } = await import('@/components/design/live-skeleton')
+const { LiveSkeleton } = await import('@/components/design/live/live-skeleton')
 const livePage = await import('@/app/(app)/live/[id]/page')
 const errors = await import('@/lib/reddit/errors')
 

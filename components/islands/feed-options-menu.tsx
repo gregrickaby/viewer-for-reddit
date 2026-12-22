@@ -1,12 +1,12 @@
 'use client'
 
-import { Icon } from '@/components/design/icon'
-import { MenuDivider, MenuItem, MenuList } from '@/components/design/menu'
-import { MenuPanel } from '@/components/design/menu-panel'
+import { Icon } from '@/components/design/ui/icon'
+import { MenuDivider, MenuItem, MenuList } from '@/components/design/ui/menu'
+import { MenuPanel } from '@/components/design/ui/menu-panel'
+import { useViewForm } from '@/components/islands/hooks/use-view-form'
 import type { FeedView } from '@/lib/settings'
 
 import styles from './feed-options-menu.module.css'
-import { useViewForm } from './use-view-form'
 
 /** One link in the sort or time-range group. */
 export interface FeedOption {

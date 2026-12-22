@@ -1,5 +1,5 @@
-import { ButtonLink } from '@/components/design/button'
-import { EmptyState } from '@/components/design/empty-state'
+import { ButtonLink } from '@/components/design/ui/button'
+import { EmptyState } from '@/components/design/ui/empty-state'
 
 /** Reddit said 404: a community, user, or post that doesn't exist. */
 export default function NotFound() {

@@ -1,10 +1,9 @@
 'use client'
 
-import { ICON_NAMES, type IconName } from '@/components/design/icon'
-import { NavList, type NavRow, type NavSection } from '@/components/design/nav-list'
+import { NavList, type NavRow, type NavSection } from '@/components/design/shell/nav-list'
+import { ICON_NAMES, type IconName } from '@/components/design/ui/icon'
+import { usePagePath } from '@/components/islands/hooks/use-page-path'
 import { currentHref } from '@/lib/nav-current'
-
-import { usePagePath } from './use-page-path'
 
 /** The icon a row draws while it is the page being shown: its filled form, when it has one. */
 function filled(icon: IconName | undefined): IconName | undefined {

@@ -21,7 +21,7 @@ The slot goes first in `<main>`. `PostStack` (`components/islands/post-stack.tsx
 
 ## Consequences
 
-- Code that scrolls the window to move the reader in a post uses `scrollRoot()` (`lib/scroll-root.ts`), since on a touch screen the post scrolls on its own.
+- Code that scrolls the window to move the reader in a post uses `scrollRoot()` (`lib/browser/scroll-root.ts`), since on a touch screen the post scrolls on its own.
 - The slot keeps the last post through soft navigation to other routes, so `PostStack` hides itself when the path changes. A catch-all page in the slot is not an option: strict route matching rejects it, because it also claims `/about` and `/donate`.
 - Styles that hide or move the page under a post target the children of `<main>` beside `[data-post-stack]`, never `<main>` itself. A transform on `<main>` would become the containing block of the fixed strip.
 - A swipe goes back past the entries the post added itself (a comment sort, more replies), counted with the Navigation API, so it always lands on the page under the post.

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react'
 
-import { useReducedMotion } from '@/lib/use-reduced-motion'
+import { useReducedMotion } from '@/lib/browser/use-reduced-motion'
 
 import { registerPlayer } from './player-registry'
 

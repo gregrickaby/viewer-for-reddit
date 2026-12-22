@@ -1,13 +1,13 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 
-import { FeedSkeleton } from '@/components/design/feed-skeleton'
-import { Tabs } from '@/components/design/tabs'
+import { FeedSkeleton } from '@/components/design/feed/feed-skeleton'
+import { Tabs } from '@/components/design/ui/tabs'
 import { ListingBackLink, ListingFeedSkeleton, ListingTitle } from '@/components/feed/listing-feed'
 import styles from '@/components/feed/listing-feed.module.css'
 import { SavedSection } from '@/components/feed/saved-list'
-import { DesignViewMenu } from '@/components/islands/design-view-menu'
 import { FeedError } from '@/components/islands/feed-error'
+import { ViewMenu } from '@/components/islands/view-menu'
 import { PageTransition } from '@/components/motion/transitions'
 import { getSettings } from '@/lib/settings'
 import { href, pick, SAVED_TYPES, type SavedType } from '@/lib/url-state'
@@ -35,7 +35,7 @@ async function SavedBody({ searchParams }: Pick<PageProps<'/saved'>, 'searchPara
         />
       </div>
       <div className={styles.toolbar}>
-        <DesignViewMenu current={feedView} />
+        <ViewMenu current={feedView} />
       </div>
       <Suspense fallback={<FeedSkeleton view={feedView} />}>
         <SavedSection searchParams={searchParams} />

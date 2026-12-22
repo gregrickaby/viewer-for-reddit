@@ -2,7 +2,7 @@
 
 import { useOffline } from 'next/offline'
 
-import { OfflineNotice } from '@/components/design/offline-notice'
+import { OfflineNotice } from '@/components/design/shell/offline-notice'
 
 import styles from './offline-notice.module.css'
 

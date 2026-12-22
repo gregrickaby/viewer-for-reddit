@@ -12,14 +12,14 @@ import {
 } from 'react'
 
 import { report, setFollowed, setHidden } from '@/app/actions/things'
-import { HiddenPost } from '@/components/design/hidden-post'
-import { ReportPanel } from '@/components/design/report-panel'
-import { SignInAgainPanel } from '@/components/design/sign-in-again-panel'
+import { HiddenPost } from '@/components/design/post/hidden-post'
+import { SignInAgainPanel } from '@/components/design/shell/sign-in-again-panel'
+import { ReportPanel } from '@/components/design/ui/report-panel'
+import { unreachable } from '@/components/islands/hooks/use-enhanced-form'
+import { useToggleQueue } from '@/components/islands/hooks/use-toggle-queue'
+import { toast } from '@/lib/browser/toasts'
 import { SITE_REPORT_REASONS } from '@/lib/report-reasons'
-import { toast } from '@/lib/toasts'
 
-import { unreachable } from './use-enhanced-form'
-import { useToggleQueue } from './use-toggle-queue'
 import { trackWrite } from './writes-in-flight'
 
 /** What the card's controls ask of the host that wraps the card. */

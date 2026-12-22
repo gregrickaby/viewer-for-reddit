@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { dismissAll, getSnapshot, toast } from '@/lib/toasts'
+import { dismissAll, getSnapshot, toast } from '@/lib/browser/toasts'
 
 const { Toaster } = await import('@/components/islands/toaster')
 

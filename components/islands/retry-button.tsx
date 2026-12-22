@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useTransition } from 'react'
 
-import { Button } from '@/components/design/button'
+import { Button } from '@/components/design/ui/button'
 
 /**
  * Re-renders the page's server components, so a list that Reddit refused for a moment is asked

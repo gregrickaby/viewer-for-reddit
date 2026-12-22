@@ -1,26 +1,26 @@
-import { CommentSkeleton } from '@/components/design/comment-skeleton'
-import { CommentSortRow } from '@/components/design/comment-sort-row'
-import { SingleThreadNotice } from '@/components/design/comment-thread'
-import { SortMenu, type SortOption } from '@/components/design/dropdown-menu'
-import { Icon } from '@/components/design/icon'
-import { LockedNotice } from '@/components/design/locked-notice'
-import { Notice } from '@/components/design/notice'
-import { PostCard } from '@/components/design/post-card'
+import { CommentSkeleton } from '@/components/design/comments/comment-skeleton'
+import { CommentSortRow } from '@/components/design/comments/comment-sort-row'
+import { SingleThreadNotice } from '@/components/design/comments/comment-thread'
+import { LockedNotice } from '@/components/design/comments/locked-notice'
+import { PostCard } from '@/components/design/post/post-card'
+import { SortMenu, type SortOption } from '@/components/design/ui/dropdown-menu'
+import { Icon } from '@/components/design/ui/icon'
+import { Notice } from '@/components/design/ui/notice'
 import { mapPostCard, type PostCardSlots } from '@/components/feed/map-post-card'
 import { PostCardSkeleton } from '@/components/feed/post-card'
 import { readFailure } from '@/components/feed/read-failure'
-import { DesignCommentBox } from '@/components/islands/design-comment-box'
-import { DesignPostMenu } from '@/components/islands/design-post-menu'
-import { DesignSave } from '@/components/islands/design-save'
-import { DesignShare } from '@/components/islands/design-share'
-import { DesignThreadBackLink } from '@/components/islands/design-thread-back-link'
-import { DesignVote } from '@/components/islands/design-vote'
+import { CommentBox } from '@/components/islands/comment-box'
 import { LinkPendingHint } from '@/components/islands/link-pending-hint'
 import { LiveBody, LiveComments, LiveCount, LiveThread } from '@/components/islands/live-thread'
 import { PostCardHost } from '@/components/islands/post-card-host'
+import { PostMenu } from '@/components/islands/post-menu'
 import { Pulled } from '@/components/islands/pulled'
+import { Save } from '@/components/islands/save'
+import { Share } from '@/components/islands/share'
+import { ThreadBackLink } from '@/components/islands/thread-back-link'
 import { ThreadSummary } from '@/components/islands/thread-summary'
 import { TranslateButton } from '@/components/islands/translate-button'
+import { Vote } from '@/components/islands/vote'
 import type { RevealReason } from '@/components/media/media-reveal'
 import { ContentReveal } from '@/components/motion/transitions'
 import { getUsername } from '@/lib/auth/session'
@@ -62,17 +62,17 @@ function commentIds(nodes: CommentNode[]): string[] {
 function slotsOf(post: PostView): PostCardSlots {
   return {
     more: (
-      <DesignPostMenu
+      <PostMenu
         fullname={post.fullname}
         id={post.id}
         permalink={post.permalink}
         removal={post.removal}
       />
     ),
-    save: <DesignSave fullname={post.fullname} key={String(post.saved)} saved={post.saved} />,
-    share: <DesignShare permalink={post.permalink} title={post.title} />,
+    save: <Save fullname={post.fullname} key={String(post.saved)} saved={post.saved} />,
+    share: <Share permalink={post.permalink} title={post.title} />,
     vote: (
-      <DesignVote
+      <Vote
         disabled={post.flags.archived}
         fullname={post.fullname}
         hideScore={post.hideScore}
@@ -180,7 +180,7 @@ export async function drawThread(thread: ThreadView, query: ThreadQuery) {
   const content = (
     <>
       <nav aria-label="Breadcrumb">
-        <DesignThreadBackLink postId={post.id} subreddit={post.subreddit} />
+        <ThreadBackLink postId={post.id} subreddit={post.subreddit} />
       </nav>
 
       <PostPageCard blurNsfw={blurNsfw} now={now} post={post} reveal={reveal} />
@@ -213,9 +213,7 @@ export async function drawThread(thread: ThreadView, query: ThreadQuery) {
           title={post.title}
         />
 
-        {readOnly || !me ? null : (
-          <DesignCommentBox label="Comment" me={me} parent={post.fullname} />
-        )}
+        {readOnly || !me ? null : <CommentBox label="Comment" me={me} parent={post.fullname} />}
 
         {live ? <LiveComments rendered={commentIds(comments)} /> : null}
 

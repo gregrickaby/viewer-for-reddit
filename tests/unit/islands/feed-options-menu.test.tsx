@@ -6,7 +6,7 @@ const setFeedView = vi.hoisted(() => vi.fn())
 const toast = vi.hoisted(() => vi.fn())
 
 vi.mock('@/app/actions/settings', () => ({ setFeedView }))
-vi.mock('@/lib/toasts', () => ({ toast }))
+vi.mock('@/lib/browser/toasts', () => ({ toast }))
 
 const { FeedOptionsMenu } = await import('@/components/islands/feed-options-menu')
 

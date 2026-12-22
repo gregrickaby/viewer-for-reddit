@@ -1,23 +1,22 @@
 import type { ReactElement, ReactNode } from 'react'
 
 import { postComment } from '@/app/actions/comments'
-import { Comment, ReplyToggle } from '@/components/design/comment'
-import { CommentBox } from '@/components/design/comment-box'
-import { CommentMore } from '@/components/design/comment-more'
-import { CommentThread } from '@/components/design/comment-thread'
-import { FormattedText } from '@/components/design/formatted-text'
+import { Comment, ReplyToggle } from '@/components/design/comments/comment'
+import { CommentBox } from '@/components/design/comments/comment-box'
+import { CommentMore } from '@/components/design/comments/comment-more'
+import { CommentThread } from '@/components/design/comments/comment-thread'
+import { FormattedText } from '@/components/design/ui/formatted-text'
+import { CommentEdit } from '@/components/islands/comment-edit'
+import { CommentMenu } from '@/components/islands/comment-menu'
 import { COMMENT_MAX_CHARS, placeholderFor } from '@/components/islands/composer-copy'
-import { DesignCommentEdit } from '@/components/islands/design-comment-edit'
-import { DesignCommentMenu } from '@/components/islands/design-comment-menu'
-import { DesignLiveTime } from '@/components/islands/design-live-time'
-import { DesignReplyBox } from '@/components/islands/design-reply-box'
-import { DesignVote } from '@/components/islands/design-vote'
 import { LinkPendingHint } from '@/components/islands/link-pending-hint'
+import { LiveTime } from '@/components/islands/live-time'
+import { ReplyBox } from '@/components/islands/reply-box'
 import { TranslateButton } from '@/components/islands/translate-button'
+import { Vote } from '@/components/islands/vote'
 import { RedditHtml } from '@/components/reddit-html'
 import { formAction } from '@/lib/actions/form-action'
-import { designTimeAgo } from '@/lib/design-format'
-import { absoluteTime, isoTime } from '@/lib/format'
+import { absoluteTime, isoTime, timeAgo } from '@/lib/format'
 import { expandMoreHref, type ThreadQuery } from '@/lib/url-state'
 import type { CommentNode, CommentView, MoreNode } from '@/lib/view-models'
 
@@ -129,7 +128,7 @@ export function ThreadComment({
                 {canEdit ? (
                   <details className={styles.edit} id={editId}>
                     <summary className={`${styles.action} ${styles.editSummary}`}>Edit</summary>
-                    <DesignCommentEdit initial={comment.bodyMarkdown!} thing={comment.fullname} />
+                    <CommentEdit initial={comment.bodyMarkdown!} thing={comment.fullname} />
                   </details>
                 ) : null}
                 {comment.mine ? (
@@ -164,8 +163,8 @@ export function ThreadComment({
       locked={comment.flags.locked}
       more={
         <>
-          <DesignCommentMenu
-            about={`comment by ${comment.author ?? '[deleted]'}, ${designTimeAgo(comment.createdUtc, now)}`}
+          <CommentMenu
+            about={`comment by ${comment.author ?? '[deleted]'}, ${timeAgo(comment.createdUtc, now)}`}
             editPanelId={canEdit ? editId : null}
             fullname={comment.fullname}
             gone={gone}
@@ -188,7 +187,7 @@ export function ThreadComment({
       reply={canReply ? <ReplyToggle /> : null}
       replyBox={
         canReply ? (
-          <DesignReplyBox
+          <ReplyBox
             fallback={
               <CommentBox
                 action={formAction(postComment)}
@@ -207,9 +206,9 @@ export function ThreadComment({
       }
       score={comment.scoreHidden ? 'hidden' : comment.score}
       stickied={comment.flags.stickied}
-      time={<DesignLiveTime now={now} utc={comment.createdUtc} />}
+      time={<LiveTime now={now} utc={comment.createdUtc} />}
       vote={
-        <DesignVote
+        <Vote
           disabled={locked || gone}
           fullname={comment.fullname}
           hideScore={comment.scoreHidden}

@@ -1,4 +1,4 @@
-import { NavList } from '@/components/design/nav-list'
+import { NavList } from '@/components/design/shell/nav-list'
 
 import { FEED_ROWS, MORE_ROWS } from './more-links'
 import styles from './phone-links.module.css'

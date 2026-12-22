@@ -3,9 +3,9 @@
 import { useId } from 'react'
 
 import { setSubscription } from '@/app/actions/subscriptions'
-import { Button } from '@/components/design/button'
-import { ConfirmPanel } from '@/components/design/confirm-panel'
-import { useEnhancedForm } from '@/components/islands/use-enhanced-form'
+import { Button } from '@/components/design/ui/button'
+import { ConfirmPanel } from '@/components/design/ui/confirm-panel'
+import { useEnhancedForm } from '@/components/islands/hooks/use-enhanced-form'
 
 /**
  * Focus for a keyboard reader once this row is gone: the next row's link, else the previous

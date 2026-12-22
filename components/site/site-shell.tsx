@@ -3,9 +3,9 @@ import '@/app/styles/design-tokens.css'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 
-import { Icon } from '@/components/design/icon'
-import { PublicFooter } from '@/components/design/public-footer'
-import { PublicHeader } from '@/components/design/public-header'
+import { PublicFooter } from '@/components/design/shell/public-footer'
+import { PublicHeader } from '@/components/design/shell/public-header'
+import { Icon } from '@/components/design/ui/icon'
 import { DISCLAIMER, SITE } from '@/lib/site'
 
 import { SiteLinks } from './site-links'

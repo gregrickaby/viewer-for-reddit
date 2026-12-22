@@ -1,14 +1,14 @@
 import type { ComponentType, ReactNode } from 'react'
 
-import { Action } from '@/components/design/action'
-import { Comment } from '@/components/design/comment'
-import { CommentMenu } from '@/components/design/comment-menu'
-import { CommentMore } from '@/components/design/comment-more'
-import { FormattedText } from '@/components/design/formatted-text'
+import { Comment } from '@/components/design/comments/comment'
+import { CommentMenu } from '@/components/design/comments/comment-menu'
+import { CommentMore } from '@/components/design/comments/comment-more'
+import { VoteComment } from '@/components/design/post/vote'
 import { noop } from '@/components/design/story/menu-play'
 import { isWide } from '@/components/design/story/post-card-kit'
 import { sampleAvatar } from '@/components/design/story/sample-media'
-import { VoteComment } from '@/components/design/vote'
+import { Action } from '@/components/design/ui/action'
+import { FormattedText } from '@/components/design/ui/formatted-text'
 
 /** Where every sample comment's page is, before its id. */
 export const PERMALINK_BASE = '/r/PlantClinic/comments/abc123/repotting_a_rootbound_fern/'

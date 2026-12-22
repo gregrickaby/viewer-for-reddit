@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { Icon } from '@/components/design/icon'
+import { Icon } from '@/components/design/ui/icon'
 import type { MultiView, SubredditView } from '@/lib/view-models'
 import { renderServer } from '@/tests/helpers/render-server'
 import { multiView, subredditView } from '@/tests/helpers/views'

@@ -21,8 +21,8 @@ import {
 import { repoRoot, runSteps, type Step } from '@/tools/lib/steps'
 
 function list(dir: string, suffix: string): string[] {
-  return readdirSync(path.join(repoRoot, dir))
-    .filter((file) => file.endsWith(suffix))
+  return readdirSync(path.join(repoRoot, dir), { encoding: 'utf8', recursive: true })
+    .filter((file) => file.endsWith(suffix) && !file.includes('__screenshots__'))
     .map((file) => `${dir}/${file}`)
 }
 
@@ -34,13 +34,16 @@ try {
   process.exit(1)
 }
 
-const storyFiles = list('components/design', '.stories.tsx')
+const storyFiles = list('components/design', '.stories.tsx').filter(
+  (file) => !file.includes('/story/'),
+)
 const testFiles = list('tests/unit/design', '.test.tsx')
 // The helpers in story/ count too: story files reach components through them.
 const sources = Object.fromEntries(
   [
-    ...list('components/design', '.tsx'),
-    ...list('components/design/story', '.tsx').filter((file) => !file.endsWith('.stories.tsx')),
+    ...list('components/design', '.tsx').filter(
+      (file) => !(file.includes('/story/') && file.endsWith('.stories.tsx')),
+    ),
   ].map((file) => [file, readFileSync(path.join(repoRoot, file), 'utf8')]),
 )
 // Only names that run: a test file with no story to show it can't be verified here.

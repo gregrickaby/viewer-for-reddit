@@ -1,4 +1,4 @@
-import { EmptyState } from '@/components/design/empty-state'
+import { EmptyState } from '@/components/design/ui/empty-state'
 import { ForbiddenPanel } from '@/components/feed/forbidden-panel'
 import { RetryButton } from '@/components/islands/retry-button'
 import { waitTime } from '@/lib/format'

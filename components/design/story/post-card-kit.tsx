@@ -1,13 +1,13 @@
 import { type ComponentProps, type ComponentType } from 'react'
 import { expect, waitFor, within } from 'storybook/test'
 
-import { Action } from '@/components/design/action'
-import { Button } from '@/components/design/button'
-import { EmbedPreview, type EmbedPlayer } from '@/components/design/embed-preview'
-import { Gallery, type GalleryItem } from '@/components/design/gallery'
-import { GifMedia } from '@/components/design/gif-media'
-import { PostCard } from '@/components/design/post-card'
-import { PostMenu } from '@/components/design/post-menu'
+import { Gallery, type GalleryItem } from '@/components/design/media/gallery'
+import { GifMedia } from '@/components/design/media/gif-media'
+import { VideoPlayer } from '@/components/design/media/video-player'
+import { EmbedPreview, type EmbedPlayer } from '@/components/design/post/embed-preview'
+import { PostCard } from '@/components/design/post/post-card'
+import { PostMenu } from '@/components/design/post/post-menu'
+import { VotePost } from '@/components/design/post/vote'
 import { REDGIFS, YOUTUBE } from '@/components/design/story/embed-players'
 import {
   boxOf,
@@ -29,8 +29,8 @@ import {
   sampleThumbnail,
   sampleVideo,
 } from '@/components/design/story/sample-media'
-import { VideoPlayer } from '@/components/design/video-player'
-import { VotePost } from '@/components/design/vote'
+import { Action } from '@/components/design/ui/action'
+import { Button } from '@/components/design/ui/button'
 
 /** The queries a story's `canvas` offers. */
 export type Canvas = ReturnType<typeof within>

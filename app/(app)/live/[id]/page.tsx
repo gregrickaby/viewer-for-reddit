@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 
-import { LiveSkeleton } from '@/components/design/live-skeleton'
+import { LiveSkeleton } from '@/components/design/live/live-skeleton'
 import styles from '@/components/feed/listing-feed.module.css'
 import { ListingBackLink } from '@/components/feed/listing-heading'
 import { FeedError } from '@/components/islands/feed-error'

@@ -1,6 +1,9 @@
-import { CommunityPreview, PersonPreview, SuspendedPreview } from '@/components/design/hover-card'
-import { designTimeAgo } from '@/lib/design-format'
-import { absoluteTime, compactNumber } from '@/lib/format'
+import {
+  CommunityPreview,
+  PersonPreview,
+  SuspendedPreview,
+} from '@/components/design/ui/hover-card'
+import { absoluteTime, compactNumber, timeAgo } from '@/lib/format'
 import type { HoverCardData } from '@/lib/reddit/cards'
 
 /** The preview the hover card island shows for a subreddit or user link. */
@@ -35,7 +38,7 @@ export function HoverCardBody({
     <PersonPreview
       blurred={user.nsfw && blurNsfw}
       icon={user.icon}
-      joined={`Joined ${designTimeAgo(user.createdUtc, now)}`}
+      joined={`Joined ${timeAgo(user.createdUtc, now)}`}
       joinedOn={absoluteTime(user.createdUtc)}
       karma={`${compactNumber(user.karma.total)} karma`}
       name={user.name}

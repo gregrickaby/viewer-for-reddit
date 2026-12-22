@@ -191,7 +191,7 @@
    * at every width in a browser without anchor positioning, which keeps the sheet. A centered
    * panel (the report panel) is a sheet at every width, so it locks the page at every width too;
    * the small menu from 768px doesn't, and a dropdown panel is that small menu at every width, so
-   * it locks only where it falls back to the sheet. The panels (components/design/menu-panel.tsx)
+   * it locks only where it falls back to the sheet. The panels (components/design/ui/menu-panel.tsx)
    * carry `data-sheet`, set to `anchored`, `dropdown` or `centered`. Where scrollbars take space, the gutter stays
    * reserved so a page that scrolls doesn't jump sideways. A page too short to scroll has no
    * scrollbar, so it still narrows by the scrollbar's width while the panel is open. A post opened

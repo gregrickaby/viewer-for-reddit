@@ -7,7 +7,7 @@ import type { ActionResult } from '@/lib/actions/result'
 const setBlurNsfw = vi.fn<(data: FormData) => Promise<ActionResult<{ blur: boolean }>>>()
 const toast = vi.fn()
 vi.mock('@/app/actions/settings', () => ({ setBlurNsfw, setTheme: vi.fn() }))
-vi.mock('@/lib/toasts', () => ({ toast }))
+vi.mock('@/lib/browser/toasts', () => ({ toast }))
 vi.mock('next/navigation', () => ({ unstable_rethrow: vi.fn() }))
 
 const { SettingSwitch } = await import('@/components/islands/setting-switch')

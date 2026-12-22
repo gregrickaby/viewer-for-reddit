@@ -1,4 +1,4 @@
-import { Breadcrumb } from '@/components/design/breadcrumb'
+import { Breadcrumb } from '@/components/design/shell/breadcrumb'
 
 import styles from './listing-heading.module.css'
 

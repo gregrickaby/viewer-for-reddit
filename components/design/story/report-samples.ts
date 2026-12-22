@@ -1,4 +1,4 @@
-import type { ReportReason } from '@/components/design/report-panel'
+import type { ReportReason } from '@/components/design/ui/report-panel'
 
 /** A community's rules, as its moderators wrote them. */
 export const COMMUNITY_RULES: ReportReason[] = [

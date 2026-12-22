@@ -2,8 +2,8 @@
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { registerPullRead } from '@/lib/pull-refresh'
-import * as toasts from '@/lib/toasts'
+import { registerPullRead } from '@/lib/browser/pull-refresh'
+import * as toasts from '@/lib/browser/toasts'
 
 /** Reads what is on screen again; `apply` draws it. */
 const read = vi.fn()

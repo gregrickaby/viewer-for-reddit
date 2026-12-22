@@ -1,6 +1,10 @@
 import { connection } from 'next/server'
 
-import { buildServiceWorker, deploymentId, serviceWorkerEnabled } from '@/lib/service-worker'
+import {
+  buildServiceWorker,
+  deploymentId,
+  serviceWorkerEnabled,
+} from '@/lib/browser/service-worker'
 
 /**
  * The service worker script. `connection()` keeps it out of the prerender, so the off switch

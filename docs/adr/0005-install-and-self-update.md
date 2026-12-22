@@ -11,7 +11,7 @@ The goal is small: install, update on the next open with no prompt, a plain offl
 
 ## Decision
 
-A service worker at `/sw.js` (`app/sw.js/route.ts`, built by `lib/service-worker.ts`).
+A service worker at `/sw.js` (`app/sw.js/route.ts`, built by `lib/browser/service-worker.ts`).
 
 What it does:
 

@@ -5,8 +5,8 @@ import { hydrateRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import type { BottomTab } from '@/components/design/bottom-tabs'
-import type { NavRow } from '@/components/design/nav-list'
+import type { BottomTab } from '@/components/design/shell/bottom-tabs'
+import type { NavRow } from '@/components/design/shell/nav-list'
 
 const nav = { pathname: '/r/pics' }
 vi.mock('next/navigation', () => ({ usePathname: () => nav.pathname }))

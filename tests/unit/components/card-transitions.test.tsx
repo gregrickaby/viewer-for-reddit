@@ -16,8 +16,8 @@ vi.mock('next/link', () => ({
   ),
 }))
 
-const { CompactPostCard } = await import('@/components/design/compact-post-card')
-const { PostCard } = await import('@/components/design/post-card')
+const { CompactPostCard } = await import('@/components/design/post/compact-post-card')
+const { PostCard } = await import('@/components/design/post/post-card')
 const { mapCompactCard, mapPostCard } = await import('@/components/feed/map-post-card')
 const { postView } = await import('@/tests/helpers/views')
 

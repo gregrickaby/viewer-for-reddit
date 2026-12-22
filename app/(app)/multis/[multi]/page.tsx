@@ -3,21 +3,21 @@ import { Suspense, useId, ViewTransition } from 'react'
 
 import multis from '@/app/(app)/multis/multis.module.css'
 import { addToMultiForm, deleteMultiForm, updateMultiForm } from '@/app/actions/multis'
-import { Button, ButtonLink } from '@/components/design/button'
-import { Choice } from '@/components/design/choice'
-import { ConfirmPanel } from '@/components/design/confirm-panel'
-import { EmptyState } from '@/components/design/empty-state'
-import { ListRow, ListRows } from '@/components/design/list-row'
-import { ListRowSkeleton } from '@/components/design/list-row-skeleton'
-import { SettingsSection } from '@/components/design/settings-section'
-import { TextField } from '@/components/design/text-field'
+import { SettingsSection } from '@/components/design/settings/settings-section'
+import { Button, ButtonLink } from '@/components/design/ui/button'
+import { Choice } from '@/components/design/ui/choice'
+import { ConfirmPanel } from '@/components/design/ui/confirm-panel'
+import { EmptyState } from '@/components/design/ui/empty-state'
+import { ListRow, ListRows } from '@/components/design/ui/list-row'
+import { ListRowSkeleton } from '@/components/design/ui/list-row-skeleton'
+import { TextField } from '@/components/design/ui/text-field'
 import styles from '@/components/feed/listing-feed.module.css'
 import { ListingBackLink, ListingTitle } from '@/components/feed/listing-heading'
 import { readFailure } from '@/components/feed/read-failure'
 import { ActionForm } from '@/components/islands/action-form'
-import { DesignPendingButton } from '@/components/islands/design-pending-button'
 import { FeedError } from '@/components/islands/feed-error'
 import { FeedMemberButton } from '@/components/islands/feed-member-toggle'
+import { PendingButton } from '@/components/islands/pending-button'
 import { PageTransition, Reveal, SkeletonExit } from '@/components/motion/transitions'
 import { RedditForbiddenError } from '@/lib/reddit/errors'
 import { getMulti } from '@/lib/reddit/multis'
@@ -110,7 +110,7 @@ async function Editor({ params }: Pick<Props, 'params'>) {
             ))}
           </fieldset>
           <div>
-            <DesignPendingButton>Save</DesignPendingButton>
+            <PendingButton>Save</PendingButton>
           </div>
         </ActionForm>
       </SettingsSection>
@@ -125,7 +125,7 @@ async function Editor({ params }: Pick<Props, 'params'>) {
             name="subreddit"
             required
           />
-          <DesignPendingButton>Add</DesignPendingButton>
+          <PendingButton>Add</PendingButton>
         </ActionForm>
         {multi.subreddits.length > 0 ? (
           <ListRows>
@@ -214,7 +214,7 @@ function DangerZone({ multi }: { multi: MultiView }) {
         confirm={
           <ActionForm action={deleteMultiForm}>
             <input name="name" type="hidden" value={multi.name} />
-            <DesignPendingButton>Delete</DesignPendingButton>
+            <PendingButton>Delete</PendingButton>
           </ActionForm>
         }
         id={id}

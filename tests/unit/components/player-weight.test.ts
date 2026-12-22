@@ -37,8 +37,8 @@ function reached(entry: string): string[] {
 
 const PLAYER = [
   'components/islands/hls-video-player.tsx',
-  'components/design/video-player.tsx',
-  'components/design/video-player.module.css',
+  'components/design/media/video-player.tsx',
+  'components/design/media/video-player.module.css',
 ]
 
 describe('the video player is not part of a page that has no video', () => {

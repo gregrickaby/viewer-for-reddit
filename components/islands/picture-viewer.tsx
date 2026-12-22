@@ -3,7 +3,7 @@
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 
-import { PictureDialog, type PictureDialogItem } from '@/components/design/picture-dialog'
+import { PictureDialog, type PictureDialogItem } from '@/components/design/media/picture-dialog'
 
 /** The hash the viewer's history entry ends with. */
 const HASH = '#lightbox'

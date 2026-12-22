@@ -1,4 +1,4 @@
-import { FormattedText } from '@/components/design/formatted-text'
+import { FormattedText } from '@/components/design/ui/formatted-text'
 import { readFailure } from '@/components/feed/read-failure'
 import { LiveUpdates } from '@/components/islands/live-updates'
 import { RedditHtml } from '@/components/reddit-html'

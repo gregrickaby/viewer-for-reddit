@@ -3,7 +3,7 @@ import 'server-only'
 import { createLogger, type Logger } from '@gregrickaby/next-datadog/server'
 
 import { env } from '@/lib/env'
-import { scrubStrings, scrubText } from '@/lib/scrub-private'
+import { scrubStrings, scrubText } from '@/lib/logging/scrub-private'
 
 const shared = createLogger({
   service: env.DD_SERVICE,

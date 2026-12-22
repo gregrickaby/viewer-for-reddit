@@ -1,8 +1,8 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 
-import { ButtonLink } from '@/components/design/button'
-import { FactTiles } from '@/components/design/fact-tiles'
+import { ButtonLink } from '@/components/design/ui/button'
+import { FactTiles } from '@/components/design/ui/fact-tiles'
 import { SiteShell } from '@/components/site/site-shell'
 import site from '@/components/site/site.module.css'
 import { OPEN_GRAPH, SITE, TWITTER } from '@/lib/site'

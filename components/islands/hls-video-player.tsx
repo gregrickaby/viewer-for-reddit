@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { datadogLogs } from '@datadog/browser-logs'
 import type HlsType from 'hls.js'
 
-import { VideoPlayer } from '@/components/design/video-player'
+import { VideoPlayer } from '@/components/design/media/video-player'
 
 import { claimAudio, registerPlayer } from './player-registry'
 

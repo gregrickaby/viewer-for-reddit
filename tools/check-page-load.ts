@@ -1,6 +1,6 @@
 /*
  * Checks in WebKit that each page load can tell RUM why it happened
- * (`lib/page-load.ts`): a reload sees the previous page's note, a normal unload marks
+ * (`lib/browser/page-load.ts`): a reload sees the previous page's note, a normal unload marks
  * it `pagehide` (a script setting `location.href` too, as Next.js does when it falls
  * back to a full page load), and a signed-in `GET /` reads as a new navigation, not a
  * reload.

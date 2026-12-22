@@ -13,7 +13,7 @@
   }
 
   /*
-   * The design skeleton's paint, as `components/design/feed-skeleton.module.css` draws it. Each
+   * The design skeleton's paint, as `components/design/feed/feed-skeleton.module.css` draws it. Each
    * user gives the shape its size.
    */
   .skeleton {

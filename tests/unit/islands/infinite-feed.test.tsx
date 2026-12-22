@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // @vitest-environment happy-dom
 import activity from '@/components/feed/activity-list.module.css'
-import type { MoreFeedRequest } from '@/lib/feed-more'
+import type { MoreFeedRequest } from '@/lib/feed/feed-more'
 
 const loadMoreFeed = vi.fn()
 vi.mock('@/app/actions/feed', () => ({ loadMoreFeed }))

@@ -1,10 +1,10 @@
-import { CompactPostCard } from '@/components/design/compact-post-card'
-import { PostCard } from '@/components/design/post-card'
-import { DesignPostMenu } from '@/components/islands/design-post-menu'
-import { DesignSave } from '@/components/islands/design-save'
-import { DesignShare } from '@/components/islands/design-share'
-import { DesignVote } from '@/components/islands/design-vote'
+import { CompactPostCard } from '@/components/design/post/compact-post-card'
+import { PostCard } from '@/components/design/post/post-card'
 import { PostCardHost } from '@/components/islands/post-card-host'
+import { PostMenu } from '@/components/islands/post-menu'
+import { Save } from '@/components/islands/save'
+import { Share } from '@/components/islands/share'
+import { Vote } from '@/components/islands/vote'
 import type { FeedView } from '@/lib/settings'
 import type { PostView } from '@/lib/view-models'
 
@@ -19,17 +19,17 @@ import { mapCompactCard, mapPostCard, type PostCardSlots } from './map-post-card
 export function slotsOf(post: PostView): PostCardSlots {
   return {
     more: (
-      <DesignPostMenu
+      <PostMenu
         fullname={post.fullname}
         id={post.id}
         permalink={post.permalink}
         removal={post.removal}
       />
     ),
-    save: <DesignSave fullname={post.fullname} key={String(post.saved)} saved={post.saved} />,
-    share: <DesignShare permalink={post.permalink} title={post.title} />,
+    save: <Save fullname={post.fullname} key={String(post.saved)} saved={post.saved} />,
+    share: <Share permalink={post.permalink} title={post.title} />,
     vote: (
-      <DesignVote
+      <Vote
         disabled={post.flags.archived}
         fullname={post.fullname}
         hideScore={post.hideScore}

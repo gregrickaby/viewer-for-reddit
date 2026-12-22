@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react'
 
-import { ScrollTopButton } from '@/components/design/scroll-top-button'
-import { scrollToTop } from '@/lib/scroll-to-top'
+import { ScrollTopButton } from '@/components/design/shell/scroll-top-button'
+import { scrollToTop } from '@/lib/browser/scroll-to-top'
 
 import styles from './scroll-to-top.module.css'
 

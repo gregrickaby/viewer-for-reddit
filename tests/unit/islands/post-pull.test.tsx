@@ -2,7 +2,7 @@
 import { act, cleanup, render } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 
-import type { MoreFeedRequest } from '@/lib/feed-more'
+import type { MoreFeedRequest } from '@/lib/feed/feed-more'
 
 const loadMoreFeed = vi.fn()
 const loadPulled = vi.fn()

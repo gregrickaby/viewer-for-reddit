@@ -2,8 +2,8 @@
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { MoreFeedRequest } from '@/lib/feed-more'
-import { pullRead } from '@/lib/pull-refresh'
+import { pullRead } from '@/lib/browser/pull-refresh'
+import type { MoreFeedRequest } from '@/lib/feed/feed-more'
 
 const loadMoreFeed = vi.fn()
 const loadPulled = vi.fn()

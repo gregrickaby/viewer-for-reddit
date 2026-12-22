@@ -14,7 +14,7 @@ A browser `Fetch error POST` whose stack is HTML titled `502: Bad gateway` and m
 
 ## Unexpected reloads
 
-A crash or a full page load shows in RUM as a new `initial_load` view with no error. Each load carries `@context.page_load` from `lib/page-load.ts`:
+A crash or a full page load shows in RUM as a new `initial_load` view with no error. Each load carries `@context.page_load` from `lib/browser/page-load.ts`:
 
 - `navigation`: `navigate`, `reload`, or `back_forward`.
 - `previous.end`, how the page before it in the tab ended:

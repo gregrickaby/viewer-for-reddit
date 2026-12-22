@@ -1,6 +1,6 @@
 'use client'
 
-import { inFullscreen } from '@/lib/fullscreen'
+import { inFullscreen } from '@/lib/browser/fullscreen'
 
 /*
  * Shared bookkeeping for every video on the page:

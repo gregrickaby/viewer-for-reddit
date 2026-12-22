@@ -3,7 +3,8 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { datadogLogs } from '@datadog/browser-logs'
 
-import { SummaryButton, SummaryPanel } from '@/components/design/thread-summary'
+import { SummaryButton, SummaryPanel } from '@/components/design/comments/thread-summary'
+import { toast } from '@/lib/browser/toasts'
 import { plural } from '@/lib/format'
 import {
   fitSummaryInput,
@@ -11,7 +12,6 @@ import {
   SUMMARY_MIN_COMMENTS,
   type SummaryComment,
 } from '@/lib/thread-summary'
-import { toast } from '@/lib/toasts'
 
 // Chrome's built-in Summarizer (https://developer.chrome.com/docs/ai/summarizer-api).
 // TypeScript's DOM types don't have it yet, so these cover only what this island uses.

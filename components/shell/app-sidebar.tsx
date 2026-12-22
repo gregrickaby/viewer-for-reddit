@@ -1,7 +1,7 @@
 import { Suspense, type ReactNode } from 'react'
 
-import { NavList, type NavRow, type NavSection } from '@/components/design/nav-list'
-import { Sidebar } from '@/components/design/sidebar'
+import { NavList, type NavRow, type NavSection } from '@/components/design/shell/nav-list'
+import { Sidebar } from '@/components/design/shell/sidebar'
 import { FeedError } from '@/components/islands/feed-error'
 import { SidebarNav } from '@/components/islands/sidebar-nav'
 import { getUsername } from '@/lib/auth/session'

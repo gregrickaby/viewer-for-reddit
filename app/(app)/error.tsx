@@ -3,8 +3,8 @@
 import { useEffect } from 'react'
 import { addNextjsError } from '@datadog/browser-rum-nextjs'
 
-import { Button, ButtonLink } from '@/components/design/button'
-import { EmptyState } from '@/components/design/empty-state'
+import { Button, ButtonLink } from '@/components/design/ui/button'
+import { EmptyState } from '@/components/design/ui/empty-state'
 
 import styles from './status-page.module.css'
 

@@ -3,14 +3,14 @@ import type { ReactNode } from 'react'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 
-import { MenuPanel } from '@/components/design/menu-panel'
+import { MenuPanel } from '@/components/design/ui/menu-panel'
 import { ActionForm } from '@/components/islands/action-form'
 import { AppUpdater, CHECK_EVERY_MS, RELOADED_KEY } from '@/components/islands/app-updater'
-import { DEPLOYMENT_MESSAGE, DEPLOYMENT_QUESTION } from '@/lib/service-worker'
+import { DEPLOYMENT_MESSAGE, DEPLOYMENT_QUESTION } from '@/lib/browser/service-worker'
 
 const warn = vi.hoisted(() => vi.fn())
 vi.mock('@datadog/browser-logs', () => ({ datadogLogs: { logger: { warn } } }))
-vi.mock('@/lib/toasts', () => ({ toast: vi.fn() }))
+vi.mock('@/lib/browser/toasts', () => ({ toast: vi.fn() }))
 
 /** A Server Action held open until the test settles it. */
 const sent = vi.hoisted(() => {
@@ -38,10 +38,10 @@ vi.mock('@/app/actions/things', () => ({
 }))
 vi.mock('@/app/actions/settings', () => ({ setTheme: sent.action }))
 
-const { DesignCommentBox } = await import('@/components/islands/design-comment-box')
-const { DesignVote } = await import('@/components/islands/design-vote')
-const { DesignCommentMenu } = await import('@/components/islands/design-comment-menu')
-const { DesignCommentEdit } = await import('@/components/islands/design-comment-edit')
+const { CommentBox } = await import('@/components/islands/comment-box')
+const { Vote } = await import('@/components/islands/vote')
+const { CommentMenu } = await import('@/components/islands/comment-menu')
+const { CommentEdit } = await import('@/components/islands/comment-edit')
 const { PostCardHost, usePostActions } = await import('@/components/islands/post-card-host')
 
 const MORE_THAN_A_MINUTE = CHECK_EVERY_MS + 1000
@@ -380,7 +380,7 @@ describe('AppUpdater', () => {
     afterEach(answerAll)
 
     it('waits for a comment, whose box is already empty', async () => {
-      await show(<DesignCommentBox label="Comment" me="spez" parent="t3_abc" />)
+      await show(<CommentBox label="Comment" me="spez" parent="t3_abc" />)
       fireEvent.change(screen.getByLabelText('Comment'), { target: { value: 'Hello' } })
       await press('Comment')
       expect((screen.getByLabelText('Comment') as HTMLTextAreaElement).value).toBe('')
@@ -388,7 +388,7 @@ describe('AppUpdater', () => {
     })
 
     it('waits for a vote, even once its card is gone', async () => {
-      const card = render(<DesignVote fullname="t3_abc" hideScore={false} likes={0} score={1} />)
+      const card = render(<Vote fullname="t3_abc" hideScore={false} likes={0} score={1} />)
       mount()
       await settle()
       await press(/upvote/i)
@@ -397,7 +397,7 @@ describe('AppUpdater', () => {
     })
 
     it('counts a rejected write as finished', async () => {
-      await show(<DesignVote fullname="t3_abc" hideScore={false} likes={0} score={1} />)
+      await show(<Vote fullname="t3_abc" hideScore={false} likes={0} score={1} />)
       await press(/upvote/i)
       await act(async () => sent.waiting.splice(0)[0]!.reject(new TypeError('offline')))
       await comeBack()
@@ -420,7 +420,7 @@ describe('AppUpdater', () => {
 
     it('waits for a save from a comment menu', async () => {
       await show(
-        <DesignCommentMenu
+        <CommentMenu
           editPanelId={null}
           fullname="t1_c1"
           gone={false}
@@ -438,7 +438,7 @@ describe('AppUpdater', () => {
     })
 
     it('waits for an edit, whose new text stays in the box while it sends', async () => {
-      await show(<DesignCommentEdit initial="old" thing="t1_c1" />)
+      await show(<CommentEdit initial="old" thing="t1_c1" />)
       fireEvent.change(screen.getByLabelText('Edit comment'), { target: { value: 'new text' } })
       await press('Save edit')
       expect(sent.waiting).toHaveLength(1)

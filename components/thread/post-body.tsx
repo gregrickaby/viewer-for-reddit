@@ -1,4 +1,4 @@
-import { FormattedText } from '@/components/design/formatted-text'
+import { FormattedText } from '@/components/design/ui/formatted-text'
 import { MediaReveal, type RevealReason } from '@/components/media/media-reveal'
 import { RedditHtml } from '@/components/reddit-html'
 import { hasInlineMedia } from '@/lib/media/inline'

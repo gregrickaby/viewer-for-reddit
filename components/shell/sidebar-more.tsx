@@ -1,6 +1,6 @@
 import Link from 'next/link'
 
-import { Icon } from '@/components/design/icon'
+import { Icon } from '@/components/design/ui/icon'
 
 import { MORE_ROWS } from './more-links'
 import styles from './sidebar-more.module.css'

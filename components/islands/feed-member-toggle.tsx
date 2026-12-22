@@ -3,11 +3,10 @@
 import { useOptimistic, useState } from 'react'
 
 import { setMembership } from '@/app/actions/multis'
-import { AddToFeedMenu } from '@/components/design/add-to-feed-menu'
-import { Button } from '@/components/design/button'
-import { Checkbox } from '@/components/design/checkbox'
-
-import { useEnhancedForm } from './use-enhanced-form'
+import { AddToFeedMenu } from '@/components/design/feed/add-to-feed-menu'
+import { Button } from '@/components/design/ui/button'
+import { Checkbox } from '@/components/design/ui/checkbox'
+import { useEnhancedForm } from '@/components/islands/hooks/use-enhanced-form'
 
 interface FeedMemberToggleProps {
   /** The custom feed's URL name. */

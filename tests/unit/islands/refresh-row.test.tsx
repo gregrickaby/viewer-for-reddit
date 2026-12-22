@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import * as toasts from '@/lib/toasts'
+import * as toasts from '@/lib/browser/toasts'
 
 const loadPulled = vi.fn()
 vi.mock('@/app/actions/pull', () => ({ loadPulled }))

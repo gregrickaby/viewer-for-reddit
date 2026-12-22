@@ -3,10 +3,10 @@
 import { useOptimistic, useState } from 'react'
 
 import { setSubscription } from '@/app/actions/subscriptions'
-import { Button } from '@/components/design/button'
+import { Button } from '@/components/design/ui/button'
+import { useEnhancedForm } from '@/components/islands/hooks/use-enhanced-form'
 
 import styles from './subscribe-button.module.css'
-import { useEnhancedForm } from './use-enhanced-form'
 
 interface SubscribeButtonProps {
   /** A subreddit name, or a username for `kind: 'user'`. */

@@ -11,7 +11,7 @@ const registerHeartbeat = vi.fn()
 vi.mock('@gregrickaby/next-datadog/server', () => ({ createOnRequestError, registerHeartbeat }))
 
 const scrubTraces = vi.fn()
-vi.mock('@/lib/trace-scrub', () => ({ scrubTraces }))
+vi.mock('@/lib/logging/trace-scrub', () => ({ scrubTraces }))
 
 afterEach(() => {
   vi.unstubAllEnvs()

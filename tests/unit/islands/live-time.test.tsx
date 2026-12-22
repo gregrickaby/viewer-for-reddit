@@ -8,10 +8,10 @@ vi.setSystemTime(START)
 
 // The shared timer counts from when the module loads, so it loads after the clock is faked.
 const { CHUNK, TICK_MS, useLiveNow } = await import('@/components/islands/live-time')
-const { designTimeAgo } = await import('@/lib/design-format')
+const { timeAgo } = await import('@/lib/format')
 
 function LiveTime({ utc, now }: { utc: number; now: number }) {
-  return <time>{designTimeAgo(utc, useLiveNow(now))}</time>
+  return <time>{timeAgo(utc, useLiveNow(now))}</time>
 }
 
 const utc = START / 1000

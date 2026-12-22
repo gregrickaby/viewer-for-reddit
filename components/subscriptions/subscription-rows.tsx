@@ -1,4 +1,4 @@
-import { ListRow, ListRows } from '@/components/design/list-row'
+import { ListRow, ListRows } from '@/components/design/ui/list-row'
 import { previewText } from '@/components/feed/preview-text'
 import { LeaveButton } from '@/components/islands/leave-button'
 import { AddToMultiMenu } from '@/components/multi/add-to-multi-menu'

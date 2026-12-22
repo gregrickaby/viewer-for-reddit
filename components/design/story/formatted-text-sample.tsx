@@ -1,6 +1,6 @@
-/* oxlint-disable nextjs/no-img-element, jsx-a11y/no-noninteractive-tabindex -- the samples write the plain markup Reddit's text carries */
-import { Spoiler, TableScroll } from '@/components/design/formatted-text'
 import { sampleImage } from '@/components/design/story/sample-media'
+/* oxlint-disable nextjs/no-img-element, jsx-a11y/no-noninteractive-tabindex -- the samples write the plain markup Reddit's text carries */
+import { Spoiler, TableScroll } from '@/components/design/ui/formatted-text'
 
 export const wideShot = sampleImage('3-2')
 

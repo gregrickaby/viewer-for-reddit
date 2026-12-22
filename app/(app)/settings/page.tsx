@@ -1,8 +1,8 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 
-import { SettingsSection } from '@/components/design/settings-section'
-import { SettingsSkeleton } from '@/components/design/settings-skeleton'
+import { SettingsSection } from '@/components/design/settings/settings-section'
+import { SettingsSkeleton } from '@/components/design/settings/settings-skeleton'
 import listing from '@/components/feed/listing-feed.module.css'
 import { ListingBackLink, ListingTitle } from '@/components/feed/listing-heading'
 import { FeedError } from '@/components/islands/feed-error'

@@ -1,6 +1,6 @@
-import { FormattedText } from '@/components/design/formatted-text'
-import { LiveUpdate } from '@/components/design/live-update'
-import { DesignLiveTime } from '@/components/islands/design-live-time'
+import { LiveUpdate } from '@/components/design/live/live-update'
+import { FormattedText } from '@/components/design/ui/formatted-text'
+import { LiveTime } from '@/components/islands/live-time'
 import { RedditHtml } from '@/components/reddit-html'
 import type { LiveUpdateView } from '@/lib/view-models'
 
@@ -12,7 +12,7 @@ export function LiveUpdateItems({ updates, now }: { updates: LiveUpdateView[]; n
       authorHref={update.author ? `/user/${update.author}` : undefined}
       key={update.name}
       struck={update.stricken}
-      time={<DesignLiveTime now={now} utc={update.createdUtc} />}
+      time={<LiveTime now={now} utc={update.createdUtc} />}
     >
       {update.body ? (
         <FormattedText>

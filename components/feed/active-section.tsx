@@ -1,4 +1,4 @@
-import { EmptyState } from '@/components/design/empty-state'
+import { EmptyState } from '@/components/design/ui/empty-state'
 import { readFailure } from '@/components/feed/read-failure'
 import { Pulled } from '@/components/islands/pulled'
 import { getActiveThreads } from '@/lib/reddit/active'

@@ -2,18 +2,18 @@ import type { Metadata } from 'next'
 import { Suspense } from 'react'
 
 import { createMultiForm } from '@/app/actions/multis'
-import { ButtonLink } from '@/components/design/button'
-import { EmptyState } from '@/components/design/empty-state'
-import { ListRow, ListRows } from '@/components/design/list-row'
-import { ListRowSkeleton } from '@/components/design/list-row-skeleton'
-import { SettingsSection } from '@/components/design/settings-section'
-import { TextField } from '@/components/design/text-field'
+import { SettingsSection } from '@/components/design/settings/settings-section'
+import { ButtonLink } from '@/components/design/ui/button'
+import { EmptyState } from '@/components/design/ui/empty-state'
+import { ListRow, ListRows } from '@/components/design/ui/list-row'
+import { ListRowSkeleton } from '@/components/design/ui/list-row-skeleton'
+import { TextField } from '@/components/design/ui/text-field'
 import styles from '@/components/feed/listing-feed.module.css'
 import { ListingBackLink, ListingTitle } from '@/components/feed/listing-heading'
 import { readFailure } from '@/components/feed/read-failure'
 import { ActionForm } from '@/components/islands/action-form'
-import { DesignPendingButton } from '@/components/islands/design-pending-button'
 import { FeedError } from '@/components/islands/feed-error'
+import { PendingButton } from '@/components/islands/pending-button'
 import { PageTransition, Reveal, SkeletonExit } from '@/components/motion/transitions'
 import { getMyMultis } from '@/lib/reddit/reads'
 import type { MultiView } from '@/lib/view-models'
@@ -100,7 +100,7 @@ export default function MultisPage() {
               rows={2}
             />
             <div>
-              <DesignPendingButton>Create</DesignPendingButton>
+              <PendingButton>Create</PendingButton>
             </div>
           </ActionForm>
         </SettingsSection>

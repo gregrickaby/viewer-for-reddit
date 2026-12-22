@@ -38,10 +38,10 @@ vi.mock('@/app/actions/things', () => ({
   setSaved: vi.fn(),
 }))
 const toast = vi.fn()
-vi.mock('@/lib/toasts', () => ({ toast }))
+vi.mock('@/lib/browser/toasts', () => ({ toast }))
 
 const { PostCardHost } = await import('@/components/islands/post-card-host')
-const { DesignPostMenu } = await import('@/components/islands/design-post-menu')
+const { PostMenu } = await import('@/components/islands/post-menu')
 
 const ok: Result = { ok: true, data: {} }
 const failure: Result = { ok: false, error: { code: 'REDDIT', message: 'Reddit said no.' } }
@@ -52,12 +52,7 @@ function show(removal: 'removed' | 'deleted' | null = null) {
     <PostCardHost fullname="t3_abc" id="abc">
       <article>
         <p>The card</p>
-        <DesignPostMenu
-          fullname="t3_abc"
-          id="abc"
-          permalink="/r/pics/comments/abc/x"
-          removal={removal}
-        />
+        <PostMenu fullname="t3_abc" id="abc" permalink="/r/pics/comments/abc/x" removal={removal} />
       </article>
     </PostCardHost>,
   )

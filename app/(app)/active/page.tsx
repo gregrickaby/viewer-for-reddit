@@ -1,12 +1,12 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 
-import { FeedSkeleton } from '@/components/design/feed-skeleton'
+import { FeedSkeleton } from '@/components/design/feed/feed-skeleton'
 import { ActiveSection } from '@/components/feed/active-section'
 import { ListingBackLink, ListingFeedSkeleton, ListingTitle } from '@/components/feed/listing-feed'
 import styles from '@/components/feed/listing-feed.module.css'
-import { DesignViewMenu } from '@/components/islands/design-view-menu'
 import { FeedError } from '@/components/islands/feed-error'
+import { ViewMenu } from '@/components/islands/view-menu'
 import { ContentReveal, PageTransition } from '@/components/motion/transitions'
 import { getSettings } from '@/lib/settings'
 
@@ -18,7 +18,7 @@ async function ActiveBody() {
   return (
     <>
       <div className={styles.toolbar}>
-        <DesignViewMenu current={feedView} />
+        <ViewMenu current={feedView} />
       </div>
       <Suspense fallback={<FeedSkeleton view={feedView} />}>
         <ContentReveal contentKey="active">

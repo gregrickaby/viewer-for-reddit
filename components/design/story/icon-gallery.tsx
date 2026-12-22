@@ -1,4 +1,4 @@
-import { Icon, ICON_NAMES, type IconName } from '@/components/design/icon'
+import { Icon, ICON_NAMES, type IconName } from '@/components/design/ui/icon'
 
 import styles from './icon-gallery.module.css'
 

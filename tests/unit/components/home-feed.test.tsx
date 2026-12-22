@@ -2,7 +2,7 @@ import type * as Navigation from 'next/navigation'
 import { isValidElement, Suspense, type ReactElement, type ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { FeedSkeleton } from '@/components/design/feed-skeleton'
+import { FeedSkeleton } from '@/components/design/feed/feed-skeleton'
 import { InfiniteFeed } from '@/components/islands/infinite-feed'
 import { ContentReveal } from '@/components/motion/transitions'
 import type { Page, PostView } from '@/lib/view-models'

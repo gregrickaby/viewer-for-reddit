@@ -1,6 +1,9 @@
-import { CommunityHeader, CommunityHeaderSkeleton } from '@/components/design/community-header'
-import { FormattedText } from '@/components/design/formatted-text'
-import type { IconName } from '@/components/design/icon'
+import {
+  CommunityHeader,
+  CommunityHeaderSkeleton,
+} from '@/components/design/community/community-header'
+import { FormattedText } from '@/components/design/ui/formatted-text'
+import type { IconName } from '@/components/design/ui/icon'
 import { ListingTitle } from '@/components/feed/listing-feed'
 import { SubscribeButton } from '@/components/islands/subscribe-button'
 import { AddToMultiMenu } from '@/components/multi/add-to-multi-menu'

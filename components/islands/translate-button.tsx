@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { datadogLogs } from '@datadog/browser-logs'
 
-import { Action } from '@/components/design/action'
-import { toast } from '@/lib/toasts'
+import { Action } from '@/components/design/ui/action'
+import { toast } from '@/lib/browser/toasts'
 
 // Chrome's built-in AI APIs. Only the parts used here are declared.
 type Availability = 'unavailable' | 'downloadable' | 'downloading' | 'available'

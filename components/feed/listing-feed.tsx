@@ -2,19 +2,19 @@ import { unstable_rethrow } from 'next/navigation'
 import { Suspense, type ReactNode } from 'react'
 
 import type { PullRequest } from '@/app/actions/pull'
-import { CommunityHighlights } from '@/components/design/community-highlights'
-import { SortMenu, type SortOption } from '@/components/design/dropdown-menu'
-import { EmptyState } from '@/components/design/empty-state'
-import { FeedMore } from '@/components/design/feed-more'
-import { FeedSkeleton } from '@/components/design/feed-skeleton'
-import { DesignViewMenu } from '@/components/islands/design-view-menu'
+import { CommunityHighlights } from '@/components/design/community/community-highlights'
+import { FeedMore } from '@/components/design/feed/feed-more'
+import { FeedSkeleton } from '@/components/design/feed/feed-skeleton'
+import { SortMenu, type SortOption } from '@/components/design/ui/dropdown-menu'
+import { EmptyState } from '@/components/design/ui/empty-state'
 import { FeedError } from '@/components/islands/feed-error'
 import { InfiniteFeed } from '@/components/islands/infinite-feed'
 import { Pulled } from '@/components/islands/pulled'
+import { ViewMenu } from '@/components/islands/view-menu'
 import { ContentReveal } from '@/components/motion/transitions'
-import { SORT_LABELS, TIME_RANGE_LABELS } from '@/lib/design-sorts'
-import { feedRoute } from '@/lib/feed-route'
-import { isCommunityFeed } from '@/lib/feed-source'
+import { feedRoute } from '@/lib/feed/feed-route'
+import { isCommunityFeed } from '@/lib/feed/feed-source'
+import { SORT_LABELS, TIME_RANGE_LABELS } from '@/lib/feed/sorts'
 import { RedditForbiddenError } from '@/lib/reddit/errors'
 import { getFeed, getSubreddit, type FeedSource } from '@/lib/reddit/reads'
 import { requestTime } from '@/lib/request-time'
@@ -115,7 +115,7 @@ function Toolbar({
       {usesTimeRange(query.sort) ? (
         <SortMenu current={query.t} id={`${idPrefix}-range`} options={ranges} variant="feed" />
       ) : null}
-      <DesignViewMenu current={feedView} />
+      <ViewMenu current={feedView} />
     </div>
   )
 }

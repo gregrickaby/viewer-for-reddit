@@ -4,8 +4,8 @@ import { catchError, type ErrorInfo } from 'next/error'
 import { useEffect } from 'react'
 import { addNextjsError } from '@datadog/browser-rum-nextjs'
 
-import { Button } from '@/components/design/button'
-import { EmptyState } from '@/components/design/empty-state'
+import { Button } from '@/components/design/ui/button'
+import { EmptyState } from '@/components/design/ui/empty-state'
 
 /**
  * A feed-level error boundary: one failing section doesn't blank the page, and `retry()`
