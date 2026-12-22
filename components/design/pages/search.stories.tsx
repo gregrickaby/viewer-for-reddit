@@ -109,6 +109,7 @@ const meta = preview.meta({
 })
 
 export const Default = meta.story({
+  tags: ['webkit'],
   play: async ({ canvasElement }) => {
     await expectPage(canvasElement)
     const panel = canvasElement.querySelector('aside')!

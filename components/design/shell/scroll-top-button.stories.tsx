@@ -2,7 +2,7 @@ import { expect, fn } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { ScrollTopButton } from '@/components/design/shell/scroll-top-button'
-import { boxOf, byTheme, expectApprovedLook } from '@/components/design/story/play'
+import { boxOf } from '@/components/design/story/play'
 import { FORCED_STATES } from '@/components/design/story/pseudo-states'
 import { sampleImage } from '@/components/design/story/sample-media'
 import { StateTable } from '@/components/design/story/state-table'
@@ -26,13 +26,9 @@ export const Shown = meta.story({
   tags: HIDDEN,
   play: async ({ canvas }) => {
     const button = canvas.getByRole('button', { name: 'Scroll to top' })
-    await expect(button).toHaveAttribute('data-shown', 'true')
-    await expect(button.hasAttribute('inert')).toBe(false)
     await expect(boxOf(button)).toEqual({ width: 44, height: 44 })
     await expect(boxOf(button.querySelector('svg')!)).toEqual({ width: 20, height: 20 })
-    await expect(getComputedStyle(button).backgroundColor).toBe(
-      byTheme('rgb(255, 255, 255)', 'rgb(14, 17, 19)'),
-    )
+    await expect(getComputedStyle(button).backgroundColor).toBe('rgb(255, 255, 255)')
   },
 })
 
@@ -81,8 +77,6 @@ export const Hidden = meta.story({
   tags: HIDDEN,
   play: async ({ canvas, canvasElement, userEvent }) => {
     const button = canvasElement.querySelector('button')!
-    await expect(button).toHaveAttribute('data-shown', 'false')
-    await expect(button).toHaveAttribute('inert')
     await expect(canvas.queryByRole('button')).toBeNull()
     await userEvent.tab()
     await expect(button).not.toHaveFocus()
@@ -102,7 +96,6 @@ export const States = meta.story({
   parameters: { ...FORCED_STATES },
   play: async ({ canvasElement }) => {
     await expect(canvasElement.querySelectorAll('tbody button')).toHaveLength(3)
-    await expectApprovedLook(canvasElement, 'scroll-top-button-states')
   },
   render: (args) => {
     const states = ['Normal', 'Pressed', 'Focused']

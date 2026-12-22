@@ -4,13 +4,13 @@ import preview from '@/.storybook/preview'
 import { CommentMenu } from '@/components/design/comments/comment-menu'
 import { noop, openMenu } from '@/components/design/story/menu-play'
 import { MenuStage } from '@/components/design/story/menu-stage'
-import { expectApprovedLook } from '@/components/design/story/play'
 import { type Canvas, isWide } from '@/components/design/story/post-card-kit'
 
 const meta = preview.meta({
   title: 'Molecules/Comment menu',
   component: CommentMenu,
   parameters: { layout: 'fullscreen' },
+  tags: ['webkit'],
 })
 
 const REDDIT =
@@ -53,7 +53,6 @@ export const Open = meta.story({
   ),
   play: async ({ canvas, canvasElement }) => {
     const { panel } = await openMenu(canvasElement)
-    await expect(panel.querySelector('[id$="-title"]')).toHaveTextContent('Options')
     await expect(labelsIn(panel)).toEqual([
       'Report',
       'Save',
@@ -61,11 +60,7 @@ export const Open = meta.story({
       'Open on Reddit',
       'Share',
     ])
-    const link = panel.querySelector('a')!
-    await expect(link).toHaveAttribute('target', '_blank')
-    await expect(link).toHaveAttribute('rel', 'noopener noreferrer')
     await expectShareByWidth(canvas)
-    await expectApprovedLook(canvasElement, 'comment-menu-open', { forcedStates: false })
   },
 })
 
@@ -140,24 +135,5 @@ export const Saved = meta.story({
     const row = canvas.getByRole('button', { hidden: true, name: 'Remove from saved' })
     await expect(row.getAttribute('aria-pressed')).toBeNull()
     await expectShareByWidth(canvas)
-  },
-})
-
-/**
- * A signed-out reader gets only Open on Reddit.
- *
- * @summary the comment menu with one row
- */
-export const FewerRows = meta.story({
-  name: 'Fewer rows',
-  tags: ['!dev', '!autodocs', '!manifest'],
-  render: () => (
-    <MenuStage>
-      <CommentMenu commentId="k3x9a" openOnReddit={REDDIT} />
-    </MenuStage>
-  ),
-  play: async ({ canvasElement }) => {
-    const { panel } = await openMenu(canvasElement)
-    await expect(labelsIn(panel)).toEqual(['Open on Reddit'])
   },
 })

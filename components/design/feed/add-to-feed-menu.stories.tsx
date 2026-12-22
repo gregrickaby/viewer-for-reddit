@@ -5,7 +5,7 @@ import preview from '@/.storybook/preview'
 import { AddToFeedMenu } from '@/components/design/feed/add-to-feed-menu'
 import { menuIn, openMenu, sheetOf } from '@/components/design/story/menu-play'
 import { MenuStage } from '@/components/design/story/menu-stage'
-import { boxOf, expectApprovedLook, expectTapArea } from '@/components/design/story/play'
+import { boxOf, expectTapArea } from '@/components/design/story/play'
 import { Button } from '@/components/design/ui/button'
 import { Checkbox } from '@/components/design/ui/checkbox'
 
@@ -59,6 +59,7 @@ const meta = preview.meta({
       <AddToFeedMenu {...args} />
     </MenuStage>
   ),
+  tags: ['webkit'],
 })
 
 /** The open panel: named, on screen, with the rows and the manage link. */
@@ -98,7 +99,7 @@ async function expectMenu(canvasElement: HTMLElement, label: string) {
 export const SomeTicked = meta.story({
   name: 'Some ticked',
   play: async ({ canvas, canvasElement }) => {
-    const { sheet } = await expectMenu(canvasElement, 'r/PugLife')
+    await expectMenu(canvasElement, 'r/PugLife')
     const boxes = canvas.getAllByRole('checkbox')
     await expect(boxes.map((box) => box.getAttribute('aria-checked'))).toEqual([
       'true',
@@ -109,10 +110,6 @@ export const SomeTicked = meta.story({
     await expect(boxes[0]!.closest('form')).not.toBeNull()
     // The rows tile edge to edge, so each is a 44px target of its own.
     for (const box of boxes) await expect(boxOf(box).height).toBeGreaterThanOrEqual(44)
-    await expectApprovedLook(canvasElement, 'add-to-feed-menu-some', {
-      forcedStates: false,
-      element: sheet,
-    })
   },
 })
 

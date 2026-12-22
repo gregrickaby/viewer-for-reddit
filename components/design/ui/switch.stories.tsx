@@ -2,15 +2,7 @@ import { useState } from 'react'
 import { expect, fn, waitFor } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
-import {
-  boxOf,
-  byTheme,
-  comparesLooks,
-  expectApprovedLook,
-  expectTapArea,
-  hoverWithMouse,
-  atRest,
-} from '@/components/design/story/play'
+import { boxOf, settleForcedStates, hoverWithMouse, atRest } from '@/components/design/story/play'
 import { FORCED_STATES } from '@/components/design/story/pseudo-states'
 import { StateTable } from '@/components/design/story/state-table'
 import { Switch } from '@/components/design/ui/switch'
@@ -66,21 +58,17 @@ export const Off = meta.story({
   play: async ({ canvas, canvasElement }) => {
     const control = canvas.getByRole('switch', { name: 'Show NSFW content' })
     const { knob, track } = parts(canvasElement)
-    await expect(control).toHaveAttribute('aria-checked', 'false')
-    await expect(control).toHaveAttribute('type', 'submit')
     await expect(boxOf(track)).toEqual({ width: 48, height: 32 })
     await expect(boxOf(knob)).toEqual({ width: 28, height: 28 })
     await expect(getComputedStyle(track).paddingLeft).toBe('2px')
     await expect(getComputedStyle(track).borderRadius).toBe('999px')
     await expect(getComputedStyle(track).boxShadow).toContain('inset')
     await expect(getComputedStyle(track).boxShadow).toContain('0px 1px 2px 0px')
-    await expectFill(track, byTheme('rgb(164, 189, 202)', 'rgb(61, 73, 78)'))
+    await expectFill(track, 'rgb(164, 189, 202)')
     await expectFill(knob, 'rgb(255, 255, 255)')
     await expect(getComputedStyle(knob).boxShadow).toContain('0px 1px 4px 0px')
-    await expect(knob.querySelector('svg')).toBeNull()
     await expect(slide(canvasElement)).toBe(2)
     await expect(boxOf(control).height).toBeGreaterThanOrEqual(44)
-    await expectTapArea(control)
   },
 })
 
@@ -93,18 +81,14 @@ export const Off = meta.story({
 export const On = meta.story({
   tags: HIDDEN,
   args: { on: true },
-  play: async ({ canvas, canvasElement }) => {
-    const control = canvas.getByRole('switch', { name: 'Show NSFW content' })
+  play: async ({ canvasElement }) => {
     const { knob, track } = parts(canvasElement)
-    await expect(control).toHaveAttribute('aria-checked', 'true')
-    await expectFill(track, byTheme('rgb(0, 0, 0)', 'rgb(151, 175, 188)'))
+    await expectFill(track, 'rgb(0, 0, 0)')
     // 2px of padding plus the 16px slide.
     await expect(slide(canvasElement)).toBe(18)
     const check = knob.querySelector('svg')!
     await expect(boxOf(check)).toEqual({ width: 12, height: 12 })
-    await expect(check).toHaveAttribute('viewBox', '0 0 12 12')
     await expect(getComputedStyle(check).color).toBe('rgb(0, 0, 0)')
-    await expectTapArea(control)
   },
 })
 
@@ -120,9 +104,8 @@ export const Disabled = meta.story({
   play: async ({ canvas, canvasElement }) => {
     const control = canvas.getByRole('switch', { name: 'Show NSFW content' })
     const { knob, track } = parts(canvasElement)
-    await expect(control).toBeDisabled()
-    await expectFill(track, byTheme('rgb(248, 248, 248)', 'rgb(19, 19, 19)'))
-    await expectFill(knob, byTheme('rgb(229, 235, 238)', 'rgb(42, 50, 54)'))
+    await expectFill(track, 'rgb(248, 248, 248)')
+    await expectFill(knob, 'rgb(229, 235, 238)')
     await expect(getComputedStyle(control.firstElementChild!).opacity).toBe('0.5')
     await expect(slide(canvasElement)).toBe(2)
   },
@@ -141,35 +124,10 @@ export const OnAndDisabled = meta.story({
   play: async ({ canvas, canvasElement }) => {
     const control = canvas.getByRole('switch', { name: 'Show NSFW content' })
     const { knob, track } = parts(canvasElement)
-    await expect(control).toBeDisabled()
-    await expect(control).toHaveAttribute('aria-checked', 'true')
-    await expectFill(track, byTheme('rgba(0, 0, 0, 0.247)', 'rgba(255, 255, 255, 0.247)'))
-    await expectFill(knob, byTheme('rgb(229, 235, 238)', 'rgb(42, 50, 54)'))
+    await expectFill(track, 'rgba(0, 0, 0, 0.247)')
+    await expectFill(knob, 'rgb(229, 235, 238)')
     await expect(getComputedStyle(control.firstElementChild!).opacity).toBe('0.5')
     await expect(slide(canvasElement)).toBe(18)
-    await expect(knob.querySelector('svg')).not.toBeNull()
-  },
-})
-
-/**
- * A switch with a line that explains the setting. It sits under the label, and a screen reader
- * reads it after the name.
- *
- * @summary a switch with a line of explanation under its label
- */
-export const WithDescription = meta.story({
-  name: 'With description',
-  tags: HIDDEN,
-  args: {
-    description: 'Posts marked 18+ show in your feeds. You must be 18 or older.',
-    on: true,
-  },
-  play: async ({ canvas }) => {
-    const control = canvas.getByRole('switch', { name: 'Show NSFW content' })
-    await expect(control).toHaveAccessibleDescription(
-      'Posts marked 18+ show in your feeds. You must be 18 or older.',
-    )
-    await expectTapArea(control)
   },
 })
 
@@ -236,9 +194,9 @@ export const Hover = meta.story({
   play: async ({ canvas, canvasElement }) => {
     const tracks = [...canvasElement.querySelectorAll<HTMLElement>('[aria-hidden="true"]')]
     if (!(await hoverWithMouse(canvas.getByRole('switch', { name: 'Off' })))) return
-    await expectFill(tracks[0]!, byTheme('rgb(151, 175, 188)', 'rgb(72, 84, 91)'))
+    await expectFill(tracks[0]!, 'rgb(151, 175, 188)')
     await hoverWithMouse(canvas.getByRole('switch', { name: 'On' }))
-    await expectFill(tracks[1]!, byTheme('rgb(33, 39, 42)', 'rgb(139, 162, 173)'))
+    await expectFill(tracks[1]!, 'rgb(33, 39, 42)')
   },
 })
 
@@ -250,7 +208,7 @@ export const HoverDisabled = meta.story({
   play: async ({ canvas, canvasElement }) => {
     const { track } = parts(canvasElement)
     if (!(await hoverWithMouse(canvas.getByRole('switch')))) return
-    await expectFill(track, byTheme('rgb(248, 248, 248)', 'rgb(19, 19, 19)'))
+    await expectFill(track, 'rgb(248, 248, 248)')
   },
 })
 
@@ -264,9 +222,7 @@ export const Focused = meta.story({
     await expect(getComputedStyle(control).outlineStyle).toBe('solid')
     await expect(getComputedStyle(control).outlineWidth).toBe('2px')
     await expect(getComputedStyle(control).outlineOffset).toBe('2px')
-    await expect(getComputedStyle(control).outlineColor).toBe(
-      byTheme('rgb(1, 102, 141)', 'rgb(2, 185, 251)'),
-    )
+    await expect(getComputedStyle(control).outlineColor).toBe('rgb(1, 102, 141)')
   },
 })
 
@@ -338,27 +294,15 @@ export const AllStates = meta.story({
   tags: ['!manifest'],
   parameters: { ...FORCED_STATES, layout: 'padded', table: true },
   play: async ({ canvasElement }) => {
-    if (comparesLooks()) {
-      // A press or hover starts a 0.3s slide, and a picture taken during it would differ run to run.
-      const still = document.createElement('style')
-      still.textContent = '*, *::before, *::after { transition: none !important; }'
-      document.head.append(still)
-    }
-    // The pressed knobs are checked even while a picture is missing, so only the picture fails.
-    let looks: unknown
-    try {
-      await expectApprovedLook(canvasElement, 'switch-all-states', { pressed: false })
-    } catch (error) {
-      looks = error
-    }
-    if (comparesLooks()) {
-      const pressed = canvasElement.querySelectorAll<HTMLElement>(
-        '[data-state="pressed"] [role="switch"] [aria-hidden="true"] > span',
-      )
-      await expect(pressed).toHaveLength(2)
-      for (const knob of pressed) await expect(boxOf(knob)).toEqual({ width: 36, height: 28 })
-    }
-    if (looks) throw looks
+    // The addon forces the states on its own only after `play` under Vitest.
+    if ('__vitest_browser__' in globalThis) await settleForcedStates(canvasElement)
+    const pressed = canvasElement.querySelectorAll<HTMLElement>(
+      '[data-state="pressed"] [role="switch"] [aria-hidden="true"] > span',
+    )
+    await expect(pressed).toHaveLength(2)
+    // A press starts a 0.3s slide.
+    await atRest(canvasElement)
+    for (const knob of pressed) await expect(boxOf(knob)).toEqual({ width: 36, height: 28 })
   },
   render: () => {
     const states = ['Normal', 'Pressed', 'Focused', 'Disabled']

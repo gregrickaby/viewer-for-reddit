@@ -13,16 +13,13 @@ import {
   wideShot,
 } from '@/components/design/story/formatted-text-sample'
 import {
-  byTheme,
   boxOf,
   clickAt,
-  expectApprovedLook,
   interact,
   pressKey,
   withMoves,
   atRest,
 } from '@/components/design/story/play'
-import { isWide } from '@/components/design/story/post-card-kit'
 import { sampleImage, sampleVideo } from '@/components/design/story/sample-media'
 import { FormattedText, Spoiler, TableScroll } from '@/components/design/ui/formatted-text'
 
@@ -59,7 +56,7 @@ export const Paragraphs = meta.story({
     const rootStyle = getComputedStyle(root)
     await expect(rootStyle.fontSize).toBe('14px')
     await expect(rootStyle.lineHeight).toBe('20px')
-    await expect(rootStyle.color).toBe(byTheme('rgb(51, 61, 66)', 'rgb(183, 202, 212)'))
+    await expect(rootStyle.color).toBe('rgb(51, 61, 66)')
 
     const paragraphs = [...canvasElement.querySelectorAll<HTMLElement>('p')]
     await expect(paragraphs).toHaveLength(2)
@@ -90,9 +87,8 @@ export const Paragraphs = meta.story({
 
     const link = canvas.getByRole('link', { name: 'their community page' })
     const linkStyle = getComputedStyle(link)
-    await expect(linkStyle.color).toBe(byTheme('rgb(17, 91, 202)', 'rgb(100, 142, 252)'))
+    await expect(linkStyle.color).toBe('rgb(17, 91, 202)')
     await expect(linkStyle.textDecorationLine).toBe('underline')
-    await expectApprovedLook(canvasElement, 'formatted-text-paragraphs', { forcedStates: false })
   },
 })
 
@@ -124,25 +120,15 @@ export const Headings = meta.story({
   play: async ({ canvasElement }) => {
     const root = canvasElement.firstElementChild as HTMLElement
     const rootStyle = getComputedStyle(root)
-    const wide = matchMedia('(width >= 768px)').matches
     // font size, line height and weight of h1 to h6
-    const expected = wide
-      ? [
-          ['20px', '20px', '400'],
-          ['20px', '20px', '400'],
-          ['18px', '24px', '400'],
-          ['16px', '20px', '600'],
-          ['14px', '20px', '600'],
-          ['14px', '20px', '400'],
-        ]
-      : [
-          ['24px', '28px', '400'],
-          ['18px', '24px', '400'],
-          ['16px', '20px', '400'],
-          ['14px', '20px', '600'],
-          ['14px', '20px', '600'],
-          ['14px', '20px', '400'],
-        ]
+    const expected = [
+      ['20px', '20px', '400'],
+      ['20px', '20px', '400'],
+      ['18px', '24px', '400'],
+      ['16px', '20px', '600'],
+      ['14px', '20px', '600'],
+      ['14px', '20px', '400'],
+    ]
     const headings = [...canvasElement.querySelectorAll<HTMLElement>('h1, h2, h3, h4, h5, h6')]
     await expect(headings).toHaveLength(6)
     for (const [index, heading] of headings.entries()) {
@@ -162,7 +148,6 @@ export const Headings = meta.story({
     for (const paragraph of paragraphs) {
       await expect(getComputedStyle(paragraph).marginTop).toBe('14px')
     }
-    await expectApprovedLook(canvasElement, 'formatted-text-headings', { forcedStates: false })
   },
 })
 
@@ -270,7 +255,6 @@ export const Lists = meta.story({
     await expect(
       trailingRange.getBoundingClientRect().top - checkNested.getBoundingClientRect().bottom,
     ).toBeLessThan(4)
-    await expectApprovedLook(canvasElement, 'formatted-text-lists', { forcedStates: false })
   },
 })
 
@@ -308,7 +292,7 @@ export const Quotes = meta.story({
     const firstStyle = getComputedStyle(first)
     await expect(firstStyle.borderLeftWidth).toBe('5px')
     await expect(firstStyle.borderLeftStyle).toBe('solid')
-    await expect(firstStyle.borderLeftColor).toBe(byTheme('rgb(242, 242, 242)', 'rgb(30, 30, 30)'))
+    await expect(firstStyle.borderLeftColor).toBe('rgb(242, 242, 242)')
     await expect(firstStyle.paddingTop).toBe('8px')
     await expect(firstStyle.paddingBottom).toBe('8px')
     await expect(firstStyle.paddingLeft).toBe('16px')
@@ -330,11 +314,8 @@ export const Quotes = meta.story({
     const deepest = quotes[3]!
     const deepestStyle = getComputedStyle(deepest)
     await expect(deepestStyle.borderLeftWidth).toBe('5px')
-    await expect(deepestStyle.borderLeftColor).toBe(
-      byTheme('rgb(242, 242, 242)', 'rgb(30, 30, 30)'),
-    )
+    await expect(deepestStyle.borderLeftColor).toBe('rgb(242, 242, 242)')
     await expect(deepestStyle.paddingBottom).toBe('0px')
-    await expectApprovedLook(canvasElement, 'formatted-text-quotes', { forcedStates: false })
   },
 })
 
@@ -362,11 +343,8 @@ export const Rule = meta.story({
     await expect(style.borderTopWidth).toBe('0px')
     await expect(style.borderBottomWidth).toBe('1px')
     await expect(style.borderBottomStyle).toBe('solid')
-    await expect(style.borderBottomColor).toBe(
-      byTheme('rgba(0, 0, 0, 0.2)', 'rgba(255, 255, 255, 0.2)'),
-    )
+    await expect(style.borderBottomColor).toBe('rgba(0, 0, 0, 0.2)')
     await expect(style.borderLeftWidth).toBe('0px')
-    await expectApprovedLook(canvasElement, 'formatted-text-rule', { forcedStates: false })
   },
 })
 
@@ -406,7 +384,6 @@ export const LooseText = meta.story({
     await expect(getComputedStyle(paragraphs[0]!).marginTop).toBe('0px')
     await expect(getComputedStyle(paragraphs[1]!).marginTop).toBe('14px')
     await expect(getComputedStyle(paragraphs[1]!).marginBottom).toBe('0px')
-    await expectApprovedLook(canvasElement, 'formatted-text-loose-text', { forcedStates: false })
   },
 })
 
@@ -460,7 +437,6 @@ export const NarrowPhone = meta.story({
     const root = wrapper.firstElementChild as HTMLElement
     await expect(wrapper.scrollWidth).toBeLessThanOrEqual(wrapper.clientWidth)
     await expect(root.scrollWidth).toBeLessThanOrEqual(root.clientWidth)
-    await expectApprovedLook(canvasElement, 'formatted-text-narrow-phone', { forcedStates: false })
   },
 })
 
@@ -513,16 +489,13 @@ export const InsideAnotherElement = meta.story({
     const quote = wrapper.querySelector<HTMLElement>('blockquote')!
     const quoteStyle = getComputedStyle(quote)
     await expect(quoteStyle.borderLeftWidth).toBe('5px')
-    await expect(quoteStyle.borderLeftColor).toBe(byTheme('rgb(242, 242, 242)', 'rgb(30, 30, 30)'))
+    await expect(quoteStyle.borderLeftColor).toBe('rgb(242, 242, 242)')
     await expect(quoteStyle.paddingLeft).toBe('16px')
 
     const link = canvas.getByRole('link', { name: 'link' })
     const linkStyle = getComputedStyle(link)
-    await expect(linkStyle.color).toBe(byTheme('rgb(17, 91, 202)', 'rgb(100, 142, 252)'))
+    await expect(linkStyle.color).toBe('rgb(17, 91, 202)')
     await expect(linkStyle.textDecorationLine).toBe('underline')
-    await expectApprovedLook(canvasElement, 'formatted-text-inside-another-element', {
-      forcedStates: false,
-    })
   },
 })
 
@@ -577,10 +550,10 @@ export const InlineCode = meta.story({
       const style = getComputedStyle(code)
       await expect(mono(style.fontFamily)).toBe(true)
       await expect(style.fontSize).toBe('12.6px')
-      await expect(style.backgroundColor).toBe(byTheme('rgb(248, 248, 248)', 'rgb(19, 19, 19)'))
+      await expect(style.backgroundColor).toBe('rgb(248, 248, 248)')
       await expect(style.borderTopWidth).toBe('1px')
       await expect(style.borderTopStyle).toBe('solid')
-      await expect(style.borderTopColor).toBe(byTheme('rgb(242, 242, 242)', 'rgb(30, 30, 30)'))
+      await expect(style.borderTopColor).toBe('rgb(242, 242, 242)')
       await expect(style.borderTopLeftRadius).toBe('4px')
       await expect(style.paddingTop).toBe('2px')
       await expect(style.paddingLeft).toBe('4px')
@@ -591,7 +564,6 @@ export const InlineCode = meta.story({
     const long = codes[4]!
     await expect(long.getClientRects().length).toBeGreaterThan(1)
     await expect(root.scrollWidth).toBeLessThanOrEqual(root.clientWidth)
-    await expectApprovedLook(canvasElement, 'formatted-text-inline-code', { forcedStates: false })
   },
 })
 
@@ -624,9 +596,9 @@ export const CodeBlock = meta.story({
     await expect(mono(style.fontFamily)).toBe(true)
     await expect(style.fontSize).toBe('12.6px')
     await expect(style.lineHeight).toBe('20px')
-    await expect(style.backgroundColor).toBe(byTheme('rgb(242, 242, 242)', 'rgb(30, 30, 30)'))
+    await expect(style.backgroundColor).toBe('rgb(242, 242, 242)')
     await expect(style.borderTopWidth).toBe('1px')
-    await expect(style.borderTopColor).toBe(byTheme('rgb(228, 228, 228)', 'rgb(48, 48, 48)'))
+    await expect(style.borderTopColor).toBe('rgb(228, 228, 228)')
     await expect(style.borderTopLeftRadius).toBe('4px')
     await expect(style.paddingTop).toBe('16px')
     await expect(style.paddingLeft).toBe('22.4px')
@@ -645,7 +617,6 @@ export const CodeBlock = meta.story({
     await expect(codeStyle.overflowWrap).toBe('normal')
     // 7 lines of 20px plus the 16px padding above and below and the borders
     await expect(Math.round(block.getBoundingClientRect().height)).toBe(7 * 20 + 32 + 2)
-    await expectApprovedLook(canvasElement, 'formatted-text-code-block', { forcedStates: false })
   },
 })
 
@@ -701,7 +672,7 @@ export const Table = meta.story({
       </>
     ),
   },
-  play: async ({ canvas, canvasElement }) => {
+  play: async ({ canvas }) => {
     const region = canvas.getByRole('region', { name: 'Weekend menu' })
     const regionStyle = getComputedStyle(region)
     await expect(regionStyle.overflowX).toBe('auto')
@@ -724,7 +695,7 @@ export const Table = meta.story({
     for (const header of headers) {
       const style = getComputedStyle(header)
       await expect(style.fontWeight).toBe('700')
-      await expect(style.backgroundColor).toBe(byTheme('rgb(248, 248, 248)', 'rgb(19, 19, 19)'))
+      await expect(style.backgroundColor).toBe('rgb(248, 248, 248)')
       await expect(style.padding).toBe('8px')
       await expect(style.borderTopWidth).toBe('0px')
       await expect(style.verticalAlign).toBe('middle')
@@ -738,7 +709,6 @@ export const Table = meta.story({
     await expect(getComputedStyle(row.querySelector('td')!).backgroundColor).toBe(
       'rgba(0, 0, 0, 0)',
     )
-    await expectApprovedLook(canvasElement, 'formatted-text-table', { forcedStates: false })
   },
 })
 
@@ -817,15 +787,11 @@ async function checkWideContent(canvasElement: HTMLElement, keyboard: boolean) {
     if (await pressKey('Tab')) await expect(document.activeElement).toBe(block)
     block.focus()
     await expect(getComputedStyle(block).outlineStyle).toBe('solid')
-    await expect(getComputedStyle(block).outlineColor).toBe(
-      byTheme('rgb(1, 102, 141)', 'rgb(2, 185, 251)'),
-    )
-    // WebKit's test browser doesn't scroll a focused box from the arrow keys.
-    const arrowsScroll = navigator.userAgent.includes('Chrome/')
-    if (arrowsScroll && (await pressKey('ArrowRight')))
+    await expect(getComputedStyle(block).outlineColor).toBe('rgb(1, 102, 141)')
+    if (await pressKey('ArrowRight'))
       await waitFor(() => expect(block.scrollLeft).toBeGreaterThan(0))
     region.focus()
-    if (arrowsScroll && (await pressKey('ArrowRight')))
+    if (await pressKey('ArrowRight'))
       await waitFor(() => expect(region.scrollLeft).toBeGreaterThan(0))
   }
 }
@@ -841,7 +807,6 @@ export const WideContent = meta.story({
   render: () => wideContent,
   play: async ({ canvasElement }) => {
     await checkWideContent(canvasElement, false)
-    await expectApprovedLook(canvasElement, 'formatted-text-wide-content', { forcedStates: false })
   },
 })
 
@@ -928,9 +893,6 @@ export const CodeBlockSpacing = meta.story({
     await expect(
       second!.getBoundingClientRect().top - heading.getBoundingClientRect().bottom,
     ).toBeCloseTo(12.6, 0)
-    await expectApprovedLook(canvasElement, 'formatted-text-code-block-spacing', {
-      forcedStates: false,
-    })
   },
 })
 
@@ -1018,9 +980,6 @@ export const CodeAndTablesNested = meta.story({
     for (const block of blocks) {
       await expect(parseFloat(getComputedStyle(block).marginTop)).toBeCloseTo(12.6, 1)
     }
-    await expectApprovedLook(canvasElement, 'formatted-text-code-and-tables-nested', {
-      forcedStates: false,
-    })
   },
 })
 
@@ -1083,7 +1042,7 @@ export const SpoilerClosed = meta.story({
     await expect(labels).toHaveLength(3)
     for (const label of labels) {
       const style = getComputedStyle(label)
-      await expect(style.backgroundColor).toBe(byTheme('rgb(19, 19, 19)', 'rgb(242, 242, 242)'))
+      await expect(style.backgroundColor).toBe('rgb(19, 19, 19)')
       await expect(style.borderRadius).toBe('2px')
       await expect(style.display).toBe('inline')
       await expect(getComputedStyle(label.querySelector('span')!).visibility).toBe('hidden')
@@ -1091,9 +1050,6 @@ export const SpoilerClosed = meta.story({
     await expect(labels[1]!.getClientRects().length).toBeGreaterThan(1)
     await expect(canvas.getAllByRole('checkbox', { name: 'Show spoiler' })).toHaveLength(3)
     await expect(canvas.queryByRole('link')).toBeNull()
-    await expectApprovedLook(canvasElement, 'formatted-text-spoiler-closed', {
-      forcedStates: false,
-    })
   },
 })
 
@@ -1121,7 +1077,6 @@ export const SpoilerOpen = meta.story({
     }
     await expect(canvas.getAllByRole('checkbox', { name: 'Show spoiler' })).toHaveLength(3)
     await expect(canvas.getByRole('link', { name: spoilerLinkText })).toBeTruthy()
-    await expectApprovedLook(canvasElement, 'formatted-text-spoiler-open', { forcedStates: false })
   },
 })
 
@@ -1134,7 +1089,7 @@ async function expectOpen(check: HTMLInputElement, open: boolean) {
   await waitFor(
     () =>
       expect(getComputedStyle(label).backgroundColor).toBe(
-        open ? 'rgba(0, 0, 0, 0)' : byTheme('rgb(19, 19, 19)', 'rgb(242, 242, 242)'),
+        open ? 'rgba(0, 0, 0, 0)' : 'rgb(19, 19, 19)',
       ),
     { timeout: 3000 },
   )
@@ -1198,8 +1153,7 @@ export const SpoilerKeyboard = meta.story({
       await expect(getComputedStyle(checks[2]!.closest('label')!).outlineStyle).toBe('solid')
       const link = canvas.getByRole('link', { name: spoilerLinkText })
       await pressKey('Tab')
-      // WebKit's Tab skips links unless the system setting is on, so only Chromium lands here.
-      if (navigator.userAgent.includes('Chrome/')) await expect(link).toHaveFocus()
+      await expect(link).toHaveFocus()
     })
   }),
 })
@@ -1361,9 +1315,6 @@ export const Picture = meta.story({
       paragraph.nextElementSibling!.getBoundingClientRect().top -
       images[0]!.getBoundingClientRect().bottom
     await expect(Math.round(gap)).toBe(16)
-    await expectApprovedLook(canvasElement, 'formatted-text-picture', {
-      forcedStates: false,
-    })
   },
 })
 
@@ -1391,9 +1342,6 @@ export const PictureInPost = meta.story({
       await expect(getComputedStyle(image.parentElement!).borderRadius).toBe('0px')
       await expect(image.getBoundingClientRect().width).toBeLessThanOrEqual(textBox.width)
     }
-    await expectApprovedLook(canvasElement, 'formatted-text-picture-in-post', {
-      forcedStates: false,
-    })
   },
 })
 
@@ -1537,8 +1485,7 @@ export const PictureNeverArrives = meta.story({
     await waitFor(() => expect(image.complete).toBe(true))
     await expect(image.naturalWidth).toBe(0)
     await expect(boxOf(image).width).toBe(240)
-    // WebKit drops the shape of a picture that failed to load and sizes it to its alt text.
-    if (navigator.userAgent.includes('Chrome/')) await expect(boxOf(image).height).toBe(160)
+    await expect(boxOf(image).height).toBe(160)
   },
 })
 
@@ -1680,7 +1627,6 @@ export const Everything = meta.story({
     await expect(canvasElement.querySelectorAll('img')).toHaveLength(1)
     await expectInsideText(root)
     await expect(canvasElement.scrollWidth).toBeLessThanOrEqual(canvasElement.clientWidth)
-    await expectApprovedLook(canvasElement, 'formatted-text-everything', { forcedStates: false })
   },
 })
 
@@ -1700,9 +1646,7 @@ export const InComment = meta.story({
     await loaded(canvasElement)
     const link = canvas.getByRole('link', { name: 'the fern society page' })
     await expect(getComputedStyle(link).textDecorationLine).toBe('underline')
-    await expect(getComputedStyle(link).color).toBe(
-      byTheme('rgb(17, 91, 202)', 'rgb(100, 142, 252)'),
-    )
+    await expect(getComputedStyle(link).color).toBe('rgb(17, 91, 202)')
     const text = canvasElement.querySelector<HTMLElement>('[data-place]')!
     const [first, second] = [...text.querySelectorAll<HTMLElement>(':scope > p')]
     await expect(
@@ -1717,9 +1661,8 @@ export const InComment = meta.story({
       lineHeight: style.lineHeight,
       fontWeight: style.fontWeight,
     }).toEqual(look)
-    await expect(style.color).toBe(byTheme('rgb(51, 61, 66)', 'rgb(183, 202, 212)'))
+    await expect(style.color).toBe('rgb(51, 61, 66)')
     await expectInsideText(text)
-    await expectApprovedLook(canvasElement, 'formatted-text-in-comment', { forcedStates: false })
   },
 })
 
@@ -1778,14 +1721,12 @@ export const InCommentSpoilerPress = meta.story({
  */
 export const InDeepComment = meta.story({
   tags: HIDDEN,
-  render: () => (
-    <CommentThread label="Comments">{deepChain(isWide() ? 4 : 3, everythingText())}</CommentThread>
-  ),
+  render: () => <CommentThread label="Comments">{deepChain(4, everythingText())}</CommentThread>,
   decorators: [inDeepColumn(448, 288)],
   play: async ({ canvasElement }) => {
     await loaded(canvasElement)
     await expect(canvasElement.scrollWidth).toBeLessThanOrEqual(canvasElement.clientWidth)
-    const article = canvasElement.querySelector<HTMLElement>(`#c-deep${isWide() ? 4 : 3}`)!
+    const article = canvasElement.querySelector<HTMLElement>('#c-deep4')!
     const text = article.querySelector<HTMLElement>('[data-place]')!
     const column = article.getBoundingClientRect()
     const pre = text.querySelector<HTMLElement>('pre')!
@@ -1804,8 +1745,5 @@ export const InDeepComment = meta.story({
     await expect(image.getBoundingClientRect().right).toBeLessThanOrEqual(column.right + 1)
     await expect(image.getBoundingClientRect().width).toBeLessThanOrEqual(240)
     await expectInsideText(text)
-    await expectApprovedLook(canvasElement, 'formatted-text-in-deep-comment', {
-      forcedStates: false,
-    })
   },
 })

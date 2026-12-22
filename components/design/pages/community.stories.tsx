@@ -77,6 +77,7 @@ const meta = preview.meta({
   title: 'Pages/Community',
   component: Community,
   parameters: { layout: 'fullscreen' },
+  tags: ['webkit'],
 })
 
 export const Default = meta.story({

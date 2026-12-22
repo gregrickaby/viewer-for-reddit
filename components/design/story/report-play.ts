@@ -1,7 +1,7 @@
 import { expect } from 'storybook/test'
 
 import { openMenu, sheetOf } from '@/components/design/story/menu-play'
-import { boxOf, byTheme, expectTapArea } from '@/components/design/story/play'
+import { boxOf, expectTapArea } from '@/components/design/story/play'
 
 /** The first radio of the panel, the reason rows and the button row, with the sheet around them. */
 export function partsOf(panel: HTMLElement) {
@@ -35,7 +35,7 @@ export async function expectReportPanel(canvasElement: HTMLElement) {
   await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
     document.documentElement.clientWidth,
   )
-  await expect(style.backgroundColor).toBe(byTheme('rgb(255, 255, 255)', 'rgb(24, 28, 31)'))
+  await expect(style.backgroundColor).toBe('rgb(255, 255, 255)')
   await expect(panel.scrollWidth).toBeLessThanOrEqual(panel.clientWidth)
   const close = sheet.querySelector<HTMLElement>('button[aria-label="Close"]')!
   await expect(boxOf(close)).toEqual({ width: 36, height: 36 })

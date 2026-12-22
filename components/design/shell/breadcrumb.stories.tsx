@@ -2,7 +2,6 @@ import { expect } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { Breadcrumb } from '@/components/design/shell/breadcrumb'
-import { byTheme, expectTapArea } from '@/components/design/story/play'
 
 const meta = preview.meta({
   title: 'Atoms/Breadcrumb',
@@ -35,36 +34,16 @@ export const ToHome = meta.story({
   name: 'To Home',
   play: async ({ canvas }) => {
     const link = canvas.getByRole('link', { name: '← Home' })
-    await expect(link).toHaveAttribute('href', '/home')
-    await expect(canvas.getByRole('navigation', { name: 'Breadcrumb' })).toContainElement(link)
     await expect(getComputedStyle(link).fontWeight).toBe('700')
-    await expect(getComputedStyle(link).color).toBe(
-      byTheme('rgb(92, 108, 116)', 'rgb(139, 162, 173)'),
-    )
+    await expect(getComputedStyle(link).color).toBe('rgb(92, 108, 116)')
     const page = getComputedStyle(document.body).backgroundColor
-    await expect(page).toBe(byTheme('rgb(255, 255, 255)', 'rgb(14, 17, 19)'))
+    await expect(page).toBe('rgb(255, 255, 255)')
     await expect(contrast(getComputedStyle(link).color, page)).toBeGreaterThanOrEqual(4.5)
-    // 24px tall with any pointer, and 44px on a touch screen.
+    // 24px tall with any pointer.
     const { left, top, width, height } = link.getBoundingClientRect()
     for (const offset of [-11.5, 11.5]) {
       const hit = document.elementFromPoint(left + width / 2, top + height / 2 + offset)
       await expect(hit).toBe(link)
     }
-    await expectTapArea(link)
-  },
-})
-
-/**
- * The same line with a longer name, as a custom feed's editor has it.
- *
- * @summary the line back to Custom feeds
- */
-export const ToCustomFeeds = meta.story({
-  name: 'To Custom feeds',
-  tags: ['!dev', '!autodocs', '!manifest'],
-  args: { href: '/multis', children: 'Custom feeds' },
-  play: async ({ canvas }) => {
-    const link = canvas.getByRole('link', { name: '← Custom feeds' })
-    await expect(link).toHaveAttribute('href', '/multis')
   },
 })

@@ -5,7 +5,6 @@ import preview from '@/.storybook/preview'
 import { SearchBox, type SearchSuggestion } from '@/components/design/search/search-box'
 import {
   boxOf,
-  byTheme,
   expectTapArea,
   hoverWithMouse,
   isCoarsePointer,
@@ -29,13 +28,14 @@ const meta = preview.meta({
         </div>
       ),
   ],
+  tags: ['webkit'],
 })
 
-const FILL = ['rgb(229, 235, 238)', 'rgb(42, 50, 54)'] as const
-const FILL_HOVER = ['rgb(219, 228, 233)', 'rgb(51, 61, 66)'] as const
-const TEXT = ['rgb(24, 28, 31)', 'rgb(238, 241, 243)'] as const
-const MUTED = ['rgb(92, 108, 116)', 'rgb(139, 162, 173)'] as const
-const FOCUS = ['rgb(1, 102, 141)', 'rgb(2, 185, 251)'] as const
+const FILL = 'rgb(229, 235, 238)'
+const FILL_HOVER = 'rgb(219, 228, 233)'
+const TEXT = 'rgb(24, 28, 31)'
+const MUTED = 'rgb(92, 108, 116)'
+const FOCUS = 'rgb(1, 102, 141)'
 
 /** The pill that carries the fill and the focus ring: the form. */
 function pillOf(input: HTMLElement) {
@@ -95,13 +95,13 @@ export const Empty = meta.story({
     const pill = pillOf(input)
     await expect(boxOf(pill).height).toBe(height())
     await expect(getComputedStyle(pill).borderRadius).toBe(isCoarsePointer() ? '24px' : '20px')
-    await expect(getComputedStyle(pill).backgroundColor).toBe(byTheme(...FILL))
+    await expect(getComputedStyle(pill).backgroundColor).toBe(FILL)
     await expect(getComputedStyle(pill).borderTopWidth).toBe('0px')
     await expect(getComputedStyle(pill).boxShadow).toBe('none')
     await expect(getComputedStyle(input).fontSize).toBe(fontSize())
     await expect(getComputedStyle(input).lineHeight).toBe('20px')
     await expect(getComputedStyle(input).paddingLeft).toBe(isCoarsePointer() ? '50px' : '40px')
-    await expect(getComputedStyle(input, '::placeholder').color).toBe(byTheme(...MUTED))
+    await expect(getComputedStyle(input, '::placeholder').color).toBe(MUTED)
     await expect(getComputedStyle(input, '::placeholder').opacity).toBe('1')
     await expect(getComputedStyle(input).textAlign).toBe('center')
     await expectLogo(pill)
@@ -126,20 +126,20 @@ export const Filled = meta.story({
     const pillBox = pill.getBoundingClientRect()
     const clearBox = clear.getBoundingClientRect()
     await expect(input).toHaveValue('mechanical keyboards')
-    await expect(getComputedStyle(input).color).toBe(byTheme(...TEXT))
+    await expect(getComputedStyle(input).color).toBe(TEXT)
     await expect(getComputedStyle(input).textAlign).toBe('start')
     await expect(getComputedStyle(clear).display).not.toBe('none')
     const icon = pill.querySelector('svg')!
     await expect(pill.querySelector('img')).toBeNull()
     await expect(Math.round(icon.getBoundingClientRect().left - pillBox.left)).toBe(18)
     await expect(Math.round(icon.getBoundingClientRect().width)).toBe(16)
-    await expect(getComputedStyle(icon).color).toBe(byTheme(...TEXT))
+    await expect(getComputedStyle(icon).color).toBe(TEXT)
     await expect(getComputedStyle(input).paddingLeft).toBe('42px')
     await expect(Math.round(clearBox.width)).toBe(32)
     await expect(Math.round(clearBox.height)).toBe(32)
     await expect(getComputedStyle(clear).borderRadius).toBe('50%')
     await expect(Math.round(pillBox.right - (clearBox.left + clearBox.width / 2))).toBe(25)
-    await expect(getComputedStyle(clear.querySelector('svg')!).color).toBe(byTheme(...MUTED))
+    await expect(getComputedStyle(clear.querySelector('svg')!).color).toBe(MUTED)
     await expect(Math.round(clear.querySelector('svg')!.getBoundingClientRect().width)).toBe(16)
     await expectTapArea(clear)
   },
@@ -183,9 +183,7 @@ export const Hover = meta.story({
   play: async ({ canvas }) => {
     const input = canvas.getByRole('searchbox')
     if (!(await hoverWithMouse(input))) return
-    await waitFor(() =>
-      expect(getComputedStyle(pillOf(input)).backgroundColor).toBe(byTheme(...FILL_HOVER)),
-    )
+    await waitFor(() => expect(getComputedStyle(pillOf(input)).backgroundColor).toBe(FILL_HOVER))
   },
 })
 
@@ -200,7 +198,7 @@ export const Focused = meta.story({
     await expect(pill.outlineStyle).toBe('solid')
     await expect(pill.outlineWidth).toBe('2px')
     await expect(pill.outlineOffset).toBe('2px')
-    await expect(pill.outlineColor).toBe(byTheme(...FOCUS))
+    await expect(pill.outlineColor).toBe(FOCUS)
     await expect(getComputedStyle(input).textAlign).toBe('start')
   },
 })
@@ -217,7 +215,7 @@ export const Typing = meta.story({
     await userEvent.type(input, 'keyboards')
     await expectLogo(pillOf(input))
     await expect(input).toHaveValue('keyboards')
-    await expect(getComputedStyle(input).color).toBe(byTheme(...TEXT))
+    await expect(getComputedStyle(input).color).toBe(TEXT)
     await expect(getComputedStyle(input).textAlign).toBe('start')
     await expect(getComputedStyle(clear).display).not.toBe('none')
     await expect(hidesBrowserClear()).toBe(true)
@@ -249,7 +247,7 @@ export const ClearKeyboard = meta.story({
     await userEvent.tab()
     await expect(clear).toHaveFocus()
     await expect(getComputedStyle(clear).outlineStyle).toBe('solid')
-    await expect(getComputedStyle(clear).outlineColor).toBe(byTheme(...FOCUS))
+    await expect(getComputedStyle(clear).outlineColor).toBe(FOCUS)
     await expect(getComputedStyle(pillOf(input)).outlineStyle).toBe('none')
     await userEvent.keyboard('{Enter}')
     await expect(input).toHaveValue('')
@@ -315,11 +313,11 @@ export const AllStates = meta.story({
   },
 })
 
-const SURFACE = ['rgb(255, 255, 255)', 'rgb(14, 17, 19)'] as const
-const DIVIDER = ['rgba(0, 0, 0, 0.2)', 'rgba(255, 255, 255, 0.2)'] as const
-const SURFACE_HOVER = ['rgb(246, 248, 249)', 'rgb(24, 28, 31)'] as const
-const TEXT_BODY = ['rgb(51, 61, 66)', 'rgb(183, 202, 212)'] as const
-const MARK_NSFW = ['rgb(178, 0, 127)', 'rgb(253, 174, 218)'] as const
+const SURFACE = 'rgb(255, 255, 255)'
+const DIVIDER = 'rgba(0, 0, 0, 0.2)'
+const SURFACE_HOVER = 'rgb(246, 248, 249)'
+const TEXT_BODY = 'rgb(51, 61, 66)'
+const MARK_NSFW = 'rgb(178, 0, 127)'
 
 const COMMUNITIES: SearchSuggestion[] = [
   { href: '/r/PlantClinic', name: 'PlantClinic', src: sampleAvatar(1), detail: '105K members' },
@@ -400,16 +398,16 @@ export const Suggestions = meta.story({
     expectColumns(options[1]!, wide ? sheet.getBoundingClientRect().left : pillBox.left, wide)
     expectColumns(options[0]!, wide ? sheet.getBoundingClientRect().left : pillBox.left, wide)
     const name = canvas.getByText('r/PlantClinic')
-    await expect(getComputedStyle(name).color).toBe(byTheme(...TEXT_BODY))
+    await expect(getComputedStyle(name).color).toBe(TEXT_BODY)
     await expect(getComputedStyle(name).fontSize).toBe('14px')
     await expect(getComputedStyle(name).lineHeight).toBe('20px')
     await expect(getComputedStyle(canvas.getByText('105K members')).fontSize).toBe('12px')
-    await expect(getComputedStyle(canvas.getByText('105K members')).color).toBe(byTheme(...MUTED))
-    await expect(getComputedStyle(canvas.getByText(/^Search for/)).color).toBe(byTheme(...TEXT))
+    await expect(getComputedStyle(canvas.getByText('105K members')).color).toBe(MUTED)
+    await expect(getComputedStyle(canvas.getByText(/^Search for/)).color).toBe(TEXT)
     if (wide) {
       const sheetStyle = getComputedStyle(sheet)
-      await expect(sheetStyle.backgroundColor).toBe(byTheme(...SURFACE))
-      await expect(sheetStyle.borderTopColor).toBe(byTheme(...DIVIDER))
+      await expect(sheetStyle.backgroundColor).toBe(SURFACE)
+      await expect(sheetStyle.borderTopColor).toBe(DIVIDER)
       await expect(sheetStyle.borderTopWidth).toBe('1px')
       await expect(sheetStyle.borderRadius).toBe(isCoarsePointer() ? '24px' : '20px')
       await expect(sheetStyle.boxShadow).toBe('none')
@@ -420,7 +418,7 @@ export const Suggestions = meta.story({
       await expect(Math.round(head)).toBe(height() + 1)
       await expect(getComputedStyle(canvas.getByRole('listbox')).borderTopWidth).toBe('1px')
     } else {
-      await expect(getComputedStyle(pill).backgroundColor).toBe(byTheme(...FILL))
+      await expect(getComputedStyle(pill).backgroundColor).toBe(FILL)
       await expect(getComputedStyle(sheet).position).toBe('static')
       await expect(Math.round(options[0]!.getBoundingClientRect().top - pillBox.bottom)).toBe(8)
       await expect(getComputedStyle(sheet).borderTopWidth).toBe('0px')
@@ -490,9 +488,9 @@ export const Marks = meta.story({
     const quarantined = canvas.getByRole('option', {
       name: 'r/plantconspiracy Quarantined 8.8K members',
     })
-    await expect(getComputedStyle(within(nsfw, 'NSFW')).color).toBe(byTheme(...MARK_NSFW))
+    await expect(getComputedStyle(within(nsfw, 'NSFW')).color).toBe(MARK_NSFW)
     await expect(getComputedStyle(within(nsfw, 'NSFW')).fontSize).toBe('12px')
-    await expect(getComputedStyle(within(quarantined, 'Quarantined')).color).toBe(byTheme(...MUTED))
+    await expect(getComputedStyle(within(quarantined, 'Quarantined')).color).toBe(MUTED)
     await expect(boxOf(nsfw).height).toBe(48)
     for (const [row, mark] of [
       [nsfw, 'NSFW'],
@@ -609,7 +607,7 @@ export const ArrowKeys = meta.story({
     await userEvent.keyboard('{ArrowDown}{ArrowDown}')
     await expect(marked()).toBe(options[2]!.id)
     await expect(options[2]!).toHaveAttribute('aria-selected', 'true')
-    await expect(getComputedStyle(options[2]!).backgroundColor).toBe(byTheme(...SURFACE_HOVER))
+    await expect(getComputedStyle(options[2]!).backgroundColor).toBe(SURFACE_HOVER)
     await expect(input).toHaveFocus()
     await userEvent.keyboard('{ArrowUp}{ArrowUp}{ArrowUp}{ArrowUp}')
     await expect(marked()).toBe(options[7]!.id)
@@ -825,9 +823,7 @@ export const Community = meta.story({
     // No fill of its own, so the pill shows through, inside a thin outline.
     await expect(getComputedStyle(chip).backgroundColor).toBe('rgba(0, 0, 0, 0)')
     await expect(getComputedStyle(chip).borderTopWidth).toBe('1px')
-    await expect(getComputedStyle(chip).borderTopColor).toBe(
-      byTheme('rgba(0, 0, 0, 0.2)', 'rgba(255, 255, 255, 0.2)'),
-    )
+    await expect(getComputedStyle(chip).borderTopColor).toBe('rgba(0, 0, 0, 0.2)')
     await expectTapArea(chip)
     await expect(input.getBoundingClientRect().left).toBeGreaterThanOrEqual(
       chip.getBoundingClientRect().right,

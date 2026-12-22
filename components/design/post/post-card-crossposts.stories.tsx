@@ -2,7 +2,7 @@ import { expect, waitFor } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { PostCard } from '@/components/design/post/post-card'
-import { boxOf, byTheme, interact, isCoarsePointer } from '@/components/design/story/play'
+import { boxOf, interact, isCoarsePointer } from '@/components/design/story/play'
 import {
   CardPlayer,
   LONG_TITLE,
@@ -17,7 +17,6 @@ import {
   cardGif,
   clearRequests,
   closeCovers,
-  expectCardLook,
   expectCovered,
   expectNotRequested,
   galleryBox,
@@ -25,7 +24,6 @@ import {
   heightFor,
   hitAt,
   hitOnPicture,
-  isWide,
   mediaHolder,
   mediaProps,
   mergedStory,
@@ -79,7 +77,6 @@ const LINK_CROSSPOST = { ...CROSSPOST, title: LINK_TITLE }
 const OWN_TITLE = 'Black puppy on the deck, again'
 
 const BORDER_LIGHT = /^rgba\(0, 0, 0, 0\.0?9\d*\)$/
-const BORDER_DARK = /^rgba\(255, 255, 255, 0\.0?9\d*\)$/
 
 /** What a crosspost's box must measure, whatever it holds: its edge, its first line, its title, and its footer. */
 async function expectCrossBox(
@@ -87,7 +84,6 @@ async function expectCrossBox(
   canvasElement: HTMLElement,
   cross: Crosspost = CROSSPOST,
 ) {
-  const wide = isWide()
   const card = canvas.getByRole('article')
   const header = card.querySelector('header')!
   const box = canvas.getByRole('group', { name: 'Original post' })
@@ -105,7 +101,7 @@ async function expectCrossBox(
   await expect(gap(header, box)).toBe(4)
   const style = getComputedStyle(box)
   await expect(style.borderTopWidth).toBe('1px')
-  await expect(style.borderTopColor).toMatch(byTheme(BORDER_LIGHT, BORDER_DARK))
+  await expect(style.borderTopColor).toMatch(BORDER_LIGHT)
   await expect(style.borderRadius).toBe('16px')
   await expect(style.backgroundColor).toBe('rgba(0, 0, 0, 0)')
   await expect(gap(box, pills)).toBe(8)
@@ -117,42 +113,25 @@ async function expectCrossBox(
   await expect(community.querySelector('img, svg')).toBeNull()
   await expect(getComputedStyle(community).fontSize).toBe('12px')
   await expect(getComputedStyle(community).fontWeight).toBe('600')
-  await expect(getComputedStyle(community).color).toBe(
-    byTheme('rgb(51, 61, 66)', 'rgb(183, 202, 212)'),
-  )
-  await expect(getComputedStyle(time).color).toBe(
-    byTheme('rgb(92, 108, 116)', 'rgb(139, 162, 173)'),
-  )
+  await expect(getComputedStyle(community).color).toBe('rgb(51, 61, 66)')
+  await expect(getComputedStyle(time).color).toBe('rgb(92, 108, 116)')
   await expect(getComputedStyle(time).fontSize).toBe('12px')
   await expect(getComputedStyle(time).lineHeight).toBe('16px')
   await expect(time.textContent).toBe('3 hr. ago')
   await expect(line.textContent).toBe(`r/${cross.community.name}•3 hr. ago`)
 
-  // On a touch screen the name's tap area reaches up to the box's top edge, 10px above the name.
-  if (isCoarsePointer()) {
-    const name = community.getBoundingClientRect()
-    const x = name.left + Math.min(name.width, 40) / 2
-    await expect(document.elementFromPoint(x, name.top - 10)).toBe(community)
-    await expect(document.elementFromPoint(x, boxRect.top + 2)).toBe(community)
-    await expect(document.elementFromPoint(x, boxRect.top - 2)).not.toBe(community)
-  }
-
   // The title: 2 under the line, the post title size, 600, in the main text color.
   await expect(gap(line, title)).toBe(2)
-  await expect(getComputedStyle(title).fontSize).toBe(wide ? '18px' : '16px')
+  await expect(getComputedStyle(title).fontSize).toBe('18px')
   await expect(getComputedStyle(title).fontWeight).toBe('600')
-  await expect(getComputedStyle(title.querySelector('a')!).color).toBe(
-    byTheme('rgb(24, 28, 31)', 'rgb(238, 241, 243)'),
-  )
+  await expect(getComputedStyle(title.querySelector('a')!).color).toBe('rgb(24, 28, 31)')
 
   // The footer: 48 high with the bottom border, centered, 12px/16px quiet text, 12 in, a dot between.
   await expect(stats.textContent).toBe('101 upvotes·3 comments')
   await expect(boxOf(stats).height).toBe(47)
   await expect(Math.round(boxRect.bottom - stats.getBoundingClientRect().bottom)).toBe(1)
   await expect(Math.round(parts[0]!.getBoundingClientRect().left - boxRect.left)).toBe(12)
-  await expect(getComputedStyle(stats).color).toBe(
-    byTheme('rgb(92, 108, 116)', 'rgb(139, 162, 173)'),
-  )
+  await expect(getComputedStyle(stats).color).toBe('rgb(92, 108, 116)')
   await expect(getComputedStyle(stats).fontSize).toBe('12px')
   await expect(getComputedStyle(stats).fontWeight).toBe('400')
   await expect(getComputedStyle(stats).lineHeight).toBe('16px')
@@ -257,9 +236,7 @@ const kindCases: Case[] = [
       await expect(getComputedStyle(hidden).outlineStyle).toBe('none')
       await expect(getComputedStyle(hidden, '::after').outlineStyle).toBe('solid')
       await expect(getComputedStyle(hidden, '::after').outlineWidth).toBe('2px')
-      await expect(getComputedStyle(hidden, '::after').outlineColor).toBe(
-        byTheme('rgb(1, 102, 141)', 'rgb(2, 185, 251)'),
-      )
+      await expect(getComputedStyle(hidden, '::after').outlineColor).toBe('rgb(1, 102, 141)')
       await userEvent.tab()
       await expect(document.activeElement).toBe(
         canvas.getByRole('link', { name: `r/${IMAGE_CROSSPOST.community.name}` }),
@@ -271,8 +248,6 @@ const kindCases: Case[] = [
       await userEvent.tab()
       await expect(document.activeElement?.getAttribute('aria-label')).toMatch(/^Upvote/)
       await expectCrossLinks(canvasElement, userEvent, box, card, base.href, IMAGE_CROSSPOST)
-      await atRest(canvasElement)
-      await expectCardLook(canvasElement, 'post-card-crosspost-image')
     },
   },
   {
@@ -284,7 +259,6 @@ const kindCases: Case[] = [
       kind: 'image',
     },
     check: async ({ canvas, canvasElement, postTitle, userEvent }) => {
-      const wide = isWide()
       const card = canvas.getByRole('article', { name: postTitle })
       const own = canvas.getByRole('heading', { level: 2, name: postTitle })
       const box = canvas.getByRole('group', { name: 'Original post' })
@@ -297,8 +271,8 @@ const kindCases: Case[] = [
       await expect(box.contains(own)).toBe(false)
       // The shared title is where a normal card puts it: 4 under the header, and the box 4 (8 from 768px) under it.
       await expect(gap(card.querySelector('header')!, own)).toBe(4)
-      await expect(gap(own, box)).toBe(wide ? 8 : 4)
-      await expect(getComputedStyle(own).fontSize).toBe(wide ? '18px' : '16px')
+      await expect(gap(own, box)).toBe(8)
+      await expect(getComputedStyle(own).fontSize).toBe('18px')
       await expect(Math.round(box.getBoundingClientRect().width)).toBe(boxOf(card).width - 32)
       const reached = recordClicks(canvasElement)
       await interact(async () => {
@@ -309,8 +283,6 @@ const kindCases: Case[] = [
         await userEvent.click(hitOnPicture(canvasElement.querySelector('img[alt]:not([alt=""])')!))
         await expect(reached.at(-1)).toBe(`link:${base.href}`)
       })
-      await atRest(canvasElement)
-      await expectCardLook(canvasElement, 'post-card-crosspost-own-title')
     },
   },
   {
@@ -325,13 +297,9 @@ const kindCases: Case[] = [
       await expect(Math.round(boxRect.right - preview.getBoundingClientRect().right)).toBe(12)
       await expect(gap(title, preview)).toBe(12)
       await expect(gap(preview, stats)).toBe(8)
-      await expect(getComputedStyle(preview).color).toBe(
-        byTheme('rgb(51, 61, 66)', 'rgb(183, 202, 212)'),
-      )
-      await expect(boxOf(preview).height).toBe(isWide() ? 124 : 64)
+      await expect(getComputedStyle(preview).color).toBe('rgb(51, 61, 66)')
+      await expect(boxOf(preview).height).toBe(124)
       await expectCrossLinks(canvasElement, userEvent, box, card, base.href)
-      await atRest(canvasElement)
-      await expectCardLook(canvasElement, 'post-card-crosspost-text')
     },
   },
   {
@@ -345,7 +313,6 @@ const kindCases: Case[] = [
       url: 'https://example.com/guides/first-dog/choosing-a-breeder',
     },
     check: async ({ canvas, canvasElement, userEvent }) => {
-      const wide = isWide()
       const { box, boxRect, card, stats, title } = await expectCrossBox(
         canvas,
         canvasElement,
@@ -357,18 +324,12 @@ const kindCases: Case[] = [
       await expect(box.contains(address)).toBe(true)
       await expect(Math.round(address.getBoundingClientRect().left - boxRect.left)).toBe(12)
       await expect(Math.round(boxRect.right - thumbRect.right)).toBe(12)
-      await expect(boxOf(thumbnail)).toEqual(
-        wide ? { width: 130, height: 100 } : { width: 114, height: 88 },
-      )
+      await expect(boxOf(thumbnail)).toEqual({ width: 130, height: 100 })
       await expect(gap(title, thumbnail)).toBe(12)
       await expect(gap(thumbnail, stats)).toBe(8)
-      await expect(getComputedStyle(address).color).toBe(
-        byTheme('rgb(17, 91, 202)', 'rgb(100, 142, 252)'),
-      )
+      await expect(getComputedStyle(address).color).toBe('rgb(17, 91, 202)')
       await expect(canvas.getAllByRole('heading')).toHaveLength(1)
       await expectCrossLinks(canvasElement, userEvent, box, card, base.href)
-      await atRest(canvasElement)
-      await expectCardLook(canvasElement, 'post-card-crosspost-link')
     },
   },
   {
@@ -404,7 +365,6 @@ const kindCases: Case[] = [
       // The player is above the card's link: pressing it never opens the post.
       await expect(hitOnPicture(media).closest('video, iframe, [class*="player"]')).not.toBeNull()
       await expectCrossLinks(canvasElement, userEvent, box, card, base.href, VIDEO_CROSSPOST)
-      await atRest(canvasElement)
     },
   },
   {
@@ -430,8 +390,6 @@ const kindCases: Case[] = [
         await expect(reached.at(-1)).toBe(`link:${base.href}`)
       })
       await expect(box.contains(holder)).toBe(true)
-      await atRest(canvasElement)
-      await expectCardLook(canvasElement, 'post-card-crosspost-gallery')
     },
   },
   {
@@ -476,7 +434,6 @@ const kindCases: Case[] = [
         await waitFor(() => expect(canvasElement.querySelector('iframe')).toBeNull())
         await expect(canvas.getByRole('link', { name: /Play video/ })).toBeVisible()
       })
-      await atRest(canvasElement)
     },
   },
   {
@@ -514,14 +471,12 @@ const kindCases: Case[] = [
         await userEvent.click(canvas.getByRole('button', { name: 'Play GIF' }))
         await waitFor(() => expect(video.paused).toBe(false))
       })
-      await atRest(canvasElement)
     },
   },
   {
     title: 'Flair',
     props: { crosspost: CROSSPOST, flair: QUESTION, ...text },
-    check: async ({ canvas, canvasElement }) => {
-      const wide = isWide()
+    check: async ({ canvas }) => {
       const card = canvas.getByRole('article')
       const header = card.querySelector('header')!
       const box = canvas.getByRole('group', { name: 'Original post' })
@@ -530,10 +485,8 @@ const kindCases: Case[] = [
       await expect(box.contains(pill)).toBe(false)
       await expect(gap(header, pill)).toBe(4)
       await expect(boxOf(pill).height).toBe(16)
-      await expect(gap(pill, box)).toBe(wide ? 14 : 8)
+      await expect(gap(pill, box)).toBe(14)
       await expect(pill.getAttribute('class')).toMatch(/flair/)
-      await atRest(canvasElement)
-      await expectCardLook(canvasElement, 'post-card-crosspost-flair')
     },
   },
 ]
@@ -572,7 +525,6 @@ const coveredCases: Case[] = [
       ).toBe(false)
       await expectNotRequested(/probe=cross-nsfw/)
       await atRest(canvasElement)
-      await expectCardLook(canvasElement, 'post-card-crosspost-nsfw')
       await interact(async () => {
         const reached = recordClicks(canvasElement)
         await userEvent.click(canvas.getByText('View NSFW content'))
@@ -602,7 +554,6 @@ const coveredCases: Case[] = [
       await expect(canvasElement.innerText).not.toContain(PREVIEW.slice(0, 30))
       await expect(canvas.getByText('Spoiler')).toBeVisible()
       await atRest(canvasElement)
-      await expectCardLook(canvasElement, 'post-card-crosspost-spoiler-text')
       await interact(async () => {
         const reached = recordClicks(canvasElement)
         await userEvent.click(summary)
@@ -655,8 +606,26 @@ const longNameCases: Case[] = [
       await expect(boxOf(title).height).toBeGreaterThan(24)
       await expect(title.getBoundingClientRect().right).toBeLessThanOrEqual(boxRect.right - 12)
       await expect(canvasElement.scrollWidth).toBeLessThanOrEqual(canvasElement.clientWidth)
-      await atRest(canvasElement)
-      await expectCardLook(canvasElement, 'post-card-crosspost-long-names')
+    },
+  },
+]
+
+const tapCases: Case[] = [
+  {
+    title: 'Community tap area',
+    props: { crosspost: CROSSPOST, ...text },
+    check: async ({ canvas }) => {
+      const box = canvas.getByRole('group', { name: 'Original post' })
+      const community = canvas.getByRole('link', { name: `r/${CROSSPOST.community.name}` })
+      // On a touch screen the name's tap area reaches up to the box's top edge, 10px above the name.
+      if (isCoarsePointer()) {
+        const boxRect = box.getBoundingClientRect()
+        const name = community.getBoundingClientRect()
+        const x = name.left + Math.min(name.width, 40) / 2
+        await expect(document.elementFromPoint(x, name.top - 10)).toBe(community)
+        await expect(document.elementFromPoint(x, boxRect.top + 2)).toBe(community)
+        await expect(document.elementFromPoint(x, boxRect.top - 2)).not.toBe(community)
+      }
     },
   },
 ]
@@ -715,4 +684,10 @@ export const CoveredReveal = Covered.extend({
   name: 'Covered reveal',
   tags: ['!dev', '!autodocs', '!manifest'],
   play: playCases(coveredCases, { interactive: true }),
+})
+
+export const CommunityTapArea = meta.story({
+  name: 'Community tap area',
+  ...mergedStory(tapCases),
+  tags: ['!dev', '!autodocs', '!manifest', 'webkit'],
 })

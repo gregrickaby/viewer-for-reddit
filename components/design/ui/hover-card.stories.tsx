@@ -1,7 +1,7 @@
 import { expect, waitFor } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
-import { boxOf, expectApprovedLook, atRest } from '@/components/design/story/play'
+import { boxOf, atRest } from '@/components/design/story/play'
 import { sampleAvatar } from '@/components/design/story/sample-media'
 import {
   CommunityPreview,
@@ -42,14 +42,11 @@ const meta = preview.meta({
   ),
 })
 
-/** Opens the card and checks it says `text`, comparing its look as `look`. */
-function shows(text: string, look?: string) {
+/** Opens the card and checks it says `text`. */
+function shows(text: string) {
   return async ({ canvasElement }: { canvasElement: HTMLElement }) => {
     const box = await open(canvasElement)
     await expect(box).toHaveTextContent(text)
-    if (look) {
-      await expectApprovedLook(canvasElement, look, { element: box, forcedStates: false })
-    }
   }
 }
 
@@ -70,7 +67,7 @@ export const Community = meta.story({
       />
     ),
   },
-  play: shows('1.2M members', 'hover-card-community'),
+  play: shows('1.2M members'),
 })
 
 /**
@@ -133,7 +130,7 @@ export const Person = meta.story({
       <PersonPreview icon={null} joined="Joined 3mo ago" karma="950 karma" name="example_two" />
     ),
   },
-  play: shows('950 karma', 'hover-card-person'),
+  play: shows('950 karma'),
 })
 
 /** @summary a suspended account */

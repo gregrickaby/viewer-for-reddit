@@ -28,25 +28,14 @@ Settled cases are in [docs/archive/techniques-phase-0.md](archive/techniques-pha
   - Result: The post followed the thumb and the feed showed behind it. React re-commits the hidden page mid-drag and puts back `display: none !important`; a `MutationObserver` lifts it again before the paint (30 unit tests pass). No browser run since that fix. A failed long drag in QA was the touch landing on the comment `TEXTAREA`, which the skip list ignores on purpose.
   - Where: branch `issue-847-lead3`. Judged by: Claude, scripted (Chromium Android emulation).
 
-## Report panel screenshots came out 480px wide in some runs and 481px in others
+## Checking that design components work and still look right
 
-- **Adopted**: `expectApprovedLook()` sets `scrollbar-gutter: auto` on `<html>` while it takes the picture. `scrollbar-gutter: stable` reserved 15px in some runs and 0 in others, and 15px puts the centered panel on a half pixel (x=352.5).
-  - Result: The report panel stories matched the 480px baselines in 10 of 10 runs. What switches the gutter between 15px and 0 isn't proven.
-  - Where: the reddit.com redesign. Judged by: Claude, scripted.
-
-## Photos in screenshots sometimes differ from the baseline
-
-Seen in the orange avatar in Comment Thread (about 150 pixels) and Single comment thread (76 pixels, no other avatar differs), and in gallery "Fourth of nine" (about 2,698 pixels along the photo's edges).
-
-- **Rejected**: Load images eagerly, wait for `decode()`, then two frames.
-  - Result: No gain: 20 of 25 filtered runs passed with it, 11 of 12 without. The cause isn't known.
-  - Where: the reddit.com redesign. Judged by: Claude, scripted.
-- **Rejected** (and the report panel width): Move the element to whole pixels with `translate` before the picture.
-  - Result: The report panel came out 480px wide, but its pixels still differed (Choosing about 4,430, Sent about 175). Half pixels don't explain the photo differences.
-  - Where: the reddit.com redesign. Judged by: Claude, scripted.
-- **Adopted**: `expectApprovedLook()` takes `allowedPixels`. The two comment pictures allow 200 differing pixels; every other picture still allows none.
-  - Result: The comment pictures no longer fail on the avatar. Gallery pictures can still fail in a full run; `docs/design-components.md`, Stories, says when to move on. The cause isn't known.
-  - Where: 6e16c7e6. Judged by: Claude, scripted.
+- **Replaced**: Run every story 8 times: light and dark, desktop and phone, Chromium and WebKit.
+  - Result: 4 CI jobs of 4 to 5 minutes each, plus installs. Of 23 failed Storybook jobs in the redesign, 12 failed only in WebKit, 7 in both browsers, 2 on a build error and 2 on a slow download. Each story now runs once in Chromium, and the few that depend on WebKit or a phone also run there.
+  - Where: the reddit.com redesign, replaced in #895. Judged by: maintainer.
+- **Rejected**: Compare stories with approved screenshots (506 files, macOS only).
+  - Result: CI couldn't compare them, and pictures failed with no visible change: the report panel came out 480px or 481px wide, and photo pixels differed between runs. Loading images eagerly and aligning to whole pixels didn't fix the photos. The cause isn't known.
+  - Where: the reddit.com redesign, removed in #895. Judged by: maintainer.
 
 ## Drawing a component so it matches reddit.com
 

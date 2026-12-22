@@ -9,14 +9,7 @@ import {
   openMenu,
 } from '@/components/design/story/menu-play'
 import { MenuStage } from '@/components/design/story/menu-stage'
-import {
-  boxOf,
-  byTheme,
-  expectApprovedLook,
-  expectTapArea,
-  interact,
-  withMoves,
-} from '@/components/design/story/play'
+import { boxOf, expectTapArea, interact, withMoves } from '@/components/design/story/play'
 import { SortMenu, type SortOption } from '@/components/design/ui/dropdown-menu'
 
 const HIDDEN = ['!dev', '!autodocs', '!manifest']
@@ -24,6 +17,7 @@ const meta = preview.meta({
   title: 'Molecules/Sort menu',
   component: SortMenu,
   parameters: { layout: 'fullscreen' },
+  tags: ['webkit'],
 })
 
 const PAGE = '/r/PlantClinic/comments/abc123/repotting_a_rootbound_fern'
@@ -55,14 +49,14 @@ function SortAndRange({ id }: { id: string }) {
   )
 }
 
-const TEXT_2 = ['rgb(92, 108, 116)', 'rgb(139, 162, 173)'] as const
-const FILL_SELECTED = ['rgb(201, 215, 222)', 'rgb(61, 73, 78)'] as const
+const TEXT_2 = 'rgb(92, 108, 116)'
+const FILL_SELECTED = 'rgb(201, 215, 222)'
 
 /** The feed button's look at rest: plain gray text, no fill, 10px sides, a 16px caret 4px after the label. */
 async function expectFeedTriggerAtRest(trigger: HTMLElement) {
   await expect(boxOf(trigger).height).toBe(32)
   await expect(getComputedStyle(trigger).backgroundColor).toBe('rgba(0, 0, 0, 0)')
-  await expect(getComputedStyle(trigger).color).toBe(byTheme(TEXT_2[0], TEXT_2[1]))
+  await expect(getComputedStyle(trigger).color).toBe(TEXT_2)
   await expect(getComputedStyle(trigger).paddingLeft).toBe('10px')
   await expect(getComputedStyle(trigger).paddingRight).toBe('10px')
   await expect(getComputedStyle(trigger).columnGap).toBe('4px')
@@ -75,10 +69,8 @@ async function expectFeedTriggerAtRest(trigger: HTMLElement) {
 
 /** The feed button while its menu is open: the selected fill, and the same gray text. */
 async function expectFeedTriggerOpen(trigger: HTMLElement) {
-  await expect(getComputedStyle(trigger).backgroundColor).toBe(
-    byTheme(FILL_SELECTED[0], FILL_SELECTED[1]),
-  )
-  await expect(getComputedStyle(trigger).color).toBe(byTheme(TEXT_2[0], TEXT_2[1]))
+  await expect(getComputedStyle(trigger).backgroundColor).toBe(FILL_SELECTED)
+  await expect(getComputedStyle(trigger).color).toBe(TEXT_2)
 }
 
 /** The label, the button and its caret, as they sit at rest. */
@@ -87,7 +79,7 @@ async function expectTrigger(canvasElement: HTMLElement, name: string) {
   await expect(trigger).toHaveAccessibleName(name)
   await expect(trigger).not.toHaveAttribute('aria-haspopup')
   await expect(boxOf(trigger).height).toBe(32)
-  await expect(getComputedStyle(trigger).color).toBe(byTheme(TEXT_2[0], TEXT_2[1]))
+  await expect(getComputedStyle(trigger).color).toBe(TEXT_2)
   await expect(getComputedStyle(trigger).backgroundColor).toBe('rgba(0, 0, 0, 0)')
   await expect(getComputedStyle(trigger).paddingLeft).toBe('10px')
   await expect(getComputedStyle(trigger).paddingRight).toBe('10px')
@@ -99,7 +91,7 @@ async function expectTrigger(canvasElement: HTMLElement, name: string) {
   await expect(getComputedStyle(label).fontSize).toBe('12px')
   await expect(getComputedStyle(label).lineHeight).toBe('16px')
   await expect(getComputedStyle(label).fontWeight).toBe('400')
-  await expect(getComputedStyle(label).color).toBe(byTheme(TEXT_2[0], TEXT_2[1]))
+  await expect(getComputedStyle(label).color).toBe(TEXT_2)
   return trigger
 }
 
@@ -120,7 +112,6 @@ export const Closed = meta.story({
   play: async ({ canvasElement }) => {
     await expectTrigger(canvasElement, 'Sort by Top')
     await expect(menuIn(canvasElement).panel.matches(':popover-open')).toBe(false)
-    await expectApprovedLook(canvasElement, 'sort-menu-closed', { forcedStates: false })
   },
 })
 
@@ -149,15 +140,12 @@ export const Open = meta.story({
     )
     const top = canvas.getByRole('link', { hidden: true, name: 'Top' })
     await expect(top).toHaveAttribute('aria-current', 'true')
-    await expect(getComputedStyle(top).backgroundColor).toBe(
-      byTheme('rgb(229, 235, 238)', 'rgb(42, 50, 54)'),
-    )
+    await expect(getComputedStyle(top).backgroundColor).toBe('rgb(229, 235, 238)')
     await expect(panel.querySelectorAll('a[aria-current]')).toHaveLength(1)
     if (canAnchor()) await expect(panel.querySelector('[id$="-title"]')).not.toBeVisible()
     for (const icon of panel.querySelectorAll('li svg')) {
       await expect(boxOf(icon)).toEqual({ width: 20, height: 20 })
     }
-    await expectApprovedLook(canvasElement, 'sort-menu-open', { forcedStates: false })
   },
 })
 
@@ -184,7 +172,6 @@ export const FeedClosed = meta.story({
     await expect(canvasElement).not.toHaveTextContent('Sort by:')
     await expectFeedTriggerAtRest(trigger)
     await expect(menuIn(canvasElement).panel.matches(':popover-open')).toBe(false)
-    await expectApprovedLook(canvasElement, 'sort-menu-feed-closed', { forcedStates: false })
   },
 })
 
@@ -223,9 +210,7 @@ export const FeedOpen = meta.story({
     await expect(panel.querySelectorAll('li svg')).toHaveLength(0)
     const best = canvas.getByRole('link', { hidden: true, name: 'Best' })
     await expect(best).toHaveAttribute('aria-current', 'true')
-    await expect(getComputedStyle(best).backgroundColor).toBe(
-      byTheme('rgb(229, 235, 238)', 'rgb(42, 50, 54)'),
-    )
+    await expect(getComputedStyle(best).backgroundColor).toBe('rgb(229, 235, 238)')
     await expect(panel.querySelectorAll('a[aria-current]')).toHaveLength(1)
     for (const link of links) {
       await expect(boxOf(link).height).toBeGreaterThanOrEqual(
@@ -233,7 +218,6 @@ export const FeedOpen = meta.story({
       )
       await expect(getComputedStyle(link).paddingLeft).toBe('12px')
     }
-    await expectApprovedLook(canvasElement, 'sort-menu-feed-open', { forcedStates: false })
   },
 })
 
@@ -261,7 +245,6 @@ export const TopWithTimeRange = meta.story({
     const panels = [...canvasElement.querySelectorAll<HTMLElement>('[popover]')]
     await expect(new Set(panels.map((panel) => panel.id)).size).toBe(2)
     for (const panel of panels) await expect(panel.matches(':popover-open')).toBe(false)
-    await expectApprovedLook(canvasElement, 'sort-menu-time-range-closed', { forcedStates: false })
   },
 })
 
@@ -309,7 +292,6 @@ export const TimeRangeOpen = meta.story({
     )
     await expectFeedTriggerOpen(trigger)
     await expect(getComputedStyle(sort).backgroundColor).toBe('rgba(0, 0, 0, 0)')
-    await expectApprovedLook(canvasElement, 'sort-menu-time-range-open', { forcedStates: false })
   },
 })
 

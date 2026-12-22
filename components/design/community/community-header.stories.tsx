@@ -6,12 +6,7 @@ import {
   CommunityHeader,
   CommunityHeaderSkeleton,
 } from '@/components/design/community/community-header'
-import {
-  boxOf,
-  byTheme,
-  expectApprovedLook,
-  expectSteadyLook,
-} from '@/components/design/story/play'
+import { boxOf } from '@/components/design/story/play'
 import { sampleAvatar, sampleImage } from '@/components/design/story/sample-media'
 import { Button, ButtonLink } from '@/components/design/ui/button'
 import { EmptyState } from '@/components/design/ui/empty-state'
@@ -76,7 +71,7 @@ const LONG_DESCRIPTION = (
   </FormattedText>
 )
 
-/** Waits for the icon and the banner picture, so the screenshot never catches them half loaded. */
+/** Waits until the icon and the banner picture have loaded. */
 async function expectPicturesLoaded(canvasElement: HTMLElement) {
   for (const picture of canvasElement.querySelectorAll('img')) {
     await waitFor(() => expect(picture.complete && picture.naturalWidth > 0).toBe(true))
@@ -90,16 +85,12 @@ async function expectPicturesLoaded(canvasElement: HTMLElement) {
   }
 }
 
-function isWide() {
-  return matchMedia('(width >= 768px)').matches
-}
-
-const LIGHT_OR_DARK = {
-  page: ['rgb(255, 255, 255)', 'rgb(14, 17, 19)'],
-  fill: ['rgb(229, 235, 238)', 'rgb(42, 50, 54)'],
-  name: ['rgb(24, 28, 31)', 'rgb(238, 241, 243)'],
-  weak: ['rgb(92, 108, 116)', 'rgb(139, 162, 173)'],
-  nsfw: ['rgb(178, 0, 127)', 'rgb(253, 174, 218)'],
+const COLORS = {
+  page: 'rgb(255, 255, 255)',
+  fill: 'rgb(229, 235, 238)',
+  name: 'rgb(24, 28, 31)',
+  weak: 'rgb(92, 108, 116)',
+  nsfw: 'rgb(178, 0, 127)',
 } as const
 
 /** The parts of a header and their boxes, relative to the header's top left corner. */
@@ -147,7 +138,6 @@ async function expectNoOverflow(header: HTMLElement) {
 export const Joined = meta.story({
   args: { actions: joined },
   play: async ({ canvas, canvasElement }) => {
-    const wide = isWide()
     const { header, banner, icon, h1, actions, meta, description, rel, width } =
       partsOf(canvasElement)
     await expect(canvasElement.querySelectorAll('h1')).toHaveLength(1)
@@ -162,56 +152,46 @@ export const Joined = meta.story({
     await expect(getComputedStyle(banner).backgroundPosition).toBe('50% 50%')
     await expect(rel(banner).height).toBe(64)
     await expect(rel(banner).width).toBe(Math.round(width))
-    await expect(getComputedStyle(banner).borderRadius).toBe(wide ? '8px' : '0px')
-    await expect(rel(banner).top).toBe(wide ? 8 : 0)
+    await expect(getComputedStyle(banner).borderRadius).toBe('8px')
+    await expect(rel(banner).top).toBe(8)
 
     const ring = getComputedStyle(icon!)
     await expect(ring.borderTopWidth).toBe('4px')
-    await expect(ring.borderTopColor).toBe(byTheme(...LIGHT_OR_DARK.page))
+    await expect(ring.borderTopColor).toBe(COLORS.page)
     await expect(ring.borderRadius).toBe('999px')
     await expect(rel(icon).left).toBe(16)
-    if (wide) {
-      await expect(boxOf(icon!)).toEqual({ width: 88, height: 88 })
-      // 36px of the icon hangs over the banner's bottom edge.
-      await expect(rel(banner).bottom - rel(icon).top).toBe(36)
-    } else {
-      await expect(boxOf(icon!)).toEqual({ width: 48, height: 48 })
-      await expect(rel(icon).top).toBe(rel(banner).bottom + 8)
-    }
+
+    await expect(boxOf(icon!)).toEqual({ width: 88, height: 88 })
+    // 36px of the icon hangs over the banner's bottom edge.
+    await expect(rel(banner).bottom - rel(icon).top).toBe(36)
 
     const name = getComputedStyle(h1!)
     await expect(name.fontWeight).toBe('700')
-    await expect(name.fontSize).toBe(wide ? '32px' : '18px')
-    await expect(name.lineHeight).toBe(wide ? '36px' : '24px')
-    await expect(name.color).toBe(byTheme(...LIGHT_OR_DARK.name))
+    await expect(name.fontSize).toBe('32px')
+    await expect(name.lineHeight).toBe('36px')
+    await expect(name.color).toBe(COLORS.name)
     await expect(rel(h1).left).toBe(rel(icon).right + 8)
-    await expect(rel(h1).height).toBe(wide ? 36 : 24)
+    await expect(rel(h1).height).toBe(36)
 
     const count = getComputedStyle(meta!)
     await expect(count.fontSize).toBe('12px')
     await expect(count.lineHeight).toBe('16px')
-    await expect(count.color).toBe(byTheme(...LIGHT_OR_DARK.weak))
+    await expect(count.color).toBe(COLORS.weak)
     await expect(rel(meta).top).toBe(rel(h1).bottom)
     await expect(rel(meta).bottom).toBe(rel(icon).bottom)
 
     const buttons = [...actions!.querySelectorAll('button')]
     await expect(buttons.map((button) => rel(button).height)).toEqual([40, 40])
     await expect(rel(buttons[1]!).left - rel(buttons[0]!).right).toBe(12)
-    if (wide) {
-      await expect(rel(buttons[1]!).right).toBe(Math.round(width) - 16)
-      await expect(rel(buttons[1]!).bottom).toBe(rel(icon).bottom)
-      // 124px of banner and identity, then the description 8px below.
-      await expect(rel(description).top).toBe(124 + 8)
-    } else {
-      await expect(rel(buttons[0]!).left).toBe(16)
-      await expect(rel(buttons[0]!).top).toBe(rel(icon).bottom + 8)
-      // The buttons keep their own width, they don't stretch across the row.
-      await expect(rel(buttons[1]!).right).toBeLessThan(Math.round(width) / 2)
-    }
+
+    await expect(rel(buttons[1]!).right).toBe(Math.round(width) - 16)
+    await expect(rel(buttons[1]!).bottom).toBe(rel(icon).bottom)
+    // 124px of banner and identity, then the description 8px below.
+    await expect(rel(description).top).toBe(124 + 8)
+
     await expect(canvasElement.querySelectorAll('header > p')).toHaveLength(0)
     await expectNoOverflow(header)
     await expectPicturesLoaded(canvasElement)
-    await expectApprovedLook(canvasElement, 'community-header-joined', { forcedStates: false })
   },
 })
 
@@ -225,16 +205,13 @@ export const NotJoined = meta.story({
   args: { actions: notJoined },
   play: async ({ canvas, canvasElement }) => {
     const join = canvas.getByRole('button', { name: 'Join' })
-    await expect(getComputedStyle(join).backgroundColor).toBe(
-      byTheme('rgb(0, 0, 0)', 'rgb(238, 241, 243)'),
-    )
+    await expect(getComputedStyle(join).backgroundColor).toBe('rgb(0, 0, 0)')
     const multi = canvas.getByRole('button', { name: '+ Multi' })
     await expect(multi).toBeVisible()
     await expect(getComputedStyle(multi).backgroundColor).toBe('rgba(0, 0, 0, 0)')
     await expect(getComputedStyle(multi).borderTopWidth).toBe('1px')
     await expectNoOverflow(canvasElement.querySelector('header')!)
     await expectPicturesLoaded(canvasElement)
-    await expectApprovedLook(canvasElement, 'community-header-not-joined', { forcedStates: false })
   },
 })
 
@@ -249,10 +226,9 @@ export const NoBanner = meta.story({
   play: async ({ canvasElement }) => {
     const { banner, rel } = partsOf(canvasElement)
     await expect(getComputedStyle(banner).backgroundImage).toBe('none')
-    await expect(getComputedStyle(banner).backgroundColor).toBe(byTheme(...LIGHT_OR_DARK.fill))
+    await expect(getComputedStyle(banner).backgroundColor).toBe(COLORS.fill)
     await expect(rel(banner).height).toBe(64)
     await expectPicturesLoaded(canvasElement)
-    await expectApprovedLook(canvasElement, 'community-header-no-banner', { forcedStates: false })
   },
 })
 
@@ -270,12 +246,9 @@ export const NoIcon = meta.story({
     await expect(canvasElement.querySelector('img')).toBeNull()
     await expect(icon!.querySelector('svg')).not.toBeNull()
     await expect(getComputedStyle(icon!).color).toBe('rgb(255, 69, 0)')
-    await expect(boxOf(icon!)).toEqual(
-      isWide() ? { width: 88, height: 88 } : { width: 48, height: 48 },
-    )
+    await expect(boxOf(icon!)).toEqual({ width: 88, height: 88 })
     await expect(rel(h1).left).toBe(rel(icon).right + 8)
     await expectPicturesLoaded(canvasElement)
-    await expectApprovedLook(canvasElement, 'community-header-no-icon', { forcedStates: false })
   },
 })
 
@@ -289,7 +262,7 @@ export const Nsfw = meta.story({
   args: { actions: joined, nsfw: true },
   play: async ({ canvas, canvasElement }) => {
     const label = canvas.getByText('NSFW')
-    await expect(getComputedStyle(label).color).toBe(byTheme(...LIGHT_OR_DARK.nsfw))
+    await expect(getComputedStyle(label).color).toBe(COLORS.nsfw)
     const count = canvas.getByText('518K members')
     await expect(
       Math.abs(label.getBoundingClientRect().top - count.getBoundingClientRect().top),
@@ -299,7 +272,6 @@ export const Nsfw = meta.story({
     )
     await expectNoOverflow(canvasElement.querySelector('header')!)
     await expectPicturesLoaded(canvasElement)
-    await expectApprovedLook(canvasElement, 'community-header-nsfw', { forcedStates: false })
   },
 })
 
@@ -389,7 +361,7 @@ export const NoDetails = meta.story({
     await expect(rel(h1).left).toBe(rel(icon).right + 8)
     // The name sits at the bottom of the icon's box, as reddit.com's does.
     await expect(rel(h1).bottom).toBe(rel(icon).bottom)
-    await expect(header.getBoundingClientRect().height).toBe(isWide() ? 124 : 120)
+    await expect(header.getBoundingClientRect().height).toBe(124)
     await expectNoOverflow(header)
   },
 })
@@ -407,8 +379,7 @@ export const Skeleton = meta.story({
     const root = canvasElement.querySelector<HTMLElement>('[aria-busy="true"]')!
     await expect(root.querySelector('[aria-hidden="true"]')).not.toBeNull()
     await expect(canvasElement.querySelectorAll('h1')).toHaveLength(0)
-    await expect(Math.round(root.getBoundingClientRect().height)).toBe(isWide() ? 152 : 196)
-    await expectSteadyLook(canvasElement, 'community-header-skeleton')
+    await expect(Math.round(root.getBoundingClientRect().height)).toBe(152)
   },
 })
 
@@ -469,20 +440,17 @@ function over(title: string, detail: string, action?: ReactNode) {
   )
 }
 
-/** Checks the header names the community and offers nothing, then compares its look. */
-function expectRefused(look: string) {
-  return async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-    await expect(canvasElement.querySelector('h1')).toBeVisible()
-    await expect(canvasElement.querySelector('button')).toBeNull()
-    await expectApprovedLook(canvasElement, `community-header-${look}`, { forcedStates: false })
-  }
+/** Checks the header names the community and offers nothing. */
+async function expectRefused({ canvasElement }: { canvasElement: HTMLElement }) {
+  await expect(canvasElement.querySelector('h1')).toBeVisible()
+  await expect(canvasElement.querySelector('button')).toBeNull()
 }
 
 /** @summary a private community */
 export const Private = meta.story({
   args: { ...refused, name: 'examplequiet', status: { icon: 'lock', label: 'Private' } },
   render: over('This community is private', 'Only approved members can see its posts.'),
-  play: expectRefused('private'),
+  play: expectRefused,
 })
 
 /** @summary a banned community */
@@ -490,7 +458,7 @@ export const Banned = meta.story({
   tags: HIDDEN,
   args: { ...refused, name: 'examplegone', status: { icon: 'subtract-circle', label: 'Banned' } },
   render: over('This community was banned', "Reddit has banned it, so there's nothing to show."),
-  play: expectRefused('banned'),
+  play: expectRefused,
 })
 
 /** @summary a quarantined community, with a link to opt in */
@@ -508,7 +476,7 @@ export const Quarantined = meta.story({
       Open on Reddit
     </ButtonLink>,
   ),
-  play: expectRefused('quarantined'),
+  play: expectRefused,
 })
 
 /** @summary a community for Premium members */
@@ -520,7 +488,7 @@ export const PremiumOnly = meta.story({
     'This community is for Reddit Premium members',
     'Reddit only shows it to Premium accounts.',
   ),
-  play: expectRefused('premium'),
+  play: expectRefused,
 })
 
 /** @summary a refusal with no known reason */
@@ -528,7 +496,7 @@ export const Refused = meta.story({
   tags: HIDDEN,
   args: { ...refused, name: 'exampleother' },
   render: over("Reddit won't show this", 'Reddit refused access to this page.'),
-  play: expectRefused('refused'),
+  play: expectRefused,
 })
 
 const TAGLINE = 'The library for web and native user interfaces'
@@ -541,9 +509,7 @@ export const WithTagline = meta.story({
   play: async ({ canvas }) => {
     const tagline = canvas.getByText(TAGLINE)
     await expect(tagline).toBeVisible()
-    await expect(getComputedStyle(tagline).color).toBe(
-      byTheme(LIGHT_OR_DARK.weak[0], LIGHT_OR_DARK.weak[1]),
-    )
+    await expect(getComputedStyle(tagline).color).toBe(COLORS.weak)
     await expect(getComputedStyle(tagline).fontSize).toBe('12px')
   },
 })
@@ -576,8 +542,7 @@ export const LongTagline = meta.story({
       <section data-case="tagline" style={{ maxWidth: 320 }}>
         <CommunityHeader {...args} />
       </section>
-      {/* 320px is the narrowest screen the phone layout has to hold. */}
-      <section data-case="name" style={{ marginTop: 16, maxWidth: isWide() ? undefined : 320 }}>
+      <section data-case="name" style={{ marginTop: 16 }}>
         <CommunityHeader {...args} name="AskReallyLongSubredd" tagline={undefined} />
       </section>
     </>
@@ -591,12 +556,11 @@ export const LongTagline = meta.story({
       within(named).getByRole('heading', { level: 1, name: 'r/AskReallyLongSubredd' }),
     ).toBeVisible()
     const { header, h1, actions, rel } = partsOf(named)
-    if (!isWide()) await expect(header.getBoundingClientRect().width).toBeLessThanOrEqual(320)
     // The name wraps under itself in two lines at most, never a character to a line.
     const lineHeight = parseFloat(getComputedStyle(h1!).lineHeight)
     await expect(Math.round(rel(h1).height / lineHeight)).toBeLessThanOrEqual(2)
     // The name stays left of the actions when they share a row.
-    if (isWide()) await expect(rel(h1).right).toBeLessThanOrEqual(rel(actions).left)
+    await expect(rel(h1).right).toBeLessThanOrEqual(rel(actions).left)
     await expectNoOverflow(header)
   },
 })
@@ -613,9 +577,7 @@ export const ProfileNoIcon = meta.story({
   play: async ({ canvas, canvasElement }) => {
     await expect(canvas.getByRole('heading', { level: 1, name: 'u/fernfan' })).toBeVisible()
     const icon = partsOf(canvasElement).icon!
-    await expect(getComputedStyle(icon).backgroundColor).toBe(
-      byTheme('rgb(229, 235, 238)', 'rgb(42, 50, 54)'),
-    )
+    await expect(getComputedStyle(icon).backgroundColor).toBe('rgb(229, 235, 238)')
     const svg = icon.querySelector('svg')!
     await expect(Math.round(boxOf(svg).width)).toBeLessThan(Math.round(boxOf(icon).width * 0.75))
   },

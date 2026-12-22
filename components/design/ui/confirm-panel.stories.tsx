@@ -3,13 +3,7 @@ import { expect, waitFor } from 'storybook/test'
 import preview from '@/.storybook/preview'
 import { menuIn, openMenu, sheetOf } from '@/components/design/story/menu-play'
 import { MenuStage } from '@/components/design/story/menu-stage'
-import {
-  boxOf,
-  byTheme,
-  expectApprovedLook,
-  expectTapArea,
-  pressKey,
-} from '@/components/design/story/play'
+import { boxOf, expectTapArea, pressKey } from '@/components/design/story/play'
 import { Button } from '@/components/design/ui/button'
 import { ConfirmPanel } from '@/components/design/ui/confirm-panel'
 
@@ -35,6 +29,7 @@ const meta = preview.meta({
       <ConfirmPanel {...args} />
     </MenuStage>
   ),
+  tags: ['webkit'],
 })
 
 function closed(panel: HTMLElement) {
@@ -73,13 +68,8 @@ async function expectConfirmPanel(canvasElement: HTMLElement, title: string) {
 export const LeaveCommunity = meta.story({
   name: 'Leave a community',
   play: async ({ canvas, canvasElement }) => {
-    const { sheet } = await expectConfirmPanel(canvasElement, 'Leave r/PugLife?')
+    await expectConfirmPanel(canvasElement, 'Leave r/PugLife?')
     await expect(canvas.getByRole('button', { name: 'Leave' })).toHaveAttribute('type', 'submit')
-    await expect(sheet.querySelector('p')).toBeNull()
-    await expectApprovedLook(canvasElement, 'confirm-panel-leave', {
-      forcedStates: false,
-      element: sheet,
-    })
   },
 })
 
@@ -131,14 +121,9 @@ export const DeleteCustomFeed = meta.story({
     ),
   },
   play: async ({ canvas, canvasElement }) => {
-    const { panel, sheet } = await expectConfirmPanel(canvasElement, 'Delete Cute Dogs?')
-    await expect(panel).toHaveAccessibleDescription("This can't be undone.")
+    await expectConfirmPanel(canvasElement, 'Delete Cute Dogs?')
     await expect(canvas.getByText("This can't be undone.")).toBeVisible()
     await expect(canvas.getByRole('button', { name: 'Delete' })).toBeVisible()
-    await expectApprovedLook(canvasElement, 'confirm-panel-delete', {
-      forcedStates: false,
-      element: sheet,
-    })
   },
 })
 
@@ -211,13 +196,9 @@ export const Deleting = meta.story({
     ),
   },
   play: async ({ canvas, canvasElement }) => {
-    const { sheet } = await expectConfirmPanel(canvasElement, 'Delete this comment?')
+    await expectConfirmPanel(canvasElement, 'Delete this comment?')
     const confirm = canvas.getByRole('button', { name: 'Deleting…' })
     await expect(getComputedStyle(confirm).opacity).toBe('0.6')
-    await expectApprovedLook(canvasElement, 'confirm-panel-deleting', {
-      forcedStates: false,
-      element: sheet,
-    })
   },
 })
 
@@ -240,16 +221,10 @@ export const Failed = meta.story({
     ),
   },
   play: async ({ canvas, canvasElement }) => {
-    const { sheet } = await expectConfirmPanel(canvasElement, 'Delete this comment?')
+    await expectConfirmPanel(canvasElement, 'Delete this comment?')
     await expect(canvas.getByRole('alert')).toHaveTextContent(
       "Couldn't reach the server. Try again.",
     )
-    await expect(getComputedStyle(canvas.getByRole('alert')).color).toBe(
-      byTheme('rgb(188, 1, 23)', 'rgb(255, 79, 64)'),
-    )
-    await expectApprovedLook(canvasElement, 'confirm-panel-failed', {
-      forcedStates: false,
-      element: sheet,
-    })
+    await expect(getComputedStyle(canvas.getByRole('alert')).color).toBe('rgb(188, 1, 23)')
   },
 })

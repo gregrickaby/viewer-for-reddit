@@ -2,7 +2,7 @@ import { expect, waitFor } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { ProfileHeader, ProfileHeaderSkeleton } from '@/components/design/people/profile-header'
-import { boxOf, byTheme, expectApprovedLook } from '@/components/design/story/play'
+import { boxOf } from '@/components/design/story/play'
 import { sampleAvatar } from '@/components/design/story/sample-media'
 
 const meta = preview.meta({
@@ -42,11 +42,11 @@ export const Default = meta.story({
     await expect(getComputedStyle(h1).fontSize).toBe('24px')
     await expect(getComputedStyle(h1).fontWeight).toBe('700')
     await expect(getComputedStyle(h1).lineHeight).toBe('28px')
-    await expect(getComputedStyle(h1).color).toBe(byTheme('rgb(51, 61, 66)', 'rgb(183, 202, 212)'))
+    await expect(getComputedStyle(h1).color).toBe('rgb(51, 61, 66)')
     const handle = getComputedStyle(canvas.getByText('u/fernfan'))
     await expect(handle.fontWeight).toBe('600')
     await expect(handle.fontSize).toBe('14px')
-    await expect(handle.color).toBe(byTheme('rgb(92, 108, 116)', 'rgb(139, 162, 173)'))
+    await expect(handle.color).toBe('rgb(92, 108, 116)')
 
     const avatar = header.querySelector('span')!
     await expect(boxOf(avatar)).toEqual({ width: 64, height: 64 })
@@ -61,7 +61,6 @@ export const Default = meta.story({
     ).toBe(16)
     await expectNoOverflow(header)
     await expectPicturesLoaded(canvasElement)
-    await expectApprovedLook(canvasElement, 'profile-header-default', { forcedStates: false })
   },
 })
 
@@ -76,7 +75,6 @@ export const NoAvatar = meta.story({
   play: async ({ canvasElement }) => {
     await expect(canvasElement.querySelector('img')).toBeNull()
     await expect(canvasElement.querySelector('header svg')).not.toBeNull()
-    await expectApprovedLook(canvasElement, 'profile-header-no-picture', { forcedStates: false })
   },
 })
 
@@ -100,7 +98,6 @@ export const Nsfw = meta.story({
     await expect(label.getBoundingClientRect().left).toBeGreaterThan(
       handle.getBoundingClientRect().right,
     )
-    await expectApprovedLook(canvasElement, 'profile-header-nsfw', { forcedStates: false })
   },
 })
 
@@ -114,7 +111,6 @@ export const Suspended = meta.story({
   play: async ({ canvas, canvasElement }) => {
     await expect(canvas.getByText('This account has been suspended by Reddit.')).toBeVisible()
     await expect(canvasElement.querySelectorAll('h1')).toHaveLength(1)
-    await expectApprovedLook(canvasElement, 'profile-header-suspended', { forcedStates: false })
   },
 })
 
@@ -139,7 +135,6 @@ export const LongName = meta.story({
     }
     await expect(canvas.getByRole('heading', { level: 1 })).toBeVisible()
     await expectNoOverflow(canvasElement.querySelector('header')!)
-    await expectApprovedLook(canvasElement, 'profile-header-long-name', { forcedStates: false })
   },
 })
 

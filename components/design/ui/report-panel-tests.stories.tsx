@@ -12,7 +12,7 @@ import { ReportPanel, type ReportPanelFormProps } from '@/components/design/ui/r
 
 const meta = preview.meta({
   title: 'Tests/Report panel',
-  tags: ['!dev', '!autodocs', '!manifest'],
+  tags: ['!dev', '!autodocs', '!manifest', 'webkit'],
   component: ReportPanel as (props: ReportPanelFormProps) => ReactNode,
   parameters: { layout: 'fullscreen' },
   args: {

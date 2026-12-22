@@ -2,7 +2,7 @@ import { expect, within } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { PullRefresh } from '@/components/design/feed/pull-refresh'
-import { boxOf, byTheme } from '@/components/design/story/play'
+import { boxOf } from '@/components/design/story/play'
 
 /** The part of a story that shows one case. */
 function caseOf(canvasElement: HTMLElement, name: string) {
@@ -14,8 +14,8 @@ const meta = preview.meta({
   component: PullRefresh,
 })
 
-const TEXT_1 = ['rgb(24, 28, 31)', 'rgb(238, 241, 243)'] as const
-const TEXT_2 = ['rgb(92, 108, 116)', 'rgb(139, 162, 173)'] as const
+const TEXT_1 = 'rgb(24, 28, 31)'
+const TEXT_2 = 'rgb(92, 108, 116)'
 
 /** The gap's parts, as the page draws them. */
 function partsOf(canvasElement: HTMLElement) {
@@ -62,7 +62,7 @@ export const Pulling = meta.story({
       await expect(boxOf(gap).height).toBe(40)
       await expect(gap).toHaveAttribute('aria-hidden', 'true')
       await expect(within(pulling).getByText('Pull to refresh')).toBeVisible()
-      await expect(getComputedStyle(gap).color).toBe(byTheme(...TEXT_2))
+      await expect(getComputedStyle(gap).color).toBe(TEXT_2)
       await expect(getComputedStyle(gap).fontSize).toBe('14px')
       await expect(getComputedStyle(gap).lineHeight).toBe('20px')
       await expect(getComputedStyle(ring!).width).toBe('24px')
@@ -75,9 +75,9 @@ export const Pulling = meta.story({
       const { gap, arc } = partsOf(ready)
       await expect(boxOf(gap).height).toBe(64)
       await expect(within(ready).getByText('Let go to refresh')).toBeVisible()
-      await expect(getComputedStyle(gap).color).toBe(byTheme(...TEXT_1))
+      await expect(getComputedStyle(gap).color).toBe(TEXT_1)
       await expect(getComputedStyle(gap).fontWeight).toBe('600')
-      await expect(getComputedStyle(arc!).stroke).toBe(byTheme(...TEXT_1))
+      await expect(getComputedStyle(arc!).stroke).toBe(TEXT_1)
       await expect(arc).toHaveAttribute('stroke-dasharray', '100 0')
     }
 
@@ -98,7 +98,7 @@ export const Pulling = meta.story({
       await expect(within(updated).getByText('Updated')).toBeVisible()
       await expect(gap.querySelectorAll('svg')).toHaveLength(1)
       await expect(gap.querySelector('circle')).toBeNull()
-      await expect(getComputedStyle(gap).color).toBe(byTheme(...TEXT_2))
+      await expect(getComputedStyle(gap).color).toBe(TEXT_2)
     }
   },
 })

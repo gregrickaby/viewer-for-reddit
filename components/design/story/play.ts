@@ -2,22 +2,6 @@ import { GLOBALS_UPDATED } from 'storybook/internal/core-events'
 import { addons } from 'storybook/preview-api'
 import { expect, waitFor } from 'storybook/test'
 
-/** The theme this story really rendered in, read from the page, not from the run's settings. */
-export function currentTheme(): 'light' | 'dark' {
-  const theme = document.documentElement.dataset.theme
-  // The theme decorator sets `data-theme` in an effect, so a play function that starts first
-  // sees none, and the page follows the device like "system".
-  if (theme === undefined || theme === 'system') {
-    return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
-  }
-  return theme === 'dark' ? 'dark' : 'light'
-}
-
-/** Picks the expected value for the theme being tested, so color checks hold in light and dark. */
-export function byTheme<T>(light: T, dark: T): T {
-  return currentTheme() === 'dark' ? dark : light
-}
-
 /** True on a touch screen, where the 44px tap areas apply. */
 export function isCoarsePointer(): boolean {
   return matchMedia('(pointer: coarse)').matches
@@ -85,108 +69,10 @@ function hasForcedRules() {
  * stylesheets only once the story has finished, which is after `play`, so the rewrite is
  * triggered here.
  */
-async function settleForcedStates(canvasElement: HTMLElement) {
+export async function settleForcedStates(canvasElement: HTMLElement) {
   await waitFor(() => expect(canvasElement.querySelector('[class*="pseudo-"]')).not.toBeNull())
   addons.getChannel().emit(GLOBALS_UPDATED)
   await waitFor(() => expect(hasForcedRules()).toBe(true))
-}
-
-/** The computed value of one property on a cell and everything inside it. */
-function styleOf(cell: Element, property: 'backgroundColor' | 'outlineStyle') {
-  return [cell, ...cell.querySelectorAll('*')]
-    .map((element) => getComputedStyle(element)[property])
-    .join('|')
-}
-
-/**
- * In a state table, a Pressed cell must differ from the Normal cell in its fill, and a Focused
- * cell in its outline. It fails when the addon did nothing, so a screenshot cannot pass with
- * the forced states missing. Pass `pressed: false` for a part that has no pressed change.
- */
-function expectForcedStatesShow(canvasElement: HTMLElement, pressed: boolean) {
-  const rows = [...canvasElement.querySelectorAll('tbody tr')]
-  const differs = (state: string, property: 'backgroundColor' | 'outlineStyle') =>
-    rows.some((row) => {
-      const normal = row.querySelector('[data-state="normal"] :is(button, a)')?.closest('td')
-      const forced = row.querySelector(`[data-state="${state}"] :is(button, a)`)?.closest('td')
-      return !!normal && !!forced && styleOf(normal, property) !== styleOf(forced, property)
-    })
-  if (pressed) expect(differs('pressed', 'backgroundColor')).toBe(true)
-  expect(differs('focused', 'outlineStyle')).toBe(true)
-}
-
-/**
- * True where `expectApprovedLook` compares a picture: the Vitest run that checks screenshots,
- * in Chromium on a desktop screen. A story that prepares for the picture does so only then.
- */
-export function comparesLooks(): boolean {
-  return (
-    !!import.meta.env.SB_SCREENSHOTS &&
-    !isCoarsePointer() &&
-    navigator.userAgent.includes('Chrome/')
-  )
-}
-
-/**
- * Compares what the story drew with the screenshot the owner approved, for the theme being
- * tested. It runs only in the Vitest run that compares screenshots, in Chromium on a desktop
- * screen, and does nothing in the Storybook UI. Baselines live in `__screenshots__` next to
- * the stories; `npm run test:storybook:update` rewrites them. A story that isn't a table of
- * forced states passes `forcedStates: false`, and one that opens over the page passes `element`
- * to photograph that instead of the canvas's first child. `allowedPixels` is how many pixels may
- * differ, for a story whose photos Chromium shrinks slightly differently from run to run.
- */
-export async function expectApprovedLook(
-  canvasElement: HTMLElement,
-  name: string,
-  {
-    forcedStates = true,
-    pressed = true,
-    element,
-    allowedPixels = 0,
-  }: { forcedStates?: boolean; pressed?: boolean; element?: Element; allowedPixels?: number } = {},
-) {
-  if (!comparesLooks()) return
-  const [{ expect: browserExpect }, { page }] = await Promise.all([
-    import('vitest'),
-    import('vitest/browser'),
-  ])
-  await document.fonts.ready
-  if (forcedStates) {
-    await settleForcedStates(canvasElement)
-    expectForcedStatesShow(canvasElement, pressed)
-  }
-  // The width of the scrollbar gutter follows the Mac's scrollbar setting, which would move a
-  // centered panel by half a pixel.
-  const { scrollbarGutter } = document.documentElement.style
-  document.documentElement.style.scrollbarGutter = 'auto'
-  const target = element ?? canvasElement.firstElementChild!
-  const windowSize = { width: innerWidth, height: innerHeight }
-  try {
-    // A picture of an element taller than the window is blank below the window, so the window
-    // grows to hold the element first.
-    if (target.getBoundingClientRect().bottom > innerHeight) {
-      const needed = Math.ceil(target.getBoundingClientRect().bottom + scrollY)
-      await page.viewport(windowSize.width, needed)
-      await document.fonts.ready
-      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-      if (target.getBoundingClientRect().bottom > innerHeight) {
-        throw new Error(
-          `${name}: the element ends at ${Math.ceil(target.getBoundingClientRect().bottom)}px, below the ${innerHeight}px window, so its picture would be cut.`,
-        )
-      }
-    }
-    await browserExpect
-      .element(page.elementLocator(target))
-      .toMatchScreenshot(`${name}-${currentTheme()}`, {
-        comparatorOptions: { allowedMismatchedPixels: allowedPixels },
-      })
-  } finally {
-    document.documentElement.style.scrollbarGutter = scrollbarGutter
-    if (innerHeight !== windowSize.height) {
-      await page.viewport(windowSize.width, windowSize.height)
-    }
-  }
 }
 
 /**
@@ -244,8 +130,7 @@ export function setInteractive(on: boolean) {
 /**
  * Runs the steps of a check that change what the screen shows: opening or closing a cover,
  * pressing play, turning a page. A story a person opens never leaves its named state while it
- * loads, so these run only in the hidden test stories, which also compare the pictures taken
- * after the steps. The steps before the call run everywhere.
+ * loads, so these run only in the hidden test stories. The steps before the call run everywhere.
  */
 export async function interact(run: () => Promise<void>) {
   if (interactive) await run()
@@ -260,26 +145,6 @@ export function withMoves<Context>(play: (context: Context) => Promise<void>) {
     } finally {
       setInteractive(false)
     }
-  }
-}
-
-/**
- * Holds every CSS animation at its first frame and nothing focused or hovered, so a looping
- * story's picture is the same every run, then compares the approved look and lets the animations
- * run again.
- */
-export async function expectSteadyLook(canvasElement: HTMLElement, name: string) {
-  ;(document.activeElement as HTMLElement | null)?.blur()
-  const turns = document.getAnimations().filter((animation) => animation instanceof CSSAnimation)
-  for (const animation of turns) {
-    animation.pause()
-    animation.currentTime = 0
-  }
-  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-  try {
-    await expectApprovedLook(canvasElement, name, { forcedStates: false })
-  } finally {
-    for (const animation of turns) animation.play()
   }
 }
 

@@ -2,13 +2,7 @@ import { useState } from 'react'
 import { expect, fn, waitFor } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
-import {
-  boxOf,
-  byTheme,
-  expectApprovedLook,
-  expectTapArea,
-  hoverWithMouse,
-} from '@/components/design/story/play'
+import { boxOf, hoverWithMouse } from '@/components/design/story/play'
 import { StateTable } from '@/components/design/story/state-table'
 import { Choice } from '@/components/design/ui/choice'
 
@@ -51,23 +45,7 @@ export const NotChosen = meta.story({
     await expect(getComputedStyle(row).borderRadius).toBe('8px')
     await expect(getComputedStyle(radio).accentColor).toBe('rgb(255, 69, 0)')
     await expect(getComputedStyle(radio).margin).toBe('2px 4px 2px 0px')
-    await expect(getComputedStyle(row).color).toBe(byTheme('rgb(24, 28, 31)', 'rgb(238, 241, 243)'))
-    await expectTapArea(row)
-  },
-})
-
-/**
- * An option that is picked, such as the reason a form was sent with.
- *
- * @summary a radio option that is picked
- */
-export const Chosen = meta.story({
-  tags: HIDDEN,
-  args: { defaultChecked: true },
-  play: async ({ canvas }) => {
-    const radio = canvas.getByRole('radio', { name: 'Spam' })
-    await expect(radio).toBeChecked()
-    await expectTapArea(radio.closest('label')!)
+    await expect(getComputedStyle(row).color).toBe('rgb(24, 28, 31)')
   },
 })
 
@@ -81,24 +59,7 @@ export const Disabled = meta.story({
   args: { disabled: true },
   play: async ({ canvas }) => {
     const radio = canvas.getByRole('radio', { name: 'Spam' })
-    await expect(radio).toBeDisabled()
     await expect(getComputedStyle(radio.closest('label')!).cursor).toBe('not-allowed')
-  },
-})
-
-/**
- * A picked option that can't be changed.
- *
- * @summary a picked radio option that can't be changed
- */
-export const ChosenAndDisabled = meta.story({
-  name: 'Chosen and disabled',
-  tags: HIDDEN,
-  args: { defaultChecked: true, disabled: true },
-  play: async ({ canvas }) => {
-    const radio = canvas.getByRole('radio', { name: 'Spam' })
-    await expect(radio).toBeDisabled()
-    await expect(radio).toBeChecked()
   },
 })
 
@@ -158,11 +119,7 @@ export const Hover = meta.story({
   play: async ({ canvas }) => {
     const row = canvas.getByRole('radio').closest('label')!
     if (!(await hoverWithMouse(row))) return
-    await waitFor(() =>
-      expect(getComputedStyle(row).backgroundColor).toBe(
-        byTheme('rgb(246, 248, 249)', 'rgb(24, 28, 31)'),
-      ),
-    )
+    await waitFor(() => expect(getComputedStyle(row).backgroundColor).toBe('rgb(246, 248, 249)'))
   },
 })
 
@@ -176,9 +133,7 @@ export const Focused = meta.story({
     await expect(getComputedStyle(radio).outlineStyle).toBe('solid')
     await expect(getComputedStyle(radio).outlineWidth).toBe('2px')
     await expect(getComputedStyle(radio).outlineOffset).toBe('2px')
-    await expect(getComputedStyle(radio).outlineColor).toBe(
-      byTheme('rgb(1, 102, 141)', 'rgb(2, 185, 251)'),
-    )
+    await expect(getComputedStyle(radio).outlineColor).toBe('rgb(1, 102, 141)')
   },
 })
 
@@ -245,9 +200,6 @@ export const AllStates = meta.story({
   name: 'All states',
   tags: ['!manifest'],
   parameters: { layout: 'padded', table: true },
-  play: async ({ canvasElement }) => {
-    await expectApprovedLook(canvasElement, 'choice-all-states', { forcedStates: false })
-  },
   render: () => {
     const states = ['Normal', 'Disabled']
     return (

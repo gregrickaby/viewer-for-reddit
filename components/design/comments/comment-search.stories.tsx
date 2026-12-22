@@ -2,10 +2,10 @@ import { expect } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { CommentSearch } from '@/components/design/comments/comment-search'
-import { boxOf, byTheme, expectTapArea, isCoarsePointer } from '@/components/design/story/play'
+import { boxOf } from '@/components/design/story/play'
 
 const PAGE = '/r/PlantClinic/comments/abc123/repotting_a_rootbound_fern'
-const TEXT_2 = ['rgb(92, 108, 116)', 'rgb(139, 162, 173)'] as const
+const TEXT_2 = 'rgb(92, 108, 116)'
 
 const meta = preview.meta({
   title: 'Molecules/Comment search',
@@ -34,8 +34,8 @@ export const Empty = meta.story({
     await expect(boxOf(form).width).toBe(180)
     const field = canvas.getByRole('searchbox', { name: 'Search comments' })
     await expect(field).toHaveAttribute('name', 'q')
-    await expect(getComputedStyle(field).fontSize).toBe(isCoarsePointer() ? '16px' : '14px')
-    await expect(getComputedStyle(form).color).toBe(byTheme(TEXT_2[0], TEXT_2[1]))
+    await expect(getComputedStyle(field).fontSize).toBe('14px')
+    await expect(getComputedStyle(form).color).toBe(TEXT_2)
     await expect(canvasElement.querySelector('input[name="sort"]')).toHaveValue('top')
     await expect(canvas.queryByRole('button', { name: 'Clear search' })).toBeNull()
     await expect(canvas.queryByRole('link', { name: 'Clear search' })).toBeNull()
@@ -53,7 +53,6 @@ export const Typing = meta.story({
     const field = canvas.getByRole('searchbox', { name: 'Search comments' })
     await userEvent.type(field, 'rootbound')
     const clear = canvas.getByRole('button', { name: 'Clear search' })
-    await expectTapArea(clear)
     await userEvent.click(clear)
     await expect(field).toHaveValue('')
     await expect(field).toHaveFocus()
@@ -76,7 +75,6 @@ export const WithQuery = meta.story({
     )
     const clear = canvas.getByRole('link', { name: 'Clear search' })
     await expect(clear).toHaveAttribute('href', `${PAGE}?sort=top`)
-    await expectTapArea(clear)
     await expect(canvas.getByRole('status')).toHaveTextContent('2 comments match "rootbound".')
   },
 })

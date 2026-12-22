@@ -2,13 +2,11 @@ import { expect } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { PostCard } from '@/components/design/post/post-card'
-import { boxOf, byTheme } from '@/components/design/story/play'
+import { boxOf } from '@/components/design/story/play'
 import {
   type Canvas,
   QUESTION,
-  expectCardLook,
   gap,
-  isWide,
   mergedStory,
   recordClicks,
   text,
@@ -34,7 +32,6 @@ async function expectNotice(
   text: string,
   flair: boolean,
 ) {
-  const wide = isWide()
   const notice = canvas.getByText(text)
   const style = getComputedStyle(notice)
   const heading = canvasElement.querySelector('h2')!
@@ -44,17 +41,17 @@ async function expectNotice(
   const icon = notice.querySelector('svg')!
   await expect(boxOf(icon)).toEqual({ width: 24, height: 24 })
   await expect(icon).toHaveAttribute('aria-hidden', 'true')
-  await expect(getComputedStyle(icon).color).toBe(byTheme('rgb(24, 28, 31)', 'rgb(238, 241, 243)'))
+  await expect(getComputedStyle(icon).color).toBe('rgb(24, 28, 31)')
   await expect(style.columnGap).toBe('16px')
   await expect(boxOf(notice)).toEqual({
-    width: wide ? 588 : window.innerWidth - 32,
+    width: 588,
     height: 56,
   })
-  await expect(style.color).toBe(byTheme('rgb(92, 108, 116)', 'rgb(139, 162, 173)'))
+  await expect(style.color).toBe('rgb(92, 108, 116)')
   await expect(style.borderTopWidth).toBe('1px')
   await expect(style.paddingLeft).toBe('15px')
   await expect(style.fontSize).toBe('14px')
-  await expect(gap(above, notice)).toBe(flair ? (wide ? 14 : 8) : wide ? 8 : 4)
+  await expect(gap(above, notice)).toBe(flair ? 14 : 8)
   await expect(gap(notice, canvasElement.querySelector('footer button')!)).toBe(8)
   await expect(
     canvasElement.querySelector('div[class*="media"], span[class*="coverFrame"]'),
@@ -84,7 +81,6 @@ const removedCases: Case[] = [
     check: async ({ canvas, canvasElement }) => {
       await expect(canvasElement.textContent).not.toContain('pressed the lever')
       await expectNotice(canvas, canvasElement, 'Post deleted', false)
-      await expectCardLook(canvasElement, 'post-card-deleted-text')
     },
   },
   {
@@ -93,7 +89,6 @@ const removedCases: Case[] = [
     check: async ({ canvas, canvasElement }) => {
       await expect(canvasElement.textContent).not.toContain('pressed the lever')
       await expectNotice(canvas, canvasElement, 'Post removed', false)
-      await expectCardLook(canvasElement, 'post-card-removed-text')
     },
   },
   {
@@ -102,7 +97,6 @@ const removedCases: Case[] = [
     check: async ({ canvas, canvasElement }) => {
       await expect(canvas.queryByAltText(sampleImage('4-3').alt)).toBeNull()
       await expectNotice(canvas, canvasElement, 'Post removed', false)
-      await expectCardLook(canvasElement, 'post-card-removed-image')
     },
   },
   {
@@ -120,7 +114,6 @@ const removedCases: Case[] = [
       await expect(canvasElement.querySelector('a[target="_blank"]:not([popover] *)')).toBeNull()
       await expect(canvasElement.textContent).not.toContain('example.com')
       await expectNotice(canvas, canvasElement, 'Post deleted', true)
-      await expectCardLook(canvasElement, 'post-card-deleted-link-with-flair')
     },
   },
   {
@@ -140,7 +133,6 @@ const removedCases: Case[] = [
       await expect(canvasElement.querySelector('summary')).toBeNull()
       await expect(canvas.queryByText(/^View /)).toBeNull()
       await expectNotice(canvas, canvasElement, 'Post removed', false)
-      await expectCardLook(canvasElement, 'post-card-removed-nsfw-spoiler')
     },
   },
 ]

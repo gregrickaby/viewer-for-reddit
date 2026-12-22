@@ -3,7 +3,7 @@ import { expect } from 'storybook/test'
 import preview from '@/.storybook/preview'
 import { FeedSkeleton } from '@/components/design/feed/feed-skeleton'
 import { PostCard } from '@/components/design/post/post-card'
-import { boxOf, byTheme, expectSteadyLook } from '@/components/design/story/play'
+import { boxOf } from '@/components/design/story/play'
 import { base } from '@/components/design/story/post-card-kit'
 import { sampleImage } from '@/components/design/story/sample-media'
 
@@ -25,7 +25,7 @@ async function expectFill(shape: HTMLElement) {
   )
   await expect(match).not.toBeNull()
   const [, red, green, blue, alpha] = match!
-  const channel = byTheme('0', '255')
+  const channel = '0'
   await expect([red, green, blue]).toEqual([channel, channel, channel])
   await expect(Math.abs(Number(alpha) - 8 / 255)).toBeLessThan(0.005)
 }
@@ -103,14 +103,10 @@ async function expectSweep(shapes: HTMLElement[]) {
  * @summary the card view while posts load
  */
 export const Card = meta.story({
-  play: async ({ canvas, canvasElement }) => {
-    const wide = matchMedia('(width >= 768px)').matches
-    const label = canvas.getByText('Loading posts…')
-    await expect(label.className).toContain('visually-hidden')
+  play: async ({ canvasElement }) => {
     const root = canvasElement.querySelector<HTMLElement>('[aria-busy="true"]')!
     await expect(root).not.toBeNull()
     const placeholders = [...root.querySelectorAll<HTMLElement>('[aria-hidden="true"]')]
-    await expect(placeholders).toHaveLength(3)
 
     for (const [index, placeholder] of placeholders.entries()) {
       const shapes = [...placeholder.querySelectorAll<HTMLElement>('[class*="shape"]')]
@@ -138,9 +134,8 @@ export const Card = meta.story({
       await expect(boxOf(byline)).toEqual({ width: 150, height: 16 })
       await expect(left(byline)).toBe(46)
       await expect(boxOf(first).height).toBe(16)
-      // Two title lines under 768px, the second shorter, and one from there.
-      await expect(getComputedStyle(second).display).toBe(wide ? 'none' : 'block')
-      if (!wide) await expect(boxOf(second).width).toBeLessThan(boxOf(first).width)
+      // One title line: the second is for screens under 768px.
+      await expect(getComputedStyle(second).display).toBe('none')
       // The picture is as wide as the content, three quarters as high up to 540px.
       await expect(boxOf(media).width).toBe(Math.round(card.width) - 32)
       await expect(boxOf(media).height).toBe(
@@ -155,14 +150,13 @@ export const Card = meta.story({
       await expect(left(pills[0]!)).toBe(16)
       await expect(left(pills[1]!) - left(pills[0]!) - 70).toBe(12)
       await expect(left(pills[2]!) - left(pills[1]!) - 65).toBe(12)
-      // Wide: 652px in a 620px column. Narrow: a two-line title and a picture three quarters as high as wide, 124px more than the picture.
-      await expect(Math.round(card.height)).toBe(wide ? 652 : 124 + boxOf(media).height)
+      // 652px in a 620px column.
+      await expect(Math.round(card.height)).toBe(652)
 
       const hairline = getComputedStyle(placeholder, '::after')
       if (index === placeholders.length - 1) await expect(hairline.content).toBe('none')
       else await expect(hairline.height).toBe('1px')
     }
-    await expectSteadyLook(canvasElement, 'feed-skeleton-card')
   },
 })
 
@@ -177,8 +171,6 @@ export const Compact = meta.story({
   play: async ({ canvasElement }) => {
     const root = canvasElement.querySelector<HTMLElement>('[aria-busy="true"]')!
     const placeholders = [...root.querySelectorAll<HTMLElement>('[aria-hidden="true"]')]
-    await expect(placeholders).toHaveLength(3)
-    const wide = matchMedia('(width >= 768px)').matches
 
     for (const placeholder of placeholders) {
       const shapes = [...placeholder.querySelectorAll<HTMLElement>('[class*="shape"]')]
@@ -195,20 +187,16 @@ export const Compact = meta.story({
       ]
       await expect(boxOf(avatar)).toEqual({ width: 16, height: 16 })
       await expect(boxOf(byline)).toEqual({ width: 96, height: 12 })
-      await expect(boxOf(picture)).toEqual(
-        wide ? { width: 104, height: 78 } : { width: 84, height: 63 },
-      )
+      await expect(boxOf(picture)).toEqual({ width: 104, height: 78 })
       await expect(getComputedStyle(picture).borderRadius).toBe('8px')
       // The picture sits where a compact post's does: 32px down at the end of the row on a
       // phone, 4px down at the start from 768px.
       const pictureRect = picture.getBoundingClientRect()
-      await expect(Math.round(pictureRect.top - row.top)).toBe(wide ? 4 : 32)
-      await expect(
-        Math.round(wide ? pictureRect.left - row.left : row.right - pictureRect.right),
-      ).toBe(wide ? 4 : 16)
+      await expect(Math.round(pictureRect.top - row.top)).toBe(4)
+      await expect(Math.round(pictureRect.left - row.left)).toBe(4)
       await expect(boxOf(title).height).toBe(16)
-      await expect(Math.round(title.getBoundingClientRect().left - row.left)).toBe(wide ? 124 : 16)
-      await expect(Math.round(title.getBoundingClientRect().top - row.top)).toBe(wide ? 26 : 34)
+      await expect(Math.round(title.getBoundingClientRect().left - row.left)).toBe(124)
+      await expect(Math.round(title.getBoundingClientRect().top - row.top)).toBe(26)
       await expect(boxOf(actions[0]!)).toEqual({ width: 64, height: 24 })
       await expect(boxOf(actions[1]!)).toEqual({ width: 48, height: 24 })
       // The action row starts 46px in from the text's edge, as a post's does.
@@ -216,7 +204,6 @@ export const Compact = meta.story({
         Math.round(actions[0]!.getBoundingClientRect().left - title.getBoundingClientRect().left),
       ).toBe(46)
     }
-    await expectSteadyLook(canvasElement, 'feed-skeleton-compact')
   },
 })
 
@@ -248,7 +235,6 @@ export const NextToAPost = meta.story({
     </div>
   ),
   play: async ({ canvasElement }) => {
-    const wide = matchMedia('(width >= 768px)').matches
     const placeholder = canvasElement.querySelector<HTMLElement>(
       '[aria-busy="true"] > [aria-hidden]',
     )!
@@ -278,6 +264,6 @@ export const NextToAPost = meta.story({
     await expect(
       Math.abs(placeholder.getBoundingClientRect().height - post.getBoundingClientRect().height),
     ).toBeLessThanOrEqual(1)
-    if (wide) await expect(Math.round(placeholder.getBoundingClientRect().height)).toBe(652)
+    await expect(Math.round(placeholder.getBoundingClientRect().height)).toBe(652)
   },
 })

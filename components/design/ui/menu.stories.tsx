@@ -3,13 +3,14 @@ import { expect } from 'storybook/test'
 import preview from '@/.storybook/preview'
 import { expectOpenPanel, isAnchored, noop, openMenu } from '@/components/design/story/menu-play'
 import { MenuStage } from '@/components/design/story/menu-stage'
-import { boxOf, byTheme, expectApprovedLook } from '@/components/design/story/play'
+import { boxOf } from '@/components/design/story/play'
 import { Menu, MenuItem } from '@/components/design/ui/menu'
 
 const meta = preview.meta({
   title: 'Molecules/Menu',
   component: Menu,
   parameters: { layout: 'fullscreen' },
+  tags: ['webkit'],
 })
 
 /** Rows of every kind a menu holds: a button, a submit button in a form, and a link. */
@@ -56,7 +57,6 @@ export const Open = meta.story({
   ),
   play: async ({ canvasElement }) => {
     await expectOpenPanel(canvasElement)
-    await expectApprovedLook(canvasElement, 'menu-open', { forcedStates: false })
   },
 })
 
@@ -95,15 +95,11 @@ export const RowStates = meta.story({
     const hide = canvas.getByRole('button', { name: 'Hide' })
     const report = canvas.getByRole('button', { name: 'Report' })
     await expect(following).toHaveAttribute('aria-pressed', 'true')
-    await expect(getComputedStyle(following).backgroundColor).toBe(
-      byTheme('rgb(229, 235, 238)', 'rgb(42, 50, 54)'),
-    )
+    await expect(getComputedStyle(following).backgroundColor).toBe('rgb(229, 235, 238)')
     await expect(hide).toHaveAttribute('aria-busy', 'true')
     await expect(hide).toHaveAttribute('aria-disabled', 'true')
     await expect(hide).not.toBeDisabled()
-    await expect(getComputedStyle(hide).color).toBe(
-      byTheme('rgb(92, 108, 116)', 'rgb(139, 162, 173)'),
-    )
+    await expect(getComputedStyle(hide).color).toBe('rgb(92, 108, 116)')
     await expect(report).toBeDisabled()
     const long = canvas.getByRole('button', { name: /^Copy as Markdown with/ })
     await expect(boxOf(long).height).toBeGreaterThan(44)

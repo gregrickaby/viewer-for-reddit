@@ -4,13 +4,7 @@ import { expect } from 'storybook/test'
 import preview from '@/.storybook/preview'
 import { SettingsSection } from '@/components/design/settings/settings-section'
 import { ThemeChoice } from '@/components/design/settings/theme-choice'
-import {
-  boxOf,
-  byTheme,
-  expectSameLeftEdge,
-  expectSteadyLook,
-  expectTapArea,
-} from '@/components/design/story/play'
+import { boxOf, expectSameLeftEdge } from '@/components/design/story/play'
 import { Switch } from '@/components/design/ui/switch'
 
 const meta = preview.meta({
@@ -68,7 +62,7 @@ export const Default = meta.story({
     await expect(style.fontWeight).toBe('600')
     await expect(style.fontSize).toBe('18px')
     await expect(style.lineHeight).toBe('24px')
-    await expect(style.color).toBe(byTheme('rgb(51, 61, 66)', 'rgb(183, 202, 212)'))
+    await expect(style.color).toBe('rgb(51, 61, 66)')
     await expect(canvas.getByRole('region', { name: 'Experience' })).toBeInTheDocument()
     await expect(canvas.getAllByRole('radio')).toHaveLength(3)
     const row = canvas.getByRole('switch', { name: 'Blur NSFW media' })
@@ -78,7 +72,6 @@ export const Default = meta.story({
     await expect(Math.round(boxOf(row).width)).toBe(Math.round(boxOf(heading).width))
     const track = row.querySelector<HTMLElement>('[aria-hidden="true"]')!
     await expect(boxOf(track)).toEqual({ width: 48, height: 32 })
-    await expectTapArea(row)
     await expect(canvasElement.scrollWidth).toBeLessThanOrEqual(canvasElement.clientWidth)
     await expectSameLeftEdge([
       heading,
@@ -86,7 +79,6 @@ export const Default = meta.story({
       ...canvas.getAllByRole('radio'),
       row.querySelector<HTMLElement>('[id]')!,
     ])
-    await expectSteadyLook(canvasElement, 'settings-section-default')
   },
 })
 

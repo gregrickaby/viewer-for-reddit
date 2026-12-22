@@ -2,7 +2,6 @@ import { expect } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { SendingComment } from '@/components/design/comments/sending-comment'
-import { byTheme } from '@/components/design/story/play'
 
 const meta = preview.meta({
   title: 'Molecules/Sending comment',
@@ -25,9 +24,7 @@ export const Sending = meta.story({
     const name = canvas.getByText('u/fernfan')
     await expect(name.parentElement).toHaveTextContent('u/fernfan · sending…')
     const text = canvas.getByText(/A bigger pot/)
-    await expect(getComputedStyle(text).color).toBe(
-      byTheme('rgb(51, 61, 66)', 'rgb(183, 202, 212)'),
-    )
+    await expect(getComputedStyle(text).color).toBe('rgb(51, 61, 66)')
     await expect(canvas.queryByRole('button')).toBeNull()
   },
 })

@@ -56,6 +56,7 @@ const meta = preview.meta({
   title: 'Pages/Post and comments',
   component: Post,
   parameters: { layout: 'fullscreen', nextjs: { navigation: { pathname: PATH } } },
+  tags: ['webkit'],
 })
 
 function rectOf(element: Element) {

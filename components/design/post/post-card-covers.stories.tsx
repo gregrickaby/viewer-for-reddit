@@ -17,7 +17,6 @@ import {
   cardGif,
   clearRequests,
   closeCovers,
-  expectCardLook,
   expectCovered,
   expectNotRequested,
   expectOwnBox,
@@ -28,7 +27,6 @@ import {
   hitAt,
   hitOnPicture,
   inColumn,
-  isWide,
   mediaHolder,
   mediaProps,
   mergedStory,
@@ -57,14 +55,13 @@ const meta = preview.meta({
 })
 
 const checkNsfwImage: Check = async ({ canvas, canvasElement }) => {
-  const wide = isWide()
   const gate = canvasElement.querySelector('details')!
   const cover = canvasElement.querySelector('details img')!
   const button = canvas.getByText('View NSFW content').parentElement!
   await expect(gate.open).toBe(false)
   // Same box as the normal 4:3 image: content width, 16px corners, the box's own edge line.
   const box = gate.parentElement!
-  const width = wide ? 588 : window.innerWidth - 32
+  const width = 588
   await expect(boxOf(box).width).toBe(width)
   await expect(Math.abs(box.getBoundingClientRect().height - (width * 3) / 4)).toBeLessThanOrEqual(
     1,
@@ -102,7 +99,6 @@ const checkNsfwImage: Check = async ({ canvas, canvasElement }) => {
   await expect(button.closest('summary')!.contains(hit)).toBe(true)
   // The story rests closed, with the button showing.
   await expect(gate.open).toBe(false)
-  await expectCardLook(canvasElement, 'post-card-nsfw-image')
 }
 
 const checkNsfwGallery: Check = async ({ canvas, canvasElement, userEvent }) => {
@@ -126,7 +122,6 @@ const checkNsfwGallery: Check = async ({ canvas, canvasElement, userEvent }) => 
   await expectNotRequested(/probe=gallery-nsfw/)
 
   await atRest(canvasElement)
-  await expectCardLook(canvasElement, 'post-card-gallery-nsfw')
   await interact(async () => {
     await userEvent.click(canvas.getByText('View NSFW content'))
     await expect(gate.open).toBe(true)
@@ -201,7 +196,6 @@ const checkNsfwRedgifs: Check = async ({ canvas, canvasElement, userEvent }) => 
     await expect(gate.open).toBe(false)
     await expect(view.checkVisibility()).toBe(false)
   })
-  await atRest(canvasElement)
 }
 
 const spoilerImageCases: Case[] = [
@@ -233,7 +227,6 @@ const spoilerImageCases: Case[] = [
       await expect(canvas.getByText('Spoiler')).toBeVisible()
       await expect(canvas.getByRole('heading', { level: 2 })).toBeVisible()
 
-      await expectCardLook(canvasElement, 'post-card-spoiler-image')
       await interact(async () => {
         const reached = await expectRevealAndKeyboard(
           canvasElement,
@@ -370,7 +363,6 @@ const spoilerMediaCases: Case[] = [
         summary.click()
         await expect(gate.open).toBe(false)
         await waitFor(() => expect(video.paused).toBe(true))
-        await atRest(canvasElement)
       })
     },
   },
@@ -413,7 +405,7 @@ const spoilerTextCases: Case[] = [
       )!
       await expect(boxOf(gate).height).toBe(88)
       await expect(getComputedStyle(summary).borderRadius).toBe('16px')
-      await expect(boxOf(gate).width).toBe(isWide() ? 588 : window.innerWidth - 32)
+      await expect(boxOf(gate).width).toBe(588)
       // The words are in the closed details: not drawn, and not in the accessibility tree.
       await expect(gate.contains(preview)).toBe(true)
       await expect(summary.contains(preview)).toBe(false)
@@ -428,7 +420,6 @@ const spoilerTextCases: Case[] = [
       await expect(canvas.getByText('Spoiler')).toBeVisible()
       await expect(canvas.getByRole('heading', { level: 2 })).toBeVisible()
 
-      await expectCardLook(canvasElement, 'post-card-spoiler-text')
       await interact(async () => {
         // A click elsewhere on the card opens the post, the button doesn't.
         const reached = recordClicks(canvasElement)
@@ -531,7 +522,6 @@ const linkCoverCases: Case[] = [
       await expectNotRequested(/probe=spoiler-link/)
       await expect(canvas.queryByText(/View spoiler/)).toBeNull()
       await expect(canvasElement.querySelector('details')).toBeNull()
-      await expectCardLook(canvasElement, 'post-card-spoiler-link')
       await expect(canvas.getByRole('link', { name: /^https:\/\/example\.com/ })).toBeVisible()
     },
   },
@@ -548,7 +538,6 @@ const checkNsfwSpoiler: Check = async ({ canvas, canvasElement, userEvent }) => 
   await expect(
     photo.checkVisibility({ contentVisibilityAuto: true, visibilityProperty: true }),
   ).toBe(false)
-  await expectCardLook(canvasElement, 'post-card-nsfw-spoiler-image')
   await interact(async () => {
     await expectRevealAndKeyboard(
       canvasElement,
@@ -649,6 +638,7 @@ export const NsfwRedgifs = meta.story({
  */
 export const SpoilerImage = meta.story({
   name: 'Spoiler image',
+  tags: ['webkit'],
   beforeEach: clearRequests,
   ...mergedStory(spoilerImageCases),
 })

@@ -23,9 +23,7 @@ export const Default = meta.story({
     const picture = canvas
       .getByRole('link', { name: 'Sign in with Reddit' })
       .getBoundingClientRect()
-    if (matchMedia('(width >= 56rem)').matches)
-      await expect(picture.left).toBeGreaterThan(title.right)
-    else await expect(picture.top).toBeGreaterThan(title.bottom)
+    await expect(picture.left).toBeGreaterThan(title.right)
     await expectScreen(canvasElement, { framed: true })
   },
 })
@@ -54,7 +52,7 @@ export const SignedOutUnconfirmed = meta.story({
 /** @summary the home page on a phone with text at 200% */
 export const LargeText = meta.story({
   name: 'Large text',
-  tags: ['!dev', '!autodocs', '!manifest'],
+  tags: ['!dev', '!autodocs', '!manifest', 'webkit'],
   beforeEach: atLargeText,
   play: async ({ canvasElement }) => {
     // Pages lay out by the window's width, so only a phone-sized one can show this.

@@ -9,7 +9,7 @@ import { AccountMenu } from '@/components/design/shell/account-menu'
 import { QuickSettingsMenu } from '@/components/design/shell/quick-settings-menu'
 import { SiteHeader } from '@/components/design/shell/site-header'
 import { openMenu } from '@/components/design/story/menu-play'
-import { boxOf, byTheme, expectTapArea, interact, withMoves } from '@/components/design/story/play'
+import { boxOf, expectTapArea, interact, withMoves } from '@/components/design/story/play'
 import { FeedCards } from '@/components/design/story/post-card-kit'
 import { sampleAvatar } from '@/components/design/story/sample-media'
 import { Action } from '@/components/design/ui/action'
@@ -21,12 +21,13 @@ const meta = preview.meta({
   title: 'Organisms/Site header',
   component: SiteHeader,
   parameters: { layout: 'fullscreen' },
+  tags: ['webkit'],
 })
 
-const FILL = ['rgb(255, 255, 255)', 'rgb(14, 17, 19)'] as const
-const LINE = ['rgba(0, 0, 0, 0.2)', 'rgba(255, 255, 255, 0.2)'] as const
-const BRAND = ['rgb(255, 69, 0)', 'rgb(255, 255, 255)'] as const
-const ICON = ['rgb(24, 28, 31)', 'rgb(219, 228, 233)'] as const
+const FILL = 'rgb(255, 255, 255)'
+const LINE = 'rgba(0, 0, 0, 0.2)'
+const BRAND = 'rgb(255, 69, 0)'
+const ICON = 'rgb(24, 28, 31)'
 
 /** Whether the pseudo states addon has rewritten `:focus` in the page's rules (Storybook UI only). */
 function pseudoStatesRewrite() {
@@ -133,7 +134,7 @@ async function expectHeader(
   const link = header.querySelector<HTMLElement>('a[aria-label="Search"]')
 
   await expect(canvasElement.querySelectorAll(':scope > header')).toHaveLength(1)
-  await expect(style.backgroundColor).toBe(byTheme(...FILL))
+  await expect(style.backgroundColor).toBe(FILL)
   await expect(style.position).toBe(phone ? 'static' : 'sticky')
   await expect(box.left).toBe(0)
   await expect(box.width).toBe(layout)
@@ -163,7 +164,7 @@ async function expectHeader(
   } else {
     await expect(box.height).toBe(57)
     await expect(style.borderBottomWidth).toBe('1px')
-    await expect(style.borderBottomColor).toBe(byTheme(...LINE))
+    await expect(style.borderBottomColor).toBe(LINE)
     await expect(style.insetBlockStart).toBe('0px')
     await expect(style.zIndex).toBe('10')
   }
@@ -192,13 +193,13 @@ async function expectHeader(
   await expect(boxOf(gear.querySelector('svg')!)).toEqual({ width: 20, height: 20 })
   await expect(getComputedStyle(gear).borderRadius).toBe('999px')
   await expect(getComputedStyle(gear).backgroundColor).toBe('rgba(0, 0, 0, 0)')
-  await expect(getComputedStyle(gear).color).toBe(byTheme(...ICON))
+  await expect(getComputedStyle(gear).color).toBe(ICON)
   await expect(Math.round(layout - avatar.getBoundingClientRect().right)).toBe(16)
   await expect(boxOf(avatar)).toEqual({ width: 32, height: 32 })
 
   // The name.
   const name = getComputedStyle(brand)
-  await expect(name.color).toBe(byTheme(...BRAND))
+  await expect(name.color).toBe(BRAND)
   await expect(name.fontWeight).toBe('700')
   await expect(name.fontSize).toBe('20px')
   await expect(name.textDecorationLine).toBe('none')

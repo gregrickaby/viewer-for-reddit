@@ -3,7 +3,6 @@ import { expect, waitFor } from 'storybook/test'
 import {
   atRest,
   boxOf,
-  byTheme,
   clickAt,
   expectTapArea,
   isCoarsePointer,
@@ -79,11 +78,11 @@ export async function expectOpenPanel(canvasElement: HTMLElement) {
   await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
     document.documentElement.clientWidth,
   )
-  await expect(style.backgroundColor).toBe(byTheme(RGB.panel[0], RGB.panel[1]))
+  await expect(style.backgroundColor).toBe(RGB.panel[0])
   await expect(style.fontSize).toBe('16px')
   const title = panel.querySelector('[id$="-title"]')!
   const close = sheet.querySelector<HTMLElement>('button[popovertargetaction="hide"]')!
-  await expect(getComputedStyle(title).color).toBe(byTheme('rgb(51, 61, 66)', 'rgb(183, 202, 212)'))
+  await expect(getComputedStyle(title).color).toBe('rgb(51, 61, 66)')
   const rows = [...panel.querySelectorAll<HTMLElement>('li > :is(a, button), li form button')]
   await expect(rows.length).toBeGreaterThan(2)
 
@@ -106,9 +105,7 @@ export async function expectOpenPanel(canvasElement: HTMLElement) {
     await expect(style.borderBottomLeftRadius).toBe('0px')
     await expect(boxOf(close)).toEqual({ width: 36, height: 36 })
     await expect(getComputedStyle(close).borderRadius).toBe('999px')
-    await expect(getComputedStyle(close).backgroundColor).toBe(
-      byTheme('rgb(229, 235, 238)', 'rgb(42, 50, 54)'),
-    )
+    await expect(getComputedStyle(close).backgroundColor).toBe('rgb(229, 235, 238)')
     await expect(title.getBoundingClientRect().right).toBeLessThan(
       close.getBoundingClientRect().left,
     )
@@ -163,7 +160,7 @@ export async function expectDropdownPanel(
   await expect(rect.width).toBeGreaterThanOrEqual(192)
   await expect(rect.width).toBeLessThan(window.innerWidth)
   await expect(rect.height).toBeLessThanOrEqual(window.innerHeight * 0.5 + 1)
-  await expect(style.backgroundColor).toBe(byTheme(RGB.panel[0], RGB.panel[1]))
+  await expect(style.backgroundColor).toBe(RGB.panel[0])
   await expect(style.borderTopLeftRadius).toBe('8px')
   await expect(style.borderTopWidth).toBe('1px')
   await expect(getComputedStyle(panel).position).toBe('fixed')

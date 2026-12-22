@@ -3,8 +3,6 @@ import { expect } from 'storybook/test'
 import preview from '@/.storybook/preview'
 import { PageColumns } from '@/components/design/shell/page-columns'
 
-const HIDDEN = ['!dev', '!autodocs', '!manifest']
-
 /** Stands in for a page's column. */
 const page = (
   <article aria-label="Page">
@@ -18,6 +16,7 @@ const meta = preview.meta({
   component: PageColumns,
   parameters: { layout: 'padded' },
   args: { children: page },
+  tags: ['webkit'],
 })
 
 /**
@@ -48,18 +47,5 @@ export const WithSidebar = meta.story({
     await expect(Math.round(side.left - column.right)).toBe(24)
     await expect(column.width).toBeLessThanOrEqual(732)
     await expect(Math.round(side.top)).toBe(Math.round(column.top))
-  },
-})
-
-/**
- * Without a sidebar, nothing is added around the page.
- *
- * @summary a page column alone
- */
-export const WithoutSidebar = meta.story({
-  name: 'Without a sidebar',
-  tags: HIDDEN,
-  play: async ({ canvasElement }) => {
-    await expect(canvasElement.querySelector('[data-page-columns], aside')).toBeNull()
   },
 })

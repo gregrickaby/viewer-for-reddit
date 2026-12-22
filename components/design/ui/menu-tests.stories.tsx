@@ -8,7 +8,7 @@ import { Menu, MenuItem } from '@/components/design/ui/menu'
 
 const meta = preview.meta({
   title: 'Tests/Menu',
-  tags: ['!dev', '!autodocs', '!manifest'],
+  tags: ['!dev', '!autodocs', '!manifest', 'webkit'],
   component: Menu,
   parameters: { layout: 'fullscreen' },
 })

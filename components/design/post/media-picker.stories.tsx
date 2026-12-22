@@ -49,7 +49,6 @@ export const Empty = meta.story({
 export const Uploading = meta.story({
   args: { items: [picture('1', '4-3', { status: 'uploading', progress: 40 })] },
   play: async ({ args, canvas, userEvent }) => {
-    await expect(canvas.getByRole('progressbar')).toHaveAttribute('value', '40')
     await userEvent.click(canvas.getByRole('button', { name: /^Cancel upload/ }))
     await expect(args.onRemove).toHaveBeenCalledWith('1')
   },

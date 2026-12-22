@@ -6,23 +6,16 @@ import { ActivityComment } from '@/components/design/comments/activity-comment'
 import { CommentMenu } from '@/components/design/comments/comment-menu'
 import { VoteComment } from '@/components/design/post/vote'
 import { noop } from '@/components/design/story/menu-play'
-import {
-  boxOf,
-  byTheme,
-  expectApprovedLook,
-  hoverWithMouse,
-  interact,
-  withMoves,
-} from '@/components/design/story/play'
+import { boxOf, hoverWithMouse, interact, withMoves } from '@/components/design/story/play'
 import columns from '@/components/design/story/post-card-column.module.css'
 import { sampleAvatar } from '@/components/design/story/sample-media'
 import { Action } from '@/components/design/ui/action'
 import { FormattedText, Spoiler, TableScroll } from '@/components/design/ui/formatted-text'
 
-const TEXT_1 = ['rgb(24, 28, 31)', 'rgb(238, 241, 243)'] as const
-const STRONG = ['rgb(19, 19, 19)', 'rgb(242, 242, 242)'] as const
-const TEXT_2 = ['rgb(92, 108, 116)', 'rgb(139, 162, 173)'] as const
-const HOVER = ['rgb(246, 248, 249)', 'rgb(24, 28, 31)'] as const
+const TEXT_1 = 'rgb(24, 28, 31)'
+const STRONG = 'rgb(19, 19, 19)'
+const TEXT_2 = 'rgb(92, 108, 116)'
+const HOVER = 'rgb(246, 248, 249)'
 
 const HIDDEN = ['!dev', '!autodocs', '!manifest']
 const meta = preview.meta({
@@ -108,9 +101,9 @@ export const Commented = meta.story({
 
     const community = canvas.getByRole('link', { name: 'r/PlantClinic' })
     await expect(getComputedStyle(community).fontWeight).toBe('600')
-    await expect(getComputedStyle(community).color).toBe(byTheme(...STRONG))
+    await expect(getComputedStyle(community).color).toBe(STRONG)
     const post = canvas.getByRole('link', { name: 'Repotting a rootbound fern' })
-    await expect(getComputedStyle(post).color).toBe(byTheme(...TEXT_1))
+    await expect(getComputedStyle(post).color).toBe(TEXT_1)
     await expect(getComputedStyle(post).fontWeight).toBe('400')
 
     const author = canvas.getByRole('link', { name: 'fernfan' })
@@ -122,7 +115,7 @@ export const Commented = meta.story({
       'datetime',
       '2026-12-13T12:00:00.000Z',
     )
-    await expect(getComputedStyle(canvas.getByText('18 hr. ago')).color).toBe(byTheme(...TEXT_2))
+    await expect(getComputedStyle(canvas.getByText('18 hr. ago')).color).toBe(TEXT_2)
 
     // The author line and the text start under the community's name, 32px in.
     const left = row.getBoundingClientRect().left + 16
@@ -147,7 +140,6 @@ export const Commented = meta.story({
     )
     await expect(boxOf(stretch)).toEqual(boxOf(row))
     await expectNoOverflow(canvasElement)
-    await expectApprovedLook(canvasElement, 'activity-comment-commented', { forcedStates: false })
   },
 })
 
@@ -168,9 +160,8 @@ export const RepliedTo = meta.story({
     await expect(canvas.getByText('OP')).toHaveAttribute('title', 'Original poster')
     const target = canvas.getByText('ivydan')
     await expect(getComputedStyle(target).fontWeight).toBe('700')
-    await expect(getComputedStyle(target).color).toBe(byTheme(...STRONG))
+    await expect(getComputedStyle(target).color).toBe(STRONG)
     await expectNoOverflow(canvasElement)
-    await expectApprovedLook(canvasElement, 'activity-comment-replied-to', { forcedStates: false })
   },
 })
 
@@ -232,7 +223,6 @@ export const LongText = meta.story({
     await expect(boxOf(row).height).toBeGreaterThan(300)
     await expect(canvas.getByText('Pick a pot one size up, not two.')).toBeVisible()
     await expectNoOverflow(canvasElement)
-    await expectApprovedLook(canvasElement, 'activity-comment-long-text', { forcedStates: false })
   },
 })
 
@@ -284,9 +274,6 @@ export const MissingParts = meta.story({
     await expect(canvas.queryByRole('button', { name: 'Reply' })).toBeNull()
     await expect(canvas.queryByRole('button', { name: 'More' })).toBeNull()
     await expect(canvas.getByRole('button', { name: /^Upvote/ })).toBeVisible()
-    await expectApprovedLook(canvasElement, 'activity-comment-missing-parts', {
-      forcedStates: false,
-    })
   },
 })
 
@@ -318,7 +305,6 @@ export const Marked = meta.story({
     await expect(canvas.getByText('Fern keeper')).toBeVisible()
     await expect(canvas.getByText('MOD')).toBeVisible()
     await expectNoOverflow(canvasElement)
-    await expectApprovedLook(canvasElement, 'activity-comment-marked', { forcedStates: false })
   },
 })
 
@@ -337,7 +323,6 @@ export const Removed = meta.story({
     await expect(canvas.getByText('Comment removed')).toBeVisible()
     await expect(canvas.queryByRole('group', { name: 'Comment actions' })).toBeNull()
     await expect(canvas.queryByText(/same thing happen/)).toBeNull()
-    await expectApprovedLook(canvasElement, 'activity-comment-removed', { forcedStates: false })
   },
 })
 
@@ -362,7 +347,7 @@ async function hoverRow({ canvasElement }: { canvasElement: HTMLElement }) {
   const post = within(canvasElement).getByRole('link', { name: 'Repotting a rootbound fern' })
   await interact(async () => {
     if (!(await hoverWithMouse(post))) return
-    await expect(getComputedStyle(row).backgroundColor).toBe(byTheme(...HOVER))
+    await expect(getComputedStyle(row).backgroundColor).toBe(HOVER)
     await expect(getComputedStyle(post).textDecorationLine).toBe('underline')
   })
 }

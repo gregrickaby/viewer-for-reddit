@@ -5,7 +5,7 @@ import { PostCard } from '@/components/design/post/post-card'
 import { VotePost } from '@/components/design/post/vote'
 import { REDGIFS } from '@/components/design/story/embed-players'
 import { isAnchored } from '@/components/design/story/menu-play'
-import { boxOf, byTheme, expectTapArea, hoverWithMouse } from '@/components/design/story/play'
+import { boxOf, expectTapArea, hoverWithMouse } from '@/components/design/story/play'
 import {
   NSFW_IMAGE_HREF,
   atRest,
@@ -69,37 +69,28 @@ const meta = preview.meta({
 
 const checkColors: Check = async ({ canvas, canvasElement }) => {
   const card = canvas.getByRole('article')
-  await expect(getComputedStyle(card).backgroundColor).toBe(
-    byTheme('rgb(255, 255, 255)', 'rgb(14, 17, 19)'),
-  )
+  await expect(getComputedStyle(card).backgroundColor).toBe('rgb(255, 255, 255)')
   await expect(
     getComputedStyle(canvas.getByRole('link', { name: 'Our pug learned to open the back door' }))
       .color,
-  ).toBe(byTheme('rgb(24, 28, 31)', 'rgb(238, 241, 243)'))
-  await expect(getComputedStyle(canvasElement.querySelector('p')!).color).toBe(
-    byTheme('rgb(51, 61, 66)', 'rgb(183, 202, 212)'),
-  )
+  ).toBe('rgb(24, 28, 31)')
+  await expect(getComputedStyle(canvasElement.querySelector('p')!).color).toBe('rgb(51, 61, 66)')
   await expect(getComputedStyle(canvas.getByRole('link', { name: 'r/PugLife' })).color).toBe(
-    byTheme('rgb(51, 61, 66)', 'rgb(183, 202, 212)'),
+    'rgb(51, 61, 66)',
   )
   await expect(getComputedStyle(canvasElement.querySelector('time')!).color).toBe(
-    byTheme('rgb(92, 108, 116)', 'rgb(139, 162, 173)'),
+    'rgb(92, 108, 116)',
   )
   // The hairline under the card is the 10% black or white line.
   const hairline = getComputedStyle(card, '::after')
   await expect(hairline.height).toBe('1px')
   await expect(hairline.backgroundColor).toMatch(
-    byTheme(
-      /^rgba\(0, 0, 0, 0\.0?9\d*\)$|^rgba\(0, 0, 0, 0\.1\)$/,
-      /^rgba\(255, 255, 255, 0\.0?9\d*\)$|^rgba\(255, 255, 255, 0\.1\)$/,
-    ),
+    /^rgba\(0, 0, 0, 0\.0?9\d*\)$|^rgba\(0, 0, 0, 0\.1\)$/,
   )
 
   // With a mouse, the card fills on hover.
   if (await hoverWithMouse(card)) {
-    await expect(getComputedStyle(card).backgroundColor).toBe(
-      byTheme('rgb(246, 248, 249)', 'rgb(24, 28, 31)'),
-    )
+    await expect(getComputedStyle(card).backgroundColor).toBe('rgb(246, 248, 249)')
   }
 }
 
@@ -198,7 +189,7 @@ const checkKeyboard: Check = async ({ canvas, canvasElement, userEvent }) => {
   const ring = getComputedStyle(link, '::after')
   await expect(ring.outlineStyle).toBe('solid')
   await expect(ring.outlineWidth).toBe('2px')
-  await expect(ring.outlineColor).toBe(byTheme('rgb(1, 102, 141)', 'rgb(2, 185, 251)'))
+  await expect(ring.outlineColor).toBe('rgb(1, 102, 141)')
   await expect(canvasElement.querySelector('article')).toBeTruthy()
 }
 
@@ -268,9 +259,9 @@ const checkPlaying: Check = async ({ canvas, canvasElement, userEvent }) => {
 }
 
 /**
- * Colors in light and dark: title, text, quiet text, and the card.
+ * Colors: title, text, quiet text, and the card.
  *
- * @summary the text post's colors in both themes
+ * @summary the text post's colors
  */
 export const Colors = meta.story({
   name: 'Colors',
@@ -287,6 +278,7 @@ export const Colors = meta.story({
  * @summary the card link and its buttons are all clickable
  */
 export const Clickable = meta.story({
+  tags: ['webkit'],
   name: 'Clickable',
   args: { ...base, ...text, join },
   decorators: [inColumn],

@@ -9,10 +9,7 @@ import { Sidebar, SidebarButton, SidebarToggleButton } from '@/components/design
 import { SiteHeader } from '@/components/design/shell/site-header'
 import {
   boxOf,
-  byTheme,
   clickAt,
-  comparesLooks,
-  expectApprovedLook,
   hoverWithMouse,
   interact,
   pressKey,
@@ -38,16 +35,17 @@ const meta = preview.meta({
   component: Sidebar,
   ...inUi('desktop'),
   parameters: { layout: 'fullscreen' },
+  tags: ['webkit'],
 })
 
-const CARD = ['rgb(255, 255, 255)', 'rgb(14, 17, 19)'] as const
-const ACTION_FILL = ['rgb(229, 235, 238)', 'rgb(42, 50, 54)'] as const
-const NAV_HOVER = ['rgb(246, 248, 249)', 'rgb(33, 39, 42)'] as const
-const NAV_HEADING = ['rgb(87, 111, 118)', 'rgb(116, 135, 145)'] as const
-const TEXT_PLAIN = ['rgb(24, 28, 31)', 'rgb(219, 228, 233)'] as const
-const HOVER_TEXT = ['rgb(0, 0, 0)', 'rgb(255, 255, 255)'] as const
-const FOCUS = ['rgb(1, 102, 141)', 'rgb(2, 185, 251)'] as const
-const DIVIDER = ['rgba(0, 0, 0, 0.2)', 'rgba(255, 255, 255, 0.2)'] as const
+const CARD = 'rgb(255, 255, 255)'
+const ACTION_FILL = 'rgb(229, 235, 238)'
+const NAV_HOVER = 'rgb(246, 248, 249)'
+const NAV_HEADING = 'rgb(87, 111, 118)'
+const TEXT_PLAIN = 'rgb(24, 28, 31)'
+const HOVER_TEXT = 'rgb(0, 0, 0)'
+const FOCUS = 'rgb(1, 102, 141)'
+const DIVIDER = 'rgba(0, 0, 0, 0.2)'
 const CLEAR = 'rgba(0, 0, 0, 0)'
 
 const TOP_ROWS: NavRow[] = [
@@ -283,11 +281,6 @@ function summaryOf(nav: HTMLElement, title: string) {
   return summary
 }
 
-async function waitForTheme() {
-  const expected = import.meta.env.SB_THEME
-  if (expected) await waitFor(() => expect(document.documentElement.dataset.theme).toBe(expected))
-}
-
 async function expectPhoneHidden(canvasElement: HTMLElement) {
   if (window.innerWidth >= 768) return false
   const nav = sidebarIn(canvasElement)
@@ -316,27 +309,6 @@ async function setTestViewport(width: number, height: number) {
   }
 }
 
-/**
- * Compares the sidebar with its approved picture once the photos are in and nothing is hovered,
- * focused or scrolled.
- */
-async function expectSidebarLook(canvasElement: HTMLElement, nav: HTMLElement, name: string) {
-  if (!comparesLooks()) return
-  // Photos in a closed section are lazy and never load.
-  await waitFor(() =>
-    expect(
-      [...nav.querySelectorAll('img')]
-        .filter((image) => !image.closest('details:not([open])'))
-        .every((image) => image.complete && image.naturalWidth > 0),
-    ).toBe(true),
-  )
-  await hoverWithMouse(canvasElement.querySelector('main p')!)
-  if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
-  scrollerOf(nav).scrollTop = 0
-  window.scrollTo(0, 0)
-  await expectApprovedLook(canvasElement, name, { element: nav, forcedStates: false })
-}
-
 async function pressButton(button: HTMLButtonElement, nav: HTMLElement) {
   const rect = button.getBoundingClientRect()
   if (await clickAt(rect.left + rect.width / 2, rect.top + rect.height / 2)) return
@@ -354,7 +326,6 @@ async function expectSidebar(
   canvasElement: HTMLElement,
   { rows, sections }: { rows: NavRow[]; sections: NavSection[] },
 ) {
-  await waitForTheme()
   const nav = sidebarIn(canvasElement)
   const style = getComputedStyle(nav)
   const counts = countsOf(rows, sections)
@@ -368,9 +339,9 @@ async function expectSidebar(
   const rect = nav.getBoundingClientRect()
   await expect(Math.round(rect.width)).toBe(272)
   await expect(rect.width).toBeLessThanOrEqual(document.documentElement.clientWidth)
-  await expect(style.backgroundColor).toBe(byTheme(...CARD))
+  await expect(style.backgroundColor).toBe(CARD)
   await expect(style.borderRightWidth).toBe('1px')
-  await expect(style.borderRightColor).toBe(byTheme(...DIVIDER))
+  await expect(style.borderRightColor).toBe(DIVIDER)
   await expect(style.overflowY).toBe('hidden')
 
   const scroller = scrollerOf(nav)
@@ -418,10 +389,10 @@ async function expectSidebar(
     await expect(linkStyle.lineHeight).toBe('20px')
     await expect(linkStyle.fontWeight).toBe('400')
     await expect(linkStyle.textDecorationLine).toBe('none')
-    await expect(linkStyle.color).toBe(byTheme(...TEXT_PLAIN))
+    await expect(linkStyle.color).toBe(TEXT_PLAIN)
     const label = link.lastElementChild as HTMLElement
     const labelStyle = getComputedStyle(label)
-    await expect(labelStyle.color).toBe(byTheme(...TEXT_PLAIN))
+    await expect(labelStyle.color).toBe(TEXT_PLAIN)
     await expect(labelStyle.textOverflow).toBe('ellipsis')
     await expect(labelStyle.whiteSpace).toBe('nowrap')
   }
@@ -431,7 +402,7 @@ async function expectSidebar(
     const heading = summary.firstElementChild as HTMLElement
     const chevron = summary.lastElementChild as HTMLElement
     const headingStyle = getComputedStyle(heading)
-    await expect(headingStyle.color).toBe(byTheme(...NAV_HEADING))
+    await expect(headingStyle.color).toBe(NAV_HEADING)
     await expect(headingStyle.fontSize).toBe('12px')
     await expect(headingStyle.lineHeight).toBe('16px')
     await expect(headingStyle.fontWeight).toBe('600')
@@ -460,24 +431,20 @@ export const Default = meta.story({
     const nav = await expectSidebar(canvasElement, { rows: TOP_ROWS, sections: SECTIONS })
     const current = nav.querySelector<HTMLAnchorElement>('a[aria-current="page"]')!
     await expect(current).toHaveTextContent('Home')
-    await expect(getComputedStyle(current).backgroundColor).toBe(byTheme(...ACTION_FILL))
+    await expect(getComputedStyle(current).backgroundColor).toBe(ACTION_FILL)
     const currentLabel = current.lastElementChild as HTMLElement
-    await expect(getComputedStyle(currentLabel).color).toBe(byTheme(...TEXT_PLAIN))
+    await expect(getComputedStyle(currentLabel).color).toBe(TEXT_PLAIN)
 
     const links = [...nav.querySelectorAll<HTMLAnchorElement>('a')]
     const popular = links.find((link) => link.textContent === 'Popular')!
     if (await hoverWithMouse(popular)) {
+      await waitFor(() => expect(getComputedStyle(popular).backgroundColor).toBe(NAV_HOVER))
       await waitFor(() =>
-        expect(getComputedStyle(popular).backgroundColor).toBe(byTheme(...NAV_HOVER)),
-      )
-      await waitFor(() =>
-        expect(getComputedStyle(popular.lastElementChild!).color).toBe(byTheme(...HOVER_TEXT)),
+        expect(getComputedStyle(popular.lastElementChild!).color).toBe(HOVER_TEXT),
       )
       await hoverWithMouse(current)
-      await waitFor(() =>
-        expect(getComputedStyle(current).backgroundColor).toBe(byTheme(...ACTION_FILL)),
-      )
-      await waitFor(() => expect(getComputedStyle(currentLabel).color).toBe(byTheme(...HOVER_TEXT)))
+      await waitFor(() => expect(getComputedStyle(current).backgroundColor).toBe(ACTION_FILL))
+      await waitFor(() => expect(getComputedStyle(currentLabel).color).toBe(HOVER_TEXT))
     }
 
     const homeIcon = current.querySelector('svg')!
@@ -510,7 +477,6 @@ export const Default = meta.story({
     await expect(dividerStyle.marginTop).toBe('12px')
     await expect(dividerStyle.marginBottom).toBe('12px')
     await expect(dividerStyle.borderTopWidth).toBe('1px')
-    await expectSidebarLook(canvasElement, nav, 'sidebar-default')
   },
 })
 
@@ -566,7 +532,6 @@ export const OpenedSection = meta.story({
         'matrix(-1, 0, 0, -1, 0, 0)',
       ),
     )
-    await expectSidebarLook(canvasElement, nav, 'sidebar-opened-section')
   },
 })
 
@@ -592,8 +557,8 @@ export const AnotherCurrentRow = meta.story({
     const current = nav.querySelector<HTMLAnchorElement>('a[aria-current="page"]')!
     await expect(current).toHaveTextContent('r/woodworking')
     await expect(current.closest('details')).not.toBeNull()
-    await expect(getComputedStyle(current).backgroundColor).toBe(byTheme(...ACTION_FILL))
-    await expect(getComputedStyle(current.lastElementChild!).color).toBe(byTheme(...TEXT_PLAIN))
+    await expect(getComputedStyle(current).backgroundColor).toBe(ACTION_FILL)
+    await expect(getComputedStyle(current.lastElementChild!).color).toBe(TEXT_PLAIN)
   },
 })
 
@@ -633,7 +598,6 @@ export const LongNames = meta.story({
     await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
       document.documentElement.clientWidth,
     )
-    await expectSidebarLook(canvasElement, nav, 'sidebar-long-names')
   },
 })
 
@@ -664,12 +628,12 @@ export const ManyCommunities = meta.story({
       )
       await hoverWithMouse(scroller)
       await waitFor(() =>
-        expect(getComputedStyle(scroller).scrollbarColor).toBe(`${byTheme(...DIVIDER)} ${CLEAR}`),
+        expect(getComputedStyle(scroller).scrollbarColor).toBe(`${DIVIDER} ${CLEAR}`),
       )
       await hoverWithMouse(canvasElement.querySelector('main p')!)
     }
     scroller.querySelector('a')!.focus()
-    await expect(getComputedStyle(scroller).scrollbarColor).toBe(`${byTheme(...DIVIDER)} ${CLEAR}`)
+    await expect(getComputedStyle(scroller).scrollbarColor).toBe(`${DIVIDER} ${CLEAR}`)
     // WebKit scrolls a focused link into view a moment later, which would undo the scroll below.
     ;(document.activeElement as HTMLElement).blur()
     const links = nav.querySelectorAll<HTMLAnchorElement>('a')
@@ -711,7 +675,6 @@ export const NoCustomFeeds = meta.story({
     await expect(nav.querySelectorAll('hr')).toHaveLength(2)
     await expect(nav.textContent).not.toContain('Custom Feeds')
     await expect(nav.textContent).not.toContain('Empty section')
-    await expectSidebarLook(canvasElement, nav, 'sidebar-no-custom-feeds')
   },
 })
 
@@ -853,7 +816,7 @@ export const FoldSections = meta.story({
       await expect(firstRow).toBeVisible()
       feeds.focus()
       await expect(document.activeElement).toBe(feeds)
-      await expect(getComputedStyle(feeds).outlineColor).toBe(byTheme(...FOCUS))
+      await expect(getComputedStyle(feeds).outlineColor).toBe(FOCUS)
       if (await pressKey('Enter')) {
         await waitFor(() => expect(details.open).toBe(false))
         await pressKey('Enter')
@@ -946,7 +909,6 @@ export const WithCollapseButton = meta.story({
   render: () => <Folding id="sidebar-story-expanded" start />,
   play: async ({ canvasElement }) => {
     if (await expectPhoneHidden(canvasElement)) return
-    await waitForTheme()
     const restore = await setTestViewport(1280, 800)
     try {
       if (window.innerWidth < 1200) return
@@ -957,7 +919,7 @@ export const WithCollapseButton = meta.story({
       await expect(button).toHaveAttribute('aria-controls', nav.id)
       await expectButtonOnEdge(button, 272)
       await expect(Math.round(button.getBoundingClientRect().top)).toBe(77)
-      await expect(getComputedStyle(button).backgroundColor).toBe(byTheme(...CARD))
+      await expect(getComputedStyle(button).backgroundColor).toBe(CARD)
       await expect(shownLinks(nav).length).toBeGreaterThan(0)
     } finally {
       await restore()
@@ -976,7 +938,6 @@ export const Collapsed = meta.story({
   render: () => <Folding id="sidebar-story-collapsed" start={false} />,
   play: async ({ canvasElement }) => {
     if (await expectPhoneHidden(canvasElement)) return
-    await waitForTheme()
     const restore = await setTestViewport(1280, 800)
     try {
       if (window.innerWidth < 1200) return

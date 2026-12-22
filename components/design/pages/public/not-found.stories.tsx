@@ -21,7 +21,7 @@ export const Default = meta.story({
 /** @summary an address the site doesn't have on a phone with text at 200% */
 export const LargeText = meta.story({
   name: 'Large text',
-  tags: ['!dev', '!autodocs', '!manifest'],
+  tags: ['!dev', '!autodocs', '!manifest', 'webkit'],
   beforeEach: atLargeText,
   play: async ({ canvasElement }) => {
     // Pages lay out by the window's width, so only a phone-sized one can show this.

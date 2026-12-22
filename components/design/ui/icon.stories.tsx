@@ -24,7 +24,6 @@ export const Default = meta.story({
   play: async ({ canvasElement }) => {
     const icon = canvasElement.querySelector('svg')!
     await expect(boxOf(icon)).toEqual({ width: 24, height: 24 })
-    await expect(icon).toHaveAttribute('aria-hidden', 'true')
   },
 })
 

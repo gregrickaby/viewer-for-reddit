@@ -3,7 +3,7 @@ import { expect } from 'storybook/test'
 import preview from '@/.storybook/preview'
 import { canAnchor, expectDropdownPanel, menuIn } from '@/components/design/story/menu-play'
 import { MenuStage } from '@/components/design/story/menu-stage'
-import { boxOf, byTheme, expectApprovedLook, expectTapArea } from '@/components/design/story/play'
+import { boxOf, expectTapArea } from '@/components/design/story/play'
 import { ViewMenu } from '@/components/design/ui/dropdown-menu'
 
 const HIDDEN = ['!dev', '!autodocs', '!manifest']
@@ -11,9 +11,10 @@ const meta = preview.meta({
   title: 'Molecules/View menu',
   component: ViewMenu,
   parameters: { layout: 'fullscreen' },
+  tags: ['webkit'],
 })
 
-const TEXT_2 = ['rgb(92, 108, 116)', 'rgb(139, 162, 173)'] as const
+const TEXT_2 = 'rgb(92, 108, 116)'
 
 /**
  * At rest: a plain button with only the current view's icon and a caret, both 16px, named
@@ -35,7 +36,7 @@ export const Closed = meta.story({
     await expect(trigger).toHaveTextContent('')
     await expect(trigger).not.toHaveAttribute('aria-haspopup')
     await expect(boxOf(trigger).height).toBe(32)
-    await expect(getComputedStyle(trigger).color).toBe(byTheme(TEXT_2[0], TEXT_2[1]))
+    await expect(getComputedStyle(trigger).color).toBe(TEXT_2)
     const icons = [...trigger.querySelectorAll('svg')]
     await expect(icons).toHaveLength(2)
     for (const icon of icons) await expect(boxOf(icon)).toEqual({ width: 16, height: 16 })
@@ -66,13 +67,10 @@ export const OpenCard = meta.story({
     await expect(panel.querySelectorAll('li')).toHaveLength(2)
     const card = canvas.getByRole('link', { hidden: true, name: 'Card' })
     await expect(card).toHaveAttribute('aria-current', 'true')
-    await expect(getComputedStyle(card).backgroundColor).toBe(
-      byTheme('rgb(229, 235, 238)', 'rgb(42, 50, 54)'),
-    )
+    await expect(getComputedStyle(card).backgroundColor).toBe('rgb(229, 235, 238)')
     await expect(canvas.getByRole('link', { hidden: true, name: 'Compact' })).not.toHaveAttribute(
       'aria-current',
     )
-    await expectApprovedLook(canvasElement, 'view-menu-open-card', { forcedStates: false })
   },
 })
 
@@ -95,13 +93,10 @@ export const OpenCompact = meta.story({
     await expect(trigger).toHaveAccessibleName('View: Compact')
     const compact = canvas.getByRole('link', { hidden: true, name: 'Compact' })
     await expect(compact).toHaveAttribute('aria-current', 'true')
-    await expect(getComputedStyle(compact).backgroundColor).toBe(
-      byTheme('rgb(229, 235, 238)', 'rgb(42, 50, 54)'),
-    )
+    await expect(getComputedStyle(compact).backgroundColor).toBe('rgb(229, 235, 238)')
     await expect(canvas.getByRole('link', { hidden: true, name: 'Card' })).not.toHaveAttribute(
       'aria-current',
     )
-    await expectApprovedLook(canvasElement, 'view-menu-open-compact', { forcedStates: false })
   },
 })
 

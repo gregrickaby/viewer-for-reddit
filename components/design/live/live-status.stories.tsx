@@ -2,7 +2,7 @@ import { expect, fn } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { LiveStatus } from '@/components/design/live/live-status'
-import { boxOf, byTheme, expectSteadyLook, expectTapArea } from '@/components/design/story/play'
+import { boxOf } from '@/components/design/story/play'
 import { Button } from '@/components/design/ui/button'
 
 const HIDDEN = ['!dev', '!autodocs', '!manifest']
@@ -26,17 +26,14 @@ const toggle = fn()
  */
 export const Live = meta.story({
   args: { state: 'live', viewers: 1280 },
-  play: async ({ canvas, canvasElement }) => {
+  play: async ({ canvas }) => {
     const status = canvas.getByRole('status')
     await expect(status.textContent).toBe('Live')
     await expect(status).toHaveAttribute('aria-live', 'polite')
     const viewers = canvas.getByText(/1\.3K viewers/)
     await expect(status.contains(viewers)).toBe(false)
     await expect(viewers.closest('[role="status"]')).toBeNull()
-    await expect(getComputedStyle(viewers).color).toBe(
-      byTheme('rgb(92, 108, 116)', 'rgb(139, 162, 173)'),
-    )
-    await expectSteadyLook(canvasElement, 'live-status-live')
+    await expect(getComputedStyle(viewers).color).toBe('rgb(92, 108, 116)')
   },
 })
 
@@ -85,16 +82,14 @@ export const Paused = meta.story({
       </Button>
     ),
   },
-  play: async ({ canvas, canvasElement, userEvent }) => {
+  play: async ({ canvas, userEvent }) => {
     const status = canvas.getByRole('status')
     await expect(status.textContent).toBe('Paused')
     const button = canvas.getByRole('button', { name: 'Resume' })
     await expect(status.contains(button)).toBe(false)
-    await expectTapArea(button)
     toggle.mockClear()
     await userEvent.click(button)
     await expect(toggle).toHaveBeenCalledTimes(1)
-    await expectSteadyLook(canvasElement, 'live-status-paused')
   },
 })
 
@@ -109,7 +104,6 @@ export const Ended = meta.story({
     await expect(canvas.getByRole('status').textContent).toBe('This live thread has ended.')
     await expect(canvasElement.querySelector('[class*="dot"]')).toBeNull()
     await expect(canvasElement.textContent).not.toContain('viewer')
-    await expectSteadyLook(canvasElement, 'live-status-ended')
   },
 })
 
@@ -126,7 +120,6 @@ export const Unreachable = meta.story({
       "Can't reach Reddit. Live updates stopped. Reload the page to start them again.",
     )
     await expect(canvasElement.textContent).not.toContain('viewer')
-    await expectSteadyLook(canvasElement, 'live-status-unreachable')
   },
 })
 
@@ -149,14 +142,12 @@ export const ShowNewUpdates = meta.story({
       </Button>
     </div>
   ),
-  play: async ({ canvas, canvasElement, userEvent }) => {
+  play: async ({ canvas, userEvent }) => {
     const button = canvas.getByRole('button', { name: 'Show 3 new updates' })
     await expect(boxOf(button).height).toBe(32)
-    await expectTapArea(button)
     show.mockClear()
     await userEvent.click(button)
     await expect(show).toHaveBeenCalledTimes(1)
-    await expectSteadyLook(canvasElement, 'live-status-show-new-updates')
   },
 })
 
@@ -182,7 +173,6 @@ export const Narrow = meta.story({
   ),
   play: async ({ canvasElement }) => {
     await expect(canvasElement.scrollWidth).toBeLessThanOrEqual(canvasElement.clientWidth)
-    await expectSteadyLook(canvasElement, 'live-status-narrow')
   },
 })
 

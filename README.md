@@ -48,25 +48,22 @@ Requirements: Node 26.13 or a newer 26 release, and npm.
 
 ## Scripts
 
-| Command                              | What it does                                                                                                                                |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run dev`                        | Dev server on https://localhost:3000                                                                                                        |
-| `npm run build` / `npm start`        | Production build and server                                                                                                                 |
-| `npm run check`                      | CSS module types, `tsc`, Oxlint and Stylelint, then unit tests with coverage                                                                |
-| `npm test`                           | Vitest with coverage; fails below 95% branches, functions, lines, or statements                                                             |
-| `npm run test:e2e`                   | Playwright: builds the app and runs it against a mock Reddit (no credentials needed)                                                        |
-| `npm run storybook`                  | Storybook on http://localhost:6006                                                                                                          |
-| `npm run storybook:build`            | Static Storybook build                                                                                                                      |
-| `npm run test:storybook`             | Every design story in Chromium and WebKit, desktop and phone, light and dark, one run at a time per machine; macOS also matches screenshots |
-| `npm run test:storybook:update`      | Rewrites the approved screenshots, only after the owner approves the change                                                                 |
-| `npm run test:storybook:coverage`    | Coverage of `components/design` from the stories                                                                                            |
-| `npm run verify:component -- <name>` | One design component: its unit tests, then every story file that shows it, in every browser (`--repeat N` adds N WebKit runs)               |
-| `npm run verify:design`              | Format check, `npm run check`, then every story; stops at the first failure                                                                 |
-| `npm run story:shots -- <id>...`     | Pictures of stories from the running Storybook, 390 and 1280 wide, light and dark, in `.plans/look/` or `--out dir`; a failed story exits 1 |
-| `npm run typecheck:clean`            | Typechecks `HEAD` plus your changes with no generated CSS types, as a clean clone sees it                                                   |
-| `npm run format`                     | Oxfmt; `npm run format:check` checks without writing                                                                                        |
-| `npm run types:generate`             | Regenerates `lib/reddit/schemas/generated.ts` from the committed samples in `tests/fixtures/reddit/things`                                  |
-| `npm run media:corpus`               | Rebuilds `tests/media/corpus` from local raw captures                                                                                       |
+| Command                           | What it does                                                                                                                                |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`                     | Dev server on https://localhost:3000                                                                                                        |
+| `npm run build` / `npm start`     | Production build and server                                                                                                                 |
+| `npm run check`                   | CSS module types, `tsc`, Oxlint and Stylelint, then unit tests with coverage                                                                |
+| `npm test`                        | Vitest with coverage; fails below 95% branches, functions, lines, or statements                                                             |
+| `npm run test:e2e`                | Playwright: builds the app and runs it against a mock Reddit (no credentials needed)                                                        |
+| `npm run storybook`               | Storybook on http://localhost:6006                                                                                                          |
+| `npm run storybook:build`         | Static Storybook build                                                                                                                      |
+| `npm run test:storybook`          | Every design story once in Chromium, plus the ones tagged `webkit` in WebKit at phone size, one run at a time per machine                   |
+| `npm run test:storybook:coverage` | Coverage of `components/design` from the stories                                                                                            |
+| `npm run story:shots -- <id>...`  | Pictures of stories from the running Storybook, 390 and 1280 wide, light and dark, in `.plans/look/` or `--out dir`; a failed story exits 1 |
+| `npm run typecheck:clean`         | Typechecks `HEAD` plus your changes with no generated CSS types, as a clean clone sees it                                                   |
+| `npm run format`                  | Oxfmt; `npm run format:check` checks without writing                                                                                        |
+| `npm run types:generate`          | Regenerates `lib/reddit/schemas/generated.ts` from the committed samples in `tests/fixtures/reddit/things`                                  |
+| `npm run media:corpus`            | Rebuilds `tests/media/corpus` from local raw captures                                                                                       |
 
 Before running e2e for the first time, install the browsers with `npx playwright install chromium webkit`. The Storybook tests use the same two.
 
@@ -83,8 +80,8 @@ Curated schemas in `lib/reddit/schemas` sit on top of the generated ones.
 
 - **Unit tests** (Vitest, in `tests/unit`) render Server Components to HTML with `prerender`, and test client islands in happy-dom.
 - **End-to-end tests** (Playwright, in `e2e/`) run against `e2e/mock-reddit/server.ts`. It is an in-memory Reddit that records writes and can inject latency and failures. The tests use it to check optimistic updates and their rollback.
-- **Storybook tests** run every story in `components/design` with its `play` function, plus axe checks, in Chromium and WebKit.
-- **GitHub Actions:** `ci.yml` runs the checks and e2e on each PR and push to `main` (changes only to Markdown, `docs/`, or `.claude/` skip e2e and Storybook), four Storybook jobs that split `test:storybook` by theme and device, and a job that builds Storybook. The screenshot comparison runs only on macOS.
+- **Storybook tests** run every story in `components/design` with its `play` function, plus axe checks, in Chromium. Stories tagged `webkit` also run in WebKit at phone size.
+- **GitHub Actions:** `ci.yml` runs the checks, e2e and Storybook on each PR and push to `main`. It skips e2e or Storybook when the files that can affect it already passed.
 
 ## Security
 

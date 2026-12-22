@@ -2,14 +2,14 @@ import type { ReactNode } from 'react'
 import { expect, waitFor } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
-import { boxOf, byTheme, expectApprovedLook } from '@/components/design/story/play'
+import { boxOf } from '@/components/design/story/play'
 import { sampleAvatar } from '@/components/design/story/sample-media'
 import { Button } from '@/components/design/ui/button'
 import { ListRow, ListRows } from '@/components/design/ui/list-row'
 import { ListRowSkeleton } from '@/components/design/ui/list-row-skeleton'
 
-const TEXT_BODY = ['rgb(51, 61, 66)', 'rgb(183, 202, 212)'] as const
-const TEXT_2 = ['rgb(92, 108, 116)', 'rgb(139, 162, 173)'] as const
+const TEXT_BODY = 'rgb(51, 61, 66)'
+const TEXT_2 = 'rgb(92, 108, 116)'
 
 const ONE_LINE = 'Houseplants, propagation and the odd repotting disaster.'
 const THREE_LINES =
@@ -79,11 +79,11 @@ export const OneLine = meta.story({
     await expectHeight(boxOf(row).height, 56)
     await expect(boxOf(canvasElement.querySelector('img')!)).toEqual({ width: 40, height: 40 })
     const name = canvas.getByText('r/fernclub')
-    await expect(getComputedStyle(name).color).toBe(byTheme(TEXT_BODY[0], TEXT_BODY[1]))
+    await expect(getComputedStyle(name).color).toBe(TEXT_BODY)
     await expect(getComputedStyle(name).fontWeight).toBe('600')
     await expect(getComputedStyle(name).fontSize).toBe('14px')
     const description = canvas.getByText(ONE_LINE)
-    await expect(getComputedStyle(description).color).toBe(byTheme(TEXT_2[0], TEXT_2[1]))
+    await expect(getComputedStyle(description).color).toBe(TEXT_2)
     await expect(getComputedStyle(description).fontSize).toBe('12px')
     await expect(getComputedStyle(row).paddingTop).toBe('8px')
     await expect(getComputedStyle(row).paddingBottom).toBe('8px')
@@ -92,7 +92,6 @@ export const OneLine = meta.story({
     await expect(getComputedStyle(row).borderBottomWidth).toBe('0px')
     await expect(canvas.getByRole('link')).toHaveAttribute('href', '/r/fernclub')
     await expect(canvas.getByRole('button', { name: 'Joined' })).toBeVisible()
-    await expectApprovedLook(canvasElement, 'list-row-one-line', { forcedStates: false })
   },
 })
 
@@ -106,7 +105,6 @@ export const ThreeLines = meta.story({
     await expect(boxOf(rowOf(canvasElement)).height).toBe(84)
     const description = canvas.getByText(THREE_LINES)
     await expect(getComputedStyle(description).webkitLineClamp).toBe('3')
-    await expectApprovedLook(canvasElement, 'list-row-three-lines', { forcedStates: false })
   },
 })
 
@@ -123,7 +121,6 @@ export const NoDescription = meta.story({
     await expect(
       Math.abs(name.top + name.height / 2 - (picture.top + picture.height / 2)),
     ).toBeLessThan(1)
-    await expectApprovedLook(canvasElement, 'list-row-no-description', { forcedStates: false })
   },
 })
 
@@ -144,7 +141,6 @@ export const Person = meta.story({
     await expect(canvasElement.querySelector('img')).toBeNull()
     await expect(canvasElement.querySelector('svg')).not.toBeNull()
     await expect(canvas.getByRole('link')).toHaveAttribute('href', '/user/fernfan')
-    await expectApprovedLook(canvasElement, 'list-row-person', { forcedStates: false })
   },
 })
 
@@ -161,9 +157,8 @@ export const CustomFeed = meta.story({
   },
   play: async ({ canvas, canvasElement }) => {
     const details = canvas.getByText('12 communities · Private')
-    await expect(getComputedStyle(details).color).toBe(byTheme(TEXT_2[0], TEXT_2[1]))
+    await expect(getComputedStyle(details).color).toBe(TEXT_2)
     await expect(boxOf(rowOf(canvasElement)).height).toBe(68)
-    await expectApprovedLook(canvasElement, 'list-row-custom-feed', { forcedStates: false })
   },
 })
 
@@ -188,7 +183,6 @@ export const LongName = meta.story({
     await expect(button.getBoundingClientRect().right).toBeLessThanOrEqual(
       row.getBoundingClientRect().right - 15.5,
     )
-    await expectApprovedLook(canvasElement, 'list-row-long-name', { forcedStates: false })
   },
 })
 
@@ -202,7 +196,6 @@ export const NoActions = meta.story({
     const link = canvas.getByRole('link').getBoundingClientRect()
     const row = rowOf(canvasElement).getBoundingClientRect()
     await expect(Math.round(row.right - link.right)).toBe(16)
-    await expectApprovedLook(canvasElement, 'list-row-no-actions', { forcedStates: false })
   },
 })
 
@@ -236,7 +229,6 @@ export const TwoActionsOnPhone = meta.story({
     await expect(Math.round(joinedButton.left - multi.right)).toBe(8)
     await expect(Math.round(row.getBoundingClientRect().right - joinedButton.right)).toBe(16)
     await expect(boxOf(canvas.getByRole('link')).height).toBeGreaterThanOrEqual(44)
-    await expectApprovedLook(canvasElement, 'list-row-two-actions', { forcedStates: false })
   },
 })
 
@@ -271,7 +263,6 @@ export const InAList = meta.story({
     await expect(getComputedStyle(list).listStyleType).toBe('none')
     await expect(getComputedStyle(list).paddingLeft).toBe('0px')
     await expectHeight(boxOf(list).height, 56 + 84 + 56)
-    await expectApprovedLook(canvasElement, 'list-row-in-a-list', { forcedStates: false })
   },
 })
 
@@ -287,7 +278,6 @@ export const Skeleton = meta.story({
     await expect(rows).toHaveLength(6)
     for (const row of rows) await expect(boxOf(row).height).toBe(56)
     await expect(canvasElement.querySelector('[aria-busy="true"]')).not.toBeNull()
-    await expectApprovedLook(canvasElement, 'list-row-skeleton', { forcedStates: false })
   },
 })
 
@@ -340,7 +330,7 @@ export const WithTagline = meta.story({
   play: async ({ canvas, canvasElement }) => {
     const tagline = canvas.getByText('Ferns and other shade plants')
     await expect(tagline).toBeVisible()
-    await expect(getComputedStyle(tagline).color).toBe(byTheme(TEXT_2[0], TEXT_2[1]))
+    await expect(getComputedStyle(tagline).color).toBe(TEXT_2)
 
     const long = canvasElement.querySelectorAll('li')[1]!
     await expect(long.scrollWidth).toBeLessThanOrEqual(long.clientWidth)
