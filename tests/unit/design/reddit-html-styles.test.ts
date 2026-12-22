@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 const css = readFileSync('components/design/ui/formatted-text.module.css', 'utf8')
 const rule = (selector: string) =>
-  new RegExp(`${selector.replace(/[[\]]/g, '\\$&')} \\{([^{}]*)\\}`).exec(css)?.[1] ?? ''
+  new RegExp(`${selector.replace(/[[\]\\]/g, '\\$&')} \\{([^{}]*)\\}`).exec(css)?.[1] ?? ''
 
 describe('the styles of Reddit HTML', () => {
   it('scrolls a table in its focusable wrapper, not in the table', () => {
