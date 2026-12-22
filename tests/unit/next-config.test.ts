@@ -2,7 +2,7 @@ import {
   getRedirectUrl,
   unstable_getResponseFromNextConfig,
 } from 'next/experimental/testing/server'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import nextConfig from '@/next.config'
 
@@ -48,7 +48,17 @@ describe('/u/name redirects', () => {
 })
 
 describe('CSS chunks', () => {
+  afterEach(() => vi.unstubAllEnvs())
+
   it('are grouped by the routes that import them, so a page loads less of the others', () => {
     expect(nextConfig.experimental?.cssChunking).toMatchObject({ type: 'graph' })
+  })
+
+  // Storybook loads this file as a build that isn't Turbopack's, and Next refuses the option there.
+  it('are left alone when Storybook loads the config', async () => {
+    vi.stubEnv('STORYBOOK', 'true')
+    vi.resetModules()
+    const { default: config } = await import('@/next.config')
+    expect(config.experimental?.cssChunking).toBeUndefined()
   })
 })
