@@ -1,6 +1,7 @@
+// @vitest-environment happy-dom
+
 import { redirect } from 'next/navigation'
 import { Component, type ReactNode } from 'react'
-// @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
