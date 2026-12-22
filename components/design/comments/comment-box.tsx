@@ -2,6 +2,7 @@ import type { FormEventHandler, KeyboardEventHandler, ReactNode } from 'react'
 
 import { Button } from '@/components/design/ui/button'
 
+import { CancelPress } from './cancel-press'
 import styles from './comment-box.module.css'
 import { HoldPress } from './hold-press'
 
@@ -11,7 +12,8 @@ import { HoldPress } from './hold-press'
  * gives it the action, the field's name and the checks.
  *
  * At rest the box is one 42px pill with no buttons. It opens on focus or once it holds text,
- * done in CSS, and grows with its text where the browser can size a field to its content.
+ * done in CSS, and grows with its text where the browser can size a field to its content. Cancel
+ * closes it again.
  *
  * @summary a form for a new comment, a reply or an edit
  */
@@ -70,9 +72,16 @@ export function CommentBox({
   const hintId = hint ? `${id}-hint` : undefined
   const describedBy = [hintId, errorId].filter(Boolean).join(' ') || undefined
   return (
-    <form action={action} className={styles.form} onReset={onReset} onSubmit={onSubmit}>
+    <form
+      action={action}
+      className={styles.form}
+      onReset={onReset}
+      onSubmit={onSubmit}
+      tabIndex={-1}
+    >
       {fields}
       <HoldPress />
+      <CancelPress />
       <label className="visually-hidden" htmlFor={id}>
         {label}
       </label>

@@ -1,8 +1,8 @@
-import { expect, fn, waitFor, within } from 'storybook/test'
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { CommentBox } from '@/components/design/comments/comment-box'
-import { boxOf, byTheme } from '@/components/design/story/play'
+import { boxOf, byTheme, pressKey, pressKeys } from '@/components/design/story/play'
 
 const HIDDEN = ['!dev', '!autodocs', '!manifest']
 /** The part of a story that shows one case. */
@@ -96,18 +96,53 @@ export const WithText = meta.story({
   },
 })
 
+/** A click the browser makes itself, so focus moves as it does for a reader. */
+async function realClick(element: Element) {
+  if (!('__vitest_browser__' in globalThis)) return userEvent.click(element)
+  const { page } = await import('vitest/browser')
+  await page.elementLocator(element).click()
+}
+
 /**
- * Cancel is a reset button: pressing it clears the text.
+ * Cancel is a reset button: pressing it clears the text and closes the box, by mouse, tap or
+ * keyboard. A press on the box opens it again.
  *
  * @summary the comment box after Cancel
  */
 export const Cancel = meta.story({
   tags: HIDDEN,
-  play: async ({ canvas, userEvent }) => {
+  play: async ({ canvas }) => {
     const textbox = canvas.getByRole('textbox', { name: 'Add a comment' })
-    await userEvent.type(textbox, 'Draft')
-    await userEvent.click(canvas.getByRole('button', { name: 'Cancel' }))
-    await expect(textbox).toHaveValue('')
+    const box = textbox.parentElement!
+    const expectClosed = async () => {
+      await waitFor(() => expect(boxOf(box).height).toBe(42))
+      await expect(canvas.queryByRole('button', { name: 'Cancel' })).toBeNull()
+      await expect(textbox).toHaveValue('')
+      await expect(textbox).not.toHaveFocus()
+    }
+    for (const text of ['', 'Draft']) {
+      await realClick(textbox)
+      if (text) await userEvent.type(textbox, text)
+      await realClick(canvas.getByRole('button', { name: 'Cancel' }))
+      await expectClosed()
+
+      await realClick(textbox)
+      await expect(textbox).toHaveFocus()
+      if (text) await userEvent.type(textbox, text)
+      // Safari's Tab reaches buttons only with Option held.
+      const webkit = !navigator.userAgent.includes('Chrome')
+      if (await pressKeys(webkit ? '{Alt>}{Tab}{/Alt}' : '{Tab}')) {
+        await expect(canvas.getByRole('button', { name: 'Cancel' })).toHaveFocus()
+        await pressKey('Enter')
+        await expectClosed()
+        await expect(textbox.closest('form')).toHaveFocus()
+      }
+    }
+
+    // Closed, not stuck: a click opens it again.
+    await realClick(textbox)
+    await expect(textbox).toHaveFocus()
+    await expect(canvas.getByRole('button', { name: 'Cancel' })).toBeVisible()
   },
 })
 

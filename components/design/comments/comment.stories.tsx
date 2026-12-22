@@ -1,5 +1,5 @@
 import type { ComponentProps, ComponentType, ReactNode } from 'react'
-import { expect, userEvent, within } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { Comment, ReplyToggle } from '@/components/design/comments/comment'
@@ -19,6 +19,7 @@ import {
   hoverWithMouse,
   interact,
   isCoarsePointer,
+  pressKeys,
   withMoves,
 } from '@/components/design/story/play'
 import columns from '@/components/design/story/post-card-column.module.css'
@@ -3180,5 +3181,36 @@ export const ReplyOpen = meta.story({
     await expect(textbox()!.getBoundingClientRect().top).toBeGreaterThanOrEqual(
       actions.getBoundingClientRect().bottom,
     )
+  },
+})
+
+/**
+ * Cancel closes the reply box and its Reply. By keyboard, focus goes back to Reply.
+ *
+ * @summary a reply box closed by Cancel
+ */
+export const ReplyCancel = meta.story({
+  args: ReplyOpen.input.args,
+  tags: ['!dev', '!autodocs', '!manifest'],
+  play: async ({ canvas }) => {
+    const toggle = canvas.getByText('Reply', { selector: 'summary span' }).closest('summary')!
+    const textbox = () => canvas.queryByRole('textbox', { name: 'Reply' })
+    const cancel = () => canvas.getByRole('button', { name: 'Cancel' })
+    for (const text of ['', 'Draft']) {
+      await realClick(toggle)
+      await realClick(textbox()!)
+      if (text) await userEvent.type(textbox()!, text)
+      await realClick(cancel())
+      await waitFor(() => expect(textbox()).toBeNull())
+
+      await realClick(toggle)
+      await expect(textbox()).toHaveValue('')
+      await realClick(textbox()!)
+      cancel().focus()
+      await pressKeys('{Enter}')
+      if (!('__vitest_browser__' in globalThis)) await userEvent.click(cancel())
+      else await waitFor(() => expect(toggle).toHaveFocus())
+      await waitFor(() => expect(textbox()).toBeNull())
+    }
   },
 })

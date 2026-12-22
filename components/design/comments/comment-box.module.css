@@ -3,6 +3,7 @@
     display: grid;
     align-content: start;
     min-inline-size: 0;
+    outline: none;
   }
 
   /* At rest one 42px pill: the 40px field plus a 1px border above and below. */
@@ -75,6 +76,13 @@
     }
   }
 
+  /* Cancel by keyboard leaves focus on the closed box's form. */
+  .form:focus-visible .box {
+    border-color: var(--border-strong);
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
   /* Where the browser can size a field to its text, the field grows with it. */
   @supports (field-sizing: content) {
     .text {
@@ -126,7 +134,8 @@
       border-color: ButtonText;
     }
 
-    .box:focus-within {
+    .box:focus-within,
+    .form:focus-visible .box {
       outline-color: Highlight;
     }
 

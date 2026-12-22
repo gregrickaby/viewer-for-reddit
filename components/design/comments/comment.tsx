@@ -356,7 +356,11 @@ export function Comment({
             <CommentBody alone={![more, reply, share, vote].some(hasContent)}>{body}</CommentBody>
           ) : null}
           <CommentActions more={more} reply={reply} share={share} vote={vote} />
-          {hasContent(replyBox) ? <div className={styles.replyBox}>{replyBox}</div> : null}
+          {hasContent(replyBox) ? (
+            <div className={styles.replyBox} data-reply-box="">
+              {replyBox}
+            </div>
+          ) : null}
         </>
       )}
       {items.length ? (
