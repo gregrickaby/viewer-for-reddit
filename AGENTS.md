@@ -42,7 +42,7 @@ npm run build         # Production build
 ## Architecture
 
 - **Server-first.** The browser never fetches Reddit or JSON: reads run in Server Components, writes in Server Actions (`app/actions/`). Client components are small islands (`components/islands/`).
-- **One Reddit client** ([ADR 0001](docs/adr/0001-one-reddit-client.md)). Only `redditFetch()` (`lib/reddit/client.ts`) calls Reddit, except sign-in (`lib/auth/oauth.ts`); callers validate with Zod and map to view models. Every read and write calls `requireAuth()`. Requests a page makes by itself run in `runInPlace`, which keeps the page when the session has ended ([ADR 0006](docs/adr/0006-pull-to-refresh.md)). Validate every name or id with `lib/reddit/names.ts` before it reaches an API path.
+- **One Reddit client** ([ADR 0001](docs/adr/0001-one-reddit-client.md)). Only `redditFetch()` (`lib/reddit/client.ts`) calls Reddit, except sign-in (`lib/auth/oauth.ts`) and uploads (`lib/reddit/uploads.ts`); callers validate with Zod and map to view models. Every read and write calls `requireAuth()`. Requests a page makes by itself run in `runInPlace`, which keeps the page when the session has ended ([ADR 0006](docs/adr/0006-pull-to-refresh.md)). Validate every name or id with `lib/reddit/names.ts` before it reaches an API path.
 - **Design components only display.** Files in `components/design/` never read Reddit, fetch, or call an action: they take data and slots (`ReactNode`) as props. Lint enforces it. A new one goes in `components/design/<area>/`; the areas are listed in `docs/design-components.md`.
 - **Failed reads** go through `handleReadError()` (`lib/reddit/read-errors.ts`).
 - **Server Actions** validate input, run their work in `runAction()`, and return an `ActionResult`; nothing raw reaches the client. `docs/code-standards.md` (Errors) says which form helper to use.
@@ -52,6 +52,7 @@ npm run build         # Production build
 - **Posts open over the page** ([ADR 0004](docs/adr/0004-posts-open-over-the-page.md)). A post opened in the app renders in the `@post` slot, first in `<main>`, through `PostStack`. On a touch screen it scrolls on its own, so window-scroll code uses `scrollRoot()`. Style the page under it through `<main>`'s other children, never `<main>`. A link to the post it's shown on sets `prefetch={false}`.
 - **Install and self-update** ([ADR 0005](docs/adr/0005-install-and-self-update.md)). The service worker answers a failed page load with the offline screen and stores nothing; it never handles anything but page loads. `SERVICE_WORKER=off` removes it, and goes on BEFORE a rollback to a version without it.
 - **Pull to refresh** ([ADR 0006](docs/adr/0006-pull-to-refresh.md)). A pull reads only the section shown (`Pulled`, `loadPulled`). A refused read keeps the screen, and typed text blocks a post pull. Press and hold is for feed posts only.
+- **Uploads** ([ADR 0008](docs/adr/0008-uploads-go-through-this-server.md)). Files go browser, `/api/upload`, Reddit's bucket; posts name only sealed upload references.
 - **URL state.** Sorts, cursors, tabs, and expanded comments live in the URL (`lib/url-state.ts`).
 - **SEO.** Only `/`, `/about`, and `/donate` are indexable (`PUBLIC_PAGES` in `lib/site.ts`, used by `proxy.ts`, `app/robots.ts`, `app/sitemap.ts`). The signed-in shell is `noindex`. Site name, copy, and links live in `lib/site.ts`.
 
@@ -61,7 +62,7 @@ Read `docs/code-standards.md` before writing or reviewing code. It covers TypeSc
 
 Never:
 
-- Fetch from the client, or call Reddit anywhere but `redditFetch()`, except sign-in (`lib/auth/oauth.ts`).
+- Fetch from the client, or call Reddit anywhere but `redditFetch()`, except sign-in (`lib/auth/oauth.ts`) and uploads (`lib/reddit/uploads.ts`).
 - Use the `NEXT_PUBLIC_` env prefix.
 - Render HTML with `dangerouslySetInnerHTML` outside `RedditHtml` and the root layout's theme script.
 - Commit plans. Keep them in the scratchpad or `.plans/` (gitignored).

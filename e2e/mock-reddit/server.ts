@@ -32,6 +32,7 @@ const SCOPES = [
   'edit',
   'save',
   'report',
+  'flair',
 ]
 
 function samples(kind: string): Json[] {
@@ -296,6 +297,9 @@ function subreddit(name: string): Json {
     ...base,
     display_name_prefixed: `r/${String(base.display_name)}`,
     submission_type: 'any',
+    allow_images: true,
+    allow_videos: true,
+    allow_galleries: true,
     user_is_subscriber: state.subscribed.has(String(base.display_name).toLowerCase()),
   }
 }
@@ -595,6 +599,12 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
   const url = new URL(request.url ?? '/', `http://localhost:${PORT}`)
   const { pathname: p, searchParams: q } = url
   const method = request.method ?? 'GET'
+  // Reddit's storage bucket, where an upload goes with the lease's fields and no token.
+  if (p === '/s3') {
+    for await (const _ of request) continue
+    response.writeHead(201)
+    return response.end()
+  }
   const form = method === 'GET' ? {} : await readForm(request)
 
   // Test controls
@@ -661,6 +671,14 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
   if (!issued.has(/^Bearer (.+)$/.exec(request.headers.authorization ?? '')?.[1] ?? '')) {
     return send(response, 401, { message: 'Unauthorized', error: 401 })
   }
+
+  // A read that Reddit offers as a POST, so it isn't counted as a write.
+  if (/^\/r\/flairfern\/api\/flairselector$/.test(p)) {
+    return send(response, 200, {
+      choices: [{ flair_template_id: 'news-1', flair_text: 'News', flair_text_editable: false }],
+    })
+  }
+  if (p.endsWith('/api/flairselector')) return send(response, 200, { choices: [] })
 
   // Writes: optionally slow or failing.
   const isWrite = method !== 'GET'
@@ -778,7 +796,10 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     })
   }
   if ((match = /^\/api\/v1\/([^/]+)\/post_requirements$/.exec(p)))
-    return send(response, 200, { is_flair_required: false, body_restriction_policy: 'none' })
+    return send(response, 200, {
+      is_flair_required: match[1] === 'flairfern',
+      body_restriction_policy: 'none',
+    })
   if ((match = /^\/r\/([^/]+)\/about\/rules$/.exec(p)))
     return send(response, 200, {
       rules: [{ short_name: 'Be kind', description_html: '<p>Always.</p>', kind: 'all' }],
@@ -915,6 +936,10 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
         json: { errors: [['SUBMIT_VALIDATION_TITLE', 'that title is not allowed', 'title']] },
       })
     }
+    // A picture or video is processed first, so Reddit names no post yet.
+    if (form.kind === 'image' || form.kind === 'video') {
+      return send(response, 200, { json: { errors: [], data: {} } })
+    }
     const id = `post${state.posts.length + 1}`
     const sr = String(form.sr)
     const text = String(form.text ?? '')
@@ -940,6 +965,25 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
       score: 1,
     })
     return send(response, 200, { json: { errors: [], data: { id, name: `t3_${id}` } } })
+  }
+  if (p === '/api/media/asset.json') {
+    const id = `asset${state.writes.length}`
+    return send(response, 200, {
+      args: {
+        action: `//localhost:${PORT}/s3`,
+        fields: [{ name: 'key', value: `uploads/${id}` }],
+      },
+      asset: { asset_id: id },
+    })
+  }
+  if (p === '/api/submit_gallery_post.json') {
+    const sr = String(form.sr)
+    return send(response, 200, {
+      json: {
+        errors: [],
+        data: { url: `http://localhost:${PORT}/r/${sr}/comments/${String(LINKS[0]!.id)}/gallery/` },
+      },
+    })
   }
   if (p === '/api/report') return send(response, 200, { json: { errors: [] } })
   if (p === '/api/subscribe') {

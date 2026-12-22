@@ -269,6 +269,8 @@ describe('proxy matcher', () => {
     '/sw.js',
     '/_next/static/chunks/a.js',
     '/_next/image',
+    // Its body would be held by the proxy, and cut off at 10 MB.
+    '/api/upload',
   ])('skips %s', (path) => {
     expect(matches(path)).toBe(false)
   })

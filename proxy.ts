@@ -211,7 +211,8 @@ function withSecurityHeaders(response: NextResponse): NextResponse {
 
 export const config = {
   matcher: [
-    // Everything except build assets, `/icons/*`, the service worker, and static files at the root.
-    '/((?!_next/static|_next/image|icons/|sw\\.js$|[^/]+\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml)$).*)',
+    // Everything except build assets, `/icons/*`, the service worker, static files at the root, and
+    // the upload route: the proxy buffers a request's body, and cuts it off at 10 MB.
+    '/((?!api/upload$|_next/static|_next/image|icons/|sw\\.js$|[^/]+\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml)$).*)',
   ],
 }

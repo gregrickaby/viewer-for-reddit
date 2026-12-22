@@ -1,0 +1,135 @@
+@layer components {
+  .picker {
+    display: grid;
+    gap: var(--space-2);
+    min-inline-size: 0;
+  }
+
+  /* reddit.com's drop area: at least 96px, 12px corners, a dashed edge and 16px inside. */
+  .drop {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    box-sizing: border-box;
+    min-block-size: 96px;
+    padding: var(--space-4);
+    border: 1px dashed var(--divider);
+    border-radius: 12px;
+
+    &[data-over] {
+      border-color: var(--focus-ring);
+      background: var(--surface-hover);
+    }
+  }
+
+  .words {
+    margin: 0;
+    color: var(--text-2);
+    font: var(--type-small);
+    text-align: center;
+  }
+
+  .errors {
+    margin: 0;
+    padding: 0;
+    color: var(--danger);
+    font: var(--type-label);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .reason {
+    margin: 0;
+  }
+
+  .items {
+    display: grid;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .item {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-3);
+  }
+
+  .preview {
+    inline-size: 96px;
+    block-size: 96px;
+    border-radius: var(--radius-2);
+    background: var(--surface-hover);
+    object-fit: cover;
+  }
+
+  .about {
+    display: grid;
+    gap: var(--space-2);
+    min-inline-size: 0;
+  }
+
+  .name {
+    color: var(--text-1);
+    font: var(--type-label);
+    overflow-wrap: anywhere;
+  }
+
+  .progress {
+    inline-size: 100%;
+    block-size: 8px;
+    accent-color: var(--accent);
+  }
+
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-2);
+  }
+
+  .icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 32px;
+    block-size: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--action-fill);
+    color: var(--action-contrast);
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    &[aria-disabled='true'] {
+      background: var(--fill-disabled);
+      color: var(--text-disabled);
+      cursor: default;
+    }
+
+    @media (pointer: coarse) {
+      inline-size: 44px;
+      block-size: 44px;
+    }
+  }
+
+  .up > svg {
+    rotate: 180deg;
+  }
+
+  .poster {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+}

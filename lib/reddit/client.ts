@@ -24,6 +24,8 @@ interface RedditRequest {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE'
   query?: Record<string, QueryValue>
   form?: Record<string, QueryValue>
+  /** A JSON body, for the few endpoints that take one instead of a form. */
+  json?: unknown
   signal?: AbortSignal
 }
 
@@ -120,7 +122,7 @@ export async function redditFetch(path: string, request: RedditRequest): Promise
 }
 
 async function send(path: string, request: RedditRequest, signal: AbortSignal): Promise<unknown> {
-  const { token, method = 'GET', query, form } = request
+  const { token, method = 'GET', query, form, json } = request
   const url = apiUrl(path)
 
   const wait = secondsUntilAllowed(token)
@@ -137,8 +139,9 @@ async function send(path: string, request: RedditRequest, signal: AbortSignal): 
       'User-Agent': env.USER_AGENT,
       Accept: 'application/json',
       ...(form ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}),
+      ...(json === undefined ? {} : { 'Content-Type': 'application/json' }),
     },
-    body: form ? toSearchParams(form) : undefined,
+    body: form ? toSearchParams(form) : json === undefined ? undefined : JSON.stringify(json),
     cache: 'no-store',
     redirect: 'manual',
     signal,

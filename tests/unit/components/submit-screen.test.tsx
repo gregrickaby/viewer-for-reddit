@@ -51,7 +51,6 @@ describe('the create-post pages', () => {
   it.each([
     ['banned', /banned here/],
     ['restricted', /restricted/],
-    ['flair', /reddit\.com\/r\/pics\/submit/],
   ])('says why a %s community takes no post here', async (blocked, message) => {
     getPostingCommunity.mockResolvedValue({ ...community, blocked })
     const html = await renderServer(await SubmitTo({ name: 'pics' }))
@@ -73,6 +72,20 @@ describe('the create-post pages', () => {
     expect(html).toContain('Create post in u/fernfan')
     expect(html).not.toContain('r/u_fernfan<')
     expect(html).toContain('value="u_fernfan"')
+  })
+
+  it('takes a post in a community that requires flair, with its picker and tabs', async () => {
+    getPostingCommunity.mockResolvedValue({
+      ...community,
+      media: { images: true, videos: true, galleries: true },
+      flair: { status: 'ready', required: true, choices: [{ id: 'f1', text: 'News' }] },
+    })
+    const html = await renderServer(await SubmitTo({ name: 'pics' }))
+    expect(html).toContain('name="title"')
+    expect(html).toContain('Add flair (required)')
+    expect(html).toContain('value="f1"')
+    expect(html).toContain('needs JavaScript')
+    expect(html).not.toContain('reddit.com/r/pics/submit')
   })
 
   it('names a private community', async () => {

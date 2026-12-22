@@ -10,7 +10,13 @@ import { parseItems, parseResponse } from './listing'
 import { mapComment } from './mappers/comment'
 import { recordSubscription } from './recent-subscriptions'
 import { CommentThing } from './schemas/comment'
-import { EmptyResponse, FormResponse, SubmitResponse } from './schemas/responses'
+import {
+  EmptyResponse,
+  FormResponse,
+  MediaSubmitResponse,
+  SubmitResponse,
+} from './schemas/responses'
+import type { UploadReference } from './uploads'
 
 /*
  * Writes. Like the reads, each derives the token from the
@@ -152,18 +158,29 @@ export async function reportPost(fullname: string, reason: string): Promise<void
   if (first) throw new RedditApiError(first[1], 200, first[0], first[2] ?? null)
 }
 
+/** The flair of a new post, left out when there is none. */
+function flairOf({ flairId, flairText }: PostValues) {
+  return flairId
+    ? { flair_id: flairId, ...(flairText ? { flair_text: flairText } : {}) }
+    : ({} as Record<string, string>)
+}
+
+const UNSURE = "Reddit didn't confirm the post. Check your profile before trying again."
+
+/** Reddit's first refusal inside a 200, with its words kept for the form. */
+function refuseOn(errors: (string | null)[][]) {
+  const [first] = errors
+  if (!first) return
+  const [code, reason, field] = first as [string, string, (string | null)?]
+  throw new RedditApiError(reason, 200, code, field ?? null, reason)
+}
+
 /**
  * Creates a text post, or a link post when there is a link. Returns the new post's id. Reddit
  * answers a refusal inside a 200, as `json.errors`, whose words are kept for the form.
  */
-export async function submitPost({
-  nsfw,
-  spoiler,
-  sr,
-  text,
-  title,
-  url,
-}: PostValues): Promise<string> {
+export async function submitPost(values: PostValues): Promise<string> {
+  const { nsfw, spoiler, sr, text, title, url } = values
   const { accessToken } = await requireAuth()
   const path = '/api/submit'
   const json = await redditFetch(path, {
@@ -180,14 +197,79 @@ export async function submitPost({
       sendreplies: true,
       // Reddit then refuses a link the community already has, rather than posting it again.
       resubmit: false,
+      ...flairOf(values),
     },
   })
   const { errors, data } = parseResponse(json, SubmitResponse, path).json
-  const [first] = errors
-  if (first) throw new RedditApiError(first[1], 200, first[0], first[2] ?? null, first[1])
-  if (!data) {
-    const unsure = "Reddit didn't confirm the post. Check your profile before trying again."
-    throw new RedditApiError(unsure, 200, undefined, null, unsure)
-  }
+  refuseOn(errors)
+  if (!data) throw new RedditApiError(UNSURE, 200, undefined, null, UNSURE)
   return data.id
+}
+
+/** A picture or video post's answer: the socket that reports on it, when Reddit gives one. */
+async function submitFile(values: PostValues, form: Record<string, string>) {
+  const { nsfw, spoiler, sr, title } = values
+  const { accessToken } = await requireAuth()
+  const path = '/api/submit'
+  const json = await redditFetch(path, {
+    token: accessToken,
+    method: 'POST',
+    form: {
+      api_type: 'json',
+      sr,
+      title,
+      ...form,
+      nsfw,
+      spoiler,
+      sendreplies: true,
+      ...flairOf(values),
+    },
+  })
+  const { errors, data } = parseResponse(json, MediaSubmitResponse, path).json
+  refuseOn(errors)
+  if (!data) throw new RedditApiError(UNSURE, 200, undefined, null, UNSURE)
+  return { socket: data.websocket_url ?? null }
+}
+
+export function submitImage(values: PostValues, image: UploadReference) {
+  return submitFile(values, { kind: 'image', url: image.url })
+}
+
+export function submitVideo(values: PostValues, video: UploadReference, poster: UploadReference) {
+  return submitFile(values, { kind: 'video', url: video.url, video_poster_url: poster.url })
+}
+
+/** Creates a gallery of uploaded pictures, in order. Returns the new post's id. */
+export async function submitGallery(
+  values: PostValues,
+  items: { upload: UploadReference; caption: string }[],
+): Promise<string> {
+  const { nsfw, spoiler, sr, title } = values
+  const { accessToken } = await requireAuth()
+  const path = '/api/submit_gallery_post.json'
+  const json = await redditFetch(path, {
+    token: accessToken,
+    method: 'POST',
+    json: {
+      api_type: 'json',
+      show_error_list: true,
+      sr,
+      title,
+      items: items.map(({ upload, caption }) => ({
+        media_id: upload.assetId,
+        caption,
+        outbound_url: '',
+      })),
+      nsfw,
+      spoiler,
+      sendreplies: true,
+      validate_on_submit: true,
+      ...flairOf(values),
+    },
+  })
+  const { errors, data } = parseResponse(json, MediaSubmitResponse, path).json
+  refuseOn(errors)
+  const id = /\/comments\/([a-z0-9]+)/.exec(data?.url ?? '')?.[1]
+  if (!id) throw new RedditApiError(UNSURE, 200, undefined, null, UNSURE)
+  return id
 }

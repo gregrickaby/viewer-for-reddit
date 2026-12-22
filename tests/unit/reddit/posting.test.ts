@@ -10,6 +10,8 @@ const readSubreddit = vi.fn()
 vi.mock('@/lib/reddit/reads', () => ({ readSubreddit }))
 
 const { getPostingCommunity, getPostingRules } = await import('@/lib/reddit/posting')
+const { requireAuth } = await import('@/lib/auth/session')
+const { RedditForbiddenError } = await import('@/lib/reddit/errors')
 
 const about = (more: object = {}) => ({
   id: '2qh0u',
@@ -41,7 +43,14 @@ describe('getPostingCommunity', () => {
     [{ user_is_banned: true }, {}, { blocked: 'banned' }],
     [{ subreddit_type: 'restricted' }, {}, { blocked: 'restricted' }],
     [{ subreddit_type: 'restricted', user_is_contributor: true }, {}, { blocked: null }],
-    [{}, { is_flair_required: true }, { blocked: 'flair' }],
+    [{}, { is_flair_required: true }, { blocked: null, flair: { required: true } }],
+    [{ submission_type: 'self' }, {}, { media: { images: false, videos: false } }],
+    [
+      { allow_videos: false, allow_galleries: false },
+      {},
+      { media: { videos: false, images: true, galleries: false } },
+    ],
+    [{ allow_images: false }, {}, { media: { images: false, galleries: false } }],
     [{ submission_type: 'self' }, {}, { links: false, body: 'optional' }],
     [{ submission_type: 'link' }, {}, { links: true, body: 'none' }],
     [{}, { body_restriction_policy: 'notAllowed' }, { body: 'none' }],
@@ -56,6 +65,76 @@ describe('getPostingCommunity', () => {
   it('still answers when the requirements fail', async () => {
     redditFetch.mockRejectedValue(new Error('down'))
     await expect(getPostingCommunity('pics')).resolves.toMatchObject({ blocked: null })
+  })
+})
+
+describe('post flair', () => {
+  const choices = {
+    choices: [
+      { flair_template_id: 'f1', flair_text: 'News', flair_text_editable: false },
+      { flair_template_id: 'f2', flair_text: '', flair_text_editable: true },
+    ],
+  }
+  const answer = (flair: unknown, required = false) =>
+    redditFetch.mockImplementation(async (path) => {
+      if (path.endsWith('flairselector')) {
+        if (flair instanceof Error) throw flair
+        return flair
+      }
+      return { is_flair_required: required }
+    })
+  const signIn = (scopes: string[]) =>
+    vi.mocked(requireAuth).mockResolvedValue({ accessToken: 'tok', username: 'me', scopes })
+
+  beforeEach(() => signIn(['flair']))
+
+  it("offers the community's choices for a new post", async () => {
+    answer(choices)
+    await expect(getPostingCommunity('pics')).resolves.toMatchObject({
+      flair: {
+        status: 'ready',
+        required: false,
+        choices: [
+          { id: 'f1', text: 'News', editable: false },
+          { id: 'f2', text: 'Flair', editable: true },
+        ],
+      },
+    })
+    expect(redditFetch).toHaveBeenCalledWith('/r/pics/api/flairselector', {
+      token: 'tok',
+      method: 'POST',
+      form: { is_newlink: true },
+    })
+  })
+
+  it('asks a sign-in from before the flair permission to sign in again, without asking Reddit', async () => {
+    signIn(['submit'])
+    answer(choices, true)
+    await expect(getPostingCommunity('pics')).resolves.toMatchObject({
+      flair: { status: 'sign-in', required: true },
+    })
+    expect(redditFetch).not.toHaveBeenCalledWith('/r/pics/api/flairselector', expect.anything())
+  })
+
+  it.each([{}, { choices: [] }])('has none when the community offers none (%o)', async (json) => {
+    answer(json)
+    await expect(getPostingCommunity('pics')).resolves.toMatchObject({ flair: null })
+  })
+
+  it.each([new RedditForbiddenError('unknown'), new Error('down'), { choices: [] }])(
+    'says a required flair could not be read (%o)',
+    async (flair) => {
+      answer(flair, true)
+      await expect(getPostingCommunity('pics')).resolves.toMatchObject({
+        flair: { status: 'unavailable', required: true },
+      })
+    },
+  )
+
+  it('is not read where the community has flair off and needs none', async () => {
+    readSubreddit.mockResolvedValue(about({ link_flair_enabled: false }))
+    await expect(getPostingCommunity('pics')).resolves.toMatchObject({ flair: null })
+    expect(redditFetch).toHaveBeenCalledOnce()
   })
 })
 

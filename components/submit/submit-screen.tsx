@@ -1,6 +1,5 @@
 import { PostingRules } from '@/components/design/community/posting-rules'
 import { CommunityPicker } from '@/components/design/post/community-picker'
-import { ButtonLink } from '@/components/design/ui/button'
 import { EmptyState } from '@/components/design/ui/empty-state'
 import { FormattedText } from '@/components/design/ui/formatted-text'
 import { REFUSALS } from '@/components/errors/refusals'
@@ -17,10 +16,6 @@ import styles from './submit-screen.module.css'
 const BLOCKED: Record<NonNullable<PostingCommunity['blocked']>, [string, string]> = {
   banned: ["You're banned here", "You can't post in this community."],
   restricted: ['This community is restricted', 'Only approved people can post here.'],
-  flair: [
-    'This community requires post flair',
-    "Flair can't be set here yet, so post on reddit.com.",
-  ],
 }
 
 /** The reader's communities for the picker. The sidebar reads the same list, once a request. */
@@ -38,6 +33,7 @@ export async function SubmitAnywhere() {
     <div className={styles.page}>
       <h1 className="visually-hidden">Create post</h1>
       <PostForm
+        files={{ images: true, videos: true, galleries: true }}
         picker={<CommunityPicker communities={communities} id="submit-community" />}
         sr=""
       />
@@ -72,22 +68,13 @@ export async function SubmitTo({ name }: { name: string }) {
           {community.blocked ? (
             <>
               <div className={styles.picker}>{picker}</div>
-              <EmptyState
-                action={
-                  community.blocked === 'flair' ? (
-                    <ButtonLink href={`https://www.reddit.com/r/${community.name}/submit`}>
-                      Post on reddit.com
-                    </ButtonLink>
-                  ) : undefined
-                }
-                title={title}
-              >
-                {reason}
-              </EmptyState>
+              <EmptyState title={title}>{reason}</EmptyState>
             </>
           ) : (
             <PostForm
               body={community.body}
+              files={community.media}
+              flair={community.flair}
               key={community.name}
               links={community.links}
               nsfw={community.nsfw}

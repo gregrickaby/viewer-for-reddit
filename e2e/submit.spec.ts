@@ -24,3 +24,65 @@ test('Create opens the community form, keeps a refused title, then opens the new
   const writes = (await mock.state()).writes.filter((write) => write.path === '/api/submit')
   expect(writes).toHaveLength(2)
 })
+
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64',
+)
+const file = (name: string) => ({ name, mimeType: 'image/png', buffer: PNG })
+
+test('posts one image, and says it is being processed', async ({ signedIn: page, mock }) => {
+  await page.goto('/r/pics/submit')
+  const form = page.getByRole('form', { name: 'Create post' })
+  await form.getByRole('tab', { name: 'Images & Video' }).click()
+  await form.getByRole('textbox', { name: /^Title/ }).fill('A picture')
+  await form.locator('input[type="file"]').setInputFiles([file('one.png')])
+  await expect(form.getByText('one.png uploaded.')).toBeAttached()
+  await form.getByRole('button', { name: 'Post' }).click()
+  await expect(page.getByRole('heading', { name: 'Your post is being processed' })).toBeVisible()
+  const submitted = (await mock.state()).writes.find((write) => write.path === '/api/submit')
+  expect(submitted?.form).toMatchObject({ kind: 'image', title: 'A picture' })
+})
+
+test('posts a gallery in the order shown, with its captions', async ({ signedIn: page, mock }) => {
+  await page.goto('/r/pics/submit')
+  const form = page.getByRole('form', { name: 'Create post' })
+  await form.getByRole('tab', { name: 'Images & Video' }).click()
+  await form.getByRole('textbox', { name: /^Title/ }).fill('Two pictures')
+  await form.locator('input[type="file"]').setInputFiles([file('one.png'), file('two.png')])
+  await form.getByRole('textbox', { name: 'Caption for image 1' }).fill('First')
+  await form.getByRole('button', { name: 'Move one.png down' }).click()
+  await expect(form.getByRole('progressbar')).toHaveCount(0)
+  await form.getByRole('button', { name: 'Post' }).click()
+  await expect(page).toHaveURL(/\/r\/pics\/comments\//)
+  const gallery = (await mock.state()).writes.find(
+    (write) => write.path === '/api/submit_gallery_post.json',
+  )
+  expect(gallery?.form).toMatchObject({ items: [{ caption: '' }, { caption: 'First' }] })
+})
+
+test('requires flair where the community does', async ({ signedIn: page, mock }) => {
+  await page.goto('/r/flairfern/submit')
+  const form = page.getByRole('form', { name: 'Create post' })
+  await form.getByRole('textbox', { name: /^Title/ }).fill('With flair')
+  await form.getByRole('button', { name: 'Post' }).click()
+  await expect(form.getByText('This community requires post flair. Pick one.')).toBeVisible()
+  await form.getByRole('button', { name: 'Add flair (required)' }).click()
+  await page.getByRole('radio', { name: 'News' }).check()
+  await page.getByRole('button', { name: 'Done' }).click()
+  await form.getByRole('button', { name: 'Post' }).click()
+  await expect(page).toHaveURL(/\/r\/flairfern\/comments\//)
+  const submitted = (await mock.state()).writes.find((write) => write.path === '/api/submit')
+  expect(submitted?.form).toMatchObject({ flair_id: 'news-1' })
+})
+
+test('posting files needs script, and text still posts without it @nojs', async ({
+  signedIn: page,
+}) => {
+  await page.goto('/r/pics/submit')
+  await expect(page.getByText('Posting images or video needs JavaScript.')).toBeVisible()
+  await expect(page.getByRole('tab')).toHaveCount(0)
+  await page.getByRole('textbox', { name: /^Title/ }).fill('No script')
+  await page.getByRole('button', { name: 'Post' }).click()
+  await expect(page).toHaveURL(/\/r\/pics\/comments\//)
+})

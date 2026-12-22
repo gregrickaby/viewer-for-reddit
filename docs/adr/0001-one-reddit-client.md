@@ -11,13 +11,13 @@ Reddit allows about 100 requests a minute. It doesn't say clearly whether that c
 
 ## Decision
 
-`redditFetch()` in `lib/reddit/client.ts` is the only code that calls Reddit, except sign-in: `lib/auth/oauth.ts` calls the token, revoke, and `/api/v1/me` endpoints with its own `fetch`. `redditFetch()` adds auth, the User-Agent, and `raw_json=1`, tracks the rate-limit budget (`lib/reddit/rate-limit.ts`), and throws typed errors (`lib/reddit/errors.ts`). It refuses, before sending, a path that would leave the configured API origin or that URL parsing would rewrite. Callers validate the JSON with a Zod schema (`lib/reddit/schemas/`) and map it to view models (`lib/view-models.ts`).
+`redditFetch()` in `lib/reddit/client.ts` is the only code that calls Reddit, except sign-in: `lib/auth/oauth.ts` calls the token, revoke, and `/api/v1/me` endpoints with its own `fetch`. File uploads also send the file to Reddit's storage bucket with their own `fetch` ([ADR 0008](0008-uploads-go-through-this-server.md)). `redditFetch()` adds auth, the User-Agent, and `raw_json=1`, tracks the rate-limit budget (`lib/reddit/rate-limit.ts`), and throws typed errors (`lib/reddit/errors.ts`). It refuses, before sending, a path that would leave the configured API origin or that URL parsing would rewrite. Callers validate the JSON with a Zod schema (`lib/reddit/schemas/`) and map it to view models (`lib/view-models.ts`).
 
 The session derives the token. Reads and writes call `requireAuth()` themselves, so no caller can act as someone else. Every name or id from the URL or a form is validated with `lib/reddit/names.ts` before it reaches an API path.
 
 ## Consequences
 
-- Never call Reddit anywhere but `redditFetch()`, and never fetch from the client.
+- Never call Reddit anywhere but `redditFetch()`, sign-in and uploads aside, and never fetch from the client.
 - Every read and write calls `requireAuth()`.
 - Validate every name or id with `lib/reddit/names.ts` first.
 - Parse every response with a Zod schema, then map it to a view model.

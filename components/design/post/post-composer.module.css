@@ -9,8 +9,73 @@
     padding-inline: var(--space-4);
   }
 
+  /* The tabs' underline look: 40px rows, the current one bright with a 2px bar. */
+  .tabs {
+    display: flex;
+    gap: var(--space-6);
+    border-block-end: 1px solid var(--border);
+  }
+
+  .tab {
+    position: relative;
+    min-block-size: 40px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text-2);
+    font: var(--type-button);
+    cursor: pointer;
+
+    &[aria-selected='true'] {
+      color: var(--text-1);
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset: auto 0 0;
+        block-size: 2px;
+        border-radius: var(--radius-pill);
+        background: var(--text-plain);
+      }
+    }
+
+    &:focus-visible {
+      border-radius: var(--radius-1);
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    @media (pointer: coarse) {
+      min-block-size: 44px;
+    }
+
+    @media (forced-colors: active) {
+      &[aria-selected='true']::after {
+        background: CanvasText;
+        forced-color-adjust: none;
+      }
+    }
+  }
+
+  .extras {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--space-2);
+  }
+
   .tags {
     color: var(--text-1);
+
+    &[open] {
+      flex-basis: 100%;
+    }
+  }
+
+  .note {
+    margin: 0;
+    color: var(--text-2);
+    font: var(--type-label);
   }
 
   .summary {
