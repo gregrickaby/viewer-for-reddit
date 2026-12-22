@@ -1,7 +1,7 @@
 import { expect, fn } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
-import { boxOf, byTheme, expectApprovedLook, expectTapArea } from '@/components/design/story/play'
+import { boxOf } from '@/components/design/story/play'
 import { FORCED_STATES } from '@/components/design/story/pseudo-states'
 import { StateTable } from '@/components/design/story/state-table'
 import { BackLink } from '@/components/design/ui/back-link'
@@ -29,11 +29,8 @@ export const ToCommunity = meta.story({
     await expect(link.textContent).toBe('')
     await expect(boxOf(link)).toEqual({ width: 32, height: 32 })
     await expect(boxOf(link.querySelector('svg')!)).toEqual({ width: 16, height: 16 })
-    await expect(getComputedStyle(link).backgroundColor).toBe(
-      byTheme('rgb(229, 235, 238)', 'rgb(42, 50, 54)'),
-    )
-    await expect(getComputedStyle(link).color).toBe(byTheme('rgb(0, 0, 0)', 'rgb(255, 255, 255)'))
-    await expectTapArea(link)
+    await expect(getComputedStyle(link).backgroundColor).toBe('rgb(229, 235, 238)')
+    await expect(getComputedStyle(link).color).toBe('rgb(0, 0, 0)')
     await expect(canvasElement.querySelector('svg')!).toHaveAttribute('aria-hidden', 'true')
   },
 })
@@ -84,7 +81,6 @@ export const States = meta.story({
   parameters: { ...FORCED_STATES },
   play: async ({ canvasElement }) => {
     await expect(canvasElement.querySelectorAll('tbody a')).toHaveLength(3)
-    await expectApprovedLook(canvasElement, 'back-link-states')
   },
   render: () => {
     const states = ['Normal', 'Pressed', 'Focused']

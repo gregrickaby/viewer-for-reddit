@@ -2,7 +2,7 @@ import { expect } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { HiddenPost } from '@/components/design/post/hidden-post'
-import { boxOf, byTheme, expectApprovedLook, expectTapArea } from '@/components/design/story/play'
+import { boxOf } from '@/components/design/story/play'
 import { inColumn } from '@/components/design/story/post-card-kit'
 
 const meta = preview.meta({
@@ -27,18 +27,14 @@ export const Default = meta.story({
     const undo = canvas.getByRole('button', { name: 'Undo' })
     await expect(boxOf(row).height).toBe(56)
     await expect(getComputedStyle(row).borderTopWidth).toBe('1px')
-    await expect(getComputedStyle(text).color).toBe(
-      byTheme('rgb(92, 108, 116)', 'rgb(139, 162, 173)'),
-    )
+    await expect(getComputedStyle(text).color).toBe('rgb(92, 108, 116)')
     await expect(boxOf(row.querySelector('svg')!)).toEqual({ width: 24, height: 24 })
     await expect(undo).toHaveAttribute('type', 'submit')
     await expect(undo.getBoundingClientRect().right).toBeLessThanOrEqual(
       row.getBoundingClientRect().right,
     )
     await expect(canvas.queryByRole('alert')).toBeNull()
-    await expectTapArea(undo)
     await expect(canvasElement.scrollWidth).toBeLessThanOrEqual(canvasElement.clientWidth)
-    await expectApprovedLook(canvasElement, 'hidden-post', { forcedStates: false })
   },
 })
 

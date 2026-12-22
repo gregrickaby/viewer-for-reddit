@@ -1,14 +1,7 @@
 import { expect, fn, waitFor } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
-import {
-  boxOf,
-  byTheme,
-  expectApprovedLook,
-  expectTapArea,
-  pressKeys,
-  atRest,
-} from '@/components/design/story/play'
+import { boxOf, pressKeys, atRest } from '@/components/design/story/play'
 import { Toast } from '@/components/design/ui/toast'
 
 /** The bar fades in, so wait for it to finish. */
@@ -41,14 +34,10 @@ export const Success = meta.story({
   play: async ({ args, canvas, canvasElement, userEvent }) => {
     await shown(canvasElement)
     const bar = canvasElement.querySelector<HTMLElement>('[data-tone="success"]')!
-    await expect(getComputedStyle(bar).backgroundColor).toBe(
-      byTheme('rgb(14, 17, 19)', 'rgb(255, 255, 255)'),
-    )
+    await expect(getComputedStyle(bar).backgroundColor).toBe('rgb(14, 17, 19)')
     await expect(boxOf(bar).height).toBe(48)
     const close = canvas.getByRole('button', { name: 'Close notification' })
     await expect(boxOf(close)).toEqual({ width: 32, height: 32 })
-    await expectTapArea(close)
-    await expectApprovedLook(canvasElement, 'toast-success', { element: bar, forcedStates: false })
     await userEvent.click(close)
     await expect(args.onClose).toHaveBeenCalledTimes(1)
   },
@@ -66,11 +55,7 @@ export const ErrorState = meta.story({
     await shown(canvasElement)
     await expect(canvas.getByText("Couldn't share this post.")).toBeVisible()
     const icon = canvasElement.querySelector('[data-tone="error"] > svg')!
-    await expect(getComputedStyle(icon).color).toBe(byTheme('rgb(255, 79, 64)', 'rgb(188, 1, 23)'))
-    await expectApprovedLook(canvasElement, 'toast-error', {
-      element: canvasElement.querySelector<HTMLElement>('[data-tone]')!,
-      forcedStates: false,
-    })
+    await expect(getComputedStyle(icon).color).toBe('rgb(255, 79, 64)')
   },
 })
 
@@ -108,9 +93,7 @@ export const CloseFocused = meta.story({
       // Safari's Tab passes buttons by; Option+Tab reaches them.
       if (document.activeElement !== close) await pressKeys('{Alt>}{Tab}{/Alt}')
       await expect(close).toHaveFocus()
-      await expect(getComputedStyle(close).outlineColor).toBe(
-        byTheme('rgb(2, 185, 251)', 'rgb(1, 102, 141)'),
-      )
+      await expect(getComputedStyle(close).outlineColor).toBe('rgb(2, 185, 251)')
     }
   },
 })

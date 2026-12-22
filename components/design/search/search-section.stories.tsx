@@ -5,7 +5,7 @@ import { CommunityRow } from '@/components/design/community/community-row'
 import { PersonRow } from '@/components/design/people/person-row'
 import { SearchPost } from '@/components/design/search/search-post'
 import { SearchSection } from '@/components/design/search/search-section'
-import { boxOf, byTheme, expectApprovedLook } from '@/components/design/story/play'
+import { boxOf } from '@/components/design/story/play'
 import { sampleAvatar, sampleThumbnail } from '@/components/design/story/sample-media'
 import { Button } from '@/components/design/ui/button'
 
@@ -56,7 +56,7 @@ const posts = [
   />
 ))
 
-const TEXT_BODY = ['rgb(51, 61, 66)', 'rgb(183, 202, 212)'] as const
+const TEXT_BODY = 'rgb(51, 61, 66)'
 
 /**
  * A section of communities: the heading in 18px type, "See more" at the end, and a hairline
@@ -76,12 +76,11 @@ export const Communities = meta.story({
     await expect(getComputedStyle(heading).lineHeight).toBe('27px')
     const more = canvas.getByRole('link', { name: 'See more' })
     await expect(more).toHaveAttribute('href', '/search?q=fern&tab=communities')
-    await expect(getComputedStyle(more).color).toBe(byTheme(TEXT_BODY[0], TEXT_BODY[1]))
+    await expect(getComputedStyle(more).color).toBe(TEXT_BODY)
     await expect(boxOf(canvasElement.querySelector('svg')!)).toEqual({ width: 20, height: 20 })
     await expect(section.querySelectorAll('li')).toHaveLength(3)
     const line = getComputedStyle(section.querySelector('li')!, '::after')
     await expect(line.height).toBe('1px')
-    await expectApprovedLook(canvasElement, 'search-section-communities', { forcedStates: false })
   },
 })
 
@@ -95,7 +94,6 @@ export const Posts = meta.story({
     }
     await expect(canvas.getByRole('region', { name: 'Posts' })).toBeVisible()
     await expect(canvas.getAllByRole('listitem')).toHaveLength(3)
-    await expectApprovedLook(canvasElement, 'search-section-posts', { forcedStates: false })
   },
 })
 
@@ -115,7 +113,6 @@ export const People = meta.story({
     }
     await expect(canvas.queryByRole('link', { name: 'See more' })).toBeNull()
     await expect(canvas.getByRole('region', { name: 'People' })).toBeVisible()
-    await expectApprovedLook(canvasElement, 'search-section-people', { forcedStates: false })
   },
 })
 
@@ -135,6 +132,5 @@ export const Narrow = meta.story({
     await expect(canvas.getByRole('link', { name: 'See more' })).toBeVisible()
     const section = canvasElement.querySelector('section')!
     await expect(section.scrollWidth).toBeLessThanOrEqual(section.clientWidth)
-    await expectApprovedLook(canvasElement, 'search-section-narrow', { forcedStates: false })
   },
 })

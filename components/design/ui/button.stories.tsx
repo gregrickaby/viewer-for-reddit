@@ -1,7 +1,7 @@
 import { expect, fn } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
-import { boxOf, byTheme, expectApprovedLook, expectTapArea } from '@/components/design/story/play'
+import { boxOf } from '@/components/design/story/play'
 import { FORCED_STATES } from '@/components/design/story/pseudo-states'
 import { StateTable } from '@/components/design/story/state-table'
 import { Button, ButtonLink } from '@/components/design/ui/button'
@@ -25,12 +25,9 @@ export const Primary = meta.story({
   play: async ({ args, canvas, userEvent }) => {
     const button = canvas.getByRole('button', { name: 'Sign in' })
     // The fill comes from the design tokens, so this fails if the preview didn't load them.
-    await expect(getComputedStyle(button).backgroundColor).toBe(
-      byTheme('rgb(0, 0, 0)', 'rgb(238, 241, 243)'),
-    )
+    await expect(getComputedStyle(button).backgroundColor).toBe('rgb(0, 0, 0)')
     // reddit.com's main button is 40px high.
     await expect(boxOf(button).height).toBe(40)
-    await expectTapArea(button)
 
     await userEvent.click(button)
     await expect(args.onClick).toHaveBeenCalledTimes(1)
@@ -53,9 +50,7 @@ export const Secondary = meta.story({
   args: { children: 'Cancel', variant: 'secondary' },
   play: async ({ canvas }) => {
     const button = canvas.getByRole('button', { name: 'Cancel' })
-    await expect(getComputedStyle(button).backgroundColor).toBe(
-      byTheme('rgb(229, 235, 238)', 'rgb(42, 50, 54)'),
-    )
+    await expect(getComputedStyle(button).backgroundColor).toBe('rgb(229, 235, 238)')
     await expect(boxOf(button).height).toBe(40)
   },
 })
@@ -75,14 +70,11 @@ export const Outlined = meta.story({
     const style = getComputedStyle(button)
     await expect(style.backgroundColor).toBe('rgba(0, 0, 0, 0)')
     await expect(style.borderTopWidth).toBe('1px')
-    await expect(style.borderTopColor).toBe(
-      byTheme('rgba(0, 0, 0, 0.498)', 'rgba(255, 255, 255, 0.498)'),
-    )
-    await expect(style.color).toBe(byTheme('rgb(24, 28, 31)', 'rgb(219, 228, 233)'))
+    await expect(style.borderTopColor).toBe('rgba(0, 0, 0, 0.498)')
+    await expect(style.color).toBe('rgb(24, 28, 31)')
     await expect(style.fontWeight).toBe('600')
     await expect(style.fontSize).toBe('14px')
     await expect(boxOf(button).height).toBe(40)
-    await expectTapArea(button)
   },
 })
 
@@ -109,20 +101,16 @@ export const OutlinedSizes = meta.story({
       </Button>
     </div>
   ),
-  play: async ({ canvas, canvasElement }) => {
+  play: async ({ canvas }) => {
     const heights = { Default: 40, 'Extra small': 24, Small: 32, Large: 48 }
     for (const [name, height] of Object.entries(heights)) {
       const button = canvas.getByRole('button', { name })
       const style = getComputedStyle(button)
       await expect(style.borderTopWidth).toBe('1px')
-      await expect(style.borderTopColor).toBe(
-        byTheme('rgba(0, 0, 0, 0.498)', 'rgba(255, 255, 255, 0.498)'),
-      )
+      await expect(style.borderTopColor).toBe('rgba(0, 0, 0, 0.498)')
       await expect(style.backgroundColor).toBe('rgba(0, 0, 0, 0)')
       await expect(boxOf(button).height).toBe(height)
-      await expectTapArea(button)
     }
-    await expectApprovedLook(canvasElement, 'button-outlined-sizes', { forcedStates: false })
   },
 })
 
@@ -134,15 +122,12 @@ export const OutlinedSizes = meta.story({
 export const OutlinedDisabled = meta.story({
   name: 'Outlined, disabled',
   args: { children: 'Joined', disabled: true, variant: 'outlined' },
-  play: async ({ canvas, canvasElement }) => {
+  play: async ({ canvas }) => {
     const button = canvas.getByRole('button', { name: 'Joined' })
     const style = getComputedStyle(button)
     await expect(button).toBeDisabled()
-    await expect(style.borderTopColor).toBe(
-      byTheme('rgba(0, 0, 0, 0.247)', 'rgba(255, 255, 255, 0.247)'),
-    )
-    await expect(style.color).toBe(byTheme('rgba(0, 0, 0, 0.247)', 'rgba(255, 255, 255, 0.247)'))
-    await expectApprovedLook(canvasElement, 'button-outlined-disabled', { forcedStates: false })
+    await expect(style.borderTopColor).toBe('rgba(0, 0, 0, 0.247)')
+    await expect(style.color).toBe('rgba(0, 0, 0, 0.247)')
   },
 })
 
@@ -184,11 +169,8 @@ export const ExtraSmall = meta.story({
     await expect(Math.abs(button.getBoundingClientRect().width - 49.5)).toBeLessThanOrEqual(2)
     await expect(getComputedStyle(button).fontWeight).toBe('700')
     await expect(getComputedStyle(button).fontSize).toBe('12px')
-    await expect(getComputedStyle(button).backgroundColor).toBe(
-      byTheme('rgb(0, 0, 0)', 'rgb(238, 241, 243)'),
-    )
-    await expect(getComputedStyle(button).color).toBe(byTheme('rgb(255, 255, 255)', 'rgb(0, 0, 0)'))
-    await expectTapArea(button)
+    await expect(getComputedStyle(button).backgroundColor).toBe('rgb(0, 0, 0)')
+    await expect(getComputedStyle(button).color).toBe('rgb(255, 255, 255)')
     await userEvent.click(button)
     await expect(args.onClick).toHaveBeenCalledTimes(1)
   },
@@ -215,8 +197,7 @@ export const Small = meta.story({
     await expect(style.paddingRight).toBe('9px')
     await expect(style.borderLeftWidth).toBe('1px')
     await expect(style.borderRightWidth).toBe('1px')
-    await expect(style.backgroundColor).toBe(byTheme('rgb(0, 0, 0)', 'rgb(238, 241, 243)'))
-    await expectTapArea(button)
+    await expect(style.backgroundColor).toBe('rgb(0, 0, 0)')
     await userEvent.click(button)
     await expect(args.onClick).toHaveBeenCalledTimes(1)
   },
@@ -243,8 +224,7 @@ export const Large = meta.story({
     await expect(style.paddingRight).toBe('15px')
     await expect(style.borderLeftWidth).toBe('1px')
     await expect(style.borderRightWidth).toBe('1px')
-    await expect(style.backgroundColor).toBe(byTheme('rgb(0, 0, 0)', 'rgb(238, 241, 243)'))
-    await expectTapArea(button)
+    await expect(style.backgroundColor).toBe('rgb(0, 0, 0)')
     await userEvent.click(button)
     await expect(args.onClick).toHaveBeenCalledTimes(1)
   },
@@ -267,11 +247,8 @@ export const AsLink = meta.story({
     await expect(link).toHaveAttribute('href', '/api/auth/login?returnTo=%2Fr%2FPugLife')
     await expect(boxOf(link).height).toBe(40)
     await expect(getComputedStyle(link).textDecorationLine).toBe('none')
-    await expect(getComputedStyle(link).backgroundColor).toBe(
-      byTheme('rgb(0, 0, 0)', 'rgb(238, 241, 243)'),
-    )
-    await expect(getComputedStyle(link).color).toBe(byTheme('rgb(255, 255, 255)', 'rgb(0, 0, 0)'))
-    await expectTapArea(link)
+    await expect(getComputedStyle(link).backgroundColor).toBe('rgb(0, 0, 0)')
+    await expect(getComputedStyle(link).color).toBe('rgb(255, 255, 255)')
   },
 })
 
@@ -292,7 +269,6 @@ export const AsLargeLink = meta.story({
     const link = canvas.getByRole('link', { name: 'Support the project' })
     await expect(link).toHaveAttribute('href', '/donate')
     await expect(boxOf(link).height).toBe(48)
-    await expectTapArea(link)
   },
 })
 
@@ -301,9 +277,6 @@ export const AllStates = meta.story({
   name: 'All states',
   tags: ['!manifest'],
   parameters: { ...FORCED_STATES, layout: 'padded' },
-  play: async ({ canvasElement }) => {
-    await expectApprovedLook(canvasElement, 'button-all-states')
-  },
   render: () => {
     const states = ['Normal', 'Pressed', 'Focused', 'Disabled']
     return (

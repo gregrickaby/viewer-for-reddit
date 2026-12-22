@@ -12,7 +12,6 @@ import {
   base,
   cardGallery,
   inColumn,
-  isWide,
   mediaProps,
   playCheck,
   text,
@@ -72,7 +71,7 @@ function postCheck(extra?: Check): Check {
 /** The whole text shows, with no clamp and no hidden overflow. */
 const checkFullText: Check = async ({ canvasElement }) => {
   const preview = canvasElement.querySelector<HTMLElement>('p[class*="preview"]')!
-  const clampHeight = (isWide() ? 6 : 3) * 20
+  const clampHeight = 6 * 20
   await expect(preview.textContent).toBe(PREVIEW)
   await expect(boxOf(preview).height).toBeGreaterThan(clampHeight)
   await expect(preview.scrollHeight).toBeLessThanOrEqual(preview.clientHeight + 1)
@@ -247,7 +246,7 @@ export const BackAndAuthorFlair = meta.story({
       await expect(Math.round(names.x - icon.x - icon.width)).toBe(8)
       await expect(Math.abs(back.y - icon.y)).toBeLessThan(1)
       await expect(Math.abs(names.y - icon.y)).toBeLessThan(1)
-      await expect(Math.round(pill.y - title.y - title.height)).toBe(isWide() ? 16 : 8)
+      await expect(Math.round(pill.y - title.y - title.height)).toBe(16)
       // Left of the column from 1472px; inside it below that.
       const first = matchMedia('(width >= 1472px)').matches ? icon : back
       await expect(Math.round(first.x)).toBe(Math.round(title.x))

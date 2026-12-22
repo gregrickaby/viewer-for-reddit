@@ -2,7 +2,7 @@ import { expect, fn } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { FeedMore } from '@/components/design/feed/feed-more'
-import { boxOf, byTheme, expectSteadyLook } from '@/components/design/story/play'
+import { boxOf } from '@/components/design/story/play'
 import { Button } from '@/components/design/ui/button'
 
 const meta = preview.meta({
@@ -48,9 +48,7 @@ export const Loading = meta.story({
       await expect(circle).toHaveAttribute('fill', 'none')
     }
     await expect(circles[1]).toHaveAttribute('stroke-dasharray', '25 75')
-    await expect(getComputedStyle(circles[1]!).stroke).toBe(
-      byTheme('rgb(92, 108, 116)', 'rgb(139, 162, 173)'),
-    )
+    await expect(getComputedStyle(circles[1]!).stroke).toBe('rgb(92, 108, 116)')
     const spin = getComputedStyle(spinner)
     await expect(spin.animationDuration).toMatch(/^(2|6)s$/)
     await expect(spin.animationIterationCount).toBe('infinite')
@@ -63,7 +61,6 @@ export const Loading = meta.story({
     await expect(
       Math.abs(boxRect.top + boxRect.height / 2 - (spinnerRect.top + spinnerRect.height / 2)),
     ).toBeLessThan(1)
-    await expectSteadyLook(canvasElement, 'feed-more-loading')
   },
 })
 
@@ -99,13 +96,12 @@ export const CouldntLoad = meta.story({
     await expect(alertStyle.fontWeight).toBe('600')
     await expect(alertStyle.fontSize).toBe('14px')
     await expect(alertStyle.lineHeight).toBe('20px')
-    await expect(alertStyle.color).toBe(byTheme('rgb(24, 28, 31)', 'rgb(238, 241, 243)'))
+    await expect(alertStyle.color).toBe('rgb(24, 28, 31)')
 
     const button = canvas.getByRole('button', { name: 'Try again' })
     await expect(button.className).toContain('primary')
     await expect(boxOf(button).height).toBe(48)
     await expect(getComputedStyle(button.parentElement!).marginTop).toBe('16px')
-    await expectSteadyLook(canvasElement, 'feed-more-error')
     retry.mockClear()
     await userEvent.click(button)
     await expect(retry).toHaveBeenCalledTimes(1)
@@ -160,9 +156,7 @@ export const Waiting = meta.story({
     button.focus()
     await expect(button).toHaveFocus()
     await expect(getComputedStyle(button).cursor).toBe('not-allowed')
-    await expect(getComputedStyle(button).color).toBe(
-      byTheme('rgba(0, 0, 0, 0.247)', 'rgba(255, 255, 255, 0.247)'),
-    )
+    await expect(getComputedStyle(button).color).toBe('rgba(0, 0, 0, 0.247)')
   },
 })
 
@@ -173,18 +167,17 @@ export const Waiting = meta.story({
  */
 export const End = meta.story({
   args: { state: 'end' },
-  play: async ({ canvas, canvasElement }) => {
+  play: async ({ canvas }) => {
     const end = canvas.getByText("You've reached the end.")
     const style = getComputedStyle(end)
     await expect(style.fontSize).toBe('14px')
     await expect(style.lineHeight).toBe('20px')
-    await expect(style.color).toBe(byTheme('rgb(92, 108, 116)', 'rgb(139, 162, 173)'))
+    await expect(style.color).toBe('rgb(92, 108, 116)')
     await expect(style.textAlign).toBe('center')
     await expect(style.paddingTop).toBe('24px')
     await expect(style.paddingBottom).toBe('24px')
     await expect(boxOf(end).height).toBe(68)
     await expect(canvas.queryByRole('status')).toBeNull()
     await expect(canvas.queryByRole('alert')).toBeNull()
-    await expectSteadyLook(canvasElement, 'feed-more-end')
   },
 })

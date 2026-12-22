@@ -1,7 +1,6 @@
 import { expect } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
-import { byTheme } from '@/components/design/story/play'
 import { inPublicFont } from '@/components/design/story/public-frame'
 import { ButtonLink } from '@/components/design/ui/button'
 import { FactTiles } from '@/components/design/ui/fact-tiles'
@@ -30,9 +29,7 @@ export const Default = meta.story({
   play: async ({ canvas }) => {
     await expect(canvas.getAllByRole('heading', { level: 3 })).toHaveLength(3)
     const [tile] = canvas.getAllByRole('listitem')
-    await expect(getComputedStyle(tile!).backgroundColor).toBe(
-      byTheme('rgb(255, 255, 255)', 'rgb(26, 26, 27)'),
-    )
+    await expect(getComputedStyle(tile!).backgroundColor).toBe('rgb(255, 255, 255)')
     await expect(getComputedStyle(tile!).borderTopWidth).toBe('1px')
     await expect(tile!.querySelector('svg')).toBeVisible()
     await expect(getComputedStyle(tile!).borderRadius).toBe('16px')
@@ -58,11 +55,7 @@ export const ManyFacts = meta.story({
     const lefts = canvas
       .getAllByRole('listitem')
       .map((tile) => Math.round(tile.getBoundingClientRect().left))
-    const across = matchMedia('(width >= 60rem)').matches
-      ? 3
-      : matchMedia('(width >= 36rem)').matches
-        ? 2
-        : 1
+    const across = 3
     await expect(new Set(lefts).size).toBe(across)
   },
 })
@@ -107,7 +100,6 @@ export const WithButtons = meta.story({
   },
   play: async ({ canvas }) => {
     const tops = canvas.getAllByRole('link').map((link) => link.getBoundingClientRect().top)
-    if (matchMedia('(width >= 40rem)').matches) await expect(tops[0]).toBe(tops[1])
-    else await expect(tops[0]).toBeLessThan(tops[1]!)
+    await expect(tops[0]).toBe(tops[1])
   },
 })

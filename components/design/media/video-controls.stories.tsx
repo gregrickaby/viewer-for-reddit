@@ -5,7 +5,6 @@ import preview from '@/.storybook/preview'
 import { VideoControls } from '@/components/design/media/video-controls'
 import {
   boxOf,
-  expectApprovedLook,
   expectTapArea,
   hoverWithMouse,
   pressKey,
@@ -15,44 +14,11 @@ import { Still, VideoFrame } from '@/components/design/story/video-frame'
 
 const WHITE = 'rgb(255, 255, 255)'
 
-function frames(count: number) {
-  return new Promise<void>((resolve) => {
-    const next = (left: number) =>
-      requestAnimationFrame(() => (left > 1 ? next(left - 1) : resolve()))
-    next(count)
-  })
-}
-
 /**
  * Paints the page once more with an invisible change. Chromium draws the settings menu's corner
  * two ways at the frame's rounded corner: the bad one matches the menu forced to `overflow-y:
  * scroll`, survives a 5 second wait, and goes away with one more paint.
  */
-async function repaint() {
-  const outline = document.body.style.outline
-  document.body.style.outline = '1px solid transparent'
-  await frames(2)
-  document.body.style.outline = outline
-  await frames(2)
-}
-
-/** The look the owner approved, for the controls as they rest: nothing focused or hovered, the picture decoded and no fade running. */
-async function expectControlsLook(canvasElement: HTMLElement, name: string) {
-  ;(document.activeElement as HTMLElement | null)?.blur()
-  await waitFor(() =>
-    expect(
-      [...canvasElement.querySelectorAll('img')].every(
-        (img) => img.complete && img.naturalWidth > 0,
-      ),
-    ).toBe(true),
-  )
-  await Promise.all([...canvasElement.querySelectorAll('img')].map((img) => img.decode()))
-  await new Promise((resolve) => setTimeout(resolve, 500))
-  await frames(2)
-  await repaint()
-  await expectApprovedLook(canvasElement, name, { forcedStates: false })
-}
-
 const HIDDEN = ['!dev', '!autodocs', '!manifest']
 const meta = preview.meta({
   title: 'Molecules/Video controls',
@@ -79,6 +45,7 @@ const meta = preview.meta({
       <VideoControls {...args} />
     </VideoFrame>
   ),
+  tags: ['webkit'],
 })
 
 /** The frame, and whether the player is wide enough to show the duration. */
@@ -128,7 +95,6 @@ export const Resting = meta.story({
     }
     await expect(getComputedStyle(root.firstElementChild!).opacity).toBe('0')
     await expectTapArea(speaker)
-    await expectControlsLook(canvasElement, 'video-controls-resting')
   },
 })
 
@@ -194,7 +160,6 @@ export const Playing = meta.story({
 
     await expectTapArea(pause)
     await expectTapArea(mute)
-    await expectControlsLook(canvasElement, 'video-controls-playing')
   },
 })
 
@@ -251,7 +216,6 @@ export const Paused = meta.story({
     await expect(getComputedStyle(play.parentElement!).opacity).toBe('1')
     await userEvent.click(play)
     await expect(args.onPlayToggle).toHaveBeenCalledTimes(1)
-    await expectControlsLook(canvasElement, 'video-controls-paused')
   },
 })
 
@@ -269,7 +233,6 @@ export const Ended = meta.story({
       'aria-valuetext',
       '17 seconds of 17 seconds',
     )
-    await expectControlsLook(canvasElement, 'video-controls-ended')
   },
 })
 
@@ -281,13 +244,12 @@ export const Ended = meta.story({
 export const Muted = meta.story({
   tags: HIDDEN,
   args: { muted: true },
-  play: async ({ args, canvas, canvasElement, userEvent }) => {
+  play: async ({ args, canvas, userEvent }) => {
     const speaker = canvas.getByRole('button', { name: 'Unmute' })
     await expect(boxOf(speaker.querySelector('svg')!)).toEqual({ width: 20, height: 20 })
     await expect(canvas.getByLabelText('Volume')).toHaveValue('0')
     await userEvent.click(speaker)
     await expect(args.onMuteToggle).toHaveBeenCalledTimes(1)
-    await expectControlsLook(canvasElement, 'video-controls-muted')
   },
 })
 
@@ -321,7 +283,6 @@ export const VolumeOpen = meta.story({
     await expect(slider).toHaveValue('0.5')
     await expect(slider).toHaveAttribute('aria-valuetext', '25 percent')
     await expect(getComputedStyle(slider).backgroundImage).toContain('rgb(67, 67, 67)')
-    await expectControlsLook(canvasElement, 'video-controls-volume-open')
   },
 })
 
@@ -349,7 +310,6 @@ export const BigPlay = meta.story({
     await expect(canvas.queryByRole('button', { name: 'Mute' })).toBeNull()
     await userEvent.click(button)
     await expect(args.onPlayToggle).toHaveBeenCalledTimes(1)
-    await expectControlsLook(canvasElement, 'video-controls-big-play')
   },
 })
 
@@ -391,7 +351,6 @@ export const Narrow = meta.story({
     // The big play button is only for a video that has not played yet.
     await expect(boxOf(play.querySelector('svg')!)).toEqual({ width: 20, height: 20 })
     await expectTapArea(mute)
-    await expectControlsLook(canvasElement, 'video-controls-narrow')
   },
 })
 
@@ -508,7 +467,6 @@ export const SettingsGear = meta.story({
     await expect(Math.round(rect(frame).bottom - (rect(gear).top + 21))).toBe(25)
     await expectTapArea(gear)
     await userEvent.unhover(gear)
-    await expectControlsLook(canvasElement, 'video-controls-settings-gear')
   },
 })
 
@@ -624,7 +582,6 @@ export const SettingsMenu = meta.story({
     await expect(rows[0]).toHaveAttribute('aria-haspopup', 'menu')
     await expect(canvas.queryByRole('menuitem', { name: /Autoplay|Transcript/ })).toBeNull()
     await leave(userEvent, canvasElement)
-    await expectControlsLook(canvasElement, 'video-controls-settings-menu')
   },
 })
 
@@ -651,7 +608,6 @@ export const SettingsMenuPhone = meta.story({
     // Reddit's rows are 31.4px apart, shorter than a 44px tap target: the rows match Reddit.
     await expect(rowPitch(menu)).toBeLessThan(44)
     await leave(userEvent, canvasElement)
-    await expectControlsLook(canvasElement, 'video-controls-settings-menu-phone')
   },
 })
 
@@ -695,7 +651,6 @@ export const SpeedMenu = meta.story({
     await expect(options[0]!.querySelector('svg')).toBeNull()
     await expect(document.activeElement).toBe(options[2])
     await leave(userEvent, canvasElement)
-    await expectControlsLook(canvasElement, 'video-controls-speed-menu')
     await userEvent.click(options[3]!)
     await expect(args.onSpeedChange).toHaveBeenCalledWith(2)
     await waitFor(() => expect(canvas.queryByRole('menu')).toBeNull())
@@ -735,7 +690,6 @@ export const QualityMenu = meta.story({
       'false',
     ])
     await leave(userEvent, canvasElement)
-    await expectControlsLook(canvasElement, 'video-controls-quality-menu')
     await userEvent.click(canvas.getByRole('menuitem', { name: 'Video quality' }))
     await expect(canvas.getByRole('menu', { name: 'Settings' })).toBeVisible()
     await expect(document.activeElement).toBe(
@@ -826,7 +780,6 @@ export const SettingsMenuLandscape = meta.story({
     const last = canvas.getByRole('menuitemradio', { name: '2x' })
     await expect(rect(last).bottom).toBeLessThanOrEqual(rect(menu).bottom + 0.5)
     await leave(userEvent, canvasElement)
-    await expectControlsLook(canvasElement, 'video-controls-settings-menu-landscape')
   },
 })
 

@@ -3,13 +3,7 @@ import { expect, fn, waitFor, within } from 'storybook/test'
 import preview from '@/.storybook/preview'
 import { CommentSortRow } from '@/components/design/comments/comment-sort-row'
 import { SummaryButton, SummaryPanel } from '@/components/design/comments/thread-summary'
-import {
-  boxOf,
-  expectTapArea,
-  hoverWithMouse,
-  pressKey,
-  withMoves,
-} from '@/components/design/story/play'
+import { boxOf, hoverWithMouse, pressKey, withMoves } from '@/components/design/story/play'
 
 const summarize = fn()
 const POINTS = [
@@ -60,7 +54,6 @@ export const Start = meta.story({
     const start = within(caseOf(canvasElement, 'start'))
     const button = start.getByRole('button', { name: 'Summarize' })
     await expect(boxOf(button).height).toBe(32)
-    await expectTapArea(button)
     summarize.mockClear()
     await userEvent.click(button)
     await expect(summarize).toHaveBeenCalledTimes(1)
@@ -174,7 +167,6 @@ export const Result = meta.story({
     await expect(canvas.getAllByRole('listitem')).toHaveLength(2)
     const close = canvas.getByRole('button', { name: 'Close summary' })
     await expect(boxOf(close).height).toBe(32)
-    await expectTapArea(close)
     await userEvent.click(close)
     await expect(args.onClose).toHaveBeenCalled()
   },

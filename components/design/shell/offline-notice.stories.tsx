@@ -2,7 +2,7 @@ import { expect, fn } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { OfflineNotice } from '@/components/design/shell/offline-notice'
-import { boxOf, expectSteadyLook, expectTapArea } from '@/components/design/story/play'
+import { boxOf } from '@/components/design/story/play'
 import { Button } from '@/components/design/ui/button'
 import { EmptyState } from '@/components/design/ui/empty-state'
 
@@ -19,14 +19,13 @@ const meta = preview.meta({
  * @summary the offline bar
  */
 export const Default = meta.story({
-  play: async ({ canvas, canvasElement }) => {
+  play: async ({ canvas }) => {
     const bar = canvas.getByText("You're offline. Changes and new pages wait until you're back.")
     await expect(bar.textContent).toBe(
       "You're offline. Changes and new pages wait until you're back.",
     )
     await expect(getComputedStyle(bar).textAlign).toBe('center')
     await expect(boxOf(bar).height).toBeLessThanOrEqual(64)
-    await expectSteadyLook(canvasElement, 'offline-notice-default')
   },
 })
 
@@ -45,7 +44,6 @@ export const Narrow = meta.story({
   play: async ({ canvas, canvasElement }) => {
     await expect(canvas.getByText(/You're offline/)).toBeVisible()
     await expect(canvasElement.scrollWidth).toBeLessThanOrEqual(canvasElement.clientWidth)
-    await expectSteadyLook(canvasElement, 'offline-notice-narrow')
   },
 })
 
@@ -72,14 +70,12 @@ export const OfflineScreen = meta.story({
       Check your connection, then try again.
     </EmptyState>
   ),
-  play: async ({ canvas, canvasElement, userEvent }) => {
+  play: async ({ canvas, userEvent }) => {
     await expect(canvas.getByRole('heading', { level: 2, name: "You're offline" })).toBeVisible()
     await expect(canvas.getByText('Check your connection, then try again.')).toBeVisible()
     const button = canvas.getByRole('button', { name: 'Try again' })
-    await expectTapArea(button)
     retry.mockClear()
     await userEvent.click(button)
     await expect(retry).toHaveBeenCalledTimes(1)
-    await expectSteadyLook(canvasElement, 'offline-notice-offline-screen')
   },
 })

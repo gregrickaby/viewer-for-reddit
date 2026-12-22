@@ -24,8 +24,7 @@ const meta = preview.meta({
  */
 export const Default = meta.story({
   play: async ({ canvas, canvasElement }) => {
-    const wide = matchMedia('(width >= 768px)').matches
-    const avatar = wide ? 32 : 24
+    const avatar = 32
     const label = canvas.getByText('Loading comments…')
     await expect(label.className).toContain('visually-hidden')
     const root = canvasElement.querySelector<HTMLElement>('[aria-busy="true"]')!

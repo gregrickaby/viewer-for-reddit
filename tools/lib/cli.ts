@@ -1,16 +1,7 @@
 /*
- * Pure helpers shared by `tools/verify-component.ts`, `tools/verify-design.ts` and
- * `tools/story-shots.ts`: argument parsing, which files belong to a design component, the
- * Storybook address, screenshot names and clips, and the tail of a failed step's output.
+ * Pure helpers for `tools/story-shots.ts`: argument parsing, the Storybook address, and
+ * screenshot names and clips.
  */
-
-const STORY_SUFFIX = '.stories.tsx'
-const TEST_SUFFIX = /\.test\.tsx?$/
-
-export interface VerifyComponentArgs {
-  name: string
-  repeat: number
-}
 
 export interface StoryShotsArgs {
   ids: string[]
@@ -40,15 +31,6 @@ function toCount(value: string, flag: string): number {
   return Number(value)
 }
 
-/** `<name> [--repeat N]` */
-export function parseVerifyComponent(args: string[]): VerifyComponentArgs {
-  const { value, rest } = takeFlag(args, '--repeat')
-  const unknown = rest.find((arg) => arg.startsWith('-'))
-  if (unknown) throw new Error(`Unknown option ${unknown}`)
-  if (rest.length !== 1) throw new Error('Usage: npm run verify:component -- <name> [--repeat N]')
-  return { name: rest[0] as string, repeat: value === undefined ? 0 : toCount(value, '--repeat') }
-}
-
 /** `<story-id>... [--out dir] [--port N]`; the port also comes from `STORYBOOK_PORT`. */
 export function parseStoryShots(
   args: string[],
@@ -64,31 +46,6 @@ export function parseStoryShots(
   if (out === '') throw new Error('--out needs a directory')
   const port = toCount(portFlag ?? env.STORYBOOK_PORT ?? '6006', 'The port')
   return { ids, out, port }
-}
-
-/** The names a design component can be verified by: its stories file and its unit tests. */
-export function componentNames(storyFiles: string[], testFiles: string[]): string[] {
-  const names = new Set<string>()
-  for (const file of storyFiles) names.add(baseName(file, STORY_SUFFIX))
-  for (const file of testFiles) names.add(baseName(file, TEST_SUFFIX))
-  return [...names].sort()
-}
-
-/** The unit test files of a component: `<name>.test.ts(x)` and `<name>-*.test.ts(x)`. */
-export function testFilesFor(name: string, testFiles: string[]): string[] {
-  return testFiles.filter((file) => {
-    const base = baseName(file, TEST_SUFFIX)
-    return base === name || base.startsWith(`${name}-`)
-  })
-}
-
-function baseName(file: string, suffix: string | RegExp): string {
-  return (file.split('/').pop() as string).replace(suffix, '')
-}
-
-/** The last `count` lines of a step's output. */
-export function tailLines(output: string, count = 40): string {
-  return output.trimEnd().split('\n').slice(-count).join('\n')
 }
 
 export function storybookUrl(port: number): string {
@@ -145,50 +102,6 @@ export function suggestIds(id: string, known: string[], limit = 8): string[] {
     0,
     limit,
   )
-}
-
-function moduleName(file: string): string {
-  return (file.split('/').pop() as string).replace(/\.stories\.tsx$|\.tsx?$/, '')
-}
-
-function importsModule(source: string, name: string): boolean {
-  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  return new RegExp(`from '(?:\\./|@/components/design/)(?:[a-z]+/)?${escaped}'`).test(source)
-}
-
-/**
- * The story files that show a component: its own `<name>.stories.tsx`, plus every story file
- * importing it. A component no story imports (a part of another) falls back to the stories of
- * the files importing it. `sources` maps every repo-relative file of `components/design` to its text.
- */
-export function storiesFor(name: string, sources: Record<string, string>): string[] {
-  const files = Object.keys(sources)
-  const isStory = (file: string) => file.endsWith(STORY_SUFFIX)
-  const isHelper = (file: string) => !isStory(file) && file.includes('/story/')
-  const importers = (module: string) =>
-    files.filter(
-      (file) =>
-        (isStory(file) || moduleName(file) !== module) &&
-        importsModule(sources[file] as string, module),
-    )
-  // A story file reaches a component through a helper in story/ as well, so the helper's own importers count.
-  const storyImporters = (module: string, seen = new Set<string>()): string[] => {
-    if (seen.has(module)) return []
-    seen.add(module)
-    return importers(module).flatMap((file) =>
-      isStory(file) ? [file] : isHelper(file) ? storyImporters(moduleName(file), seen) : [],
-    )
-  }
-  const found = new Set(
-    files.filter((file) => isStory(file) && baseName(file, STORY_SUFFIX) === name),
-  )
-  for (const file of storyImporters(name)) found.add(file)
-  if (!found.size) {
-    for (const parent of importers(name)) {
-      for (const file of storyImporters(moduleName(parent))) found.add(file)
-    }
-  }
-  return [...found].sort()
 }
 
 interface Payload {

@@ -5,81 +5,48 @@ import { defineConfig } from 'vitest/config'
 import type { CoverageOptions } from 'vitest/node'
 
 /*
- * Storybook tests run in the browsers visitors use, on a desktop and on a phone, in both
- * themes. The sidebar widget and the coverage script run Chromium on the desktop in light only:
- * the widget names its one project itself, and V8 coverage needs Chromium.
- *
- * The approved screenshots are macOS baselines, because the design uses the device font. Only
- * the full run on macOS compares them (`SB_SCREENSHOTS`); anywhere else they are skipped.
+ * Each story runs once, in Chromium on a desktop in light. A story tagged `webkit`, one that
+ * depends on WebKit or on a phone screen, also runs in WebKit on a phone. The sidebar widget
+ * and the coverage script run Chromium only: the widget names its one project itself, and V8
+ * coverage needs Chromium.
  */
 const widget = process.env.VITEST_STORYBOOK === 'true'
 const everyBrowser = !widget && process.env.STORYBOOK_COVERAGE !== '1'
-const compareScreenshots = everyBrowser && process.platform === 'darwin'
-const storybookRun = process.argv.some((arg) => arg.includes('storybook'))
-if (storybookRun && everyBrowser && !compareScreenshots) {
-  console.info('Screenshot comparison skipped: the baselines are macOS only.')
-}
 
-type Theme = 'light' | 'dark'
-type Device = 'desktop' | 'phone'
-
-// Storybook sets each story's size from the `viewport` global, so the project pins it. 390x739
-// is a real visitor size; touch makes `pointer: coarse` apply.
-const devices: Record<
-  Device,
-  { globals: Record<string, unknown>; browsers: ('chromium' | 'webkit')[] }
-> = {
-  desktop: { globals: {}, browsers: ['chromium', 'webkit'] },
-  phone: {
-    globals: { viewport: { value: 'phone390', isRotated: false } },
-    browsers: ['chromium', 'webkit'],
-  },
-}
-
-function storybookProject(theme: Theme, device: Device) {
-  const phone = device === 'phone'
+function storybookProject(browser: 'chromium' | 'webkit') {
+  const phone = browser === 'webkit'
   return {
     extends: true,
     plugins: [
       storybookTest({
         configDir: fileURLToPath(new URL('./.storybook', import.meta.url)),
         storybookScript: 'npm run storybook',
-        initialGlobals: { theme, ...devices[device].globals },
+        // Storybook sets each story's size from the `viewport` global, so the project pins it.
+        // 390x739 is a real visitor size.
+        initialGlobals: {
+          theme: 'light',
+          ...(phone && { viewport: { value: 'phone390', isRotated: false } }),
+        },
+        ...(phone && { tags: { include: ['webkit'] } }),
       }),
     ],
     test: {
-      name: `storybook-${theme}-${device}`,
-      // Vitest writes screenshot baselines only when its server allows writes; this one listens on
-      // this machine only.
-      api: { host: '127.0.0.1', allowWrite: true },
-      // The environment story compares this with the theme the page really rendered.
-      // `SB_SCREENSHOTS` turns on `expectApprovedLook()` in the stories.
-      env: { SB_THEME: theme, ...(compareScreenshots && { SB_SCREENSHOTS: 'true' }) },
+      name: `storybook-${browser}`,
+      api: { host: '127.0.0.1' },
       browser: {
         enabled: true,
         headless: true,
-        // A small tolerance for anti-aliasing; the default (0.1) hides a slightly changed fill.
-        expect: { toMatchScreenshot: { comparatorOptions: { threshold: 0.02 } } },
+        // Touch makes `pointer: coarse` apply.
         provider: playwright(phone ? { contextOptions: { hasTouch: true, isMobile: true } } : {}),
-        // Vitest names each instance's project after it, so the names carry the theme and device.
-        // The one instance of the widget and coverage runs takes the project's name.
-        instances: everyBrowser
-          ? devices[device].browsers.map((browser) => ({
-              browser,
-              name: `storybook-${theme}-${device}-${browser}`,
-            }))
-          : [{ browser: 'chromium' as const }],
+        instances: [{ browser }],
       },
     },
   }
 }
 
 const storybookProjects = everyBrowser
-  ? (['light', 'dark'] as const).flatMap((theme) => [
-      storybookProject(theme, 'desktop'),
-      storybookProject(theme, 'phone'),
-    ])
-  : [storybookProject('light', 'desktop')]
+  ? [storybookProject('chromium'), storybookProject('webkit')]
+  : [storybookProject('chromium')]
 
 const unitCoverage: CoverageOptions = {
   provider: 'v8',

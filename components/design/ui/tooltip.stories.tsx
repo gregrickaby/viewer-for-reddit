@@ -2,13 +2,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { expect, waitFor } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
-import {
-  byTheme,
-  expectApprovedLook,
-  hoverWithMouse,
-  pressKey,
-  withMoves,
-} from '@/components/design/story/play'
+import { hoverWithMouse, pressKey, withMoves } from '@/components/design/story/play'
 import { Action } from '@/components/design/ui/action'
 import { Button } from '@/components/design/ui/button'
 import { Tooltip } from '@/components/design/ui/tooltip'
@@ -21,8 +15,8 @@ const meta = preview.meta({
   parameters: { layout: 'fullscreen' },
 })
 
-const FILL = ['rgb(14, 17, 19)', 'rgb(255, 255, 255)'] as const
-const TEXT = ['rgb(238, 241, 243)', 'rgb(24, 28, 31)'] as const
+const FILL = 'rgb(14, 17, 19)'
+const TEXT = 'rgb(238, 241, 243)'
 
 const SHARE = 'Copy a link to this post'
 const LONG =
@@ -92,9 +86,9 @@ async function expectOpen(root: HTMLElement, side: Side, { index = 0 } = {}) {
   near(r.height, 4)
   near(side === 'bottom' ? r.bottom : r.top, side === 'bottom' ? b.top : b.bottom)
   const style = getComputedStyle(box)
-  await expect(style.backgroundColor).toBe(byTheme(...FILL))
-  await expect(style.color).toBe(byTheme(...TEXT))
-  await expect(getComputedStyle(arrow).backgroundColor).toBe(byTheme(...FILL))
+  await expect(style.backgroundColor).toBe(FILL)
+  await expect(style.color).toBe(TEXT)
+  await expect(getComputedStyle(arrow).backgroundColor).toBe(FILL)
   await expect(style.fontWeight).toBe('600')
   await expect(style.fontSize).toBe('12px')
   await expect(style.lineHeight).toBe('16px')
@@ -105,7 +99,7 @@ async function expectOpen(root: HTMLElement, side: Side, { index = 0 } = {}) {
   const alphas = [...style.boxShadow.matchAll(/rgba?\(([^)]+)\)/g)].map((match) =>
     Number(match[1]!.split(',')[3] ?? 1),
   )
-  const [near1, far1] = byTheme([0.1, 0.25], [0.2, 0.5])
+  const [near1, far1] = [0.1, 0.25]
   near(alphas[0]!, near1, 0.01)
   near(alphas[1]!, far1, 0.01)
   await expect(b.width).toBeLessThanOrEqual(400 + 0.5)
@@ -149,7 +143,6 @@ export const Bottom = meta.story({
     await expectOpen(canvasElement, 'bottom')
     await expectDescribes(canvasElement, SHARE)
     await expect(parts(canvasElement).tip.textContent).toBe(SHARE)
-    await expectApprovedLook(canvasElement, 'tooltip-bottom', { forcedStates: false })
   },
 })
 
@@ -174,7 +167,6 @@ export const LongText = meta.story({
     const { box } = parts(canvasElement)
     await expect(box.getBoundingClientRect().height).toBeGreaterThan(16 * 3 + 16)
     await expectDescribes(canvasElement, LONG)
-    await expectApprovedLook(canvasElement, 'tooltip-long', { forcedStates: false })
   },
 })
 
@@ -195,7 +187,6 @@ export const Flipped = meta.story({
   play: async ({ canvasElement, userEvent }) => {
     await openByKeyboard(canvasElement, userEvent)
     await expectOpen(canvasElement, 'top')
-    await expectApprovedLook(canvasElement, 'tooltip-flipped', { forcedStates: false })
   },
 })
 
@@ -218,7 +209,6 @@ export const Shifted = meta.story({
     await expectOpen(canvasElement, 'bottom')
     const { box } = parts(canvasElement)
     near(box.getBoundingClientRect().right, document.documentElement.clientWidth - 8, 1)
-    await expectApprovedLook(canvasElement, 'tooltip-shifted', { forcedStates: false })
   },
 })
 

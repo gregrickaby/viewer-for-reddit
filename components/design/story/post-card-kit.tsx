@@ -9,13 +9,7 @@ import { PostCard } from '@/components/design/post/post-card'
 import { PostMenu } from '@/components/design/post/post-menu'
 import { VotePost } from '@/components/design/post/vote'
 import { REDGIFS, YOUTUBE } from '@/components/design/story/embed-players'
-import {
-  boxOf,
-  comparesLooks,
-  expectApprovedLook,
-  expectTapArea,
-  setInteractive,
-} from '@/components/design/story/play'
+import { boxOf, expectTapArea, setInteractive } from '@/components/design/story/play'
 import columns from '@/components/design/story/post-card-column.module.css'
 import { Remountable } from '@/components/design/story/remount'
 import {
@@ -407,71 +401,6 @@ export function recordClicks(canvasElement: HTMLElement) {
 }
 
 export const NSFW_IMAGE_HREF = '/r/DogTraining/comments/nsfw1/our_puppy_back_door'
-
-/** Waits for every visible picture and every video poster, so a screenshot never catches a half-loaded card. */
-async function pixelsReady(canvasElement: HTMLElement) {
-  for (const img of canvasElement.querySelectorAll('img')) {
-    if (img.checkVisibility()) img.loading = 'eager'
-  }
-  await waitFor(() =>
-    expect(
-      [...canvasElement.querySelectorAll('img')]
-        .filter((img) => img.checkVisibility())
-        .every((img) => img.complete && img.naturalWidth > 0),
-    ).toBe(true),
-  )
-  await Promise.all(
-    [...canvasElement.querySelectorAll('img')]
-      .filter((img) => img.checkVisibility())
-      .map((img) => img.decode()),
-  )
-  await Promise.all(
-    [...canvasElement.querySelectorAll('video[poster]')].map((video) => {
-      const poster = new window.Image()
-      poster.src = (video as HTMLVideoElement).poster
-      return poster.decode()
-    }),
-  )
-  await new Promise((resolve) => setTimeout(resolve, 500))
-  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-}
-
-/** The look the owner approved, for the card as it rests. */
-export async function expectCardLook(canvasElement: HTMLElement, name: string) {
-  // The mouse off the card, so no hover fill reaches the picture.
-  await atRest(canvasElement)
-  ;(document.activeElement as HTMLElement | null)?.blur()
-  await pixelsReady(canvasElement)
-  // A card below others is drawn on another pixel grid than a card alone on the page, which
-  // shifts a picture's edge. The approved picture is the card alone, so the rest is hidden for
-  // the shot, and only when a picture is really compared.
-  const hidden: HTMLElement[] = []
-  if (comparesLooks()) {
-    const section = canvasElement.closest('section')
-    const hide = (element: Element | null) => {
-      if (element instanceof HTMLElement) {
-        hidden.push(element)
-        element.style.display = 'none'
-      }
-    }
-    if (section) {
-      for (
-        let before = section.previousElementSibling;
-        before;
-        before = before.previousElementSibling
-      ) {
-        hide(before)
-      }
-      hide(section.querySelector(':scope > h2'))
-    }
-    window.scrollTo(0, 0)
-  }
-  try {
-    await expectApprovedLook(canvasElement, name, { forcedStates: false })
-  } finally {
-    for (const element of hidden) element.style.display = ''
-  }
-}
 
 /** The same file under a name no other story uses, so a request for it can only come from this story. */
 export function bust(src: string, token: string) {

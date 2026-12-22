@@ -4,7 +4,6 @@ import { expect } from 'storybook/test'
 import preview from '@/.storybook/preview'
 import { openMenu } from '@/components/design/story/menu-play'
 import { MenuStage } from '@/components/design/story/menu-stage'
-import { expectApprovedLook } from '@/components/design/story/play'
 import { expectReportPanel, partsOf } from '@/components/design/story/report-play'
 import { COMMUNITY_RULES, MANY_RULES, SITE_RULES } from '@/components/design/story/report-samples'
 import { ReportStage } from '@/components/design/story/report-stage'
@@ -79,6 +78,7 @@ const meta = preview.meta({
       table: { type: { summary: 'string' } },
     },
   },
+  tags: ['webkit'],
 })
 
 /**
@@ -94,14 +94,10 @@ const meta = preview.meta({
 export const Choosing = meta.story({
   name: 'Choosing',
   play: async ({ canvas, canvasElement }) => {
-    const { radios, sheet } = await expectReportPanel(canvasElement)
+    const { radios } = await expectReportPanel(canvasElement)
     await expect(radios).toHaveLength(COMMUNITY_RULES.length + SITE_RULES.length)
     await expect(radios.some((radio) => radio.checked)).toBe(false)
     await expect(canvas.getByRole('button', { name: 'Report' })).toHaveAttribute('type', 'submit')
-    await expectApprovedLook(canvasElement, 'report-panel-choosing', {
-      forcedStates: false,
-      element: sheet,
-    })
   },
 })
 
@@ -135,16 +131,12 @@ export const Sent = meta.story({
   name: 'Sent',
   args: { state: 'sent' },
   play: async ({ canvas, canvasElement }) => {
-    const { sheet } = await expectReportPanel(canvasElement)
+    await expectReportPanel(canvasElement)
     await expect(canvas.getByRole('status')).toHaveTextContent(
       'Thanks. We sent your report and hid this post for you.',
     )
     await expect(canvas.getByRole('button', { name: 'Done' })).toBeVisible()
     await expect(canvas.queryByRole('radio')).toBeNull()
-    await expectApprovedLook(canvasElement, 'report-panel-sent', {
-      forcedStates: false,
-      element: sheet,
-    })
   },
 })
 

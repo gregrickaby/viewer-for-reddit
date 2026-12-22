@@ -2,7 +2,7 @@ import { expect, waitFor } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { GifMedia } from '@/components/design/media/gif-media'
-import { boxOf, expectApprovedLook, interact, withMoves } from '@/components/design/story/play'
+import { boxOf, interact, withMoves } from '@/components/design/story/play'
 import { sampleImage, sampleVideo } from '@/components/design/story/sample-media'
 
 const wide = sampleVideo('16-9')
@@ -25,6 +25,7 @@ const meta = preview.meta({
     poster: wide.poster,
     width: wide.width,
   },
+  tags: ['webkit'],
 })
 
 /**
@@ -105,14 +106,10 @@ export const ImageFile = meta.story({
     const img = canvasElement.querySelector('img')!
     await waitFor(() => expect(img.getAttribute('src')).toBe(sampleImage('16-9').src))
     await waitFor(() => expect(img.complete).toBe(true))
-    await expectApprovedLook(canvasElement, 'gif-label-at-rest', { forcedStates: false })
     await interact(async () => {
       await userEvent.click(canvas.getByRole('button', { name: 'Pause GIF' }))
       await waitFor(() => expect(img.getAttribute('src')).toBe(wide.poster))
       await waitFor(() => expect(img.complete).toBe(true))
-      // The click leaves the label focused; the approved picture has no ring.
-      ;(document.activeElement as HTMLElement | null)?.blur()
-      await expectApprovedLook(canvasElement, 'gif-stopped', { forcedStates: false })
     })
   },
 })

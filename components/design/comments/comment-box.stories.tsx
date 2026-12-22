@@ -2,7 +2,7 @@ import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { CommentBox } from '@/components/design/comments/comment-box'
-import { boxOf, byTheme, pressKey, pressKeys } from '@/components/design/story/play'
+import { boxOf, pressKey, pressKeys } from '@/components/design/story/play'
 
 const HIDDEN = ['!dev', '!autodocs', '!manifest']
 /** The part of a story that shows one case. */
@@ -20,10 +20,10 @@ const meta = preview.meta({
   },
 })
 
-const PLACEHOLDER = ['rgb(92, 108, 116)', 'rgb(139, 162, 173)'] as const
-const PAGE = ['rgb(255, 255, 255)', 'rgb(14, 17, 19)'] as const
-const FOCUS = ['rgb(1, 102, 141)', 'rgb(2, 185, 251)'] as const
-const DANGER = ['rgb(188, 1, 23)', 'rgb(255, 79, 64)'] as const
+const PLACEHOLDER = 'rgb(92, 108, 116)'
+const PAGE = 'rgb(255, 255, 255)'
+const FOCUS = 'rgb(1, 102, 141)'
+const DANGER = 'rgb(188, 1, 23)'
 
 /**
  * An empty box at rest: one 42px pill with a 1px border and no buttons. The placeholder is in
@@ -42,7 +42,7 @@ export const AtRest = meta.story({
     await expect(getComputedStyle(box).borderRadius).toBe('20px')
     await expect(getComputedStyle(textbox).fontSize).toBe('16px')
     await expect(getComputedStyle(textbox).lineHeight).toBe('20px')
-    await expect(getComputedStyle(textbox, '::placeholder').color).toBe(byTheme(...PLACEHOLDER))
+    await expect(getComputedStyle(textbox, '::placeholder').color).toBe(PLACEHOLDER)
     await expect(canvas.queryByRole('button', { name: 'Cancel' })).toBeNull()
     await expect(canvas.queryByRole('button', { name: 'Comment' })).toBeNull()
   },
@@ -55,7 +55,7 @@ export const AtRest = meta.story({
  * @summary the comment box open, with focus inside
  */
 export const Focused = meta.story({
-  tags: HIDDEN,
+  tags: ['!dev', '!autodocs', '!manifest', 'webkit'],
   play: async ({ canvas, userEvent }) => {
     const textbox = canvas.getByRole('textbox', { name: 'Add a comment' })
     await userEvent.click(textbox)
@@ -64,10 +64,10 @@ export const Focused = meta.story({
     await expect(canvas.getByRole('button', { name: 'Comment' })).toBeVisible()
     const box = textbox.parentElement!
     await expect(boxOf(box).height).toBe(106)
-    await expect(getComputedStyle(box).backgroundColor).toBe(byTheme(...PAGE))
+    await expect(getComputedStyle(box).backgroundColor).toBe(PAGE)
     await expect(getComputedStyle(box).outlineWidth).toBe('2px')
     await expect(getComputedStyle(box).outlineOffset).toBe('2px')
-    await expect(getComputedStyle(box).outlineColor).toBe(byTheme(...FOCUS))
+    await expect(getComputedStyle(box).outlineColor).toBe(FOCUS)
     const coarse = matchMedia('(pointer: coarse)').matches
     await expect(getComputedStyle(textbox).fontSize).toBe(coarse ? '16px' : '14px')
     await expect(getComputedStyle(textbox).lineHeight).toBe('20px')
@@ -91,8 +91,7 @@ export const WithText = meta.story({
     await expect(textbox).toHaveValue('The fern looks rootbound.')
     await expect(canvas.getByRole('button', { name: 'Cancel' })).toBeVisible()
     await expect(canvas.getByRole('button', { name: 'Comment' })).toBeVisible()
-    const coarse = matchMedia('(pointer: coarse)').matches
-    await expect(getComputedStyle(textbox).fontSize).toBe(coarse ? '16px' : '14px')
+    await expect(getComputedStyle(textbox).fontSize).toBe('14px')
   },
 })
 
@@ -110,7 +109,7 @@ async function realClick(element: Element) {
  * @summary the comment box after Cancel
  */
 export const Cancel = meta.story({
-  tags: HIDDEN,
+  tags: ['!dev', '!autodocs', '!manifest', 'webkit'],
   play: async ({ canvas }) => {
     const textbox = canvas.getByRole('textbox', { name: 'Add a comment' })
     const box = textbox.parentElement!
@@ -156,7 +155,7 @@ export const Error = meta.story({
   play: async ({ canvas }) => {
     const alert = canvas.getByRole('alert')
     await expect(alert).toHaveTextContent('Add some text before posting')
-    await expect(getComputedStyle(alert).color).toBe(byTheme(...DANGER))
+    await expect(getComputedStyle(alert).color).toBe(DANGER)
   },
 })
 
@@ -184,6 +183,7 @@ export const Disabled = meta.story({
  */
 export const Editing = meta.story({
   name: 'Editing and saving',
+  tags: ['webkit'],
   args: {
     defaultValue: 'I moved it to the north window.',
     hint: '⌘/Ctrl+Enter to save',

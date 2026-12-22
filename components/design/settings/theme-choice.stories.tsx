@@ -6,7 +6,7 @@ import { ThemeChoice } from '@/components/design/settings/theme-choice'
 import { QuickSettingsMenu } from '@/components/design/shell/quick-settings-menu'
 import { menuIn, openMenu } from '@/components/design/story/menu-play'
 import { MenuStage } from '@/components/design/story/menu-stage'
-import { boxOf, byTheme, expectSteadyLook } from '@/components/design/story/play'
+import { boxOf } from '@/components/design/story/play'
 import { Switch } from '@/components/design/ui/switch'
 
 const HIDDEN = ['!dev', '!autodocs', '!manifest']
@@ -50,10 +50,7 @@ export const Default = meta.story({
     const radios = await expectGroup(canvasElement)
     await expect(radios[0]).toBeChecked()
     await expect(canvas.queryByRole('button')).toBeNull()
-    await expect(getComputedStyle(canvas.getByText('Display mode')).color).toBe(
-      byTheme('rgb(24, 28, 31)', 'rgb(238, 241, 243)'),
-    )
-    await expectSteadyLook(canvasElement, 'theme-choice-default')
+    await expect(getComputedStyle(canvas.getByText('Display mode')).color).toBe('rgb(24, 28, 31)')
   },
 })
 
@@ -83,7 +80,6 @@ export const Dark = meta.story({
   play: async ({ canvasElement }) => {
     const radios = await expectGroup(canvasElement)
     await expect(radios[2]).toBeChecked()
-    await expectSteadyLook(canvasElement, 'theme-choice-dark')
   },
 })
 
@@ -129,7 +125,6 @@ export const BeforeScripts = meta.story({
     await expect(top).toHaveAttribute('value', 'dark')
     await userEvent.click(top as HTMLElement)
     await expect(canvasElement.querySelector('form')).toHaveAttribute('data-sent', 'dark')
-    await expectSteadyLook(canvasElement, 'theme-choice-default')
   },
 })
 

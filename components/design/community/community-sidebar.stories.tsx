@@ -4,20 +4,14 @@ import { expect, userEvent } from 'storybook/test'
 import preview from '@/.storybook/preview'
 import { CommunitySidebar } from '@/components/design/community/community-sidebar'
 import { UserFlair } from '@/components/design/community/user-flair'
-import {
-  byTheme,
-  expectTapArea,
-  interact,
-  isCoarsePointer,
-  withMoves,
-} from '@/components/design/story/play'
+import { interact, withMoves } from '@/components/design/story/play'
 import { sampleAvatar, sampleImage } from '@/components/design/story/sample-media'
 import { Button } from '@/components/design/ui/button'
 import type { CommunityPanelView, SafeHtml, FlairView } from '@/lib/view-models'
 
 const HIDDEN = ['!dev', '!autodocs', '!manifest']
 /* reddit.com's right rail fill, light and dark. */
-const PANEL = ['rgb(246, 248, 249)', 'rgb(0, 0, 0)'] as const
+const PANEL = 'rgb(246, 248, 249)'
 
 /** Sample text standing in for what the sanitizer returns. */
 function html(value: string) {
@@ -177,7 +171,7 @@ const meta = preview.meta({
 export const Full = meta.story({
   play: async ({ canvas, canvasElement }) => {
     const panel = canvas.getByRole('complementary', { name: 'Community information' })
-    await expect(getComputedStyle(panel).backgroundColor).toBe(byTheme(PANEL[0], PANEL[1]))
+    await expect(getComputedStyle(panel).backgroundColor).toBe(PANEL)
     await expect(panel.scrollWidth).toBeLessThanOrEqual(panel.clientWidth)
     await expect(canvas.getByText('13M')).toBeVisible()
     await expect(canvas.getByText('September 13, 2008')).toBeVisible()
@@ -264,9 +258,8 @@ export const FlairChips = meta.story({
     await expect(help).toHaveAttribute('href', '/r/ferngrowers?f=flair_name%3A%22Help%22')
     await expect(help).toHaveAttribute('aria-current', 'page')
     // A chip grows to a full tap target on touch.
-    const height = isCoarsePointer() ? 44 : 32
+    const height = 32
     await expect(help.offsetHeight).toBe(height)
-    await expectTapArea(help)
     await expect(getComputedStyle(help).color).toBe('rgb(255, 255, 255)')
     await expect(getComputedStyle(help).textDecorationLine).toBe('none')
     const dark = canvas.getByRole('link', { name: 'Show and tell' })

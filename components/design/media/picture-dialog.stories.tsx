@@ -2,7 +2,7 @@ import { expect, fn, waitFor } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { PictureDialog, type PictureDialogItem } from '@/components/design/media/picture-dialog'
-import { byTheme, interact, pressKey, withMoves, atRest } from '@/components/design/story/play'
+import { interact, pressKey, withMoves, atRest } from '@/components/design/story/play'
 import { sampleImage, type RatioKey } from '@/components/design/story/sample-media'
 
 const onClose = fn()
@@ -41,6 +41,7 @@ const meta = preview.meta({
     onClose,
     open: true,
   },
+  tags: ['webkit'],
 })
 
 function dialogOf(canvasElement: HTMLElement) {
@@ -89,7 +90,7 @@ async function expectPanel(canvasElement: HTMLElement, closeButton: HTMLElement)
   await expect(style.borderRadius).toBe('0px')
   await expect(style.borderTopWidth).toBe('0px')
   await expect(style.paddingTop).toBe('0px')
-  await expect(style.backgroundColor).toBe(byTheme('rgb(255, 255, 255)', 'rgb(24, 28, 31)'))
+  await expect(style.backgroundColor).toBe('rgb(255, 255, 255)')
   await expect(style.overscrollBehaviorY).toBe('contain')
   await expect(getComputedStyle(dialog, '::backdrop').overscrollBehaviorY).toBe('contain')
   await expect(getComputedStyle(dialog, '::backdrop').overflow).toBe('hidden')

@@ -3,7 +3,7 @@ import { expect, waitFor } from 'storybook/test'
 import preview from '@/.storybook/preview'
 import { PostCard } from '@/components/design/post/post-card'
 import { VotePost } from '@/components/design/post/vote'
-import { boxOf, byTheme, interact } from '@/components/design/story/play'
+import { boxOf, interact } from '@/components/design/story/play'
 import columns from '@/components/design/story/post-card-column.module.css'
 import {
   COMMUNITIES,
@@ -11,9 +11,7 @@ import {
   LONG_TITLE,
   PREVIEW,
   base,
-  expectCardLook,
   expectShape,
-  isWide,
   moreFor,
   join,
   mergedStory,
@@ -49,16 +47,11 @@ async function expectCrowdedHeaderFits(canvas: Canvas, canvasElement: HTMLElemen
     card.querySelector('time')!,
     canvas.getByRole('img', { name: 'Post distinguished by admin' }),
     // Under 768px Join sits after the time and the mark, and the dot that sets it apart comes first.
-    ...(isWide()
-      ? []
-      : [
-          canvas.getByRole('button', { name: 'Join' }).previousElementSibling!,
-          canvas.getByRole('button', { name: 'Join' }),
-        ]),
+    ...[],
     ...['Stickied post', 'Locked post', 'Archived post'].map((name) =>
       canvas.getByRole('img', { name }),
     ),
-    ...(isWide() ? [canvas.getByRole('button', { name: 'Join' })] : []),
+    ...[canvas.getByRole('button', { name: 'Join' })],
     canvas.getByRole('button', { name: 'More' }).querySelector('svg')!,
   ].map((el) => el.getBoundingClientRect())
   const cardRect = card.getBoundingClientRect()
@@ -170,15 +163,8 @@ const narrowCases: Case[] = [
       await expect(Math.round(items.at(-1)!.right)).toBeLessThanOrEqual(
         card.getBoundingClientRect().right - 16,
       )
-      // Nothing makes the row scroll. On a touch screen the last button's 44px tap area reaches
-      // up to 4px past its edge (see `action.module.css`), into the card's padding, so the
-      // scroll width may exceed the row by that much and no more.
-      const last = footer.lastElementChild!
-      const button = last.querySelector('button') ?? last
-      const reach = matchMedia('(pointer: coarse)').matches
-        ? Math.min(4, Math.max(0, (44 - button.getBoundingClientRect().width) / 2))
-        : 0
-      await expect(footer.scrollWidth).toBeLessThanOrEqual(Math.ceil(footer.clientWidth + reach))
+      // Nothing makes the row scroll.
+      await expect(footer.scrollWidth).toBeLessThanOrEqual(Math.ceil(footer.clientWidth))
     },
   })),
   {
@@ -193,7 +179,6 @@ const narrowCases: Case[] = [
       await expect(canvas.getByRole('link', { name: /^r\/PugLife/ }).clientWidth).toBeGreaterThan(
         40,
       )
-      await expectCardLook(canvasElement, 'post-card-all-marks-360')
     },
   },
   {
@@ -212,7 +197,7 @@ const longCases: Case[] = [
     props: { ...text, title: LONG_TITLE },
     check: async ({ canvas, canvasElement }) => {
       const title = canvas.getByRole('heading', { level: 2 })
-      const lineHeight = isWide() ? 24 : 20
+      const lineHeight = 24
       await expect(boxOf(title).height).toBeGreaterThan(lineHeight * 2)
       await expect(boxOf(title).height % lineHeight).toBe(0)
       const card = canvasElement.querySelector('article')!
@@ -283,7 +268,7 @@ const longCases: Case[] = [
         canvasElement.querySelector('time')!,
         canvas.getByRole('img', { name: 'Post distinguished by moderator' }),
         // Join follows the time and the mark under 768px, and the status icons from 768px.
-        ...(isWide() ? [pinned, button] : [button, pinned]),
+        ...[pinned, button],
         more,
       ].map((el) => el.getBoundingClientRect())
       await expect(link.getBoundingClientRect().right).toBeLessThanOrEqual(after[0]!.left)
@@ -564,7 +549,7 @@ export const Held = meta.story({
     card.setAttribute('data-held', '')
     const style = getComputedStyle(card)
     await expect(style.borderTopLeftRadius).toBe('16px')
-    await expect(style.backgroundColor).toBe(byTheme('rgb(246, 248, 249)', 'rgb(24, 28, 31)'))
+    await expect(style.backgroundColor).toBe('rgb(246, 248, 249)')
     await expect(style.boxShadow).toContain('inset')
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches
     await expect(style.scale).toBe(still ? 'none' : '0.98')

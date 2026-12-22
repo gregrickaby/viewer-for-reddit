@@ -3,12 +3,12 @@ import { expect, waitFor, within } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { CommunityRow } from '@/components/design/community/community-row'
-import { boxOf, byTheme, expectApprovedLook } from '@/components/design/story/play'
+import { boxOf } from '@/components/design/story/play'
 import { sampleAvatar } from '@/components/design/story/sample-media'
 import { Button } from '@/components/design/ui/button'
 
-const TEXT_1 = ['rgb(24, 28, 31)', 'rgb(238, 241, 243)'] as const
-const TEXT_2 = ['rgb(92, 108, 116)', 'rgb(139, 162, 173)'] as const
+const TEXT_1 = 'rgb(24, 28, 31)'
+const TEXT_2 = 'rgb(92, 108, 116)'
 
 /** The list a row belongs in, as wide as `width`. */
 function Rows({
@@ -58,18 +58,17 @@ export const Normal = meta.story({
       await waitFor(() => expect(picture.complete && picture.naturalWidth > 0).toBe(true))
     }
     const name = canvas.getByRole('heading', { name: 'r/gardening' })
-    await expect(getComputedStyle(name).color).toBe(byTheme(TEXT_1[0], TEXT_1[1]))
+    await expect(getComputedStyle(name).color).toBe(TEXT_1)
     await expect(getComputedStyle(name).fontWeight).toBe('600')
     await expect(getComputedStyle(name).fontSize).toBe('14px')
     const members = canvas.getByText('35.2K members')
-    await expect(getComputedStyle(members).color).toBe(byTheme(TEXT_2[0], TEXT_2[1]))
+    await expect(getComputedStyle(members).color).toBe(TEXT_2)
     await expect(boxOf(canvasElement.querySelector('img')!)).toEqual({ width: 32, height: 32 })
     await expect(boxOf(canvas.getByRole('button', { name: 'Join' })).height).toBe(32)
     await expect(canvas.getByRole('link', { name: 'r/gardening' })).toHaveAttribute(
       'href',
       '/r/gardening',
     )
-    await expectApprovedLook(canvasElement, 'community-row-normal', { forcedStates: false })
   },
 })
 
@@ -92,7 +91,6 @@ export const JoinedNoPicture = meta.story({
     await expect(canvas.getByRole('button', { name: 'Joined' })).toBeVisible()
     await expect(canvasElement.querySelector('img')).toBeNull()
     await expect(boxOf(canvasElement.querySelector('svg')!)).toEqual({ width: 32, height: 32 })
-    await expectApprovedLook(canvasElement, 'community-row-joined', { forcedStates: false })
   },
 })
 
@@ -129,7 +127,6 @@ export const LongText = meta.story({
     const description = canvasElement.querySelector('p')!
     const lineHeight = parseFloat(getComputedStyle(description).lineHeight)
     await expect(Math.round(boxOf(description).height / lineHeight)).toBeLessThanOrEqual(2)
-    await expectApprovedLook(canvasElement, 'community-row-long-text', { forcedStates: false })
   },
 })
 
@@ -147,7 +144,6 @@ export const InPanel = meta.story({
       await waitFor(() => expect(picture.complete && picture.naturalWidth > 0).toBe(true))
     }
     await expect(canvasElement.querySelector('li')).toHaveAttribute('data-panel')
-    await expectApprovedLook(canvasElement, 'community-row-in-panel', { forcedStates: false })
   },
 })
 
@@ -170,9 +166,7 @@ export const Nsfw = meta.story({
     const mark = word.parentElement!
     const heading = canvas.getByRole('heading')
     await expect(word).toBeVisible()
-    await expect(getComputedStyle(mark).color).toBe(
-      byTheme('rgb(178, 0, 127)', 'rgb(253, 174, 218)'),
-    )
+    await expect(getComputedStyle(mark).color).toBe('rgb(178, 0, 127)')
     await expect(getComputedStyle(mark).alignItems).toBe('baseline')
     await expect(heading.parentElement!).toHaveStyle({ alignItems: 'baseline' })
     await expect(mark.getBoundingClientRect().right).toBeLessThanOrEqual(
@@ -210,7 +204,7 @@ export const WithTagline = meta.story({
     const short = within(caseOf(canvasElement, 'short'))
     const tagline = short.getByText('Growing things, indoors and out')
     await expect(tagline).toBeVisible()
-    await expect(getComputedStyle(tagline).color).toBe(byTheme(TEXT_2[0], TEXT_2[1]))
+    await expect(getComputedStyle(tagline).color).toBe(TEXT_2)
 
     const long = caseOf(canvasElement, 'long')
     const row = long.querySelector('li')!

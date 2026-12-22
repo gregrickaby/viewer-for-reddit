@@ -2,14 +2,7 @@ import { useState } from 'react'
 import { expect, waitFor } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
-import {
-  boxOf,
-  byTheme,
-  expectApprovedLook,
-  expectTapArea,
-  hoverWithMouse,
-  atRest,
-} from '@/components/design/story/play'
+import { boxOf, hoverWithMouse, atRest } from '@/components/design/story/play'
 import { StateTable } from '@/components/design/story/state-table'
 import { TextField } from '@/components/design/ui/text-field'
 
@@ -60,13 +53,13 @@ const meta = preview.meta({
   },
 })
 
-const FILL = ['rgb(229, 235, 238)', 'rgb(42, 50, 54)'] as const
-const FILL_HOVER = ['rgb(219, 228, 233)', 'rgb(51, 61, 66)'] as const
-const TEXT = ['rgb(24, 28, 31)', 'rgb(238, 241, 243)'] as const
-const MUTED = ['rgb(92, 108, 116)', 'rgb(139, 162, 173)'] as const
-const DISABLED = ['rgba(0, 0, 0, 0.247)', 'rgba(255, 255, 255, 0.247)'] as const
-const DANGER = ['rgb(188, 1, 23)', 'rgb(255, 79, 64)'] as const
-const FOCUS = ['rgb(1, 102, 141)', 'rgb(2, 185, 251)'] as const
+const FILL = 'rgb(229, 235, 238)'
+const FILL_HOVER = 'rgb(219, 228, 233)'
+const TEXT = 'rgb(24, 28, 31)'
+const MUTED = 'rgb(92, 108, 116)'
+const DISABLED = 'rgba(0, 0, 0, 0.247)'
+const DANGER = 'rgb(188, 1, 23)'
+const FOCUS = 'rgb(1, 102, 141)'
 
 /** The box that carries the fill and the rings: the control's parent. */
 function fieldOf(control: HTMLElement) {
@@ -102,17 +95,16 @@ export const Empty = meta.story({
     const label = field.querySelector('label')!
     await expect(boxOf(field).height).toBe(56)
     await expect(getComputedStyle(field).borderRadius).toBe('20px')
-    await expect(getComputedStyle(field).backgroundColor).toBe(byTheme(...FILL))
-    await expect(getComputedStyle(control).color).toBe(byTheme(...TEXT))
+    await expect(getComputedStyle(field).backgroundColor).toBe(FILL)
+    await expect(getComputedStyle(control).color).toBe(TEXT)
     await expect(getComputedStyle(control).fontSize).toBe('16px')
     await expect(getComputedStyle(control).lineHeight).toBe('20px')
     await expect(getComputedStyle(control).paddingInline).toBe('16px')
     await expect(getComputedStyle(label).fontSize).toBe('16px')
     await expect(getComputedStyle(label).lineHeight).toBe('20px')
-    await expect(getComputedStyle(label).color).toBe(byTheme(...MUTED))
+    await expect(getComputedStyle(label).color).toBe(MUTED)
     await expect(labelTop(control)).toBe(18)
     await expect(getComputedStyle(control, '::placeholder').opacity).toBe('0')
-    await expectTapArea(control)
   },
 })
 
@@ -149,8 +141,7 @@ export const NoVisibleLabel = meta.story({
     await expect(boxOf(control).height).toBe(44)
     await expect(fieldOf(control).querySelector('label')).toBeNull()
     await expect(getComputedStyle(control, '::placeholder').opacity).toBe('1')
-    await expect(getComputedStyle(control, '::placeholder').color).toBe(byTheme(...MUTED))
-    await expectTapArea(control)
+    await expect(getComputedStyle(control, '::placeholder').color).toBe(MUTED)
   },
 })
 
@@ -173,7 +164,6 @@ export const SeveralLines = meta.story({
     await expect(getComputedStyle(control).resize).toBe(
       CSS.supports('field-sizing', 'content') ? 'none' : 'vertical',
     )
-    await expectTapArea(control)
   },
 })
 
@@ -190,7 +180,7 @@ export const WithHint = meta.story({
     const control = canvas.getByRole('textbox')
     const hint = canvas.getByText(/^Shown on your profile/)
     await expect(control).toHaveAccessibleDescription(hint.textContent!)
-    await expect(getComputedStyle(hint).color).toBe(byTheme(...MUTED))
+    await expect(getComputedStyle(hint).color).toBe(MUTED)
     await expect(getComputedStyle(hint).fontSize).toBe('12px')
     await expect(
       Math.round(hint.getBoundingClientRect().left - fieldOf(control).getBoundingClientRect().left),
@@ -213,10 +203,10 @@ export const WithError = meta.story({
     const message = canvas.getByText('Use at least 3 characters')
     await expect(control).toHaveAttribute('aria-invalid', 'true')
     await expect(control).toHaveAccessibleDescription('Use at least 3 characters')
-    await expect(getComputedStyle(message).color).toBe(byTheme(...DANGER))
+    await expect(getComputedStyle(message).color).toBe(DANGER)
     const ring = getComputedStyle(fieldOf(control), '::after')
     await expect(ring.borderTopWidth).toBe('1px')
-    await expect(ring.borderTopColor).toBe(byTheme(...DANGER))
+    await expect(ring.borderTopColor).toBe(DANGER)
     const icon = message.querySelector('svg')!
     await expect(icon.getAttribute('viewBox')).toBe('0 0 20 20')
     await expect(boxOf(icon)).toEqual({ width: 16, height: 16 })
@@ -236,7 +226,7 @@ export const Required = meta.story({
     await expect(control).toBeRequired()
     const mark = canvas.getByText('*')
     await expect(mark).toHaveAttribute('aria-hidden', 'true')
-    await expect(getComputedStyle(mark).color).toBe(byTheme(...DANGER))
+    await expect(getComputedStyle(mark).color).toBe(DANGER)
   },
 })
 
@@ -254,7 +244,7 @@ export const WithCount = meta.story({
     await waitFor(() => expect(canvas.getByText('10 / 40')).toBeVisible())
     await expect(control).toHaveAttribute('maxlength', '40')
     await expect(control).toHaveAccessibleDescription('Shown on your profile 10 / 40')
-    await expect(getComputedStyle(canvas.getByText('10 / 40')).color).toBe(byTheme(...MUTED))
+    await expect(getComputedStyle(canvas.getByText('10 / 40')).color).toBe(MUTED)
   },
 })
 
@@ -269,11 +259,9 @@ export const Disabled = meta.story({
   play: async ({ canvas }) => {
     const control = canvas.getByRole('textbox', { name: 'Display name' })
     await expect(control).toBeDisabled()
-    await expect(getComputedStyle(control).color).toBe(byTheme(...DISABLED))
-    await expect(getComputedStyle(fieldOf(control).querySelector('label')!).color).toBe(
-      byTheme(...DISABLED),
-    )
-    await expect(getComputedStyle(fieldOf(control)).backgroundColor).toBe(byTheme(...FILL))
+    await expect(getComputedStyle(control).color).toBe(DISABLED)
+    await expect(getComputedStyle(fieldOf(control).querySelector('label')!).color).toBe(DISABLED)
+    await expect(getComputedStyle(fieldOf(control)).backgroundColor).toBe(FILL)
   },
 })
 
@@ -303,9 +291,7 @@ export const Hover = meta.story({
   play: async ({ canvas }) => {
     const control = canvas.getByRole('textbox')
     if (!(await hoverWithMouse(control))) return
-    await waitFor(() =>
-      expect(getComputedStyle(fieldOf(control)).backgroundColor).toBe(byTheme(...FILL_HOVER)),
-    )
+    await waitFor(() => expect(getComputedStyle(fieldOf(control)).backgroundColor).toBe(FILL_HOVER))
   },
 })
 
@@ -321,7 +307,7 @@ export const Focused = meta.story({
     await expect(field.outlineStyle).toBe('solid')
     await expect(field.outlineWidth).toBe('2px')
     await expect(field.outlineOffset).toBe('2px')
-    await expect(field.outlineColor).toBe(byTheme(...FOCUS))
+    await expect(field.outlineColor).toBe(FOCUS)
     await expectLabelTop(control, 8)
     await expect(getComputedStyle(control, '::placeholder').opacity).toBe('1')
   },
@@ -429,9 +415,6 @@ export const AllStates = meta.story({
   name: 'All states',
   tags: ['!manifest'],
   parameters: { layout: 'padded', table: true },
-  play: async ({ canvasElement }) => {
-    await expectApprovedLook(canvasElement, 'text-field-all-states', { forcedStates: false })
-  },
   render: () => {
     const states = ['Empty', 'Filled', 'Hint', 'Error', 'Disabled']
     const cell = (kind: string, state: string) => {

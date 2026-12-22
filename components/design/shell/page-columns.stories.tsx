@@ -18,6 +18,7 @@ const meta = preview.meta({
   component: PageColumns,
   parameters: { layout: 'padded' },
   args: { children: page },
+  tags: ['webkit'],
 })
 
 /**

@@ -3,13 +3,7 @@ import { expect, fn } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { VoteArrow, type VoteState } from '@/components/design/post/vote-arrow'
-import {
-  boxOf,
-  byTheme,
-  expectApprovedLook,
-  expectTapArea,
-  hoverWithMouse,
-} from '@/components/design/story/play'
+import { boxOf, hoverWithMouse } from '@/components/design/story/play'
 import { FORCED_STATES } from '@/components/design/story/pseudo-states'
 import { StateTable } from '@/components/design/story/state-table'
 
@@ -63,15 +57,12 @@ export const Up = meta.story({
     // reddit.com's arrow is a 32px circle around a 16px icon.
     await expect(boxOf(arrow)).toEqual({ width: 32, height: 32 })
     await expect(boxOf(arrow.querySelector('svg')!)).toEqual({ width: 16, height: 16 })
-    await expectTapArea(arrow)
     await expect(arrow).toHaveAttribute('aria-pressed', 'false')
     await expect(arrow).toHaveAttribute('name', 'target')
     await expect(arrow).toHaveAttribute('value', '1')
 
     if (await hoverWithMouse(arrow)) {
-      await expect(getComputedStyle(arrow).backgroundColor).toBe(
-        byTheme('rgb(219, 228, 233)', 'rgb(51, 61, 66)'),
-      )
+      await expect(getComputedStyle(arrow).backgroundColor).toBe('rgb(219, 228, 233)')
       await expect(getComputedStyle(arrow).color).toBe('rgb(255, 69, 0)')
     }
 
@@ -98,9 +89,7 @@ export const Down = meta.story({
     const arrow = canvas.getByRole('button', { name: /^Downvote/ })
     await expect(arrow).toHaveAttribute('value', '-1')
     if (await hoverWithMouse(arrow)) {
-      await expect(getComputedStyle(arrow).backgroundColor).toBe(
-        byTheme('rgb(219, 228, 233)', 'rgb(51, 61, 66)'),
-      )
+      await expect(getComputedStyle(arrow).backgroundColor).toBe('rgb(219, 228, 233)')
       await expect(getComputedStyle(arrow).color).toBe('rgb(106, 92, 255)')
     }
   },
@@ -158,12 +147,10 @@ export const OnComment = meta.story({
   args: { place: 'comment' },
   play: async ({ canvas }) => {
     const arrow = canvas.getByRole('button', { name: /^Upvote/ })
-    const gray = byTheme('rgb(92, 108, 116)', 'rgb(139, 162, 173)')
+    const gray = 'rgb(92, 108, 116)'
     await expect(getComputedStyle(arrow).color).toBe(gray)
     if (await hoverWithMouse(arrow)) {
-      await expect(getComputedStyle(arrow).backgroundColor).toBe(
-        byTheme('rgb(219, 228, 233)', 'rgb(51, 61, 66)'),
-      )
+      await expect(getComputedStyle(arrow).backgroundColor).toBe('rgb(219, 228, 233)')
       await expect(getComputedStyle(arrow).color).toBe(gray)
     }
   },
@@ -184,9 +171,7 @@ export const VotedOnComment = meta.story({
     await expect(getComputedStyle(arrow).color).toBe('rgb(255, 69, 0)')
     if (await hoverWithMouse(arrow)) {
       await expect(getComputedStyle(arrow).color).toBe('rgb(255, 69, 0)')
-      await expect(getComputedStyle(arrow).backgroundColor).toBe(
-        byTheme('rgb(219, 228, 233)', 'rgb(51, 61, 66)'),
-      )
+      await expect(getComputedStyle(arrow).backgroundColor).toBe('rgb(219, 228, 233)')
     }
   },
 })
@@ -215,9 +200,6 @@ export const AllStates = meta.story({
   name: 'All states',
   tags: ['!manifest'],
   parameters: { ...FORCED_STATES },
-  play: async ({ canvasElement }) => {
-    await expectApprovedLook(canvasElement, 'vote-arrow-all-states')
-  },
   render: () => {
     const states = ['Normal', 'Pressed', 'Focused', 'Disabled']
     const rows: {

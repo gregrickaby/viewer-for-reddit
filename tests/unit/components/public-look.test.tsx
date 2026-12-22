@@ -60,10 +60,7 @@ describe('the look of the signed-out pages', () => {
 
   it('loads Reddit Sans for the signed-out shell alone', () => {
     const loaders = readdirSync('.', { recursive: true, encoding: 'utf8' })
-      .filter(
-        (file) =>
-          /^(app|components|lib)\/.*\.tsx?$/.test(file) && !file.includes('__screenshots__'),
-      )
+      .filter((file) => /^(app|components|lib)\/.*\.tsx?$/.test(file))
       .filter((file) => readFileSync(file, 'utf8').includes('Reddit_Sans'))
     expect(loaders).toEqual(['components/site/public-font.ts'])
     const users = readdirSync('components/site')

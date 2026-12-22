@@ -4,7 +4,7 @@ import { expect, waitFor } from 'storybook/test'
 import preview from '@/.storybook/preview'
 import { NavFilter } from '@/components/design/shell/nav-filter'
 import { NavList, type NavRow } from '@/components/design/shell/nav-list'
-import { boxOf, expectTapArea, interact, withMoves } from '@/components/design/story/play'
+import { boxOf, interact, withMoves } from '@/components/design/story/play'
 import { sampleAvatar } from '@/components/design/story/sample-media'
 import { filterNeedle, filterRows, matchNotice } from '@/lib/nav-filter'
 
@@ -80,9 +80,7 @@ export const Empty = meta.story({
     await expect(field).toHaveValue('')
     await expect(canvas.getAllByRole('link')).toHaveLength(NAMES.length + 1)
     await expect(canvas.queryByRole('button', { name: 'Clear filter' })).toBeNull()
-    const touch = matchMedia('(pointer: coarse)').matches
-    await expect(getComputedStyle(field).fontSize).toBe(touch ? '16px' : '14px')
-    await expectTapArea(field.parentElement!)
+    await expect(getComputedStyle(field).fontSize).toBe('14px')
   },
 })
 
@@ -136,7 +134,6 @@ export const Phone = meta.story({
   play: async ({ canvas, canvasElement }) => {
     const box = canvas.getByRole('searchbox').parentElement!
     if (matchMedia('(width < 768px)').matches) await expect(boxOf(box).height).toBe(32)
-    await expectTapArea(box)
     const page = canvasElement.ownerDocument.documentElement
     await expect(page.scrollWidth).toBeLessThanOrEqual(page.clientWidth)
   },

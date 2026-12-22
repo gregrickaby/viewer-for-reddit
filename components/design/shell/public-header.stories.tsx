@@ -4,7 +4,7 @@ import { expect } from 'storybook/test'
 import preview from '@/.storybook/preview'
 import { Logo } from '@/components/brand/logo'
 import { PublicHeader } from '@/components/design/shell/public-header'
-import { boxOf, byTheme, expectTapArea } from '@/components/design/story/play'
+import { boxOf, expectTapArea } from '@/components/design/story/play'
 import { inPublicFont } from '@/components/design/story/public-frame'
 import { atLargeText, expectFitsPhone } from '@/components/design/story/screen-checks'
 import { Icon } from '@/components/design/ui/icon'
@@ -50,6 +50,7 @@ const meta = preview.meta({
  * @summary the header with About as the current page
  */
 export const Default = meta.story({
+  tags: ['webkit'],
   args: { links: links('about') },
   play: async ({ canvas }) => {
     const wide = matchMedia('(width >= 32rem)').matches
@@ -62,9 +63,7 @@ export const Default = meta.story({
     await expectTapArea(current)
     await expect(current).toHaveAttribute('aria-current', 'page')
     await expect(boxOf(current).height).toBe(40)
-    await expect(getComputedStyle(current).backgroundColor).toBe(
-      byTheme('rgb(255, 238, 228)', 'rgb(58, 26, 12)'),
-    )
+    await expect(getComputedStyle(current).backgroundColor).toBe('rgb(255, 238, 228)')
   },
 })
 

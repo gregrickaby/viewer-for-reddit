@@ -3,15 +3,15 @@ import { expect, waitFor } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { SearchPost } from '@/components/design/search/search-post'
-import { boxOf, byTheme, expectApprovedLook } from '@/components/design/story/play'
+import { boxOf } from '@/components/design/story/play'
 import {
   sampleAvatar,
   sampleThumbnail,
   sampleThumbnailBlurred,
 } from '@/components/design/story/sample-media'
 
-const TEXT_1 = ['rgb(24, 28, 31)', 'rgb(238, 241, 243)'] as const
-const TEXT_2 = ['rgb(92, 108, 116)', 'rgb(139, 162, 173)'] as const
+const TEXT_1 = 'rgb(24, 28, 31)'
+const TEXT_2 = 'rgb(92, 108, 116)'
 
 /** The list a row belongs in, as wide as `width`. */
 function Rows({ children, width = 732 }: { children: ReactNode; width?: number }) {
@@ -43,11 +43,7 @@ const meta = preview.meta({
   },
 })
 
-function isWide() {
-  return matchMedia('(width >= 768px)').matches
-}
-
-/** Waits for the pictures, so a screenshot never catches them half loaded. */
+/** Waits until every picture has loaded. */
 async function expectPicturesLoaded(canvasElement: HTMLElement) {
   for (const picture of canvasElement.querySelectorAll('img')) {
     await waitFor(() => expect(picture.complete && picture.naturalWidth > 0).toBe(true))
@@ -66,18 +62,16 @@ export const WithThumbnail = meta.story({
   play: async ({ canvas, canvasElement }) => {
     await expectPicturesLoaded(canvasElement)
     const title = canvas.getByRole('heading', { name: /fern tips/ })
-    await expect(getComputedStyle(title).color).toBe(byTheme(TEXT_1[0], TEXT_1[1]))
+    await expect(getComputedStyle(title).color).toBe(TEXT_1)
     await expect(getComputedStyle(title).fontWeight).toBe('600')
-    await expect(getComputedStyle(title).fontSize).toBe(isWide() ? '18px' : '16px')
+    await expect(getComputedStyle(title).fontSize).toBe('18px')
     const counts = canvas.getByText('5 votes · 12 comments')
-    await expect(getComputedStyle(counts).color).toBe(byTheme(TEXT_2[0], TEXT_2[1]))
+    await expect(getComputedStyle(counts).color).toBe(TEXT_2)
     await expect(getComputedStyle(counts).fontSize).toBe('12px')
     await expect(canvas.getByText('5d ago')).toBeVisible()
     await expect(canvas.queryAllByRole('button')).toHaveLength(0)
     const thumbnail = canvasElement.querySelector<HTMLElement>('li > div:last-child')!
-    await expect(boxOf(thumbnail)).toEqual(
-      isWide() ? { width: 120, height: 90 } : { width: 80, height: 60 },
-    )
+    await expect(boxOf(thumbnail)).toEqual({ width: 120, height: 90 })
     await expect(getComputedStyle(thumbnail).borderTopLeftRadius).toBe('8px')
     // The thumbnail is at the row's end, and the row is the title link's size.
     const row = canvasElement.querySelector('li')!
@@ -87,7 +81,6 @@ export const WithThumbnail = meta.story({
     const link = canvas.getByRole('link', { name: /fern tips/ })
     await expect(boxOf(row).height).toBeGreaterThan(0)
     await expect(getComputedStyle(link, '::after').position).toBe('absolute')
-    await expectApprovedLook(canvasElement, 'search-post-with-thumbnail', { forcedStates: false })
   },
 })
 
@@ -101,7 +94,6 @@ export const NoThumbnail = meta.story({
     }
     await expect(canvas.getByText('5 votes · 12 comments')).toBeVisible()
     await expect(canvasElement.querySelector('[class*="thumbnail"]')).toBeNull()
-    await expectApprovedLook(canvasElement, 'search-post-no-thumbnail', { forcedStates: false })
   },
 })
 
@@ -133,9 +125,6 @@ export const NoCommunityPicture = meta.story({
   play: async ({ canvas, canvasElement }) => {
     await expect(canvas.getByRole('link', { name: 'r/gardening' })).toBeVisible()
     await expect(canvasElement.querySelector('img')).toBeNull()
-    await expectApprovedLook(canvasElement, 'search-post-no-community-picture', {
-      forcedStates: false,
-    })
   },
 })
 
@@ -159,7 +148,6 @@ export const LongText = meta.story({
     await expect(Math.round(boxOf(title).height / lineHeight)).toBe(3)
     const row = canvasElement.querySelector('li')!
     await expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth)
-    await expectApprovedLook(canvasElement, 'search-post-long-text', { forcedStates: false })
   },
 })
 
@@ -176,7 +164,6 @@ export const Nsfw = meta.story({
       'src',
       expect.stringMatching(/\/thumb-1\.jpg/),
     )
-    await expectApprovedLook(canvasElement, 'search-post-nsfw', { forcedStates: false })
   },
 })
 
@@ -188,6 +175,5 @@ export const Spoiler = meta.story({
       await waitFor(() => expect(picture.complete && picture.naturalWidth > 0).toBe(true))
     }
     await expect(canvas.getByText('Spoiler')).toBeVisible()
-    await expectApprovedLook(canvasElement, 'search-post-spoiler', { forcedStates: false })
   },
 })

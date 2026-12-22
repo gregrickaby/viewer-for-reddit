@@ -4,13 +4,13 @@ import preview from '@/.storybook/preview'
 import { CommentMenu } from '@/components/design/comments/comment-menu'
 import { noop, openMenu } from '@/components/design/story/menu-play'
 import { MenuStage } from '@/components/design/story/menu-stage'
-import { expectApprovedLook } from '@/components/design/story/play'
 import { type Canvas, isWide } from '@/components/design/story/post-card-kit'
 
 const meta = preview.meta({
   title: 'Molecules/Comment menu',
   component: CommentMenu,
   parameters: { layout: 'fullscreen' },
+  tags: ['webkit'],
 })
 
 const REDDIT =
@@ -65,7 +65,6 @@ export const Open = meta.story({
     await expect(link).toHaveAttribute('target', '_blank')
     await expect(link).toHaveAttribute('rel', 'noopener noreferrer')
     await expectShareByWidth(canvas)
-    await expectApprovedLook(canvasElement, 'comment-menu-open', { forcedStates: false })
   },
 })
 

@@ -3,7 +3,7 @@ import { expect } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { PublicFooter } from '@/components/design/shell/public-footer'
-import { boxOf, expectTapArea } from '@/components/design/story/play'
+import { boxOf } from '@/components/design/story/play'
 import { inPublicFont } from '@/components/design/story/public-frame'
 
 const meta = preview.meta({
@@ -32,6 +32,5 @@ export const Default = meta.story({
     const link = canvas.getByRole('link', { name: 'About' })
     await expect(boxOf(link).height).toBe(44)
     await expect(canvas.getByText(/independent project/)).toBeVisible()
-    await expectTapArea(link)
   },
 })

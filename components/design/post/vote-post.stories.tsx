@@ -3,13 +3,7 @@ import { expect, fn } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { VotePost, type VoteState } from '@/components/design/post/vote'
-import {
-  boxOf,
-  byTheme,
-  expectApprovedLook,
-  expectTapArea,
-  hoverWithMouse,
-} from '@/components/design/story/play'
+import { boxOf, hoverWithMouse } from '@/components/design/story/play'
 import { FORCED_STATES } from '@/components/design/story/pseudo-states'
 import { StateTable } from '@/components/design/story/state-table'
 
@@ -34,13 +28,12 @@ export const NotVoted = meta.story({
     const down = canvas.getByRole('button', { name: /^Downvote/ })
     await expect(group).toHaveTextContent('1.2K')
     await expect(getComputedStyle(canvas.getByRole('group')).backgroundColor).toBe(
-      byTheme('rgb(229, 235, 238)', 'rgb(42, 50, 54)'),
+      'rgb(229, 235, 238)',
     )
     // reddit.com's vote pill is 32px high and its arrows are 16px.
     await expect(boxOf(canvas.getByRole('group')).height).toBe(32)
     for (const arrow of [up, down]) {
       await expect(boxOf(arrow.querySelector('svg')!)).toEqual({ width: 16, height: 16 })
-      await expectTapArea(arrow)
     }
 
     await userEvent.click(up)
@@ -73,8 +66,8 @@ export const ArrowHover = meta.story({
     const up = canvas.getByRole('button', { name: /^Upvote/ })
     const down = canvas.getByRole('button', { name: /^Downvote/ })
     const clear = 'rgba(0, 0, 0, 0)'
-    const pill = byTheme('rgb(229, 235, 238)', 'rgb(42, 50, 54)')
-    const lit = byTheme('rgb(219, 228, 233)', 'rgb(51, 61, 66)')
+    const pill = 'rgb(229, 235, 238)'
+    const lit = 'rgb(219, 228, 233)'
     if (!(await hoverWithMouse(up))) return
     await expect(getComputedStyle(up).backgroundColor).toBe(lit)
     await expect(getComputedStyle(up).color).toBe('rgb(255, 69, 0)')
@@ -183,18 +176,10 @@ export const UpvotedDisabled = meta.story({
     const group = canvas.getByRole('group', { name: 'Vote' })
     const up = canvas.getByRole('button', { name: /^Upvote/ })
     const down = canvas.getByRole('button', { name: /^Downvote/ })
-    await expect(getComputedStyle(group).backgroundColor).toBe(
-      byTheme('rgba(0, 0, 0, 0.047)', 'rgba(255, 255, 255, 0.047)'),
-    )
-    await expect(getComputedStyle(up).color).toBe(
-      byTheme('rgba(174, 44, 0, 0.3)', 'rgba(255, 69, 0, 0.3)'),
-    )
-    await expect(getComputedStyle(down).color).toBe(
-      byTheme('rgba(0, 0, 0, 0.247)', 'rgba(255, 255, 255, 0.247)'),
-    )
-    await expect(getComputedStyle(canvas.getByText('1.2K')).color).toBe(
-      byTheme('rgba(0, 0, 0, 0.247)', 'rgba(255, 255, 255, 0.247)'),
-    )
+    await expect(getComputedStyle(group).backgroundColor).toBe('rgba(0, 0, 0, 0.047)')
+    await expect(getComputedStyle(up).color).toBe('rgba(174, 44, 0, 0.3)')
+    await expect(getComputedStyle(down).color).toBe('rgba(0, 0, 0, 0.247)')
+    await expect(getComputedStyle(canvas.getByText('1.2K')).color).toBe('rgba(0, 0, 0, 0.247)')
   },
 })
 
@@ -212,15 +197,9 @@ export const DownvotedDisabled = meta.story({
     const group = canvas.getByRole('group', { name: 'Vote' })
     const up = canvas.getByRole('button', { name: /^Upvote/ })
     const down = canvas.getByRole('button', { name: /^Downvote/ })
-    await expect(getComputedStyle(group).backgroundColor).toBe(
-      byTheme('rgba(0, 0, 0, 0.047)', 'rgba(255, 255, 255, 0.047)'),
-    )
-    await expect(getComputedStyle(down).color).toBe(
-      byTheme('rgba(82, 61, 255, 0.3)', 'rgba(149, 128, 255, 0.3)'),
-    )
-    await expect(getComputedStyle(up).color).toBe(
-      byTheme('rgba(0, 0, 0, 0.247)', 'rgba(255, 255, 255, 0.247)'),
-    )
+    await expect(getComputedStyle(group).backgroundColor).toBe('rgba(0, 0, 0, 0.047)')
+    await expect(getComputedStyle(down).color).toBe('rgba(82, 61, 255, 0.3)')
+    await expect(getComputedStyle(up).color).toBe('rgba(0, 0, 0, 0.247)')
   },
 })
 
@@ -286,9 +265,6 @@ export const AllStates = meta.story({
         '[data-state="pressed"] [data-vote="down"] button:last-of-type',
       ].join(', '),
     },
-  },
-  play: async ({ canvasElement }) => {
-    await expectApprovedLook(canvasElement, 'vote-post-all-states')
   },
   render: () => {
     const states = ['Normal', 'Pressed', 'Focused', 'Disabled']

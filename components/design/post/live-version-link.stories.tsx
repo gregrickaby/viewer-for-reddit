@@ -2,7 +2,6 @@ import { expect } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { LiveVersionLink } from '@/components/design/post/live-version-link'
-import { expectTapArea } from '@/components/design/story/play'
 import { FormattedText, TableScroll } from '@/components/design/ui/formatted-text'
 
 const HREF = 'https://sh.reddit.com/r/nfl/comments/abc123/game_thread/'
@@ -56,6 +55,5 @@ export const AboveText = meta.story({
     await expect(link.getBoundingClientRect().bottom).toBeLessThan(
       canvas.getByRole('table').getBoundingClientRect().top,
     )
-    await expectTapArea(link)
   },
 })

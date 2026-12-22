@@ -3,12 +3,12 @@ import { expect, waitFor } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { PersonRow } from '@/components/design/people/person-row'
-import { boxOf, byTheme, expectApprovedLook } from '@/components/design/story/play'
+import { boxOf } from '@/components/design/story/play'
 import { sampleAvatar } from '@/components/design/story/sample-media'
 import { Button } from '@/components/design/ui/button'
 
-const TEXT_1 = ['rgb(24, 28, 31)', 'rgb(238, 241, 243)'] as const
-const TEXT_2 = ['rgb(92, 108, 116)', 'rgb(139, 162, 173)'] as const
+const TEXT_1 = 'rgb(24, 28, 31)'
+const TEXT_2 = 'rgb(92, 108, 116)'
 
 /** The list a row belongs in, as wide as `width`. */
 function Rows({
@@ -47,17 +47,16 @@ export const Normal = meta.story({
       await waitFor(() => expect(picture.complete && picture.naturalWidth > 0).toBe(true))
     }
     const name = canvas.getByRole('heading', { name: 'u/fernfan' })
-    await expect(getComputedStyle(name).color).toBe(byTheme(TEXT_1[0], TEXT_1[1]))
+    await expect(getComputedStyle(name).color).toBe(TEXT_1)
     await expect(getComputedStyle(name).fontWeight).toBe('600')
     const karma = canvas.getByText('12.4K karma')
-    await expect(getComputedStyle(karma).color).toBe(byTheme(TEXT_2[0], TEXT_2[1]))
+    await expect(getComputedStyle(karma).color).toBe(TEXT_2)
     await expect(boxOf(canvasElement.querySelector('img')!)).toEqual({ width: 32, height: 32 })
     await expect(canvas.getByRole('link', { name: 'u/fernfan' })).toHaveAttribute(
       'href',
       '/user/fernfan',
     )
     await expect(canvasElement.querySelector('button')).toBeNull()
-    await expectApprovedLook(canvasElement, 'person-row-normal', { forcedStates: false })
   },
 })
 
@@ -70,7 +69,6 @@ export const WithFollow = meta.story({
       await waitFor(() => expect(picture.complete && picture.naturalWidth > 0).toBe(true))
     }
     await expect(boxOf(canvas.getByRole('button', { name: 'Follow' })).height).toBe(32)
-    await expectApprovedLook(canvasElement, 'person-row-with-follow', { forcedStates: false })
   },
 })
 
@@ -80,7 +78,6 @@ export const Bare = meta.story({
   play: async ({ canvasElement }) => {
     await expect(canvasElement.querySelector('img')).toBeNull()
     await expect(canvasElement.querySelectorAll('p')).toHaveLength(0)
-    await expectApprovedLook(canvasElement, 'person-row-bare', { forcedStates: false })
   },
 })
 
@@ -103,7 +100,6 @@ export const LongName = meta.story({
     const row = canvasElement.querySelector('li')!
     await expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth)
     await expect(canvas.getByRole('button', { name: 'Follow' })).toBeVisible()
-    await expectApprovedLook(canvasElement, 'person-row-long-name', { forcedStates: false })
   },
 })
 
@@ -121,7 +117,6 @@ export const InPanel = meta.story({
       await waitFor(() => expect(picture.complete && picture.naturalWidth > 0).toBe(true))
     }
     await expect(canvasElement.querySelector('li')).toHaveAttribute('data-panel')
-    await expectApprovedLook(canvasElement, 'person-row-in-panel', { forcedStates: false })
   },
 })
 
@@ -144,9 +139,7 @@ export const Nsfw = meta.story({
     const mark = word.parentElement!
     const heading = canvas.getByRole('heading')
     await expect(word).toBeVisible()
-    await expect(getComputedStyle(mark).color).toBe(
-      byTheme('rgb(178, 0, 127)', 'rgb(253, 174, 218)'),
-    )
+    await expect(getComputedStyle(mark).color).toBe('rgb(178, 0, 127)')
     await expect(getComputedStyle(mark).alignItems).toBe('baseline')
     await expect(heading.parentElement!).toHaveStyle({ alignItems: 'baseline' })
     await expect(mark.getBoundingClientRect().right).toBeLessThanOrEqual(

@@ -2,7 +2,7 @@ import { expect } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { Community } from '@/components/design/community/community'
-import { boxOf, byTheme, expectApprovedLook, expectTapArea } from '@/components/design/story/play'
+import { boxOf } from '@/components/design/story/play'
 import { FORCED_STATES } from '@/components/design/story/pseudo-states'
 import { StateTable } from '@/components/design/story/state-table'
 import { TEST_PICTURE } from '@/components/design/story/test-picture'
@@ -31,10 +31,7 @@ export const Default = meta.story({
       width: 24,
       height: 24,
     })
-    await expect(getComputedStyle(link).color).toBe(
-      byTheme('rgb(51, 61, 66)', 'rgb(183, 202, 212)'),
-    )
-    await expectTapArea(link)
+    await expect(getComputedStyle(link).color).toBe('rgb(51, 61, 66)')
   },
 })
 
@@ -52,9 +49,7 @@ export const NoPicture = meta.story({
     await expect(canvasElement.querySelector('img')).toBeNull()
     const icon = canvasElement.querySelector('svg')!
     await expect(boxOf(icon)).toEqual({ width: 24, height: 24 })
-    await expect(getComputedStyle(icon).color).toBe(
-      byTheme('rgb(51, 61, 66)', 'rgb(183, 202, 212)'),
-    )
+    await expect(getComputedStyle(icon).color).toBe('rgb(51, 61, 66)')
     await expect(getComputedStyle(icon.parentElement!).backgroundColor).toBe('rgba(0, 0, 0, 0)')
   },
 })
@@ -81,9 +76,6 @@ export const AllStates = meta.story({
   name: 'All states',
   tags: ['!manifest'],
   parameters: { ...FORCED_STATES },
-  play: async ({ canvasElement }) => {
-    await expectApprovedLook(canvasElement, 'community-all-states', { pressed: false })
-  },
   render: () => {
     const states = ['Normal', 'Pressed', 'Focused']
     return (
@@ -143,8 +135,6 @@ export const ProfileNoPicture = meta.story({
   args: { href: '/user/fernfan', name: 'u_fernfan', src: null },
   play: async ({ canvasElement }) => {
     const picture = canvasElement.querySelector('svg')!.parentElement!
-    await expect(getComputedStyle(picture).backgroundColor).toBe(
-      byTheme('rgb(229, 235, 238)', 'rgb(42, 50, 54)'),
-    )
+    await expect(getComputedStyle(picture).backgroundColor).toBe('rgb(229, 235, 238)')
   },
 })

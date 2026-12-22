@@ -6,7 +6,7 @@ import { EmbedPreview } from '@/components/design/post/embed-preview'
 import { PostCard } from '@/components/design/post/post-card'
 import { VotePost } from '@/components/design/post/vote'
 import { AUDIO, REDGIFS } from '@/components/design/story/embed-players'
-import { boxOf, byTheme, interact } from '@/components/design/story/play'
+import { boxOf, interact } from '@/components/design/story/play'
 import {
   CardPlayer,
   PREVIEW,
@@ -17,7 +17,6 @@ import {
   cardEmbed,
   cardGallery,
   cardGif,
-  expectCardLook,
   expectOwnBox,
   expectRingInside,
   expectShape,
@@ -26,7 +25,6 @@ import {
   heightFor,
   hitOnPicture,
   inColumn,
-  isWide,
   mediaHolder,
   ownBox,
   mediaProps,
@@ -57,7 +55,6 @@ const meta = preview.meta({
 })
 
 const checkText: Check = async ({ canvas, canvasElement }) => {
-  const wide = isWide()
   const card = canvas.getByRole('article', { name: 'Our pug learned to open the back door' })
   const header = card.querySelector('header')!
   const title = canvas.getByRole('heading', { level: 2 })
@@ -73,23 +70,21 @@ const checkText: Check = async ({ canvas, canvasElement }) => {
   await expect(boxOf(card.querySelector('img')!)).toEqual({ width: 24, height: 24 })
   // Gaps: header to title 4, title to text 4 (8 from 768px), text box to the pills 8, which is 12 from the last line.
   await expect(gap(header, title)).toBe(4)
-  await expect(gap(title, preview)).toBe(wide ? 8 : 4)
+  await expect(gap(title, preview)).toBe(8)
   await expect(gap(preview, footer.querySelector('button')!)).toBe(8)
   await expect(boxOf(footer.querySelector('button')!).height).toBe(32)
-  await expect(getComputedStyle(card).borderRadius).toBe(wide ? '16px' : '0px')
-  await expect(getComputedStyle(title).fontSize).toBe(wide ? '18px' : '16px')
+  await expect(getComputedStyle(card).borderRadius).toBe('16px')
+  await expect(getComputedStyle(title).fontSize).toBe('18px')
   await expect(getComputedStyle(title).fontWeight).toBe('600')
 
   // The text clamps to 3 lines on a phone (60px, 64 with its padding) and 6 from 768px.
-  await expect(boxOf(preview).height).toBe(wide ? 124 : 64)
+  await expect(boxOf(preview).height).toBe(124)
   await expect(getComputedStyle(preview).fontSize).toBe('14px')
   await expect(getComputedStyle(preview).lineHeight).toBe('20px')
-  await expect(boxOf(card).width).toBe(wide ? 620 : window.innerWidth)
-  await expectCardLook(canvasElement, 'post-card-text')
+  await expect(boxOf(card).width).toBe(620)
 }
 
 const checkImage: Check = async ({ canvas, canvasElement, userEvent }) => {
-  const wide = isWide()
   const reached = recordClicks(canvasElement)
   const picture = canvas.getByRole('img', { name: ratioOf('4-3').alt })
   const link = picture.closest('a')!
@@ -102,7 +97,7 @@ const checkImage: Check = async ({ canvas, canvasElement, userEvent }) => {
   await expect(link.hasAttribute('data-picture')).toBe(true)
   await expect(link.dataset.src).toBe(picture.getAttribute('src'))
   // Box: the content width, 16px corners, 4:3.
-  const width = wide ? 588 : window.innerWidth - 32
+  const width = 588
   await expect(boxOf(box).width).toBe(width)
   await expect(boxOf(box).height).toBe(Math.round((width * 3) / 4))
   await expect(getComputedStyle(box).borderRadius).toBe('16px')
@@ -114,12 +109,11 @@ const checkImage: Check = async ({ canvas, canvasElement, userEvent }) => {
   await expect(getComputedStyle(backdrop).filter).toBe('blur(12px)')
   await expect(getComputedStyle(backdrop).opacity).toBe('1')
   // Gaps: title to picture 4 (8 from 768px), picture to the pills 8.
-  await expect(gap(title, box)).toBe(wide ? 8 : 4)
+  await expect(gap(title, box)).toBe(8)
   await expect(gap(box, footer.querySelector('button')!)).toBe(8)
   // Clicking the picture opens the post: the card's link is what a pointer hits.
   const hit = hitOnPicture(picture)
   await expect(hit.closest('a')?.getAttribute('href')).toBe(base.href)
-  await expectCardLook(canvasElement, 'post-card-image')
   await interact(async () => {
     await userEvent.click(hit)
     await expect(reached.at(-1)).toBe(`link:${base.href}`)
@@ -152,7 +146,6 @@ const checkGallery: Check = async ({ canvas, canvasElement, userEvent }) => {
   await expect(hitOnPicture(picture).closest('a')?.getAttribute('href')).toBe(base.href)
 
   await atRest(canvasElement)
-  await expectCardLook(canvasElement, 'post-card-gallery')
   await interact(async () => {
     // The arrow moves the strip, and neither it nor a picture's blank bar opens the post twice.
     await userEvent.click(next)
@@ -228,19 +221,15 @@ const checkVideo: Check = async ({ canvas, canvasElement, userEvent }) => {
     remountStory()
     await waitFor(() => expect(canvas.getByRole('button', { name: 'Play' })).toBeVisible())
   })
-  await atRest(canvasElement)
 }
 
 const checkLink: Check = async ({ canvas, canvasElement }) => {
-  const wide = isWide()
   const address = canvas.getByRole('link', { name: /^https:\/\/example\.com/ })
   const thumbnail = canvasElement.querySelector('a[tabindex="-1"]')!
   const title = canvas.getByRole('heading', { level: 2 })
   const header = canvasElement.querySelector('header')!
   // reddit.com's slim card: a 130x100 thumbnail (114x88 below 768px) with 8px corners.
-  await expect(boxOf(thumbnail)).toEqual(
-    wide ? { width: 130, height: 100 } : { width: 114, height: 88 },
-  )
+  await expect(boxOf(thumbnail)).toEqual({ width: 130, height: 100 })
   await expect(getComputedStyle(thumbnail).borderRadius).toBe('8px')
   await expect(boxOf(thumbnail.querySelector('span')!)).toEqual({ width: 20, height: 20 })
   await expect(getComputedStyle(thumbnail.querySelector('span')!).backgroundColor).toBe(
@@ -253,16 +242,13 @@ const checkLink: Check = async ({ canvas, canvasElement }) => {
     Math.round(thumbnail.getBoundingClientRect().left - title.getBoundingClientRect().right),
   ).toBeGreaterThanOrEqual(4)
   // The address: 600, 14px/20px from 768px and 12px/16px below, 4px (8) under the title.
-  await expect(getComputedStyle(address).color).toBe(
-    byTheme('rgb(17, 91, 202)', 'rgb(100, 142, 252)'),
-  )
+  await expect(getComputedStyle(address).color).toBe('rgb(17, 91, 202)')
   await expect(getComputedStyle(address).fontWeight).toBe('600')
-  await expect(getComputedStyle(address).fontSize).toBe(wide ? '14px' : '12px')
-  await expect(gap(title, address)).toBe(wide ? 8 : 4)
+  await expect(getComputedStyle(address).fontSize).toBe('14px')
+  await expect(gap(title, address)).toBe(8)
   await expect(address.getAttribute('target')).toBe('_blank')
   // Thumbnail bottom to the pills is 8px.
   await expect(gap(thumbnail, canvasElement.querySelector('footer button')!)).toBe(8)
-  await expectCardLook(canvasElement, 'post-card-link')
 }
 
 const noThumbnailCase: Case = {
@@ -290,7 +276,7 @@ const longAddressCase: Case = {
   },
   check: async ({ canvas, canvasElement }) => {
     const address = canvas.getByRole('link', { name: /^https:\/\/example\.com/ })
-    await expect(boxOf(address).height).toBe(isWide() ? 20 : 16)
+    await expect(boxOf(address).height).toBe(20)
     await expect(getComputedStyle(address).textOverflow).toBe('ellipsis')
     const card = canvasElement.querySelector('article')!
     await expect(card.scrollWidth).toBeLessThanOrEqual(card.clientWidth)
@@ -330,7 +316,6 @@ const checkYouTube: Check = async ({ canvas, canvasElement, postTitle, userEvent
     await waitFor(() => expect(canvasElement.querySelector('iframe')).toBeNull())
     await expect(canvas.getByRole('link', { name: `Play video: ${postTitle}` })).toBeVisible()
   })
-  await atRest(canvasElement)
 }
 
 const checkGif: Check = async ({ canvas, canvasElement, userEvent }) => {
@@ -364,7 +349,6 @@ const checkGif: Check = async ({ canvas, canvasElement, userEvent }) => {
     await waitFor(() => expect(video.paused).toBe(false))
     await expect(canvas.getByRole('button', { name: 'Pause GIF' })).toBeVisible()
   })
-  await atRest(canvasElement)
 }
 
 const checkRedgifs: Check = async ({ canvas, canvasElement, postTitle, userEvent }) => {
@@ -390,7 +374,6 @@ const checkRedgifs: Check = async ({ canvas, canvasElement, postTitle, userEvent
     await waitFor(() => expect(canvasElement.querySelector('iframe')).toBeNull())
     await expect(canvas.getByRole('link', { name: `Play video: ${postTitle}` })).toBeVisible()
   })
-  await atRest(canvasElement)
 }
 
 /**

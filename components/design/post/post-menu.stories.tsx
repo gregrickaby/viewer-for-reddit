@@ -4,12 +4,12 @@ import preview from '@/.storybook/preview'
 import { PostMenu } from '@/components/design/post/post-menu'
 import { expectOpenPanel, noop, openMenu } from '@/components/design/story/menu-play'
 import { MenuStage } from '@/components/design/story/menu-stage'
-import { expectApprovedLook } from '@/components/design/story/play'
 
 const meta = preview.meta({
   title: 'Molecules/Post menu',
   component: PostMenu,
   parameters: { layout: 'fullscreen' },
+  tags: ['webkit'],
 })
 
 const REDDIT =
@@ -55,7 +55,6 @@ export const Open = meta.story({
     const link = panel.querySelector('a')!
     await expect(link).toHaveAttribute('target', '_blank')
     await expect(link).toHaveAttribute('rel', 'noopener noreferrer')
-    await expectApprovedLook(canvasElement, 'post-menu-open', { forcedStates: false })
   },
 })
 

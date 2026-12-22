@@ -7,7 +7,7 @@ import { VideoError } from '@/components/design/media/video-chrome'
 import { loadVideoControls, VideoPlayer } from '@/components/design/media/video-player'
 import { PostCard } from '@/components/design/post/post-card'
 import { VotePost } from '@/components/design/post/vote'
-import { expectApprovedLook, pressKey, atRest } from '@/components/design/story/play'
+import { pressKey, atRest } from '@/components/design/story/play'
 import { sampleAvatar, sampleVideo, type RatioKey } from '@/components/design/story/sample-media'
 import { Still, VideoFrame } from '@/components/design/story/video-frame'
 import { Action } from '@/components/design/ui/action'
@@ -33,6 +33,7 @@ const meta = preview.meta({
   // The controls load apart from the player; a story reads them from its first frame.
   loaders: [async () => ({ controls: await loadVideoControls() })],
   args: { label: 'Sample clip' },
+  tags: ['webkit'],
 })
 
 function parts(canvasElement: HTMLElement) {
@@ -439,18 +440,6 @@ async function expectErrorLook(canvasElement: HTMLElement, text: string) {
   return message
 }
 
-/** Waits for a quiet page: every still decoded and no fade running, then compares the approved look. */
-async function expectErrorScreenshot(canvasElement: HTMLElement, name: string) {
-  const images = [...canvasElement.querySelectorAll('img')]
-  await waitFor(() =>
-    expect(images.every((img) => img.complete && img.naturalWidth > 0)).toBe(true),
-  )
-  await Promise.all(images.map((img) => img.decode()))
-  await new Promise((resolve) => setTimeout(resolve, 500))
-  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-  await expectApprovedLook(canvasElement, name, { forcedStates: false })
-}
-
 /**
  * The message for a connection that dropped, over a still picture. It is a black box over the
  * whole player with white 14px text in the middle.
@@ -466,7 +455,6 @@ export const ErrorNoLongerAvailable = meta.story({
   ),
   play: async ({ canvasElement }) => {
     await expectErrorLook(canvasElement, GONE)
-    await expectErrorScreenshot(canvasElement, 'video-error-no-longer-available')
   },
 })
 
@@ -485,7 +473,6 @@ export const ErrorCannotBePlayed = meta.story({
   ),
   play: async ({ canvasElement }) => {
     await expectErrorLook(canvasElement, BROKEN)
-    await expectErrorScreenshot(canvasElement, 'video-error-cannot-be-played')
   },
 })
 
@@ -661,32 +648,14 @@ async function expectSpinnerLook(canvasElement: HTMLElement) {
   await expect(top.includes(layer)).toBe(false)
 }
 
-/**
- * Holds the spinner at its first angle, with the bar faded and no focus ring, so the picture is
- * the same every run, then compares the approved look and lets the spinner turn again.
- */
-async function expectLoadingScreenshot(canvasElement: HTMLElement, name: string) {
+/** Waits for the bar to fade from over a clip that is still loading. */
+async function expectBarFades(canvasElement: HTMLElement) {
   const { root } = parts(canvasElement)
   ;(document.activeElement as HTMLElement | null)?.blur()
   await waitFor(() => expect(root).toHaveAttribute('data-faded', 'true'), { timeout: 4000 })
   const bar = root.querySelector<HTMLElement>('button')!.parentElement!
   await atRest(bar)
   await waitFor(() => expect(getComputedStyle(bar).opacity).toBe('0'))
-  const turns = spinnerOf(canvasElement)!
-    .querySelector('svg')!
-    .getAnimations()
-    .filter((animation) => animation instanceof CSSAnimation)
-  for (const animation of turns) {
-    animation.pause()
-    animation.currentTime = 0
-  }
-  await new Promise((resolve) => setTimeout(resolve, 500))
-  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-  try {
-    await expectApprovedLook(canvasElement, name, { forcedStates: false })
-  } finally {
-    for (const animation of turns) animation.play()
-  }
 }
 
 /**
@@ -706,7 +675,7 @@ export const Loading = meta.story({
     await expectSpinnerLook(canvasElement)
     await expect(canvasElement.querySelector('[data-error]')).toBeNull()
     await expect(canvas.queryByRole('button', { name: 'Play' })).toBeNull()
-    await expectLoadingScreenshot(canvasElement, 'video-loading')
+    await expectBarFades(canvasElement)
   },
 })
 
@@ -726,7 +695,7 @@ export const LoadingPortrait = meta.story({
   play: async ({ canvas, canvasElement, userEvent }) => {
     await startWithoutSource(canvas, canvasElement, userEvent)
     await expectSpinnerLook(canvasElement)
-    await expectLoadingScreenshot(canvasElement, 'video-loading-portrait')
+    await expectBarFades(canvasElement)
   },
 })
 

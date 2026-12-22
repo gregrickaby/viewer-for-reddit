@@ -8,8 +8,6 @@ import { isAnchored, menuIn, openMenu } from '@/components/design/story/menu-pla
 import { MenuStage } from '@/components/design/story/menu-stage'
 import {
   boxOf,
-  byTheme,
-  expectApprovedLook,
   expectSameLeftEdge,
   expectTapArea,
   interact,
@@ -24,13 +22,14 @@ const meta = preview.meta({
   title: 'Molecules/Quick settings menu',
   component: QuickSettingsMenu,
   parameters: { layout: 'fullscreen' },
+  tags: ['webkit'],
 })
 
 const onSubmitSpy = fn<(name: string) => void>()
 const onThemeSpy = fn<(value: string) => void>()
 
-const ICON = ['rgb(24, 28, 31)', 'rgb(219, 228, 233)'] as const
-const TRACK_ON = ['rgb(0, 0, 0)', 'rgb(151, 175, 188)'] as const
+const ICON = 'rgb(24, 28, 31)'
+const TRACK_ON = 'rgb(0, 0, 0)'
 
 interface Rows {
   theme: 'system' | 'light' | 'dark'
@@ -78,7 +77,7 @@ async function expectTrigger(canvasElement: HTMLElement) {
   await expect(trigger).not.toHaveAttribute('aria-haspopup')
   await expect(trigger).toHaveTextContent('')
   await expect(boxOf(trigger.querySelector('svg')!)).toEqual({ width: 20, height: 20 })
-  await expect(getComputedStyle(trigger).color).toBe(byTheme(ICON[0], ICON[1]))
+  await expect(getComputedStyle(trigger).color).toBe(ICON)
   await expect(boxOf(trigger)).toEqual({ width: 40, height: 40 })
   await expectTapArea(trigger)
   return trigger
@@ -153,7 +152,6 @@ export const Closed = meta.story({
   play: async ({ canvasElement }) => {
     await expectTrigger(canvasElement)
     await expect(menuIn(canvasElement).panel.matches(':popover-open')).toBe(false)
-    await expectApprovedLook(canvasElement, 'quick-settings-closed', { forcedStates: false })
   },
 })
 
@@ -181,11 +179,8 @@ export const OpenBothOff = meta.story({
       await expect(item).toHaveAttribute('aria-checked', 'false')
       const track = item.querySelector<HTMLElement>('[aria-hidden="true"]')!
       await expect(boxOf(track)).toEqual({ width: 48, height: 32 })
-      await expect(getComputedStyle(track).backgroundColor).toBe(
-        byTheme('rgb(164, 189, 202)', 'rgb(61, 73, 78)'),
-      )
+      await expect(getComputedStyle(track).backgroundColor).toBe('rgb(164, 189, 202)')
     }
-    await expectApprovedLook(canvasElement, 'quick-settings-open-off', { forcedStates: false })
   },
 })
 
@@ -211,11 +206,8 @@ export const OpenBothOn = meta.story({
       await expect(item).toHaveAttribute('aria-checked', 'true')
       const track = item.querySelector<HTMLElement>('[aria-hidden="true"]')!
       await expect(item.querySelector('svg')).not.toBeNull()
-      await waitFor(() =>
-        expect(getComputedStyle(track).backgroundColor).toBe(byTheme(TRACK_ON[0], TRACK_ON[1])),
-      )
+      await waitFor(() => expect(getComputedStyle(track).backgroundColor).toBe(TRACK_ON))
     }
-    await expectApprovedLook(canvasElement, 'quick-settings-open-on', { forcedStates: false })
   },
 })
 

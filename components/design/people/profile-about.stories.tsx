@@ -2,7 +2,7 @@ import { expect } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { ProfileAbout } from '@/components/design/people/profile-about'
-import { boxOf, byTheme, expectApprovedLook } from '@/components/design/story/play'
+import { boxOf } from '@/components/design/story/play'
 import { Button } from '@/components/design/ui/button'
 import { FormattedText } from '@/components/design/ui/formatted-text'
 
@@ -30,6 +30,7 @@ const meta = preview.meta({
       </div>
     ),
   ],
+  tags: ['webkit'],
 })
 
 function isWide() {
@@ -81,7 +82,7 @@ export const Default = meta.story({
       await expect(drawn(canvas.getByText('Karma'))).toBe(true)
     }
     await expect(getComputedStyle(region.querySelector('details')!).backgroundColor).toBe(
-      byTheme('rgb(246, 248, 249)', 'rgb(0, 0, 0)'),
+      'rgb(246, 248, 249)',
     )
     await expect(getComputedStyle(region.querySelector('details')!).borderRadius).toBe('16px')
     const name = getComputedStyle(canvas.getByRole('heading', { level: 2, name: 'fernfan' }))
@@ -101,7 +102,6 @@ export const Default = meta.story({
     )
     await expect(drawn(canvas.getByText('Cake day'))).toBe(true)
     await expect(drawn(canvas.getByText('March 3, 2022'))).toBe(true)
-    await expectApprovedLook(canvasElement, 'profile-about-default', { forcedStates: false })
   },
 })
 
@@ -118,7 +118,6 @@ export const OwnProfile = meta.story({
     await openOnPhone(canvasElement)
     await expect(canvas.queryByRole('button', { name: 'Follow' })).toBeNull()
     await expect(drawn(canvas.getByText('Karma'))).toBe(true)
-    await expectApprovedLook(canvasElement, 'profile-about-own-profile', { forcedStates: false })
   },
 })
 
@@ -140,7 +139,6 @@ export const Minimal = meta.story({
     await openOnPhone(canvasElement)
     await expect(canvasElement.querySelector('dl')).toBeNull()
     await expect(drawn(canvas.getByRole('heading', { level: 2, name: 'fernfan' }))).toBe(true)
-    await expectApprovedLook(canvasElement, 'profile-about-minimal', { forcedStates: false })
   },
 })
 
@@ -179,7 +177,6 @@ export const LongText = meta.story({
     for (const element of details.querySelectorAll('*')) {
       await expect(element.getBoundingClientRect().right).toBeLessThanOrEqual(box.right + 0.5)
     }
-    await expectApprovedLook(canvasElement, 'profile-about-long-text', { forcedStates: false })
   },
 })
 

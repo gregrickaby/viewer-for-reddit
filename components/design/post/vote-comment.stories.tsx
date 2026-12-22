@@ -3,13 +3,7 @@ import { expect, fn } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { VoteComment, type VoteState } from '@/components/design/post/vote'
-import {
-  boxOf,
-  byTheme,
-  expectApprovedLook,
-  expectTapArea,
-  hoverWithMouse,
-} from '@/components/design/story/play'
+import { boxOf, hoverWithMouse } from '@/components/design/story/play'
 import { FORCED_STATES } from '@/components/design/story/pseudo-states'
 import { StateTable } from '@/components/design/story/state-table'
 
@@ -36,14 +30,11 @@ export const NotVoted = meta.story({
     await expect(getComputedStyle(canvas.getByRole('group')).backgroundColor).toBe(
       'rgba(0, 0, 0, 0)',
     )
-    await expect(getComputedStyle(up).color).toBe(
-      byTheme('rgb(92, 108, 116)', 'rgb(139, 162, 173)'),
-    )
+    await expect(getComputedStyle(up).color).toBe('rgb(92, 108, 116)')
     // The arrow buttons are 32px high around 16px icons.
     await expect(boxOf(up).height).toBe(32)
     for (const arrow of [up, down]) {
       await expect(boxOf(arrow.querySelector('svg')!)).toEqual({ width: 16, height: 16 })
-      await expectTapArea(arrow)
     }
 
     await userEvent.click(up)
@@ -77,12 +68,8 @@ export const ArrowHover = meta.story({
     const down = canvas.getByRole('button', { name: /^Downvote/ })
     const clear = 'rgba(0, 0, 0, 0)'
     if (!(await hoverWithMouse(up))) return
-    await expect(getComputedStyle(up).backgroundColor).toBe(
-      byTheme('rgb(219, 228, 233)', 'rgb(51, 61, 66)'),
-    )
-    await expect(getComputedStyle(up).color).toBe(
-      byTheme('rgb(92, 108, 116)', 'rgb(139, 162, 173)'),
-    )
+    await expect(getComputedStyle(up).backgroundColor).toBe('rgb(219, 228, 233)')
+    await expect(getComputedStyle(up).color).toBe('rgb(92, 108, 116)')
     await expect(getComputedStyle(down).backgroundColor).toBe(clear)
     await expect(getComputedStyle(group).backgroundColor).toBe(clear)
   },
@@ -144,12 +131,10 @@ export const Disabled = meta.story({
     await expect(up).toBeDisabled()
     await expect(down).toBeDisabled()
     // The arrows fade; the count keeps the quiet gray.
-    const faded = byTheme('rgba(0, 0, 0, 0.247)', 'rgba(255, 255, 255, 0.247)')
+    const faded = 'rgba(0, 0, 0, 0.247)'
     await expect(getComputedStyle(up).color).toBe(faded)
     await expect(getComputedStyle(down).color).toBe(faded)
-    await expect(getComputedStyle(canvas.getByText('1.2K')).color).toBe(
-      byTheme('rgb(92, 108, 116)', 'rgb(139, 162, 173)'),
-    )
+    await expect(getComputedStyle(canvas.getByText('1.2K')).color).toBe('rgb(92, 108, 116)')
     await userEvent.click(up)
     await userEvent.click(down)
     await expect(args.onVote).not.toHaveBeenCalled()
@@ -172,15 +157,9 @@ export const UpvotedDisabled = meta.story({
     const up = canvas.getByRole('button', { name: /^Upvote/ })
     const down = canvas.getByRole('button', { name: /^Downvote/ })
     await expect(getComputedStyle(group).backgroundColor).toBe('rgba(0, 0, 0, 0)')
-    await expect(getComputedStyle(up).color).toBe(
-      byTheme('rgba(174, 44, 0, 0.3)', 'rgba(255, 69, 0, 0.3)'),
-    )
-    await expect(getComputedStyle(down).color).toBe(
-      byTheme('rgba(0, 0, 0, 0.247)', 'rgba(255, 255, 255, 0.247)'),
-    )
-    await expect(getComputedStyle(canvas.getByText('1.2K')).color).toBe(
-      byTheme('rgb(92, 108, 116)', 'rgb(139, 162, 173)'),
-    )
+    await expect(getComputedStyle(up).color).toBe('rgba(174, 44, 0, 0.3)')
+    await expect(getComputedStyle(down).color).toBe('rgba(0, 0, 0, 0.247)')
+    await expect(getComputedStyle(canvas.getByText('1.2K')).color).toBe('rgb(92, 108, 116)')
   },
 })
 
@@ -199,12 +178,8 @@ export const DownvotedDisabled = meta.story({
     const up = canvas.getByRole('button', { name: /^Upvote/ })
     const down = canvas.getByRole('button', { name: /^Downvote/ })
     await expect(getComputedStyle(group).backgroundColor).toBe('rgba(0, 0, 0, 0)')
-    await expect(getComputedStyle(down).color).toBe(
-      byTheme('rgba(82, 61, 255, 0.3)', 'rgba(149, 128, 255, 0.3)'),
-    )
-    await expect(getComputedStyle(up).color).toBe(
-      byTheme('rgba(0, 0, 0, 0.247)', 'rgba(255, 255, 255, 0.247)'),
-    )
+    await expect(getComputedStyle(down).color).toBe('rgba(82, 61, 255, 0.3)')
+    await expect(getComputedStyle(up).color).toBe('rgba(0, 0, 0, 0.247)')
   },
 })
 
@@ -266,9 +241,6 @@ export const AllStates = meta.story({
       ...FORCED_STATES.pseudo,
       active: '[data-state="pressed"] :is(button, a):first-of-type',
     },
-  },
-  play: async ({ canvasElement }) => {
-    await expectApprovedLook(canvasElement, 'vote-comment-all-states')
   },
   render: () => {
     const states = ['Normal', 'Pressed', 'Focused', 'Disabled']

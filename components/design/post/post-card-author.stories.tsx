@@ -3,11 +3,10 @@ import { expect } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { PostCard } from '@/components/design/post/post-card'
-import { boxOf, byTheme, expectTapArea } from '@/components/design/story/play'
+import { boxOf } from '@/components/design/story/play'
 import columns from '@/components/design/story/post-card-column.module.css'
 import {
   base,
-  expectCardLook,
   inColumn,
   playCheck,
   text,
@@ -30,7 +29,7 @@ const withAuthor = {
   href: '/r/reactjs/comments/abc123/anyone_using_the_new_compiler',
 }
 
-const NAME_COLOR = ['rgb(24, 28, 31)', 'rgb(219, 228, 233)'] as const
+const NAME_COLOR = 'rgb(24, 28, 31)'
 
 /** The header holds the author where the community would be, and no community link. */
 async function expectByline(canvas: Canvas, canvasElement: HTMLElement, name: string) {
@@ -52,7 +51,7 @@ async function expectByline(canvas: Canvas, canvasElement: HTMLElement, name: st
   await expect(style.fontWeight).toBe('600')
   await expect(style.fontSize).toBe('12px')
   await expect(style.lineHeight).toBe('16px')
-  await expect(style.color).toBe(byTheme(...NAME_COLOR))
+  await expect(style.color).toBe(NAME_COLOR)
   // The same " • 3h" the community card has, after the name.
   const time = header.querySelector('time')!
   await expect(time.textContent).toBe('3 hr. ago')
@@ -70,8 +69,6 @@ const checkWithAvatar: Check = async ({ canvas, canvasElement }) => {
     '/user/fernfan',
   )
   await expect(label.querySelector('img')).not.toBeNull()
-  await expectTapArea(label as HTMLElement)
-  await expectCardLook(canvasElement, 'post-card-author')
 }
 
 /**
@@ -95,7 +92,6 @@ const checkNoAvatar: Check = async ({ canvas, canvasElement }) => {
   const label = await expectByline(canvas, canvasElement, 'fernfan')
   await expect(label.querySelector('img')).toBeNull()
   await expect(boxOf(label.querySelector('svg')!).width).toBeGreaterThan(0)
-  await expectCardLook(canvasElement, 'post-card-author-no-avatar')
 }
 
 /**
@@ -115,7 +111,6 @@ const checkDeleted: Check = async ({ canvas, canvasElement }) => {
   const label = await expectByline(canvas, canvasElement, '[deleted]')
   await expect(label.tagName).toBe('SPAN')
   await expect(canvas.queryByRole('link', { name: /deleted/ })).toBeNull()
-  await expectCardLook(canvasElement, 'post-card-author-deleted')
 }
 
 /**

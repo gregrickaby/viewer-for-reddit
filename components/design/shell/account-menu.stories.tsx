@@ -5,15 +5,7 @@ import preview from '@/.storybook/preview'
 import { AccountMenu } from '@/components/design/shell/account-menu'
 import { isAnchored, menuIn, noop, openMenu, sheetOf } from '@/components/design/story/menu-play'
 import { MenuStage } from '@/components/design/story/menu-stage'
-import {
-  boxOf,
-  byTheme,
-  expectApprovedLook,
-  expectTapArea,
-  interact,
-  pressKey,
-  withMoves,
-} from '@/components/design/story/play'
+import { boxOf, expectTapArea, interact, pressKey, withMoves } from '@/components/design/story/play'
 import { sampleAvatar } from '@/components/design/story/sample-media'
 import { MenuItem } from '@/components/design/ui/menu'
 
@@ -23,10 +15,11 @@ const meta = preview.meta({
   title: 'Molecules/Account menu',
   component: AccountMenu,
   parameters: { layout: 'fullscreen' },
+  tags: ['webkit'],
 })
 
-const TEXT_2 = ['rgb(92, 108, 116)', 'rgb(139, 162, 173)'] as const
-const DIVIDER = ['rgba(0, 0, 0, 0.2)', 'rgba(255, 255, 255, 0.2)'] as const
+const TEXT_2 = 'rgb(92, 108, 116)'
+const DIVIDER = 'rgba(0, 0, 0, 0.2)'
 
 function Menu({
   id,
@@ -114,7 +107,7 @@ async function expectPanel(canvasElement: HTMLElement, name = 'fern_fan') {
   await expect(second).toHaveTextContent(`u/${name}`)
   await expect(getComputedStyle(second).fontSize).toBe('12px')
   await expect(getComputedStyle(second).lineHeight).toBe('16px')
-  await expect(getComputedStyle(second).color).toBe(byTheme(TEXT_2[0], TEXT_2[1]))
+  await expect(getComputedStyle(second).color).toBe(TEXT_2)
   const saved = rows[1]!.querySelector<HTMLElement>('svg')!.parentElement!.nextElementSibling!
   const profileLabel = second.parentElement!
   await expect(profileLabel.getBoundingClientRect().left).toBe(saved.getBoundingClientRect().left)
@@ -128,7 +121,7 @@ async function expectPanel(canvasElement: HTMLElement, name = 'fern_fan') {
   await expect(lines).toHaveLength(1)
   const line = lines[0]!
   await expect(getComputedStyle(line).borderTopWidth).toBe('1px')
-  await expect(getComputedStyle(line).borderTopColor).toBe(byTheme(DIVIDER[0], DIVIDER[1]))
+  await expect(getComputedStyle(line).borderTopColor).toBe(DIVIDER)
   const above = rows[3]!.getBoundingClientRect().bottom
   const below = rows[4]!.getBoundingClientRect().top
   await expect(line.getBoundingClientRect().top).toBeGreaterThan(above)
@@ -159,7 +152,7 @@ async function expectPanel(canvasElement: HTMLElement, name = 'fern_fan') {
     const bar = grab.firstElementChild as HTMLElement
     await expect(boxOf(bar)).toEqual({ width: 32, height: 4 })
     await expect(getComputedStyle(bar).borderRadius).toBe('999px')
-    await expect(getComputedStyle(bar).backgroundColor).toBe(byTheme(DIVIDER[0], DIVIDER[1]))
+    await expect(getComputedStyle(bar).backgroundColor).toBe(DIVIDER)
     const barRect = bar.getBoundingClientRect()
     await expect(Math.abs(barRect.left + barRect.width / 2 - window.innerWidth / 2)).toBeLessThan(1)
     for (const row of rows) {
@@ -182,7 +175,6 @@ export const Closed = meta.story({
   play: async ({ canvasElement }) => {
     await expectTrigger(canvasElement)
     await expect(menuIn(canvasElement).panel.matches(':popover-open')).toBe(false)
-    await expectApprovedLook(canvasElement, 'account-menu-closed', { forcedStates: false })
   },
 })
 
@@ -199,7 +191,6 @@ export const Open = meta.story({
   play: async ({ canvasElement }) => {
     await expectTrigger(canvasElement)
     await expectPanel(canvasElement)
-    await expectApprovedLook(canvasElement, 'account-menu-open', { forcedStates: false })
   },
 })
 

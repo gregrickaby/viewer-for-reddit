@@ -1,7 +1,7 @@
 import { expect } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
-import { boxOf, byTheme } from '@/components/design/story/play'
+import { boxOf } from '@/components/design/story/play'
 import { Icon } from '@/components/design/ui/icon'
 import { Notice } from '@/components/design/ui/notice'
 
@@ -36,7 +36,7 @@ export const WithIcon = meta.story({
     const plain = canvas.getByText('Nothing to show here.')
     const style = getComputedStyle(plain)
     await expect(boxOf(plain).height).toBe(56)
-    await expect(style.color).toBe(byTheme('rgb(92, 108, 116)', 'rgb(139, 162, 173)'))
+    await expect(style.color).toBe('rgb(92, 108, 116)')
     await expect(style.borderTopWidth).toBe('1px')
     await expect(style.paddingLeft).toBe('15px')
     await expect(style.fontSize).toBe('14px')
@@ -48,11 +48,7 @@ export const WithIcon = meta.story({
     const icon = notice.querySelector('svg')!
     await expect(boxOf(icon)).toEqual({ width: 24, height: 24 })
     await expect(icon).toHaveAttribute('aria-hidden', 'true')
-    await expect(getComputedStyle(icon).color).toBe(
-      byTheme('rgb(24, 28, 31)', 'rgb(238, 241, 243)'),
-    )
-    await expect(getComputedStyle(notice).color).toBe(
-      byTheme('rgb(92, 108, 116)', 'rgb(139, 162, 173)'),
-    )
+    await expect(getComputedStyle(icon).color).toBe('rgb(24, 28, 31)')
+    await expect(getComputedStyle(notice).color).toBe('rgb(92, 108, 116)')
   },
 })

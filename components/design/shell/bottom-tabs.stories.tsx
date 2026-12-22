@@ -8,7 +8,7 @@ import {
   type BottomTab,
   type BottomTabIcon,
 } from '@/components/design/shell/bottom-tabs'
-import { boxOf, byTheme, interact, withMoves } from '@/components/design/story/play'
+import { boxOf, interact, withMoves } from '@/components/design/story/play'
 import { FeedCards } from '@/components/design/story/post-card-kit'
 import { sampleAvatar, sampleImage } from '@/components/design/story/sample-media'
 
@@ -27,18 +27,19 @@ const meta = preview.meta({
   ...phoneInUi,
   parameters: { layout: 'fullscreen' },
   args: { onCurrent: fn((event) => event.preventDefault()), onShow: fn(), tabs: [] },
+  tags: ['webkit'],
 })
 
-const TEXT = ['rgb(24, 28, 31)', 'rgb(238, 241, 243)'] as const
-const PILL = [0.086, 0.14] as const
-const HAIRLINE = [0.08, 0.16] as const
+const TEXT = 'rgb(24, 28, 31)'
+const PILL = 0.086
+const HAIRLINE = 0.08
 
 /** Browsers round a color's alpha to two or three decimals, so alphas are matched within 0.01. */
-async function expectAlpha(color: string, alphas: readonly [number, number]) {
+async function expectAlpha(color: string, expected: number) {
   const [first = ''] = color.match(/rgba?\([^)]*\)/) ?? []
   const [red = 0, , , alpha = 1] = first.match(/[\d.]+/g)?.map(Number) ?? []
-  await expect(red).toBe(byTheme(0, 255))
-  await expect(Math.abs(alpha - byTheme(...alphas))).toBeLessThanOrEqual(0.01)
+  await expect(red).toBe(0)
+  await expect(Math.abs(alpha - expected)).toBeLessThanOrEqual(0.01)
 }
 
 /**
@@ -176,7 +177,7 @@ async function expectBar(canvasElement: HTMLElement, { current }: { current: str
     previousRight = tab.right
     await expect(getComputedStyle(link).borderRadius).toBe('999px')
     await expect(getComputedStyle(link).textDecorationLine).toBe('none')
-    await expect(getComputedStyle(link).color).toBe(byTheme(...TEXT))
+    await expect(getComputedStyle(link).color).toBe(TEXT)
 
     // The icon: 24px, centered across the tab, its center 24px below the bar's top.
     await expect(Math.abs(picture.width - 24)).toBeLessThanOrEqual(1)
@@ -191,7 +192,7 @@ async function expectBar(canvasElement: HTMLElement, { current }: { current: str
     await expect(style.fontSize).toBe('10px')
     await expect(style.lineHeight).toBe('12px')
     await expect(style.fontWeight).toBe(isCurrent ? '700' : '500')
-    await expect(style.color).toBe(byTheme(...TEXT))
+    await expect(style.color).toBe(TEXT)
     await expect(Math.abs(text.height - 12)).toBeLessThanOrEqual(1)
     await expect(Math.abs(text.top + text.height / 2 - box.top - 46)).toBeLessThanOrEqual(1)
     await expect(text.left).toBeGreaterThanOrEqual(tab.left - 1)
@@ -353,7 +354,7 @@ export const Shrunk = meta.story({
     ).toBeLessThanOrEqual(1)
     await expect(Math.abs(bar.bottom - box.bottom - 7)).toBeLessThanOrEqual(1)
     await expect(getComputedStyle(button).borderRadius).toBe('999px')
-    await expect(getComputedStyle(button).color).toBe(byTheme(...TEXT))
+    await expect(getComputedStyle(button).color).toBe(TEXT)
     await expectHairline(button)
     await expectSurface(button)
     const icon = button.querySelector('svg')!.getBoundingClientRect()

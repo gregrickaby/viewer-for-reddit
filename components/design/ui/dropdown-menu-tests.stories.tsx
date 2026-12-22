@@ -12,7 +12,7 @@ import type { TimeRange } from '@/lib/url-state'
 
 const meta = preview.meta({
   title: 'Tests/Dropdown menu',
-  tags: ['!dev', '!autodocs', '!manifest'],
+  tags: ['!dev', '!autodocs', '!manifest', 'webkit'],
   component: SortMenu,
   parameters: { layout: 'fullscreen' },
 })

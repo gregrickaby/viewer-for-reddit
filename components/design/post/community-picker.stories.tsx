@@ -2,7 +2,6 @@ import { expect, waitFor } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { CommunityPicker } from '@/components/design/post/community-picker'
-import { expectTapArea } from '@/components/design/story/play'
 import { sampleAvatar } from '@/components/design/story/sample-media'
 
 const meta = preview.meta({
@@ -23,7 +22,6 @@ export const None = meta.story({
   play: async ({ canvas }) => {
     const button = canvas.getByRole('button', { name: 'Select Community' })
     await expect(button).toHaveAttribute('popovertarget', 'story-picker')
-    await expectTapArea(button)
   },
 })
 

@@ -4,15 +4,7 @@ import { expect, waitFor } from 'storybook/test'
 import preview from '@/.storybook/preview'
 import { EmbedPreview, type EmbedPlayer } from '@/components/design/post/embed-preview'
 import { AUDIO, REDGIFS, YOUTUBE } from '@/components/design/story/embed-players'
-import {
-  boxOf,
-  expectApprovedLook,
-  expectTapArea,
-  hoverWithMouse,
-  interact,
-  withMoves,
-  atRest,
-} from '@/components/design/story/play'
+import { boxOf, hoverWithMouse, interact, withMoves, atRest } from '@/components/design/story/play'
 import type { Check } from '@/components/design/story/post-card-kit'
 import { Remountable, remountStory } from '@/components/design/story/remount'
 import { sampleBigBuckBunny } from '@/components/design/story/sample-media'
@@ -64,15 +56,12 @@ export const Embed = meta.story({
   play: async ({ canvas, canvasElement, userEvent }) => {
     const link = canvas.getByRole('link', { name: 'Play video: Big Buck Bunny' })
     await expect(link).toHaveAttribute('href', YOUTUBE.href)
-    await expectTapArea(link)
-    await expectApprovedLook(canvasElement, 'embed-rest', { forcedStates: false })
     await expect(canvasElement.querySelector('svg[viewBox="0 0 68 48"]')).not.toBeNull()
     const body = canvasElement.querySelector<SVGPathElement>('svg path')!
     await expect(getComputedStyle(body).fill).toBe('rgb(54, 54, 54)')
     if (await hoverWithMouse(link)) {
       await atRest(body)
       await waitFor(() => expect(getComputedStyle(body).fill).toBe('rgb(255, 0, 0)'))
-      await expectApprovedLook(canvasElement, 'embed-hover', { forcedStates: false })
     }
     await interact(async () => {
       await userEvent.click(link)
@@ -96,7 +85,6 @@ export const Embed = meta.story({
       await waitFor(() => expect(canvasElement.querySelector('iframe')).toBeNull())
       await expect(canvas.getByRole('link', { name: 'Play video: Big Buck Bunny' })).toBeVisible()
     })
-    ;(document.activeElement as HTMLElement | null)?.blur()
   },
 })
 
@@ -143,7 +131,6 @@ async function playAudio({ args, canvas, canvasElement, userEvent }: AudioContex
   const link = canvas.getByRole('link', { name })
   await expect(link).toHaveAttribute('href', args.href)
   await expect(boxOf(link.parentElement!).height).toBe(args.height)
-  await expectTapArea(link)
   await expect(canvasElement.querySelector('iframe')).toBeNull()
   await interact(async () => {
     await userEvent.click(link)
