@@ -48,7 +48,12 @@ function certificate(): { key: Buffer; cert: Buffer } {
 /** The app builds its redirects with its own http address, which would leave https. */
 const APP_ORIGIN = new RegExp(`^https?://localhost:${APP_PORT}(?=[/?#]|$)`)
 
-createServer(certificate(), (incoming, outgoing) => {
+const tls = certificate()
+
+/** What a client that checks the certificate, such as the proxy's own test, trusts. */
+export const cert = tls.cert
+
+export const server = createServer(tls, (incoming, outgoing) => {
   const upstream = request(
     {
       host: 'localhost',
