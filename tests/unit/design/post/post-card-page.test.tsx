@@ -106,6 +106,50 @@ describe('post card on a post page', () => {
   })
 })
 
+describe('post page header', () => {
+  const back = <a href="#back">Back to r/PugLife</a>
+
+  it('puts the back link first, then the community picture, then the two lines of names', () => {
+    const { container } = render(
+      <PostCard {...base} author={author} back={back} kind="text" layout="post" preview="Text." />,
+    )
+    const header = container.querySelector('header')!
+    const backLink = screen.getByRole('link', { name: 'Back to r/PugLife' })
+    const name = screen.getByRole('link', { name: 'r/PugLife' })
+    const user = screen.getByRole('link', { name: 'u/fernfan' })
+    const picture = header.querySelector('[data-post-icon]')!
+    expect(header.contains(backLink)).toBe(true)
+    const follows = (a: Node, b: Node) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(follows(backLink, picture)).toBe(true)
+    expect(follows(picture, name)).toBe(true)
+    const column = header.querySelector('[data-post-names]')!
+    expect(column.contains(name)).toBe(true)
+    expect(column.contains(user)).toBe(true)
+    expect(column.contains(picture)).toBe(false)
+    expect(column.querySelector('time')).not.toBeNull()
+  })
+
+  it("shows the author's flair after their name, apart from the post's flair", () => {
+    const flair = {
+      backgroundColor: null,
+      parts: [{ kind: 'text' as const, text: 'Gardener' }],
+      textColor: 'dark' as const,
+    }
+    const { container } = render(
+      <PostCard
+        {...base}
+        author={{ ...author, flair }}
+        kind="text"
+        layout="post"
+        preview="Text."
+      />,
+    )
+    const column = container.querySelector('[data-post-names]')!
+    expect(column.textContent).toContain('u/fernfanGardener')
+  })
+})
+
 describe('PostCard photo link', () => {
   const image = { alt: 'A trail', height: 480, src: 'https://i.redd.it/trail.jpg', width: 640 }
 

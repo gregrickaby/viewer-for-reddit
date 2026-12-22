@@ -2,6 +2,7 @@ import { expect, waitFor } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { CommentSkeleton } from '@/components/design/comments/comment-skeleton'
+import { PageColumns } from '@/components/design/shell/page-columns'
 import { AppFrame, expectPage, FeedToolbar, PostList } from '@/components/design/story/page-frame'
 import { ThreadPage } from '@/components/design/story/page-thread'
 import listing from '@/components/feed/listing-feed.module.css'
@@ -9,7 +10,22 @@ import { PostStack } from '@/components/islands/post-stack'
 
 const PATH = '/r/DogTraining/comments/abc123/our_black_puppy'
 
-function Post({ over = false, loading = false }: { over?: boolean; loading?: boolean }) {
+/** Stands in for the sidebar, which has no components yet. */
+const SIDEBAR = (
+  <section aria-label="About r/DogTraining">
+    <h2>r/DogTraining</h2>
+  </section>
+)
+
+function Post({
+  over = false,
+  loading = false,
+  sidebar = false,
+}: {
+  over?: boolean
+  loading?: boolean
+  sidebar?: boolean
+}) {
   if (over) {
     return (
       <AppFrame>
@@ -31,7 +47,9 @@ function Post({ over = false, loading = false }: { over?: boolean; loading?: boo
           <CommentSkeleton />
         </>
       ) : (
-        <ThreadPage />
+        <PageColumns sidebar={sidebar ? SIDEBAR : undefined}>
+          <ThreadPage />
+        </PageColumns>
       )}
     </AppFrame>
   )
@@ -67,6 +85,33 @@ export const Default = meta.story({
     await expectPage(canvasElement)
     await expect(canvas.getByRole('region', { name: 'Comments section' })).toBeVisible()
     await expectCommentRhythm(canvasElement)
+  },
+})
+
+export const WithSidebar = meta.story({
+  name: 'With a sidebar',
+  tags: ['!dev', '!autodocs', '!manifest'],
+  args: { sidebar: true },
+  play: async ({ canvasElement }) => {
+    await expectPage(canvasElement)
+    await expectCommentRhythm(canvasElement)
+    const aside = canvasElement.querySelector('[data-page-columns] > aside')!
+    const card = canvasElement.querySelector('article')!
+    if (!matchMedia('(width >= 768px)').matches) {
+      await expect(aside).not.toBeVisible()
+      return
+    }
+    await expect(Math.round(rectOf(aside).width)).toBe(316)
+    await expect(Math.round(rectOf(aside).left - rectOf(card).right)).toBe(24)
+    // The title, the comment box and the sort row all start at the column's edge.
+    const left = Math.round(rectOf(card).left)
+    for (const element of [
+      card.querySelector('h1')!,
+      canvasElement.querySelector('#story-comment')!.closest('form')!,
+      canvasElement.querySelector('#story-comment-sort')!.closest('section > div')!,
+    ]) {
+      await expect(Math.round(rectOf(element).left)).toBe(left)
+    }
   },
 })
 

@@ -154,6 +154,8 @@ export interface PostView {
   distinguished: Distinguished
   removal: Removal | null
   flair: FlairView | null
+  /** The author's flair in this community. */
+  authorFlair?: FlairView | null
   /** Self text. */
   body: SafeHtml | null
   media: PostMedia

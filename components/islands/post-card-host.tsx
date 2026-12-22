@@ -81,10 +81,13 @@ function isOpen(id: string): boolean {
  * never send a request twice and the card never ends up differing from Reddit.
  */
 export function PostCardHost({
+  back,
   children,
   fullname,
   id,
 }: {
+  /** The post page's back link, which the card holds, kept above "Post hidden". */
+  back?: ReactNode
   children: ReactNode
   fullname: string
   /** The post's id, which the panels' ids are built from. */
@@ -285,6 +288,7 @@ export function PostCardHost({
           <KeptContext value={kept}>{children}</KeptContext>
         ) : (
           <div data-hidden-post="">
+            {back}
             <HiddenPost error={undoError} pending={undoing} />
           </div>
         )}

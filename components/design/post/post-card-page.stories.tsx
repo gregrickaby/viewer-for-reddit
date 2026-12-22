@@ -25,6 +25,7 @@ import {
   sampleThumbnail,
   sampleThumbnailBlurred,
 } from '@/components/design/story/sample-media'
+import { BackLink } from '@/components/design/ui/back-link'
 
 const HIDDEN = ['!dev', '!autodocs', '!manifest']
 const meta = preview.meta({
@@ -207,6 +208,51 @@ export const FlairWithLongTitle = meta.story({
   args: { ...post, ...text, flair: QUESTION, title: LONG_TITLE },
   decorators: [inColumn],
   play: playCheck(postCheck()),
+})
+
+/**
+ * The header as the app draws it: back, the community's picture, then two lines of names with
+ * the author's flair after their name.
+ *
+ * @summary a post page header with a back link and the author's flair
+ */
+export const BackAndAuthorFlair = meta.story({
+  name: 'Back and author flair',
+  args: {
+    ...post,
+    ...text,
+    author: {
+      ...AUTHOR,
+      flair: {
+        backgroundColor: null,
+        parts: [{ kind: 'text', text: 'Gardener' }],
+        textColor: 'dark',
+      },
+    },
+    back: <BackLink href="/r/PugLife" label="r/PugLife" />,
+    flair: QUESTION,
+  },
+  decorators: [inColumn],
+  play: playCheck(
+    postCheck(async ({ canvas, canvasElement }) => {
+      const rect = (element: Element) => element.getBoundingClientRect()
+      const back = rect(canvas.getByRole('link', { name: 'Back to r/PugLife' }))
+      const icon = rect(canvasElement.querySelector('[data-post-icon]')!)
+      const names = rect(canvasElement.querySelector('[data-post-names]')!)
+      const heading = canvas.getByRole('heading', { level: 1 })
+      const title = rect(heading)
+      const pill = rect(canvasElement.querySelector('article > [data-flair]')!)
+      await expect(Math.round(names.height)).toBe(32)
+      await expect(Math.round(icon.x - back.x - back.width)).toBe(8)
+      await expect(Math.round(names.x - icon.x - icon.width)).toBe(8)
+      await expect(Math.abs(back.y - icon.y)).toBeLessThan(1)
+      await expect(Math.abs(names.y - icon.y)).toBeLessThan(1)
+      await expect(Math.round(pill.y - title.y - title.height)).toBe(isWide() ? 16 : 8)
+      // Left of the column from 1472px; inside it below that.
+      const first = matchMedia('(width >= 1472px)').matches ? icon : back
+      await expect(Math.round(first.x)).toBe(Math.round(title.x))
+    }),
+  ),
 })
 
 /**

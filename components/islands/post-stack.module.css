@@ -75,6 +75,13 @@
       padding-inline: max(var(--space-5), (100% - 48rem) / 2 + var(--space-5));
     }
 
+    /* A post with a sidebar takes the same width as `.main` does (layout.module.css). */
+    @media (width >= 40rem) {
+      &:has([data-page-columns]) {
+        padding-inline: max(var(--space-5), (100% - 70rem) / 2 + var(--space-5));
+      }
+    }
+
     /* An open menu sheet locks the post's own scrolling, as base.css locks the page's. */
     @media (width < 768px) and (pointer: coarse) {
       &:has([data-sheet]:popover-open) {

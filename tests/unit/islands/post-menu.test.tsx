@@ -166,6 +166,20 @@ describe('Hide and Undo', () => {
     expect(screen.getByText('Post hidden')).toBeTruthy()
   })
 
+  it('keeps the post page\'s back link above "Post hidden"', async () => {
+    render(
+      <PostCardHost back={<a href="#back">Back to r/pics</a>} fullname="t3_abc" id="abc">
+        <article>
+          <PostMenu fullname="t3_abc" id="abc" permalink="/r/pics/comments/abc/x" removal={null} />
+        </article>
+      </PostCardHost>,
+    )
+    expect(screen.queryByRole('link', { name: 'Back to r/pics' })).toBeNull()
+    await press('Hide')
+    expect(screen.getByRole('link', { name: 'Back to r/pics' })).toBeTruthy()
+    await settle('setHidden', ok)
+  })
+
   it('brings the card back on Undo, with focus on the "..." button', async () => {
     show()
     await press('Hide')

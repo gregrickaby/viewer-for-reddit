@@ -126,6 +126,23 @@ describe('shared mapping rules', () => {
 })
 
 describe('mapPost', () => {
+  it("maps the author's flair in the community, and none for a deleted account", () => {
+    const raw = {
+      ...sample('Link', (v) => !v.removed_by_category),
+      author: 'fern',
+      author_flair_text: 'Gardener',
+      author_flair_background_color: '#ff0000',
+      author_flair_text_color: 'light',
+      author_flair_richtext: [],
+    }
+    expect(mapPost(Link.parse(raw)).authorFlair).toMatchObject({
+      text: 'Gardener',
+      backgroundColor: '#ff0000',
+      textColor: 'light',
+    })
+    expect(mapPost(Link.parse({ ...raw, author: '[deleted]' })).authorFlair).toBeNull()
+  })
+
   const post = (predicate: (value: Sample) => boolean, edit?: (value: Sample) => void) => {
     const value = sample('Link', predicate)
     edit?.(value)

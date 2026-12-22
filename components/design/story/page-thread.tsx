@@ -22,12 +22,14 @@ export function ThreadPage() {
   return (
     <div className={feedPage.page}>
       <div className={feedPage.page}>
-        <nav aria-label="Breadcrumb">
-          <BackLink href="/r/DogTraining" label="r/DogTraining" />
-        </nav>
         <PostCard
           {...base}
           author={{ href: '/user/fernfan', name: 'fernfan' }}
+          back={
+            <nav aria-label="Breadcrumb">
+              <BackLink href="/r/DogTraining" label="r/DogTraining" />
+            </nav>
+          }
           community={community}
           image={sampleImage('4-3')}
           kind="image"

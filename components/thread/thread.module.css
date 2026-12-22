@@ -36,12 +36,6 @@
     display: grid;
     gap: var(--space-4);
   }
-
-  .breadcrumbSkeleton {
-    display: block;
-    inline-size: 6rem;
-    block-size: 1rem;
-  }
 }
 
 @layer components {

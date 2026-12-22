@@ -9,6 +9,7 @@ import type { Metadata } from 'next'
 import { Suspense } from 'react'
 
 import styles from '@/app/(app)/feed-page.module.css'
+import { PageColumns } from '@/components/design/shell/page-columns'
 import { FeedError } from '@/components/islands/feed-error'
 import { PageTransition, Reveal, SkeletonExit } from '@/components/motion/transitions'
 import { ThreadSection, ThreadSkeleton } from '@/components/thread/thread-section'
@@ -25,23 +26,25 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default function PostPage({ params, searchParams }: Props) {
   return (
     <PageTransition>
-      <div className={styles.page}>
-        <FeedError headingLevel={1} title="Couldn't load this post">
-          <Suspense
-            fallback={
-              <SkeletonExit>
-                <ThreadSkeleton />
-              </SkeletonExit>
-            }
-          >
-            <Reveal>
-              <div className={styles.page}>
-                <ThreadSection params={params} searchParams={searchParams} />
-              </div>
-            </Reveal>
-          </Suspense>
-        </FeedError>
-      </div>
+      <PageColumns>
+        <div className={styles.page}>
+          <FeedError headingLevel={1} title="Couldn't load this post">
+            <Suspense
+              fallback={
+                <SkeletonExit>
+                  <ThreadSkeleton />
+                </SkeletonExit>
+              }
+            >
+              <Reveal>
+                <div className={styles.page}>
+                  <ThreadSection params={params} searchParams={searchParams} />
+                </div>
+              </Reveal>
+            </Suspense>
+          </FeedError>
+        </div>
+      </PageColumns>
     </PageTransition>
   )
 }

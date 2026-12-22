@@ -82,6 +82,11 @@ interface PostCardBaseProps {
   /** The "..." button at the top right of the header, with the `Menu` it opens, such as a `PostMenu`. */
   more: ReactNode
   /**
+   * The back button, in the `post` layout only: the first thing in the header, beside the
+   * community's picture, and left of the post on windows 1472px and wider. Pass a `BackLink`.
+   */
+  back?: ReactNode
+  /**
    * The Join button, for a community the reader hasn't joined. Under 768px it is plain blue text
    * after the time, separated by a dot, and from 768px the filled button at the right. It is
    * one element, so a screen reader reads it once. Pass a `Button` of size `xs`.
@@ -159,6 +164,8 @@ interface PostCardAuthor {
   src?: string | null
   /** The id of a popover the link opens on hover or focus. */
   interestFor?: string
+  /** The author's flair in the community, after the name. The `post` layout only. */
+  flair?: FlairProps | null
 }
 
 /**
@@ -356,29 +363,62 @@ export function Byline({
 }
 
 /**
- * The community a post is shown under in the `post` layout: its 32px picture and its name in
- * bold, linked to the community.
+ * The header of the `post` layout: the community's 32px picture, then its name and the time over
+ * the author and their flair. The picture's link repeats the name's, so it is hidden from
+ * screen readers and the tab order.
  */
-function PostCommunity({ community }: { community: PostCardCommunity }) {
+function PostNames({
+  author,
+  children,
+  community,
+}: {
+  author?: PostCardAuthor
+  /** What follows the community's name on its line: the time and any mark. */
+  children: ReactNode
+  community: PostCardCommunity
+}) {
   return (
-    <Link
-      className={styles.postCommunity}
-      href={community.href as Route}
-      interestfor={community.interestFor}
-      transitionTypes={['nav-forward']}
-    >
-      {community.src ? (
-        <Avatar blurred={community.blurred} size={32} src={community.src} />
-      ) : (
-        <span
-          className={styles.postCommunityIcon}
-          style={community.color ? { color: community.color } : undefined}
-        >
-          <Icon name="community-fill" size={32} />
-        </span>
-      )}
-      <span>{`r/${community.name}`}</span>
-    </Link>
+    <>
+      <Link
+        aria-hidden="true"
+        className={styles.postIcon}
+        data-post-icon=""
+        href={community.href as Route}
+        interestfor={community.interestFor}
+        tabIndex={-1}
+        transitionTypes={['nav-forward']}
+      >
+        {community.src ? (
+          <Avatar blurred={community.blurred} size={32} src={community.src} />
+        ) : (
+          <span
+            className={styles.postCommunityIcon}
+            style={community.color ? { color: community.color } : undefined}
+          >
+            <Icon name="community-fill" size={32} />
+          </span>
+        )}
+      </Link>
+      <div className={styles.postNames} data-post-names="">
+        <div className={styles.postLine}>
+          <Link
+            className={styles.postCommunity}
+            href={community.href as Route}
+            interestfor={community.interestFor}
+            transitionTypes={['nav-forward']}
+          >
+            <span>{`r/${community.name}`}</span>
+          </Link>
+          {children}
+        </div>
+        {author ? (
+          <div className={styles.authorLine}>
+            <Byline author={author} avatar={false} />
+            {author.href && author.flair ? <Flair flair={author.flair} /> : null}
+          </div>
+        ) : null}
+      </div>
+    </>
   )
 }
 
@@ -608,6 +648,7 @@ export function PostCard(props: PostCardProps) {
     dateTime,
     archived = false,
     author,
+    back,
     body,
     distinguished = null,
     flair,
@@ -695,6 +736,17 @@ export function PostCard(props: PostCardProps) {
       <ExternalBadge />
     </a>
   ) : null
+  const posted = (
+    <>
+      <span aria-hidden="true" className={styles.dot}>
+        •
+      </span>
+      <time className={styles.time} dateTime={dateTime}>
+        {time}
+      </time>
+      {distinguished ? <DistinguishedMark distinguished={distinguished} noun="Post" /> : null}
+    </>
+  )
   const content = (
     <>
       {!removal && props.kind === 'text' && props.preview ? (
@@ -719,33 +771,29 @@ export function PostCard(props: PostCardProps) {
     >
       <header className={`${styles.header} ${crowded ? styles.crowded : ''}`}>
         <div className={styles.who}>
+          {postLayout && back ? <div className={styles.postBack}>{back}</div> : null}
           {postLayout && community ? (
-            <PostCommunity community={community} />
-          ) : author ? (
-            <Byline author={author} />
-          ) : community ? (
-            <Community
-              blurred={community.blurred}
-              color={community.color}
-              href={community.href}
-              interestFor={community.interestFor}
-              name={community.name}
-              src={community.src}
-              transitionTypes={['nav-forward']}
-            />
-          ) : null}
-          <span aria-hidden="true" className={styles.dot}>
-            •
-          </span>
-          <time className={styles.time} dateTime={dateTime}>
-            {time}
-          </time>
-          {distinguished ? <DistinguishedMark distinguished={distinguished} noun="Post" /> : null}
-          {postLayout && community && author ? (
-            <div className={styles.authorLine}>
-              <Byline author={author} avatar={false} />
-            </div>
-          ) : null}
+            <PostNames author={author} community={community}>
+              {posted}
+            </PostNames>
+          ) : (
+            <>
+              {author ? (
+                <Byline author={author} />
+              ) : community ? (
+                <Community
+                  blurred={community.blurred}
+                  color={community.color}
+                  href={community.href}
+                  interestFor={community.interestFor}
+                  name={community.name}
+                  src={community.src}
+                  transitionTypes={['nav-forward']}
+                />
+              ) : null}
+              {posted}
+            </>
+          )}
         </div>
         <div className={styles.end}>
           <span aria-hidden="true" className={styles.spacer} />

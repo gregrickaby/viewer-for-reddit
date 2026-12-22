@@ -1004,37 +1004,43 @@
     }
   }
 
-  /*
-   * 16px above, 4px below: the community row, then the author on its own line. The gaps don't
-   * grow with a larger browser text size, so the "..." stays on the first row.
-   */
+  /* At the column's edges from 768px, as reddit.com's post page: no padding beside or above. */
+  @media (width >= 768px) {
+    .card[data-layout='post'] {
+      margin-block-start: 0;
+      padding: 0 0 4px;
+    }
+
+    .card[data-layout='post'] .more {
+      margin-inline-end: 0;
+    }
+  }
+
+  /* 16px above, 4px below: back, the community's picture, then two 16px lines of names. */
   .card[data-layout='post'] .header {
-    flex-wrap: wrap;
-    gap: min(var(--space-1), 4px);
+    position: relative;
+    gap: var(--space-2);
     height: auto;
     margin-block: 0;
     padding: 16px 0 4px;
   }
 
-  .card[data-layout='post'] .dot {
-    margin-inline-start: min(var(--space-1), 4px);
+  .postBack {
+    display: flex;
+    flex: none;
+
+    /* Left of the column, so the community's picture lines up with the title. */
+    @media (width >= 1472px) {
+      position: absolute;
+      inset-block-start: 16px;
+      inset-inline-start: -2.5rem;
+    }
   }
 
-  .card[data-layout='post'] .postCommunity {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 32px;
-    color: var(--text-body);
-    font: 700 12px/16px var(--font-ui);
-    text-decoration: none;
-    white-space: nowrap;
-
-    &:focus-visible {
-      outline: 2px solid var(--focus-ring);
-      outline-offset: 2px;
-      border-radius: var(--radius-pill);
-    }
+  .postIcon {
+    display: flex;
+    flex: none;
+    border-radius: var(--radius-pill);
   }
 
   .postCommunityIcon {
@@ -1044,16 +1050,61 @@
     height: 32px;
   }
 
-  /* The author line under the community, wrapped onto its own row. */
-  .card[data-layout='post'] .authorLine {
+  .postNames {
     display: flex;
-    flex-basis: 100%;
-    order: 3;
+    flex-direction: column;
     min-width: 0;
   }
 
+  /* The lines have no fixed height, so a larger browser text size fits. */
+  .postLine,
+  .authorLine {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    min-height: 16px;
+    gap: min(var(--space-1), 4px);
+    white-space: nowrap;
+  }
+
+  .card[data-layout='post'] .dot {
+    margin-inline-start: 0;
+  }
+
+  .card[data-layout='post'] .postCommunity {
+    display: flex;
+    color: var(--text-body);
+    font: 700 12px/16px var(--font-ui);
+    text-decoration: none;
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+      border-radius: var(--radius-pill);
+    }
+  }
+
   .card[data-layout='post'] .authorLine .author {
+    height: auto;
     font-weight: 400;
+  }
+
+  /* The names give way to an ellipsis before the line runs out. */
+  .card[data-layout='post'] :is(.postCommunity, .authorLine .author) > span {
+    flex: 0 1 auto;
+  }
+
+  /* On touch screens each name's tap area reaches away from the other line, 32px high. */
+  @media (pointer: coarse) {
+    .card[data-layout='post'] .postCommunity::after {
+      content: '';
+      position: absolute;
+      inset: -16px 0 0;
+    }
+
+    .card[data-layout='post'] .authorLine a.author::after {
+      inset-block: 0 -16px;
+    }
   }
 
   /*
@@ -1071,13 +1122,15 @@
     }
   }
 
-  /* The flair sits 4px under the heading, letting its own margin collapse against the title's. */
+  /* The post's flair: 16px under the heading (8px on a phone), with 4px below it. */
   .card[data-layout='post'] [data-flair] {
-    margin-block: calc(4px - 8px) 8px;
+    margin-block: 0 4px;
+  }
 
-    @media (width >= 768px) {
-      margin-block: calc(4px - 16px) 14px;
-    }
+  /* The author's flair sits in its line, with no margin of its own. */
+  .card[data-layout='post'] .authorLine [data-flair] {
+    min-width: 0;
+    margin: 0;
   }
 
   /* The whole text, unclamped, with balanced line breaks on the paragraphs. */

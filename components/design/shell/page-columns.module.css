@@ -1,0 +1,24 @@
+@layer components {
+  .page {
+    min-inline-size: 0;
+  }
+
+  .sidebar {
+    display: none;
+  }
+
+  @media (width >= 768px) {
+    .columns {
+      display: grid;
+      grid-template-columns: minmax(0, 756px) 316px;
+      gap: var(--space-5);
+      justify-content: center;
+      align-items: start;
+    }
+
+    .sidebar {
+      display: block;
+      min-inline-size: 0;
+    }
+  }
+}

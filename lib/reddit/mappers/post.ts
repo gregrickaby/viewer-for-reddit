@@ -56,6 +56,15 @@ export function mapPost(link: RedditLink): PostView {
       link.link_flair_text_color,
       link.link_flair_richtext,
     ),
+    // A deleted account keeps no flair.
+    authorFlair: authorName(link.author)
+      ? flairFrom(
+          link.author_flair_text,
+          link.author_flair_background_color,
+          link.author_flair_text_color,
+          link.author_flair_richtext,
+        )
+      : null,
     body: removal ? null : postBody(link, parent),
     media: resolveMedia(link),
     suggestedSort: suggestedSort(link.suggested_sort),

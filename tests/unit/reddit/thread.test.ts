@@ -48,13 +48,34 @@ describe('getThread', () => {
 
     expect(redditFetch).toHaveBeenCalledWith('/comments/abc123', {
       token: 'tok',
-      query: { sort: undefined, limit: 200, depth: 8, comment: null, context: undefined },
+      query: {
+        sort: undefined,
+        limit: 200,
+        depth: 8,
+        comment: null,
+        context: undefined,
+        sr_detail: 'true',
+      },
     })
     expect(thread.sort).toBe('confidence')
     expect(thread.post.id).toBe(post.id)
     expect(thread.focusCommentId).toBeNull()
     const [node] = thread.comments
     expect(node?.kind === 'comment' && node.comment.mine).toBe(true)
+  })
+
+  it("carries the community's picture from the post read", async () => {
+    const icon = 'https://styles.redditmedia.com/t5_x/styles/communityIcon_a.png'
+    redditFetch.mockResolvedValue([
+      listing([{ kind: 't3', data: { ...post, sr_detail: { community_icon: icon } } }]),
+      listing([]),
+    ])
+    const thread = await getThread({
+      id: 'abc123',
+      query: parseThreadQuery({}),
+      focusCommentId: null,
+    })
+    expect(thread.post.communityIcon).toBe(icon)
   })
 
   it('keeps a thread whose post has one odd media field', async () => {

@@ -48,6 +48,21 @@
     }
   }
 
+  /*
+   * A page with a sidebar (page-columns.module.css) takes reddit.com's 1120px. Only the page
+   * shown counts: Next keeps the one left behind, hidden. A post over the page counts where it
+   * takes the page's place.
+   */
+  .main:has(> [data-page-columns]:not([style*='display: none'])) {
+    inline-size: min(100%, 70rem);
+  }
+
+  @media not (pointer: coarse) {
+    .main:has(> [data-post-stack] [data-page-columns]) {
+      inline-size: min(100%, 70rem);
+    }
+  }
+
   /* Without a touch screen, a post over the page takes its place (post-stack.module.css). */
   @media not (pointer: coarse) {
     .main:has(> [data-post-stack]) > :not([data-post-stack]) {

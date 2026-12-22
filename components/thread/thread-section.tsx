@@ -77,14 +77,21 @@ function PostPageCard({
     slots: slotsOf(post),
   })
   const props = card.kind === 'text' ? { ...card, preview: undefined } : card
+  const back = (
+    <nav aria-label="Breadcrumb">
+      <ThreadBackLink postId={post.id} subreddit={post.subreddit} />
+    </nav>
+  )
   return (
-    <PostCardHost fullname={post.fullname} id={post.id}>
+    <PostCardHost back={back} fullname={post.fullname} id={post.id}>
       <PostCard
         {...props}
         author={{
           href: post.author ? `/user/${post.author}` : null,
           name: post.author ?? '[deleted]',
+          flair: post.authorFlair,
         }}
+        back={back}
         body={
           // A watched post may gain text, so it keeps a place for it. Not a spoiler's, which
           // would draw its cover over nothing.
@@ -156,10 +163,6 @@ export async function drawThread(thread: ThreadView, query: ThreadQuery) {
 
   const content = (
     <>
-      <nav aria-label="Breadcrumb">
-        <ThreadBackLink postId={post.id} subreddit={post.subreddit} />
-      </nav>
-
       <PostPageCard blurNsfw={blurNsfw} now={now} post={post} reveal={reveal} watching={watching} />
 
       {post.flags.locked ? (
@@ -236,7 +239,6 @@ export async function drawThread(thread: ThreadView, query: ThreadQuery) {
 export function ThreadSkeleton() {
   return (
     <div className={styles.skeleton}>
-      <span aria-hidden="true" className={`skeleton ${styles.breadcrumbSkeleton}`} />
       <PostCardSkeleton />
       <CommentSkeleton />
     </div>

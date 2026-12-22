@@ -57,6 +57,10 @@ export const Link = LinkSchema.pick({
   link_flair_background_color: true,
   link_flair_text_color: true,
   link_flair_richtext: true,
+  author_flair_text: true,
+  author_flair_background_color: true,
+  author_flair_text_color: true,
+  author_flair_richtext: true,
   thumbnail_width: true,
   thumbnail_height: true,
   is_gallery: true,
@@ -76,6 +80,10 @@ export const Link = LinkSchema.pick({
   link_flair_text: z.string().nullish(),
   link_flair_background_color: z.string().nullish(),
   link_flair_text_color: z.string().nullish(),
+  author_flair_text: z.string().nullish(),
+  author_flair_background_color: z.string().nullish(),
+  author_flair_text_color: z.string().nullish(),
+  author_flair_richtext: z.array(FlairRichtextSchema).nullish().catch(null),
   // Decoration: an unexpected shape drops the emoji, not the whole thing.
   link_flair_richtext: z.array(FlairRichtextSchema).nullish().catch(null),
   // Media is decoration for the post: one odd field drops that media, not the post.
