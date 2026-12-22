@@ -135,6 +135,11 @@ function isSameText(originals: Map<Text, string>, article: Element): boolean {
   )
 }
 
+/** Writes each text into its node, if the node is still on the page. */
+function writeText(texts: Map<Text, string>): void {
+  for (const [node, text] of texts) if (node.isConnected) node.nodeValue = text
+}
+
 function getLanguageName(tag: string): string {
   try {
     return new Intl.DisplayNames([navigator.language], { type: 'language' }).of(tag) ?? tag
@@ -144,7 +149,6 @@ function getLanguageName(tag: string): string {
 }
 
 async function detectSource(apis: Apis, text: string): Promise<string | null> {
-  if (text.length < MIN_CHARS) return null
   // Detection starts on scroll, without a tap, so it can't start a model download.
   if ((await apis.detector.availability()) !== 'available') return null
   if (!detector) {
@@ -165,6 +169,8 @@ function getSource(apis: Apis, fullname: string, article: Element): Promise<stri
     const text = getTextNodes(getRegions(article))
       .map((node) => node.nodeValue!.trim())
       .join(' ')
+    // Not kept: a refresh can bring the item enough text to check.
+    if (text.length < MIN_CHARS) return Promise.resolve(null)
     // A failed detection isn't kept, so the item tries again when it next mounts.
     source = detectSource(apis, text).catch(() => {
       detections.delete(fullname)
@@ -224,6 +230,19 @@ export function TranslateButton({ fullname }: { fullname: string }) {
   const swap = useRef<{ originals: Map<Text, string>; translations: Map<Text, string> } | null>(
     null,
   )
+  /** Counts the times the button has gone away, so a translation from before writes nothing. */
+  const run = useRef(0)
+
+  // Also runs when React hides a kept page, which restores the state later.
+  useEffect(
+    () => () => {
+      run.current++
+      if (swap.current) writeText(swap.current.originals)
+      swap.current = null
+      setPhase('idle')
+    },
+    [],
+  )
 
   useEffect(() => {
     const apis = getApis()
@@ -250,24 +269,24 @@ export function TranslateButton({ fullname }: { fullname: string }) {
     const done = swap.current
     if (done && isSameText(done.originals, article)) {
       const showOriginal = phase === 'translated'
-      for (const [node, text] of showOriginal ? done.originals : done.translations) {
-        node.nodeValue = text
-      }
+      writeText(showOriginal ? done.originals : done.translations)
       setPhase(showOriginal ? 'original' : 'translated')
       return
     }
     if (done) {
       // A live update changed the text (a new post body, say). Put the rest back first, so
       // the translation below starts from the original everywhere.
-      for (const [node, text] of done.originals) if (node.isConnected) node.nodeValue = text
+      writeText(done.originals)
       swap.current = null
     }
 
+    const started = run.current
     // Created first, inside the tap: a model download needs the tap's user activation.
     const pending = getTranslator(
       apis,
       { sourceLanguage: source, targetLanguage: getTargetLanguage() },
       (loaded) => {
+        if (run.current !== started) return
         setPercent(Math.round(loaded * 100))
         setPhase(loaded < 1 ? 'downloading' : 'translating')
       },
@@ -275,6 +294,7 @@ export function TranslateButton({ fullname }: { fullname: string }) {
     setPhase('translating')
     try {
       const translator = await pending
+      if (run.current !== started) return
       setPhase('translating')
       const nodes = getTextNodes(getRegions(article))
       const originals = new Map(nodes.map((node) => [node, node.nodeValue!]))
@@ -283,16 +303,19 @@ export function TranslateButton({ fullname }: { fullname: string }) {
       for (const [node, text] of originals) {
         translations.set(node, await translateNode(translator, text))
       }
+      if (run.current !== started) return
       // Nothing watches the text while it translates. Nothing is written yet, so if it changed,
       // the originals are still in place.
       if (!isSameText(originals, article)) {
         setPhase('idle')
         return
       }
-      for (const [node, text] of translations) node.nodeValue = text
+      writeText(translations)
       swap.current = { originals, translations }
       setPhase('translated')
     } catch (caught) {
+      // The reader has moved on, and a later press may be running.
+      if (run.current !== started) return
       setPhase('idle')
       toast({ tone: 'error', message: FAILED })
       datadogLogs.logger.warn('[translate:failed]', {
@@ -311,7 +334,7 @@ export function TranslateButton({ fullname }: { fullname: string }) {
       const done = swap.current
       if (!done || isSameText(done.originals, article)) return
       // The new text isn't translated, so the rest goes back to the original to match it.
-      for (const [node, text] of done.originals) if (node.isConnected) node.nodeValue = text
+      writeText(done.originals)
       swap.current = null
       setPhase('idle')
     })
