@@ -39,7 +39,9 @@ export const Subreddit = SubredditSchema.pick({
   allow_images: true,
   allow_videos: true,
   link_flair_enabled: true,
+  wiki_enabled: true,
 }).extend({
+  wiki_enabled: z.boolean().nullish(),
   allow_galleries: z.boolean().nullish(),
   allow_images: z.boolean().nullish(),
   allow_videos: z.boolean().nullish(),

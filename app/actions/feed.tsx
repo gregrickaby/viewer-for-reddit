@@ -28,7 +28,8 @@ import { getFeed, getMyMultis } from '@/lib/reddit/reads'
 import { Fullname } from '@/lib/reddit/schemas/fullname'
 import { getSettings } from '@/lib/settings'
 import {
-  HOME_SORTS,
+  FEED_SORTS,
+  isFlairName,
   PROFILE_TABS,
   SAVED_TYPES,
   SEARCH_TABS,
@@ -44,6 +45,7 @@ const Request = z.object({
     z.object({
       type: z.literal('subreddit'),
       name: CommunityNames,
+      flair: z.string().refine(isFlairName).optional(),
     }),
     z.object({ type: z.literal('multi'), owner: z.string().max(50), name: z.string().max(50) }),
     z.object({ type: z.literal('saved'), filter: z.enum(SAVED_TYPES) }),
@@ -56,7 +58,7 @@ const Request = z.object({
       community: z.string().max(23).optional(),
     }),
   ]),
-  sort: z.enum(HOME_SORTS),
+  sort: z.enum(FEED_SORTS),
   t: z.enum(TIME_RANGES),
   after: Fullname,
   count: z.number().int().min(0).max(10_000),

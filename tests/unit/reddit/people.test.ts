@@ -22,7 +22,7 @@ const {
 const { setSubscription } = await import('@/lib/reddit/writes')
 const { RedditApiError, RedditNotFoundError, RedditRateLimitError } =
   await import('@/lib/reddit/errors')
-const { parseFeedQuery, PROFILE_SORTS } = await import('@/lib/url-state')
+const { parseFeedQuery, parseSearchQuery, PROFILE_SORTS } = await import('@/lib/url-state')
 
 const listing = (children: unknown[], after: string | null = null) => ({
   kind: 'Listing',
@@ -150,7 +150,7 @@ describe('searchPeople', () => {
 describe('searchPosts', () => {
   it('searches all of Reddit for links, most relevant first', async () => {
     redditFetch.mockResolvedValue(listing([{ kind: 't3', data: sample('Link') }], 't3_next'))
-    const page = await searchPosts('typescript', parseFeedQuery({}, ['new']))
+    const page = await searchPosts('typescript', parseSearchQuery({}))
     expect(redditFetch.mock.calls[0]![0]).toBe('/search')
     expect(redditFetch.mock.calls[0]![1].query).toMatchObject({
       q: 'typescript',
@@ -163,7 +163,7 @@ describe('searchPosts', () => {
 })
 
 describe('searchAll', () => {
-  const first = parseFeedQuery({}, ['new'])
+  const first = parseSearchQuery({})
   const community = (name: string) => ({
     kind: 't5',
     data: { ...sample('Subreddit'), id: name, display_name: name, subreddit_type: 'public' },
@@ -204,7 +204,7 @@ describe('searchAll', () => {
   it('asks for posts only when the query has a colon or a cursor', async () => {
     redditFetch.mockResolvedValue(listing([post]))
     await searchAll('author:spez', first)
-    await searchAll('typescript', parseFeedQuery({ after: 't3_a', count: '25' }, ['new']))
+    await searchAll('typescript', parseSearchQuery({ after: 't3_a', count: '25' }))
     expect(redditFetch.mock.calls.map((call) => call[1].query.type)).toEqual(['link', 'link'])
   })
 
@@ -258,7 +258,17 @@ describe('setSubscription', () => {
 })
 
 describe('searchCommunityPosts', () => {
-  const first = parseFeedQuery({}, ['new'])
+  const first = parseSearchQuery({})
+
+  it('asks for the sort and time it was given, on the All tab too', async () => {
+    redditFetch.mockResolvedValue(listing([post]))
+    const query = parseSearchQuery({ sort: 'top', t: 'week' })
+    await searchCommunityPosts('nfl', 'draft', query)
+    await searchAll('draft', query)
+    for (const call of redditFetch.mock.calls) {
+      expect(call[1].query).toMatchObject({ sort: 'top', t: 'week' })
+    }
+  })
 
   it("searches one community's posts, restricted to it", async () => {
     redditFetch.mockResolvedValue(listing([post], 't3_next'))

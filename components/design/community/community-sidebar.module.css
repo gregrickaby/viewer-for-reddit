@@ -187,7 +187,11 @@
     display: flex;
     align-items: center;
     gap: var(--space-3);
+
+    /* 44px on one line, and the same room around a title that wraps. */
+    box-sizing: border-box;
     min-block-size: 44px;
+    padding-block: var(--space-3);
     color: var(--text-2);
     font: var(--type-label);
     list-style: none;
@@ -239,12 +243,96 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
+
+    /* A chip can be no wider than the sidebar, so a long one is cut short. */
+    & > li {
+      display: flex;
+      min-inline-size: 0;
+      max-inline-size: 100%;
+    }
   }
 
-  .flair {
-    padding: 2px var(--space-2);
-    border-radius: var(--radius-pill);
+  .chip {
+    box-sizing: border-box;
+    display: block;
+    block-size: 32px;
+    max-inline-size: 100%;
+    padding: 8px 12px;
+    overflow: hidden;
+    border-radius: 20px;
     background: var(--flair-fill);
-    color: var(--text-1);
+    color: var(--text-2);
+    font: 400 12px/16px var(--font-ui);
+    text-decoration: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    & img {
+      display: inline-block;
+      inline-size: 16px;
+      block-size: 16px;
+      object-fit: contain;
+      vertical-align: top;
+    }
+
+    &[aria-current] {
+      outline: 2px solid var(--text-1);
+      outline-offset: 2px;
+    }
+  }
+
+  a.chip {
+    &:hover {
+      text-decoration: underline;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+  }
+
+  .chipDark {
+    color: var(--flair-text-dark);
+  }
+
+  .chipLight {
+    color: var(--text-on-dark);
+  }
+
+  /* A submenu's summary is a pill like the links around it. */
+  .submenu {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-block-size: 32px;
+    border-radius: var(--radius-pill);
+    background: var(--action-fill);
+    color: var(--action-contrast);
+    font: var(--type-action);
+    list-style: none;
+    cursor: pointer;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &:hover {
+      background: var(--action-fill-hover);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+  }
+
+  .entries {
+    margin-block-start: var(--space-2);
+  }
+
+  .all {
+    margin-block-start: var(--space-3);
   }
 }

@@ -5,6 +5,8 @@ import type { PullRequest } from '@/app/actions/pull'
 import { CommunityHighlights } from '@/components/design/community/community-highlights'
 import { FeedMore } from '@/components/design/feed/feed-more'
 import { FeedSkeleton } from '@/components/design/feed/feed-skeleton'
+import { FlairFilter } from '@/components/design/feed/flair-filter'
+import { ButtonLink } from '@/components/design/ui/button'
 import { SortMenu, type SortOption } from '@/components/design/ui/dropdown-menu'
 import { EmptyState } from '@/components/design/ui/empty-state'
 import { FeedError } from '@/components/islands/feed-error'
@@ -15,13 +17,17 @@ import { ContentReveal } from '@/components/motion/transitions'
 import { feedRoute } from '@/lib/feed/feed-route'
 import { isCommunityFeed } from '@/lib/feed/feed-source'
 import { SORT_LABELS, TIME_RANGE_LABELS } from '@/lib/feed/sorts'
+import { withoutEmojiCodes } from '@/lib/format'
 import { RedditForbiddenError } from '@/lib/reddit/errors'
 import { getFeed, getSubreddit, type FeedSource } from '@/lib/reddit/reads'
 import { requestTime } from '@/lib/request-time'
 import { getSettings, type FeedView } from '@/lib/settings'
 import {
   feedKey,
+  FLAIR_SORTS,
+  flairFilter,
   nextHref,
+  parseFlair,
   PAGE_SIZE,
   pageOffset,
   parseFeedQuery,
@@ -31,6 +37,7 @@ import {
   usesTimeRange,
   type FeedQuery,
   type FeedSort,
+  type HrefQuery,
 } from '@/lib/url-state'
 import type { Page, PostView } from '@/lib/view-models'
 
@@ -86,14 +93,22 @@ export function ListingFeedSkeleton({
   )
 }
 
+/** The flair a feed is filtered by, as its links carry it. */
+function flairExtra(source: FeedSource): HrefQuery {
+  const flair = source.type === 'subreddit' ? source.flair : undefined
+  return flair === undefined ? {} : { f: flairFilter(flair) }
+}
+
 /** Sort, then Top's time range when it applies, then View, with no gap between the buttons. */
 function Toolbar({
   base,
+  extra,
   feedView,
   idPrefix,
   query,
   sorts: allowed,
 }: Pick<ListingFeedProps, 'base' | 'idPrefix'> & {
+  extra: HrefQuery
   feedView: FeedView
   query: FeedQuery
   sorts: readonly FeedSort[]
@@ -102,12 +117,12 @@ function Toolbar({
   const sorts: SortOption<FeedSort>[] = allowed.map((sort) => ({
     value: sort,
     label: SORT_LABELS[sort],
-    href: sortHref(base, sort, query.t, defaultSort),
+    href: sortHref(base, sort, query.t, defaultSort, extra),
   }))
   const ranges: SortOption<(typeof TIME_RANGES)[number]>[] = TIME_RANGES.map((range) => ({
     value: range,
     label: TIME_RANGE_LABELS[range],
-    href: sortHref(base, query.sort, range, defaultSort),
+    href: sortHref(base, query.sort, range, defaultSort, extra),
   }))
   return (
     <div className={styles.toolbar}>
@@ -146,16 +161,31 @@ async function ListingFeedBody({
   sorts,
   source,
 }: Omit<ListingFeedProps, 'errorTitle' | 'header'>) {
-  const query = parseFeedQuery(await searchParams, sorts)
+  const params = await searchParams
+  // Only a community's own page filters by flair; anywhere else `f` is ignored.
+  const flair = source.type === 'subreddit' && isCommunityFeed(source) ? parseFlair(params.f) : null
+  const feed = flair !== null && source.type === 'subreddit' ? { ...source, flair } : source
+  const allowed = flair === null ? sorts : FLAIR_SORTS
+  const query = parseFeedQuery(params, allowed)
   const { blurNsfw, feedView } = await getSettings()
 
   // A name that isn't one has nothing to sort.
-  const toolbar = feedRoute(source) ? (
-    <Toolbar base={base} feedView={feedView} idPrefix={idPrefix} query={query} sorts={sorts} />
+  const toolbar = feedRoute(feed) ? (
+    <Toolbar
+      base={base}
+      extra={flairExtra(feed)}
+      feedView={feedView}
+      idPrefix={idPrefix}
+      query={query}
+      sorts={allowed}
+    />
   ) : null
 
   return (
     <>
+      {flair === null ? null : (
+        <FlairFilter clearHref={base} label={withoutEmojiCodes(flair) || flair} />
+      )}
       {source.type === 'subreddit' && isCommunityFeed(source) ? (
         // A sibling of the posts, so neither waits for the other. The empty box holds its place.
         <Suspense
@@ -178,8 +208,8 @@ async function ListingFeedBody({
           blurNsfw={blurNsfw}
           feedView={feedView}
           query={query}
-          sorts={sorts}
-          source={source}
+          sorts={allowed}
+          source={feed}
         />
       </Suspense>
     </>
@@ -274,12 +304,19 @@ export async function drawListing(
   const { blurNsfw, feedView } = settings ?? (await getSettings())
   const defaultSort = sorts[0]!
   const own = isCommunityFeed(source)
+  const flair = source.type === 'subreddit' ? source.flair : undefined
+  const extra = flairExtra(source)
+  // The same sort and page of another flair is another list.
+  const key = `${flair ?? ''}:${feedKey(query)}`
   const now = await requestTime()
 
   // Pinned posts of a community's first page are shown as its highlights, not again in the feed.
   // Later pages keep theirs as cards, so no post is lost or shown twice.
+  // A filtered feed has none: a pinned post that matches is one of its results.
   const pinned =
-    own && !query.after && !query.before ? page.items.filter((post) => post.flags.stickied) : []
+    own && flair === undefined && !query.after && !query.before
+      ? page.items.filter((post) => post.flags.stickied)
+      : []
   const items = pinned.length > 0 ? page.items.filter((post) => !post.flags.stickied) : page.items
 
   const row = pinned.length > 0 ? <CommunityHighlights items={pinned.map(mapHighlight)} /> : null
@@ -296,13 +333,30 @@ export async function drawListing(
       <>
         {/* A reload restoring to a cursor that left the listing falls back on this marker. */}
         <div data-feed-empty>
-          <EmptyState title="Nothing here yet">
-            There are no posts to show for this sort.
-          </EmptyState>
+          {flair === undefined ? (
+            <EmptyState title="Nothing here yet">
+              There are no posts to show for this sort.
+            </EmptyState>
+          ) : (
+            <EmptyState
+              action={
+                <ButtonLink href={base} variant="secondary">
+                  Show all posts
+                </ButtonLink>
+              }
+              title="No posts with this flair"
+            >
+              There are no posts to show for this flair and sort.
+            </EmptyState>
+          )}
         </div>
         {pageOffset(query) > 0 ? (
           <nav aria-label="Pages" className={styles.pages}>
-            <a className={styles.pageLink} href={prevHref(base, start, '', defaultSort)} rel="prev">
+            <a
+              className={styles.pageLink}
+              href={prevHref(base, start, '', defaultSort, extra)}
+              rel="prev"
+            >
               ← Previous
             </a>
           </nav>
@@ -314,9 +368,9 @@ export async function drawListing(
   const hasPrevious = pageOffset(query) > 0 && !empty
   // An empty page with a cursor has no post to anchor Previous to, so it goes back to the start.
   const previous = hasPrevious
-    ? prevHref(base, query, first, defaultSort)
+    ? prevHref(base, query, first, defaultSort, extra)
     : pageOffset(query) > 0
-      ? prevHref(base, { ...query, after: null, before: null, count: 0 }, '', defaultSort)
+      ? prevHref(base, { ...query, after: null, before: null, count: 0 }, '', defaultSort, extra)
       : null
   const showPrevious = previous !== null
 
@@ -334,7 +388,7 @@ export async function drawListing(
         <noscript>
           <a
             className={styles.pageLink}
-            href={nextHref(base, query, page.after, defaultSort)}
+            href={nextHref(base, query, page.after, defaultSort, extra)}
             rel="next"
           >
             Next →
@@ -349,7 +403,7 @@ export async function drawListing(
       <PinnedAbove row={row}>
         <section aria-label="Posts" className={styles.feed}>
           {empty ? null : (
-            <ContentReveal contentKey={feedKey(query)}>
+            <ContentReveal contentKey={key}>
               <ol className={posts.list} role="list">
                 <HomePosts
                   blurNsfw={blurNsfw}
@@ -368,7 +422,8 @@ export async function drawListing(
               // view setting has to restart them.
               base={base}
               defaultSort={defaultSort}
-              key={`${feedKey(query)}:${blurNsfw}:${feedView}`}
+              extra={extra}
+              key={`${key}:${blurNsfw}:${feedView}`}
               request={{
                 source,
                 sort: query.sort,

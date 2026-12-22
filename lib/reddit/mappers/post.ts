@@ -15,6 +15,7 @@ import {
   distinguishedFrom,
   editedAt,
   flairFrom,
+  postFlairFrom,
   hexColor,
   removalFrom,
   toVote,
@@ -60,7 +61,7 @@ export function mapPost(link: RedditLink, viewer: string | null = null): PostVie
     distinguished: distinguishedFrom(link.distinguished),
     removal,
     mine: viewer !== null && !removal && link.author.toLowerCase() === viewer.toLowerCase(),
-    flair: flairFrom(
+    flair: postFlairFrom(
       link.link_flair_text,
       link.link_flair_background_color,
       link.link_flair_text_color,

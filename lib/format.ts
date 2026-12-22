@@ -146,3 +146,9 @@ export function matchText(query: string, count: number): string {
   if (count === 0) return `No comments match "${query}".`
   return `${plural(count, 'comment')} ${count === 1 ? 'matches' : 'match'} "${query}".`
 }
+
+/** Flair text without the `:name:` emoji codes that have no picture here. */
+export function withoutEmojiCodes(text: string): string {
+  // A code holds a letter or `_`, so the `:30:` of a time stays.
+  return text.replace(/:(?=[\w-]*[a-z_])[\w-]+:/gi, '').trim()
+}

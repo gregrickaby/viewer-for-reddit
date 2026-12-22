@@ -4,8 +4,10 @@ import styles from '@/app/(app)/search/search-page.module.css'
 import { FeedMore } from '@/components/design/feed/feed-more'
 import { SearchPanel, SearchPanelGroup } from '@/components/design/search/search-panel'
 import { SearchSection } from '@/components/design/search/search-section'
+import { SortMenu, type SortOption } from '@/components/design/ui/dropdown-menu'
 import { EmptyState } from '@/components/design/ui/empty-state'
 import { Tabs } from '@/components/design/ui/tabs'
+import toolbar from '@/components/feed/listing-feed.module.css'
 import { readFailure } from '@/components/feed/read-failure'
 import { InfiniteFeed } from '@/components/islands/infinite-feed'
 import { Pulled } from '@/components/islands/pulled'
@@ -16,6 +18,7 @@ import {
   SearchPersonRows,
   SearchPostRows,
 } from '@/components/search/search-rows'
+import { SORT_LABELS, TIME_RANGE_LABELS } from '@/lib/feed/sorts'
 import { communityName } from '@/lib/format'
 import { optionalRead } from '@/lib/reddit/optional-read'
 import {
@@ -34,18 +37,19 @@ import {
   nextHref,
   PAGE_SIZE,
   pageOffset,
-  parseFeedQuery,
+  parseSearchQuery,
   parseText,
   prevHref,
   searchTab,
+  SEARCH_SORTS,
   SEARCH_TABS,
+  searchOrder,
+  TIME_RANGES,
   type FeedQuery,
   type HrefQuery,
   type SearchTab,
 } from '@/lib/url-state'
 import type { ListItem, MultiView, SubredditView } from '@/lib/view-models'
-
-const SORTS = ['new'] as const
 
 const LABELS: Record<SearchTab, string> = {
   all: 'All',
@@ -62,9 +66,33 @@ const NOUNS: Record<SearchTab, string> = {
   people: 'people',
 }
 
-/** The address of a search tab; All has no `tab`. */
-function tabHref(q: string, tab: SearchTab) {
-  return href('/search', { q, tab: tab === 'all' ? null : tab })
+/** The address of a search tab; All has no `tab`. The sort and time carry over. */
+function tabHref(q: string, tab: SearchTab, query: FeedQuery) {
+  return href('/search', { q, tab: tab === 'all' ? null : tab, ...searchOrder(query) })
+}
+
+/** The posts' sort, then its time range unless the sort has no use for one. */
+function Sorts({ base, extra, query }: { base: string; extra: HrefQuery; query: FeedQuery }) {
+  const order = searchOrder(query)
+  const sorts: SortOption[] = SEARCH_SORTS.map((value) => ({
+    value,
+    label: SORT_LABELS[value],
+    href: href(base, { ...extra, ...searchOrder({ sort: value, t: query.t }) }),
+  }))
+  const ranges: SortOption[] = TIME_RANGES.map((value) => ({
+    value,
+    label: TIME_RANGE_LABELS[value],
+    href: href(base, { ...extra, ...order, t: value === 'all' ? null : value }),
+  }))
+  const ranged = (query.sort !== 'hot' && query.sort !== 'new') || query.t !== 'all'
+  return (
+    <div className={toolbar.toolbar}>
+      <SortMenu current={query.sort} id="search-sort" options={sorts} variant="feed" />
+      {ranged ? (
+        <SortMenu current={query.t} id="search-range" options={ranges} variant="feed" />
+      ) : null}
+    </div>
+  )
 }
 
 type Found =
@@ -123,11 +151,13 @@ function PanelContents({
   communities,
   people,
   q,
+  query,
 }: {
   blurNsfw: boolean
   communities: SubredditView[]
   people: SubredditView[]
   q: string
+  query: FeedQuery
 }) {
   if (communities.length === 0 && people.length === 0) return null
   return (
@@ -135,7 +165,7 @@ function PanelContents({
       {communities.length > 0 ? (
         <SearchPanelGroup
           label="Related communities"
-          moreHref={tabHref(q, 'communities')}
+          moreHref={tabHref(q, 'communities', query)}
           moreLabel="See more communities"
           title="Communities"
         >
@@ -144,7 +174,7 @@ function PanelContents({
       ) : null}
       {people.length > 0 ? (
         <SearchPanelGroup
-          moreHref={tabHref(q, 'people')}
+          moreHref={tabHref(q, 'people', query)}
           moreLabel="See more profiles"
           title="People"
         >
@@ -160,13 +190,23 @@ async function PanelWithPeople({
   blurNsfw,
   communities,
   q,
+  query,
 }: {
   blurNsfw: boolean
   communities: SubredditView[]
   q: string
+  query: FeedQuery
 }) {
   const people = await optionalRead('search-people-preview', () => searchPeoplePreview(q), [])
-  return <PanelContents blurNsfw={blurNsfw} communities={communities} people={people} q={q} />
+  return (
+    <PanelContents
+      blurNsfw={blurNsfw}
+      communities={communities}
+      people={people}
+      q={q}
+      query={query}
+    />
+  )
 }
 
 /** `community` limits the search to one community's posts, with no tabs. */
@@ -191,7 +231,7 @@ export async function SearchResults({
     )
   }
 
-  const query = parseFeedQuery(params, SORTS)
+  const query = parseSearchQuery(params)
   const tab = community ? 'posts' : searchTab(params.tab, query.after ?? query.before)
   let found: Found
   try {
@@ -213,10 +253,16 @@ export async function SearchResults({
                 communities={found.communities}
                 people={[]}
                 q={q}
+                query={query}
               />
             }
           >
-            <PanelWithPeople blurNsfw={blurNsfw} communities={found.communities} q={q} />
+            <PanelWithPeople
+              blurNsfw={blurNsfw}
+              communities={found.communities}
+              q={q}
+              query={query}
+            />
           </Suspense>
         </div>
       ) : null}
@@ -234,17 +280,19 @@ export async function drawResults(
 
   const base = community ? `/r/${community}/search` : '/search'
   const extra: HrefQuery = { q, tab: community || tab === 'all' ? null : tab }
+  const state = { ...extra, ...searchOrder(query) }
   const { after } = found
   const first = firstOf(found)
   const empty = isEmpty(found) && !after
   const cursor = query.after ?? query.before ?? 'first'
+  const order = `${query.sort}:${query.t}`
   const hasPrevious = pageOffset(query) > 0
   // An empty page with a cursor has no row to anchor Previous to, so it goes back to the start.
   const previous = !hasPrevious
     ? null
     : first
-      ? prevHref(base, query, first, 'new', extra)
-      : prevHref(base, { ...query, after: null, before: null, count: 0 }, '', 'new', extra)
+      ? prevHref(base, query, first, 'relevance', state)
+      : prevHref(base, { ...query, after: null, before: null, count: 0 }, '', 'relevance', state)
   const nav = (
     <nav aria-label="Pages" className={styles.pages}>
       {previous ? (
@@ -259,7 +307,7 @@ export async function drawResults(
         <noscript>
           <a
             className={styles.pageLink}
-            href={nextHref(base, query, after, 'new', extra)}
+            href={nextHref(base, query, after, 'relevance', state)}
             rel="next"
           >
             Next →
@@ -283,7 +331,7 @@ export async function drawResults(
             label="Search types"
             look="pill"
             tabs={SEARCH_TABS.map((value) => ({
-              href: tabHref(q, value),
+              href: tabHref(q, value, query),
               label: LABELS[value],
               current: value === tab,
             }))}
@@ -292,8 +340,9 @@ export async function drawResults(
       )}
       {/* The rows' titles are h3, and only the All tab's sections have a heading above them. */}
       {empty || found.tab === 'all' ? null : <h2 className="visually-hidden">{LABELS[tab]}</h2>}
+      {shownPosts ? <Sorts base={base} extra={extra} query={query} /> : null}
       <div className={styles.found}>
-        <ContentReveal contentKey={`${community}:${q}:${tab}:${cursor}`}>
+        <ContentReveal contentKey={`${community}:${q}:${tab}:${order}:${cursor}`}>
           {empty ? (
             <div data-feed-empty>
               <EmptyState title={`No ${NOUNS[tab]} match "${q}"`}>
@@ -303,13 +352,13 @@ export async function drawResults(
           ) : found.tab === 'all' ? (
             <div>
               {communities.length > 0 ? (
-                <SearchSection moreHref={tabHref(q, 'communities')} title="Communities">
+                <SearchSection moreHref={tabHref(q, 'communities', query)} title="Communities">
                   <SearchCommunityRows blurNsfw={blurNsfw} items={communities} />
                 </SearchSection>
               ) : null}
               {found.posts.length > 0 ? (
                 <SearchSection
-                  moreHref={cursor === 'first' ? tabHref(q, 'posts') : undefined}
+                  moreHref={cursor === 'first' ? tabHref(q, 'posts', query) : undefined}
                   title="Posts"
                 >
                   {posts}
@@ -331,9 +380,9 @@ export async function drawResults(
         {empty ? null : after ? (
           <InfiniteFeed
             base={base}
-            defaultSort="new"
-            extra={extra}
-            key={`${community}:${q}:${tab}:${cursor}:${blurNsfw}`}
+            defaultSort="relevance"
+            extra={state}
+            key={`${community}:${q}:${tab}:${order}:${cursor}:${blurNsfw}`}
             request={{
               source: { type: 'search', q, tab, community },
               sort: query.sort,

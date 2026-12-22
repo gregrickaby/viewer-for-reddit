@@ -112,7 +112,10 @@ describe('getCommunityPanel', () => {
       ],
     })
     const all = JSON.stringify(panel!.widgets)
-    expect(all).not.toMatch(/javascript:|<script|display:none|evil\.example|#ff0000|isSubscribed/)
+    expect(all).not.toMatch(/javascript:|<script|display:none|evil\.example|isSubscribed/)
+    // A post flair's own color is shown, so only the other widgets must hold none.
+    const rest = JSON.stringify(panel!.widgets.filter((widget) => widget.kind !== 'flair'))
+    expect(rest).not.toContain('#ff0000')
     expect(schedule).toMatchObject({ kind: 'text', title: 'Schedule' })
     const related = panel!.widgets.find((widget) => widget.kind === 'communities')
     expect(related?.communities.map((community) => community.name)).toEqual([
@@ -122,7 +125,84 @@ describe('getCommunityPanel', () => {
     ])
     expect(related?.communities[2]?.href).toBe('/user/fern_keeper')
     const flair = panel!.widgets.find((widget) => widget.kind === 'flair')
-    expect(flair?.flairs).toEqual(['Help', 'Show and tell'])
+    expect(flair?.flairs.map((entry) => entry.filter)).toEqual(['Help :sprout:', 'Show and tell'])
+    expect(flair?.flairs.map((entry) => entry.parts)).toEqual([
+      [{ kind: 'text', text: 'Help' }],
+      [{ kind: 'text', text: 'Show and tell' }],
+    ])
+  })
+
+  it('lists the bookmarks menu, after a Wiki the community has', async () => {
+    reddit({
+      about: { wiki_enabled: true },
+      widgets: {
+        items: {
+          menu: {
+            kind: 'menu',
+            data: [
+              {
+                text: 'Free talk',
+                url: 'https://www.reddit.com/r/ferngrowers/search/?q=a&sort=new',
+              },
+              { text: 'Trap', url: 'javascript:alert(1)' },
+              {
+                text: 'More',
+                children: [{ text: 'Old', url: 'https://old.reddit.com/r/ferns/wiki' }],
+              },
+            ],
+          },
+        },
+        layout: { topbar: { order: ['menu'] }, sidebar: { order: [] } },
+      },
+    })
+    const panel = await getCommunityPanel('ferngrowers', T0)
+    expect(panel?.widgets).toEqual([])
+    expect(panel?.bookmarks).toEqual([
+      {
+        text: 'Wiki',
+        link: { href: 'https://www.reddit.com/r/ferngrowers/wiki/', internal: false },
+      },
+      {
+        text: 'Free talk',
+        link: { href: '/r/ferngrowers/search?q=a&sort=new', internal: true },
+      },
+      {
+        text: 'More',
+        children: [
+          { text: 'Old', link: { href: 'https://www.reddit.com/r/ferns/wiki', internal: false } },
+        ],
+      },
+    ])
+  })
+
+  it('keeps a flair’s own colors, emoji and raw text', async () => {
+    reddit({
+      widgets: {
+        items: {
+          flair: {
+            kind: 'post-flair',
+            order: ['a', 'b'],
+            templates: {
+              a: { text: ':sprout: Help', backgroundColor: '#ff0000', textColor: 'light' },
+              b: { text: 'Plain', backgroundColor: 'red;}', textColor: 'dark' },
+            },
+          },
+        },
+        layout: { sidebar: { order: ['flair'] } },
+      },
+    })
+    const widget = (await getCommunityPanel('ferngrowers', T0))?.widgets[0]
+    expect(widget).toMatchObject({
+      flairs: [
+        {
+          filter: ':sprout: Help',
+          parts: [{ kind: 'text', text: 'Help' }],
+          backgroundColor: '#ff0000',
+          textColor: 'light',
+        },
+        { filter: 'Plain', backgroundColor: null },
+      ],
+    })
   })
 
   it('tolerates a malformed widget response', async () => {

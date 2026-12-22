@@ -5,9 +5,15 @@
 
 export const HOME_SORTS = ['best', 'hot', 'new', 'top', 'rising'] as const
 export const LISTING_SORTS = ['hot', 'new', 'top', 'rising'] as const
+/** What Reddit's search can sort by, for a community filtered by flair. It has no `rising`. */
+export const FLAIR_SORTS = ['hot', 'new', 'top', 'relevance', 'comments'] as const
+/** Every sort a feed address can name. */
+export const FEED_SORTS = ['best', 'hot', 'new', 'top', 'rising', 'relevance', 'comments'] as const
+/** What Reddit's search can sort by. The first is its default. */
+export const SEARCH_SORTS = ['relevance', 'hot', 'new', 'top', 'comments'] as const
 export const TIME_RANGES = ['hour', 'day', 'week', 'month', 'year', 'all'] as const
 
-export type FeedSort = (typeof HOME_SORTS)[number]
+export type FeedSort = (typeof FEED_SORTS)[number]
 export type TimeRange = (typeof TIME_RANGES)[number]
 
 /** Page size for every feed. */
@@ -63,6 +69,20 @@ export function parseFeedQuery(
   }
 }
 
+/** A search's sort, time and page. Unlike a feed, it covers all time unless the URL says less. */
+export function parseSearchQuery(params: SearchParams): FeedQuery {
+  const t = first(params.t)
+  return {
+    ...parseFeedQuery(params, SEARCH_SORTS),
+    t: TIME_RANGES.find((value) => value === t) ?? 'all',
+  }
+}
+
+/** A search's sort and time as its address carries them: the defaults are left out. */
+export function searchOrder({ sort, t }: Pick<FeedQuery, 'sort' | 't'>) {
+  return { sort: sort === SEARCH_SORTS[0] ? null : sort, t: t === 'all' ? null : t }
+}
+
 /** Only `top` (and `controversial`) take a time range. */
 export function usesTimeRange(sort: FeedSort): boolean {
   return sort === 'top'
@@ -113,7 +133,8 @@ export function sortHref(
 function keepSort(query: Pick<FeedQuery, 'sort' | 't'>, defaultSort: FeedSort): HrefQuery {
   return {
     sort: query.sort === defaultSort ? null : query.sort,
-    t: usesTimeRange(query.sort) ? query.t : null,
+    // Left out, not null: a search keeps its time whatever the sort, as other URL state.
+    ...(usesTimeRange(query.sort) ? { t: query.t } : {}),
   }
 }
 
@@ -155,6 +176,41 @@ export function prevHref(
     before: firstFullname,
     count: offset + 1,
   })
+}
+
+// ── Flair filter ─────────────────────────────────────────────────────────────
+
+/** Reddit caps flair text at 64 characters; the room above it is for names it may count shorter. */
+const FLAIR_NAME_MAX = 100
+/** `flair_name:"…"`, where a quote inside the name has a backslash before it. */
+const FLAIR_FILTER = /^flair_name:"((?:\\.|[^"\\])*)"$/
+
+/** Whether `name` can be searched for: something to read, on one line, and not too long. */
+export function isFlairName(name: unknown): name is string {
+  return (
+    typeof name === 'string' &&
+    name.trim() !== '' &&
+    name.length <= FLAIR_NAME_MAX &&
+    !/\p{Cc}/u.test(name)
+  )
+}
+
+/** reddit.com's `f` value, which is also the search Reddit runs. */
+export function flairFilter(name: string): string {
+  return `flair_name:"${name.replace(/["\\]/g, '\\$&')}"`
+}
+
+/** The flair an address filters by, or null when its `f` can't be used. */
+export function parseFlair(value: string | string[] | undefined): string | null {
+  const match = FLAIR_FILTER.exec(first(value) ?? '')
+  if (!match) return null
+  const name = match[1]!.replace(/\\(["\\])/g, '$1')
+  return isFlairName(name) ? name : null
+}
+
+/** A community's posts with one flair, or null when the name can't be searched for. */
+export function flairHref(community: string, name: string): string | null {
+  return isFlairName(name) ? withQuery(`/r/${community}`, { f: flairFilter(name) }) : null
 }
 
 // ── Threads ──────────────────────────────────────────────────────────────────

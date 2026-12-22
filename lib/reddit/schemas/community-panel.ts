@@ -2,6 +2,8 @@ import 'server-only'
 
 import * as z from 'zod'
 
+import { FlairRichtextSchema } from './generated'
+
 /*
  * A community's rules and widgets.
  *
@@ -39,10 +41,11 @@ export const WidgetsResponse = z.object({
   items: z.record(z.string(), z.unknown()).catch({}),
   layout: z
     .object({
+      topbar: z.object({ order: each(z.string()) }).catch({ order: [] }),
       sidebar: z.object({ order: each(z.string()) }).catch({ order: [] }),
       moderatorWidget: z.string().nullish().catch(undefined),
     })
-    .catch({ sidebar: { order: [] } }),
+    .catch({ topbar: { order: [] }, sidebar: { order: [] } }),
 })
 
 const shortName = text
@@ -70,6 +73,18 @@ const Related = z.union([
     isNSFW: flag,
   }),
 ])
+
+const MenuLink = z.object({ text: z.string(), url: z.string() })
+
+/** A submenu has `children` in place of an address. */
+const MenuEntry = z.union([MenuLink, z.object({ text: z.string(), children: each(MenuLink) })])
+
+const FlairTemplate = z.object({
+  text,
+  backgroundColor: text,
+  textColor: text,
+  richtext: z.array(FlairRichtextSchema).nullish().catch(null),
+})
 
 const CalendarEvent = z.object({
   title: z.string(),
@@ -100,8 +115,9 @@ export const Widget = z.discriminatedUnion('kind', [
     kind: z.literal('post-flair'),
     shortName,
     order: each(z.string()),
-    templates: z.record(z.string(), z.object({ text }).catch({})).catch({}),
+    templates: z.record(z.string(), FlairTemplate.catch({})).catch({}),
   }),
+  z.object({ kind: z.literal('menu'), data: each(MenuEntry) }),
   z.object({ kind: z.literal('moderators'), mods: each(z.object({ name: z.string() })) }),
   z.object({ kind: z.literal('subreddit-rules'), shortName }),
 ])

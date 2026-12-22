@@ -1,4 +1,6 @@
+import type { Route } from 'next'
 import Image from 'next/image'
+import Link from 'next/link'
 
 import { Icon } from '@/components/design/ui/icon'
 
@@ -12,6 +14,27 @@ export interface FlairProps {
   backgroundColor: string | null
   /** Picks black (`dark`) or white (`light`) text on a pill with a color. */
   textColor: 'light' | 'dark'
+  /** Makes the pill a link, such as to the community's posts with this flair. */
+  href?: string
+}
+
+/** A flair's text, with the community's emoji as pictures. */
+export function FlairParts({ parts }: Pick<FlairProps, 'parts'>) {
+  return parts.map((part, index) =>
+    part.kind === 'emoji' ? (
+      <Image
+        alt={`:${part.name}:`}
+        className={styles.flairEmoji}
+        height={16}
+        key={index}
+        src={part.src}
+        unoptimized
+        width={16}
+      />
+    ) : (
+      part.text
+    ),
+  )
 }
 
 const DISTINGUISHED = {
@@ -24,7 +47,7 @@ const DISTINGUISHED = {
  * holds it places it, and finds it by `data-flair` (`data-alone` when no title sits above it).
  * With a `backgroundColor` it is that color in both themes and `textColor` picks the text;
  * without one the pill is neutral gray and the text follows the theme. A long flair is cut with
- * an ellipsis by the style.
+ * an ellipsis by the style. With an `href` the pill is a link.
  */
 export function Flair({ alone = false, flair }: { alone?: boolean; flair: FlairProps }) {
   const tone = flair.backgroundColor
@@ -32,29 +55,20 @@ export function Flair({ alone = false, flair }: { alone?: boolean; flair: FlairP
       ? styles.flairDark
       : styles.flairLight
     : ''
-  return (
-    <p
-      className={`${styles.flair} ${tone}`}
-      data-alone={alone || undefined}
-      data-flair=""
-      data-plain={!flair.backgroundColor || undefined}
-      style={flair.backgroundColor ? { backgroundColor: flair.backgroundColor } : undefined}
-    >
-      {flair.parts.map((part, index) =>
-        part.kind === 'emoji' ? (
-          <Image
-            alt={`:${part.name}:`}
-            className={styles.flairEmoji}
-            height={16}
-            key={index}
-            src={part.src}
-            unoptimized
-            width={16}
-          />
-        ) : (
-          part.text
-        ),
-      )}
+  const props = {
+    className: `${styles.flair} ${tone}`,
+    'data-alone': alone || undefined,
+    'data-flair': '',
+    'data-plain': !flair.backgroundColor || undefined,
+    style: flair.backgroundColor ? { backgroundColor: flair.backgroundColor } : undefined,
+  }
+  return flair.href ? (
+    <Link {...props} href={flair.href as Route} prefetch={false}>
+      <FlairParts parts={flair.parts} />
+    </Link>
+  ) : (
+    <p {...props}>
+      <FlairParts parts={flair.parts} />
     </p>
   )
 }

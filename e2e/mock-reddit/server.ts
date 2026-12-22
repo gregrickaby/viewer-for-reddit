@@ -166,6 +166,41 @@ function links(copies: number): Json[] {
 }
 
 const LINKS = links(COPIES)
+/** r/chipfern: a flair widget, and more posts with one flair than a page holds. */
+const CHIP_FEED: Json[] = links(3)
+  .slice(0, 60)
+  .map((link, index) => {
+    const flair = index % 2 === 0 ? 'Highlight' : 'Free "Talk"'
+    return {
+      ...link,
+      id: `e2echip${index}`,
+      name: `t3_e2echip${index}`,
+      title: `${flair} post ${index + 1}`,
+      subreddit: 'chipfern',
+      permalink: `/r/chipfern/comments/e2echip${index}/post_${index}/`,
+      stickied: false,
+      link_flair_text: flair,
+      link_flair_richtext: [],
+      link_flair_background_color: '#0079d3',
+      link_flair_text_color: 'light',
+    }
+  })
+
+const CHIP_WIDGETS = {
+  items: {
+    flair: {
+      kind: 'post-flair',
+      shortName: 'Filter by flair',
+      order: ['a', 'b'],
+      templates: {
+        a: { text: 'Highlight', backgroundColor: '#0079d3', textColor: 'light' },
+        b: { text: 'Free "Talk"', backgroundColor: '', textColor: 'dark' },
+      },
+    },
+  },
+  layout: { sidebar: { order: ['flair'] } },
+}
+
 /** r/pinnedfern: four pinned posts, so its row of highlights is wider than a phone. */
 const PINNED_FEED: Json[] = [
   ...LINKS.slice(0, 4).map((link, index) => ({
@@ -779,6 +814,8 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
   let match: RegExpExecArray | null
   if ((match = /^\/(best|hot|new|top|rising)$/.exec(p)))
     return send(response, 200, page(state.frontPage, q))
+  if (/^\/r\/chipfern\/(hot|new|top|rising)$/.test(p))
+    return send(response, 200, page(CHIP_FEED, q))
   if ((match = /^\/r\/([^/]+)\/(hot|new|top|rising)$/.exec(p))) {
     const name = match[1]!.toLowerCase()
     if (name === 'pinnedfern') return send(response, 200, page(PINNED_FEED, q))
@@ -795,7 +832,8 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
   if ((match = /^\/user\/[^/]+\/m\/[^/]+\/(hot|new|top|rising)$/.exec(p)))
     return send(response, 200, page(LINKS, q))
   if (/^\/r\/[^/]+\/about\/rules$/.test(p)) return send(response, 200, RULES)
-  // Reddit refuses widgets to this app's permissions.
+  if (p === '/r/chipfern/api/widgets') return send(response, 200, CHIP_WIDGETS)
+  // Elsewhere widgets are refused.
   if (/^\/r\/[^/]+\/api\/widgets$/.test(p)) return send(response, 403, { message: 'Forbidden' })
   if ((match = /^\/r\/([^/]+)\/about$/.exec(p)))
     return send(response, 200, { kind: 't5', data: subreddit(match[1]!) })
@@ -824,6 +862,16 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     const name = match[1]!.toLowerCase()
     if (name === 'privatefern') return send(response, 403, { reason: 'private' })
     if (q.get('restrict_sr') !== 'on') return send(response, 400, { message: 'Not restricted' })
+    const flair = /^flair_name:"(.*)"$/.exec(q.get('q') ?? '')?.[1]?.replace(/\\(.)/g, '$1')
+    if (name === 'chipfern' && flair !== undefined)
+      return send(
+        response,
+        200,
+        page(
+          CHIP_FEED.filter((link) => link.link_flair_text === flair),
+          q,
+        ),
+      )
     const own = LINKS.filter((link) => String(link.subreddit).toLowerCase() === name)
     return send(response, 200, page(q.get('q') === 'nothing' ? [] : own.length ? own : LINKS, q))
   }
@@ -905,7 +953,7 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
       rules: [{ short_name: 'Be kind', description_html: '<p>Always.</p>', kind: 'all' }],
     })
   if ((match = /^\/comments\/([a-z0-9]+)$/.exec(p))) {
-    const link = [...state.frontPage, ...LINKS, ...state.posts].find(
+    const link = [...state.frontPage, ...LINKS, ...CHIP_FEED, ...state.posts].find(
       (candidate) => candidate.id === match![1],
     )
     if (!link) return send(response, 404, { message: 'Not Found' })

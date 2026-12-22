@@ -41,6 +41,8 @@ export interface FlairView {
   backgroundColor: string | null
   /** Reddit sends which text color reads on the background. */
   textColor: 'light' | 'dark'
+  /** The raw text a post flair filter searches for. Unset when the flair can't be filtered by. */
+  filter?: string
 }
 
 // ── Media ────────────────────────────────────────────────────────────────────
@@ -309,6 +311,8 @@ export interface SubredditView {
   /** The reader moderates it. */
   moderated: boolean
   createdUtc: number
+  /** Set when the community has a wiki. */
+  wiki?: boolean
 }
 
 /** A link in a widget: an app route, or an outside address. */
@@ -321,6 +325,11 @@ export interface CommunityRuleView {
   name: string
   description: SafeHtml | null
 }
+
+/** A link of a community's bookmarks menu, or a submenu of them. */
+export type CommunityBookmark =
+  | { text: string; link: CommunityLink }
+  | { text: string; children: { text: string; link: CommunityLink }[] }
 
 /** One of a community's own sidebar boxes. `rules` marks where the rules go. */
 export type CommunityWidgetView =
@@ -371,7 +380,7 @@ export type CommunityWidgetView =
         description: string | null
       }[]
     }
-  | { kind: 'flair'; title: string; flairs: string[] }
+  | { kind: 'flair'; title: string; flairs: FlairView[] }
   | { kind: 'moderators'; title: string; names: string[] }
   | { kind: 'rules' }
 
@@ -394,6 +403,8 @@ export interface CommunityPanelView {
   subscribed: boolean
   rules: CommunityRuleView[]
   widgets: CommunityWidgetView[]
+  /** The community's menu of links, its wiki first. */
+  bookmarks?: CommunityBookmark[]
 }
 
 export interface UserView {

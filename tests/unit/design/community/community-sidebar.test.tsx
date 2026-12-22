@@ -3,7 +3,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { CommunitySidebar } from '@/components/design/community/community-sidebar'
-import type { CommunityPanelView } from '@/lib/view-models'
+import type { CommunityPanelView, FlairView } from '@/lib/view-models'
 
 afterEach(cleanup)
 
@@ -25,6 +25,16 @@ const bare: CommunityPanelView = {
 }
 
 const picture = 'https://styles.redditmedia.com/pic.png'
+
+function flair(name: string, backgroundColor: string | null = null): FlairView {
+  return {
+    text: name,
+    parts: [{ kind: 'text', text: name }],
+    backgroundColor,
+    textColor: 'light',
+    filter: name,
+  }
+}
 
 describe('community sidebar', () => {
   it('is a labelled landmark with the facts, and no empty sections', () => {
@@ -60,7 +70,7 @@ describe('community sidebar', () => {
         panel={{
           ...bare,
           rules: [{ name: 'Be kind', description: null }],
-          widgets: [{ kind: 'flair', title: 'Flair', flairs: ['Help'] }, { kind: 'rules' }],
+          widgets: [{ kind: 'flair', title: 'Flair', flairs: [flair('Help')] }, { kind: 'rules' }],
         }}
       />,
     )
@@ -69,6 +79,96 @@ describe('community sidebar', () => {
       'Flair',
       'r/ferngrowers rules',
     ])
+  })
+
+  it('links each flair to the community’s posts with it, and marks the one that is on', () => {
+    render(
+      <CommunitySidebar
+        activeFlair="Free Talk"
+        panel={{
+          ...bare,
+          widgets: [
+            {
+              kind: 'flair',
+              title: 'Flair',
+              flairs: [flair('Help', '#ff0000'), flair('Free Talk')],
+            },
+          ],
+        }}
+      />,
+    )
+    const help = screen.getByRole('link', { name: 'Help' })
+    expect(help.getAttribute('href')).toBe('/r/ferngrowers?f=flair_name%3A%22Help%22')
+    expect(help.style.backgroundColor).not.toBe('')
+    expect(help.getAttribute('aria-current')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Free Talk' }).getAttribute('aria-current')).toBe(
+      'page',
+    )
+  })
+
+  it('writes black on a light flair, and draws one it can’t search for as no link', () => {
+    render(
+      <CommunitySidebar
+        panel={{
+          ...bare,
+          widgets: [
+            {
+              kind: 'flair',
+              title: 'Flair',
+              flairs: [
+                { ...flair('Gold', '#ffd635'), textColor: 'dark' },
+                { ...flair('Picture only'), filter: undefined },
+              ],
+            },
+          ],
+        }}
+      />,
+    )
+    expect(screen.getByRole('link', { name: 'Gold' }).className).toContain('chipDark')
+    expect(screen.queryByRole('link', { name: 'Picture only' })).toBeNull()
+    expect(screen.getByText('Picture only')).toBeTruthy()
+  })
+
+  it('draws the bookmarks first, with a submenu that opens in place', () => {
+    const { container } = render(
+      <CommunitySidebar
+        panel={{
+          ...bare,
+          rules: [{ name: 'Be kind', description: null }],
+          bookmarks: [
+            { text: 'Wiki', link: { href: 'https://example.com/wiki', internal: false } },
+            {
+              text: 'More',
+              children: [{ text: 'Inside', link: { href: '/r/x', internal: true } }],
+            },
+          ],
+        }}
+      />,
+    )
+    expect(screen.getAllByRole('heading').map((heading) => heading.textContent)).toEqual([
+      'r/ferngrowers',
+      'Community bookmarks',
+      'r/ferngrowers rules',
+    ])
+    const wiki = screen.getByRole('link', { name: 'Wiki' })
+    expect(wiki.getAttribute('target')).toBe('_blank')
+    expect(wiki.getAttribute('rel')).toContain('noopener')
+    expect(container.querySelector('details summary')!.textContent).toBe('More')
+    expect(container.querySelector('details a')!.getAttribute('href')).toBe('/r/x')
+  })
+
+  it('links to every moderator on reddit.com', () => {
+    render(
+      <CommunitySidebar
+        panel={{
+          ...bare,
+          widgets: [{ kind: 'moderators', title: 'Moderators', names: ['fern_keeper'] }],
+        }}
+      />,
+    )
+    const all = screen.getByRole('link', { name: 'View All Moderators' })
+    expect(all.getAttribute('href')).toBe('https://www.reddit.com/mod/ferngrowers/moderators/')
+    expect(all.getAttribute('target')).toBe('_blank')
   })
 
   it('blurs NSFW pictures only under the reader’s setting', () => {

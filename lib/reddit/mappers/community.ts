@@ -33,6 +33,7 @@ export function mapSubreddit(subreddit: RedditSubreddit): SubredditView {
     type: subreddit.subreddit_type,
     moderated: subreddit.user_is_moderator ?? false,
     createdUtc: subreddit.created_utc,
+    ...(subreddit.wiki_enabled ? { wiki: true } : {}),
   }
 }
 

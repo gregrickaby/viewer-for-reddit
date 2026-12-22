@@ -4,7 +4,15 @@ import { cacheLife } from 'next/cache'
 import { cache } from 'react'
 
 import { requireAuth } from '@/lib/auth/session'
-import { PAGE_SIZE, usesTimeRange, type FeedQuery } from '@/lib/url-state'
+import { isPseudoSubreddit } from '@/lib/feed/feed-source'
+import {
+  PAGE_SIZE,
+  usesTimeRange,
+  type FeedQuery,
+  flairFilter,
+  HOME_SORTS,
+  isFlairName,
+} from '@/lib/url-state'
 import type { MeView, MultiView, Page, PostView, SubredditView } from '@/lib/view-models'
 
 import { redditFetch } from './client'
@@ -27,7 +35,8 @@ import { SubredditThing, type RedditSubreddit } from './schemas/subreddit'
 
 export type FeedSource =
   | { type: 'home' }
-  | { type: 'subreddit'; name: string }
+  /** `flair` shows only the posts with that flair: one community's own, never a joined one. */
+  | { type: 'subreddit'; name: string; flair?: string }
   | { type: 'multi'; owner: string; name: string }
 
 /** A community, or several joined with `+`, as a path segment; anything else is not found. */
@@ -38,6 +47,8 @@ function listingNames(name: string): string {
 }
 
 function feedPath(source: FeedSource, sort: FeedQuery['sort']): string {
+  // `relevance` and `comments` are search sorts: as a path they would read something else.
+  if (!HOME_SORTS.some((value) => value === sort)) throw new RedditNotFoundError()
   switch (source.type) {
     case 'home':
       return `/${sort}`
@@ -47,6 +58,18 @@ function feedPath(source: FeedSource, sort: FeedQuery['sort']): string {
       if (!isUsername(source.owner) || !isMultiName(source.name)) throw new RedditNotFoundError()
       return `/user/${source.owner}/m/${source.name}/${sort}`
   }
+}
+
+function flairPath(source: FeedSource): string {
+  if (
+    source.type !== 'subreddit' ||
+    !isFlairName(source.flair) ||
+    !isSubredditName(source.name) ||
+    isPseudoSubreddit(source.name)
+  ) {
+    throw new RedditNotFoundError()
+  }
+  return `/r/${source.name}/search`
 }
 
 interface FeedOptions {
@@ -59,7 +82,8 @@ export async function getFeed(
   query: FeedQuery,
   options: FeedOptions = {},
 ): Promise<Page<PostView>> {
-  const path = feedPath(source, query.sort)
+  const flair = source.type === 'subreddit' ? source.flair : undefined
+  const path = flair === undefined ? feedPath(source, query.sort) : flairPath(source)
   const { accessToken, username } = await requireAuth()
   const json = await redditFetch(path, {
     token: accessToken,
@@ -71,6 +95,10 @@ export async function getFeed(
       count: query.count || undefined,
       include_over_18: 'on',
       ...(options.communityDetail ? { sr_detail: 'true' } : {}),
+      // Reddit's search in the community stands in for its listing: still one call a page.
+      ...(flair === undefined
+        ? {}
+        : { q: flairFilter(flair), restrict_sr: 'on', type: 'link', sort: query.sort }),
     },
   })
   const listing = parseListing(json, LinkThing, path)

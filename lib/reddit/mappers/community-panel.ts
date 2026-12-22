@@ -5,9 +5,14 @@ import { resolveRedditLink } from '@/lib/reddit/links'
 import { isSubredditName, isUsername, memberDisplay, memberUsername } from '@/lib/reddit/names'
 import { sanitizeRedditHtml } from '@/lib/reddit/sanitize'
 import { Widget, type RedditWidget } from '@/lib/reddit/schemas/community-panel'
-import type { CommunityLink, CommunityRuleView, CommunityWidgetView } from '@/lib/view-models'
+import type {
+  CommunityBookmark,
+  CommunityLink,
+  CommunityRuleView,
+  CommunityWidgetView,
+} from '@/lib/view-models'
 
-import { hexColor } from './shared'
+import { hexColor, postFlairFrom } from './shared'
 
 export function mapRules(
   rules: { short_name: string; description_html?: string | null }[],
@@ -25,7 +30,22 @@ function link(raw: string | null | undefined): CommunityLink | null {
   return safe ? resolveRedditLink(safe) : null
 }
 
-function mapWidget(widget: RedditWidget): CommunityWidgetView | null {
+/** The topbar's menu, which the panel shows as the community's bookmarks. */
+interface MenuView {
+  kind: 'menu'
+  items: CommunityBookmark[]
+}
+
+export type PanelWidget = CommunityWidgetView | MenuView
+
+function menuLinks(entries: { text: string; url: string }[]) {
+  return entries.flatMap(({ text, url }) => {
+    const resolved = link(url)
+    return resolved ? [{ text, link: resolved }] : []
+  })
+}
+
+function mapWidget(widget: RedditWidget): PanelWidget | null {
   switch (widget.kind) {
     case 'textarea':
     case 'custom': {
@@ -100,10 +120,15 @@ function mapWidget(widget: RedditWidget): CommunityWidgetView | null {
       return events.length > 0 ? { kind: 'calendar', title: widget.shortName ?? '', events } : null
     }
     case 'post-flair': {
-      // Emoji are written as `:name:`, and there is no picture to put in their place.
       const flairs = widget.order.flatMap((id) => {
-        const label = widget.templates[id]?.text?.replace(/:[\w-]+:/g, '').trim()
-        return label ? [label] : []
+        const template = widget.templates[id]
+        const flair = postFlairFrom(
+          template?.text,
+          template?.backgroundColor,
+          template?.textColor,
+          template?.richtext,
+        )
+        return flair ? [flair] : []
       })
       return flairs.length > 0 ? { kind: 'flair', title: widget.shortName ?? '', flairs } : null
     }
@@ -113,16 +138,32 @@ function mapWidget(widget: RedditWidget): CommunityWidgetView | null {
     }
     case 'subreddit-rules':
       return { kind: 'rules' }
+    case 'menu': {
+      const items = widget.data.flatMap((entry): CommunityBookmark[] => {
+        if ('url' in entry) return menuLinks([entry])
+        const children = menuLinks(entry.children)
+        return children.length > 0 ? [{ text: entry.text, children }] : []
+      })
+      return items.length > 0 ? { kind: 'menu', items } : null
+    }
   }
 }
 
-/** The sidebar's widgets in Reddit's order, then the moderators, which Reddit lists apart. */
+/** The topbar's menu, then the sidebar's widgets in Reddit's order, then the moderators, which Reddit lists apart. */
 export function mapWidgets(response: {
   items: Record<string, unknown>
-  layout: { sidebar: { order: string[] }; moderatorWidget?: string | null }
-}): CommunityWidgetView[] {
-  const { sidebar, moderatorWidget } = response.layout
-  const order = moderatorWidget ? [...sidebar.order, moderatorWidget] : sidebar.order
+  layout: {
+    topbar?: { order: string[] }
+    sidebar: { order: string[] }
+    moderatorWidget?: string | null
+  }
+}): PanelWidget[] {
+  const { topbar, sidebar, moderatorWidget } = response.layout
+  // Only the menu is taken from the topbar.
+  const menus = (topbar?.order ?? []).filter(
+    (id) => Widget.safeParse(response.items[id]).data?.kind === 'menu',
+  )
+  const order = [...menus, ...sidebar.order, ...(moderatorWidget ? [moderatorWidget] : [])]
   return order.flatMap((id) => {
     const parsed = Widget.safeParse(response.items[id])
     const view = parsed.success ? mapWidget(parsed.data) : null

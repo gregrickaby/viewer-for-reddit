@@ -44,6 +44,22 @@
     color: var(--text-on-dark);
   }
 
+  /* A link above the card's own, so it is pressed on its own. */
+  a.flair {
+    position: relative;
+    z-index: 1;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+  }
+
   .flairEmoji {
     display: inline-block;
     width: 16px;

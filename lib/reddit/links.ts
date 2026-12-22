@@ -32,6 +32,7 @@ const INTERNAL_ROUTES: Array<[pattern: RegExp, toPath: (m: RegExpExecArray) => s
   [new RegExp(`^/(?:u|user)/(${NAME})/?$`, 'i'), (m) => `/user/${m[1]}`],
   [new RegExp(`^/r/(${NAME})/?$`, 'i'), (m) => `/r/${m[1]}`],
   [new RegExp(`^/r/(${NAME})/search/?$`, 'i'), (m) => `/r/${m[1]}/search`],
+  [/^\/search\/?$/i, () => '/search'],
   [/^\/live\/([a-z0-9]{10,16})\/?$/i, (m) => `/live/${m[1]!.toLowerCase()}`],
 ]
 

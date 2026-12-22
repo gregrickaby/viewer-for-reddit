@@ -130,7 +130,15 @@ async function SubredditRoute(props: PageProps<'/r/[subreddit]'>) {
   )
   if (pseudo) return feed
   return (
-    <PageColumns sidebar={<SubredditSidebar details={details} params={props.params} />}>
+    <PageColumns
+      sidebar={
+        <SubredditSidebar
+          details={details}
+          params={props.params}
+          searchParams={props.searchParams}
+        />
+      }
+    >
       {feed}
     </PageColumns>
   )

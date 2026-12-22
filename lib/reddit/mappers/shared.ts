@@ -1,8 +1,10 @@
 import 'server-only'
 
+import { withoutEmojiCodes } from '@/lib/format'
 import { safeMediaUrl } from '@/lib/media/url'
 import { resolveRedditLink } from '@/lib/reddit/links'
 import type { FlairRichtext } from '@/lib/reddit/schemas/generated'
+import { isFlairName } from '@/lib/url-state'
 import type { Distinguished, FlairPart, FlairView, Removal, Vote } from '@/lib/view-models'
 
 /** Reddit's `likes`: true → 1, false → -1, null → 0. */
@@ -73,8 +75,8 @@ export function flairFrom(
 ): FlairView | null {
   const rich = trimParts(flairParts(richtext ?? []))
   const trimmed = text?.trim()
-  const parts: FlairPart[] =
-    rich.length > 0 ? rich : trimmed ? [{ kind: 'text', text: trimmed }] : []
+  const shown = withoutEmojiCodes(trimmed ?? '')
+  const parts: FlairPart[] = rich.length > 0 ? rich : shown ? [{ kind: 'text', text: shown }] : []
   if (parts.length === 0) return null
   return {
     text:
@@ -84,6 +86,13 @@ export function flairFrom(
     backgroundColor: hexColor(background),
     textColor: textColor === 'light' ? 'light' : 'dark',
   }
+}
+
+/** A post's own flair, which also links to the community's other posts with it. */
+export function postFlairFrom(...args: Parameters<typeof flairFrom>): FlairView | null {
+  const flair = flairFrom(...args)
+  const raw = args[0]
+  return flair && isFlairName(raw) ? { ...flair, filter: raw } : flair
 }
 
 /** An emoji code, which has a letter, so a time such as 12:30:45 isn't one. */

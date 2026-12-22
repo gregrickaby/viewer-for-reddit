@@ -7,6 +7,8 @@ export const SORT_LABELS: Record<FeedSort, string> = {
   new: 'New',
   top: 'Top',
   rising: 'Rising',
+  relevance: 'Relevance',
+  comments: 'Comments',
 }
 
 /** The names of Top's time ranges, as the time range menu shows them. */

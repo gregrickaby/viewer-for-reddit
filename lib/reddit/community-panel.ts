@@ -3,16 +3,16 @@ import 'server-only'
 import { previewText } from '@/components/feed/preview-text'
 import { requireAuth, type Auth } from '@/lib/auth/session'
 import type {
+  CommunityBookmark,
   CommunityPanelView,
   CommunityRuleView,
-  CommunityWidgetView,
   SubredditView,
 } from '@/lib/view-models'
 
 import { redditFetch } from './client'
 import { RedditForbiddenError, RedditNotFoundError } from './errors'
 import { parseResponse } from './listing'
-import { mapRules, mapWidgets } from './mappers/community-panel'
+import { mapRules, mapWidgets, type PanelWidget } from './mappers/community-panel'
 import { memberUsername } from './names'
 import { optionalRead } from './optional-read'
 import { secondsUntilAllowed } from './rate-limit'
@@ -62,7 +62,7 @@ function store<T>() {
 }
 
 const savedRules = store<CommunityRuleView>()
-const savedWidgets = store<CommunityWidgetView>()
+const savedWidgets = store<PanelWidget>()
 
 /** Test hook. */
 export function clearCommunityPanels(): void {
@@ -132,6 +132,16 @@ function visibilityOf(type: string): CommunityPanelView['visibility'] {
   return type === 'public' || type === 'restricted' || type === 'private' ? type : null
 }
 
+/** The menu's links, after a Wiki when the community has one and the menu doesn't name it. */
+function bookmarksOf(subreddit: SubredditView, widgets: PanelWidget[]): CommunityBookmark[] {
+  const items = widgets.flatMap((widget) => (widget.kind === 'menu' ? widget.items : []))
+  if (!subreddit.wiki || items.some((item) => item.text.trim().toLowerCase() === 'wiki')) {
+    return items
+  }
+  const href = `https://www.reddit.com/r/${subreddit.name}/wiki/`
+  return [{ text: 'Wiki', link: { href, internal: false } }, ...items]
+}
+
 /**
  * A community's sidebar, or null when it can't be shown. Callers check `name` with
  * `isSubredditName` first. Other failures are thrown, for `optionalRead`. A page that already
@@ -185,6 +195,8 @@ export async function getCommunityPanel(
           ),
         ])
 
+  const bookmarks = subreddit.kind === 'user' ? [] : bookmarksOf(subreddit, widgets)
+
   return {
     name: subreddit.name,
     kind: subreddit.kind,
@@ -200,7 +212,8 @@ export async function getCommunityPanel(
     icon: subreddit.icon,
     subscribed: subreddit.subscribed,
     rules,
-    widgets,
+    widgets: widgets.filter((widget) => widget.kind !== 'menu'),
+    ...(bookmarks.length > 0 ? { bookmarks } : {}),
   }
 }
 

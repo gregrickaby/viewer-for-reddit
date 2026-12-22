@@ -6,7 +6,7 @@ import { CommunitySidebar } from '@/components/design/community/community-sideba
 import { byTheme, interact, withMoves } from '@/components/design/story/play'
 import { sampleAvatar, sampleImage } from '@/components/design/story/sample-media'
 import { Button } from '@/components/design/ui/button'
-import type { CommunityPanelView, SafeHtml } from '@/lib/view-models'
+import type { CommunityPanelView, SafeHtml, FlairView } from '@/lib/view-models'
 
 const HIDDEN = ['!dev', '!autodocs', '!manifest']
 /* reddit.com's right rail fill, light and dark. */
@@ -37,6 +37,15 @@ const BARE: CommunityPanelView = {
   subscribed: false,
   rules: [],
   widgets: [],
+}
+
+/** A post flair of the flair widget. */
+function chip(
+  text: string,
+  backgroundColor: string | null = null,
+  textColor: 'light' | 'dark' = 'dark',
+): FlairView {
+  return { backgroundColor, filter: text, parts: [{ kind: 'text', text }], text, textColor }
 }
 
 const FULL: CommunityPanelView = {
@@ -122,7 +131,16 @@ const FULL: CommunityPanelView = {
         },
       ],
     },
-    { kind: 'flair', title: 'Filter by flair', flairs: ['Help', 'Show and tell'] },
+    {
+      kind: 'flair',
+      title: 'Filter by flair',
+      flairs: [
+        chip('Help', '#0079d3', 'light'),
+        chip('Show and tell', '#ffd635', 'dark'),
+        chip('No color of its own'),
+        chip('A flair with so long a name that it cannot fit on one line of the sidebar at all'),
+      ],
+    },
     { kind: 'moderators', title: 'Moderators', names: ['fern_keeper', 'moss_keeper'] },
   ],
 }
@@ -225,4 +243,53 @@ export const Profile = meta.story({
     await expect(canvas.getByRole('link', { name: 'u/fern_keeper' })).toBeVisible()
     await expect(canvas.queryByText(/member/)).toBeNull()
   },
+})
+
+/** The flairs in their own colors, each a link, with the one the page shows marked. */
+export const FlairChips = meta.story({
+  name: 'Flair filter on',
+  args: {
+    activeFlair: 'Help',
+    panel: { ...BARE, widgets: FULL.widgets.filter((widget) => widget.kind === 'flair') },
+  },
+  play: async ({ canvas }) => {
+    const help = canvas.getByRole('link', { name: 'Help' })
+    await expect(help).toHaveAttribute('href', '/r/ferngrowers?f=flair_name%3A%22Help%22')
+    await expect(help).toHaveAttribute('aria-current', 'page')
+    await expect(help.offsetHeight).toBe(32)
+    await expect(getComputedStyle(help).color).toBe('rgb(255, 255, 255)')
+    await expect(getComputedStyle(help).textDecorationLine).toBe('none')
+    const dark = canvas.getByRole('link', { name: 'Show and tell' })
+    await expect(getComputedStyle(dark).color).toBe('rgb(0, 0, 0)')
+    await expect(dark).not.toHaveAttribute('aria-current')
+    const long = canvas.getByRole('link', { name: /^A flair with so long/ })
+    await expect(long.scrollWidth).toBeGreaterThan(long.clientWidth)
+    await expect(long.offsetHeight).toBe(32)
+  },
+})
+
+/** The community's menu: its wiki, its links, and a submenu that opens in place. */
+export const Bookmarks = meta.story({
+  args: {
+    panel: {
+      ...BARE,
+      bookmarks: [
+        { text: 'Wiki', link: { href: 'https://www.reddit.com/r/ferns/wiki/', internal: false } },
+        { text: 'Free talk', link: { href: '/r/ferns/search?q=free', internal: true } },
+        {
+          text: 'More places',
+          children: [{ text: 'Moss growers', link: { href: '/r/mossgrowers', internal: true } }],
+        },
+      ],
+    },
+  },
+  play: withMoves(async ({ canvas }) => {
+    await expect(canvas.getByRole('link', { name: 'Wiki' })).toHaveAttribute('target', '_blank')
+    const inside = canvas.getByText('Moss growers')
+    await expect(inside).not.toBeVisible()
+    await interact(async () => {
+      await userEvent.click(canvas.getByText('More places'))
+      await expect(inside).toBeVisible()
+    })
+  }),
 })

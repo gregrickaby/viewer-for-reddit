@@ -19,6 +19,7 @@ import {
   timeAgo,
 } from '@/lib/format'
 import { HOVER_CARD_ID } from '@/lib/hover-card'
+import { flairHref } from '@/lib/url-state'
 import type {
   AnimatedMedia,
   GalleryItem,
@@ -380,6 +381,11 @@ export function mapPostCard(
     flair: post.flair
       ? {
           backgroundColor: post.flair.backgroundColor,
+          // A profile's posts are in no community with flair to filter by.
+          href:
+            post.flair.filter && !post.subreddit.startsWith('u_')
+              ? (flairHref(post.subreddit, post.flair.filter) ?? undefined)
+              : undefined,
           parts: post.flair.parts,
           textColor: post.flair.textColor,
         }

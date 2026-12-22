@@ -535,3 +535,30 @@ export const Join = meta.story({
   name: 'Join and joined',
   ...mergedStory(joinCases),
 })
+
+/**
+ * A flair with an address is a link of its own, above the card's link, so a press on it goes to
+ * the community's posts with that flair and not to the post.
+ *
+ * @summary the flair as a link to posts with the same flair
+ */
+export const FlairLink = meta.story({
+  name: 'Flair link',
+  render: () => (
+    <PostCard
+      {...base}
+      {...text}
+      flair={{ ...QUESTION, href: '/r/plants?f=flair_name%3A%22Question%22' }}
+    />
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const pill = canvas.getByRole('link', { name: 'Question' })
+    await expect(pill).toHaveAttribute('href', '/r/plants?f=flair_name%3A%22Question%22')
+    await expect(boxOf(pill).height).toBe(16)
+    await expect(getComputedStyle(pill).textDecorationLine).toBe('none')
+    await expect(canvasElement.querySelector('a a')).toBeNull()
+    const box = pill.getBoundingClientRect()
+    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)!
+    await expect(hit.closest('a')).toBe(pill)
+  },
+})

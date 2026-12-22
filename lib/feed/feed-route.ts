@@ -2,7 +2,7 @@ import 'server-only'
 
 import { isMultiName, isUsername, joinedSubreddits } from '@/lib/reddit/names'
 import type { FeedSource } from '@/lib/reddit/reads'
-import { HOME_SORTS, LISTING_SORTS, type FeedSort } from '@/lib/url-state'
+import { FLAIR_SORTS, HOME_SORTS, LISTING_SORTS, type FeedSort } from '@/lib/url-state'
 
 /**
  * The page a feed is on and the sorts it offers, or null when a name in `source` isn't one. A
@@ -18,7 +18,8 @@ export function feedRoute(
       return { base: '/home', sorts: HOME_SORTS }
     case 'subreddit': {
       const names = joinedSubreddits(source.name)
-      return names && { base: `/r/${names.join('+')}`, sorts: LISTING_SORTS }
+      const sorts = source.flair === undefined ? LISTING_SORTS : FLAIR_SORTS
+      return names && { base: `/r/${names.join('+')}`, sorts }
     }
     case 'multi': {
       const { owner, name } = source

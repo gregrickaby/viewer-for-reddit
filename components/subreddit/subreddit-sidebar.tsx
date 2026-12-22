@@ -10,6 +10,7 @@ import { getCommunityPanel, getJoinedNames } from '@/lib/reddit/community-panel'
 import { isSubredditName } from '@/lib/reddit/names'
 import { optionalRead } from '@/lib/reddit/optional-read'
 import { getSettings } from '@/lib/settings'
+import { parseFlair } from '@/lib/url-state'
 import type { SubredditView } from '@/lib/view-models'
 
 /**
@@ -28,9 +29,11 @@ interface SidebarProps {
   params: Promise<{ subreddit: string }>
   /** The community read of a page that already makes one. */
   details?: Promise<SubredditView>
+  /** The community page's address, whose flair filter is marked among the flairs. */
+  searchParams?: Promise<Record<string, string | string[] | undefined>>
 }
 
-async function Sidebar({ details, params }: SidebarProps) {
+async function Sidebar({ details, params, searchParams }: SidebarProps) {
   const name = addressName((await params).subreddit)
   if (isPseudoSubreddit(name) || !isSubredditName(name)) return null
   const panel = await optionalRead(
@@ -56,6 +59,7 @@ async function Sidebar({ details, params }: SidebarProps) {
 
   return (
     <CommunitySidebar
+      activeFlair={parseFlair((await searchParams)?.f)}
       blurNsfw={blurNsfw}
       communityJoin={
         joined

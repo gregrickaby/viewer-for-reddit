@@ -5,6 +5,7 @@ import * as z from 'zod'
 import { requireAuth } from '@/lib/auth/session'
 import {
   PAGE_SIZE,
+  SEARCH_SORTS,
   usesTimeRange,
   type FeedQuery,
   type ProfileTab,
@@ -127,12 +128,20 @@ export async function searchPeople(q: string, query: FeedQuery): Promise<Page<Su
   }
 }
 
-/** Posts matching `q` across Reddit, most relevant first. */
+/** A search's sort, and its time when it is less than all of it. */
+function orderOf({ sort, t }: FeedQuery) {
+  return {
+    sort: SEARCH_SORTS.find((value) => value === sort) ?? SEARCH_SORTS[0],
+    ...(t === 'all' ? {} : { t }),
+  }
+}
+
+/** Posts matching `q` across Reddit, in the query's order. */
 export async function searchPosts(q: string, query: FeedQuery): Promise<Page<ListItem>> {
   return postSearch('/search', q, query)
 }
 
-/** Posts matching `q` in one community, most relevant first. */
+/** Posts matching `q` in one community, in the query's order. */
 export async function searchCommunityPosts(
   community: string,
   q: string,
@@ -156,7 +165,7 @@ async function postSearch(
       ...extra,
       q,
       type: 'link',
-      sort: 'relevance',
+      ...orderOf(query),
       include_over_18: 'on',
     },
   })
@@ -227,7 +236,13 @@ export async function searchAll(q: string, query: FeedQuery): Promise<SearchAllR
   try {
     const json = await redditFetch(path, {
       token: accessToken,
-      query: { ...cursors(query), q, type: 'sr,link', sort: 'relevance', include_over_18: 'on' },
+      query: {
+        ...cursors(query),
+        q,
+        type: 'sr,link',
+        ...orderOf(query),
+        include_over_18: 'on',
+      },
     })
     return splitCombined(json, path)
   } catch (error) {

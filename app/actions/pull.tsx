@@ -25,7 +25,8 @@ import { Fullname } from '@/lib/reddit/schemas/fullname'
 import { getThread } from '@/lib/reddit/thread'
 import { requestTime } from '@/lib/request-time'
 import {
-  HOME_SORTS,
+  FEED_SORTS,
+  isFlairName,
   parseFeedQuery,
   parseThreadQuery,
   PROFILE_TABS,
@@ -35,7 +36,7 @@ import {
 } from '@/lib/url-state'
 
 const Query = z.object({
-  sort: z.enum(HOME_SORTS),
+  sort: z.enum(FEED_SORTS),
   t: z.enum(TIME_RANGES),
   after: Fullname.nullable(),
   before: Fullname.nullable(),
@@ -59,7 +60,11 @@ const Request = z.discriminatedUnion('type', [
     type: z.literal('listing'),
     source: z.discriminatedUnion('type', [
       z.object({ type: z.literal('home') }),
-      z.object({ type: z.literal('subreddit'), name: CommunityNames }),
+      z.object({
+        type: z.literal('subreddit'),
+        name: CommunityNames,
+        flair: z.string().refine(isFlairName).optional(),
+      }),
       z.object({ type: z.literal('multi'), owner: z.string().max(50), name: z.string().max(50) }),
     ]),
     mine: z.boolean().optional(),
