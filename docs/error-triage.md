@@ -36,6 +36,7 @@ A crash or a full page load shows in RUM as a new `initial_load` view with no er
 
 Browser logs:
 
+- `[media:player_load_failed]`: a part of the video player failed to load. `name` is the error's name. It is tried again on a press, a play, or when the browser is back online.
 - `[media:video_error]`: a Reddit video couldn't play its stream. `reason` names the step. Sent once for a player.
 - `[translate:failed]`: translating in the browser failed. `name` is the error's name, `source` the language.
 - `[thread:summary_error]`: summarizing a thread in the browser failed. `reason` is the error.
@@ -48,8 +49,14 @@ Server logs:
 - `[reddit:schema]`: Reddit sent a shape the schema refused. The item or replies are dropped.
 - `[reddit:rate-limit] read drawn as rate limited`: a reader saw the rate-limit panel. `resetSeconds` is the wait.
 - `[reddit:reply-targets] lookup failed`: comment cards show without who they reply to.
+- `[reddit:avatars] read failed`: comments show without commenters' pictures.
+- `[reddit:reader-cache] refresh failed`: a background refresh of one reader's cached copy failed.
+- `[reddit:<label>] read failed`: an optional read, such as a sidebar part, failed. The page shows without it. `error` is the error's name.
+- `[reddit:upload] failed`: a file didn't reach Reddit's storage bucket. `status` and `code` are the bucket's answer; both are absent when it couldn't be reached.
 
-A part of the video player that fails to load logs nothing (`components/design/media/lazy-part.ts`). It is tried again on a press, a play, or when the browser is back online.
+## Posting and uploads
+
+A file goes from the browser to `/api/upload`, then to Reddit's bucket ([ADR 0008](adr/0008-uploads-go-through-this-server.md)). The post is then sent by a Server Action (`createPost`). The reader sees why either one failed. The route's own refusals (type, size, too many at once) aren't logged; a failure at the bucket is `[reddit:upload] failed`. "Reddit couldn't process that file" comes from Reddit after the upload.
 
 ## Known non-issues
 

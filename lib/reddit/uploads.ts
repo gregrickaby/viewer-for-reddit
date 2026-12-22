@@ -5,6 +5,7 @@ import { sealData, unsealData } from 'iron-session'
 import * as z from 'zod'
 
 import { env } from '@/lib/env'
+import { logger } from '@/lib/logger'
 import type { MediaKind } from '@/lib/post-form'
 
 import { redditFetch } from './client'
@@ -15,7 +16,8 @@ import { AssetLease } from './schemas/responses'
 /*
  * File uploads (ADR 0008). Reddit's API gives a lease, and the file then goes to Reddit's own
  * storage bucket, outside the API. The file is streamed: it is never held whole or written down.
- * Nothing here logs a file name, an address or a lease field.
+ * Nothing here logs a file name, an address or a lease field: a failed upload logs only the
+ * bucket's status and error code.
  */
 
 /** Reddit's upload buckets. A lease that names any other host is refused. */
@@ -76,7 +78,7 @@ function uploadUrl(action: string): URL {
   return url
 }
 
-export interface Lease {
+interface Lease {
   url: URL
   fields: { name: string; value: string }[]
   assetId: string
@@ -146,13 +148,21 @@ function megabytes(bytes: string): number {
   return Math.round((Number(bytes) / 1_000_000) * 10) / 10
 }
 
+/** The one log of a failed upload. Both fields are absent when the storage wasn't reached. */
+function logFailure(status?: number, code?: string): void {
+  logger.warn('[reddit:upload] failed', { status, code })
+}
+
 /** S3 says why in XML. Only the too-large answer is turned into words of its own. */
 async function refusal(response: Response): Promise<UploadError> {
   const xml = (await response.text().catch(() => '')).slice(0, ERROR_BODY_LIMIT)
   const tag = (name: string) => new RegExp(`<${name}>([^<]*)</${name}>`).exec(xml)?.[1]
   const size = tag('ProposedSize')
   const max = tag('MaxSizeAllowed')
-  if (tag('Code') === 'EntityTooLarge' && size && max) {
+  // Only something shaped like an S3 code is logged, never other text from the body.
+  const code = tag('Code')
+  logFailure(response.status, /^[A-Za-z0-9]{1,64}$/.test(code ?? '') ? code : undefined)
+  if (code === 'EntityTooLarge' && size && max) {
     const words = `That file is too large for Reddit (${megabytes(size)} MB; the limit is ${megabytes(max)} MB).`
     return new UploadError(words, 413)
   }
@@ -220,6 +230,7 @@ export async function sendToBucket(
     if (error instanceof UploadError) throw error
     // A failure while reading the reader's file arrives as the fetch's cause.
     if (error instanceof Error && error.cause instanceof UploadError) throw error.cause
+    if (!signal.aborted) logFailure()
     throw new UploadError(FAILED, 502)
   }
   // A redirect is not followed, so it stored nothing.

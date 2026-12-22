@@ -5,6 +5,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 
 const redditFetch = vi.fn<(path: string, request: unknown) => Promise<unknown>>()
 vi.mock('@/lib/reddit/client', () => ({ redditFetch }))
+const warn = vi.fn()
+vi.mock('@/lib/logger', () => ({ logger: { debug: vi.fn(), info: vi.fn(), warn, error: vi.fn() } }))
 vi.mock('@/lib/auth/session', () => ({
   requireAuth: vi.fn(async () => ({ accessToken: 'tok', username: 'me' })),
 }))
@@ -24,7 +26,10 @@ const lease = (action = '//reddit-uploaded-media.s3-accelerate.amazonaws.com') =
   asset: { asset_id: 'asset1', websocket_url: 'wss://example' },
 })
 
-beforeEach(() => redditFetch.mockReset().mockResolvedValue(lease()))
+beforeEach(() => {
+  redditFetch.mockReset().mockResolvedValue(lease())
+  warn.mockReset()
+})
 
 describe('leaseAsset', () => {
   it('asks with the type and a name of its own, and reads where the file goes', async () => {
@@ -190,6 +195,42 @@ describe('sendToBucket', () => {
   it('has one plain message for any other refusal', async () => {
     reply = { status: 403, body: '<Error><Code>AccessDenied</Code></Error>' }
     await expect(send()).rejects.toEqual(expect.any(UploadError))
+  })
+
+  it("logs a refused upload once, with the status and the storage's code", async () => {
+    reply = { status: 403, body: '<Error><Code>AccessDenied</Code></Error>' }
+    await expect(send()).rejects.toThrow()
+    expect(warn.mock.calls).toEqual([
+      ['[reddit:upload] failed', { status: 403, code: 'AccessDenied' }],
+    ])
+  })
+
+  it('puts no name, address, key, field, username or response body in the log', async () => {
+    const secrets = ['holiday.png', 'rte_images/abc', 'private', 'tok-123', 'spez', 's3.amazonaws']
+    reply = {
+      status: 400,
+      body: `<Error><Code>${secrets.join(' ')}</Code><Message>${secrets.join(' ')}</Message><Key>rte_images/abc</Key></Error>`,
+    }
+    await expect(send()).rejects.toThrow()
+    expect(warn.mock.calls).toEqual([['[reddit:upload] failed', { status: 400, code: undefined }]])
+    const logged = JSON.stringify(warn.mock.calls)
+    for (const secret of [...secrets, `localhost:${port}`, 'upload.png', 'hello']) {
+      expect(logged).not.toContain(secret)
+    }
+  })
+
+  it('logs storage that cannot be reached, but not a reader who cancels', async () => {
+    await expect(to('http://localhost:1/', chunks())).rejects.toThrow()
+    expect(warn.mock.calls).toEqual([['[reddit:upload] failed', {}]])
+    warn.mockReset()
+    await expect(to(`http://localhost:${port}/`, chunks(), AbortSignal.abort())).rejects.toThrow()
+    expect(warn).not.toHaveBeenCalled()
+  })
+
+  it('logs nothing for a stored file', async () => {
+    reply = { status: 201, body: '' }
+    await send()
+    expect(warn).not.toHaveBeenCalled()
   })
 })
 
