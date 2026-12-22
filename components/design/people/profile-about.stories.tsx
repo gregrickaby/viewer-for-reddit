@@ -54,8 +54,8 @@ async function openOnPhone(canvasElement: HTMLElement) {
 
 /**
  * From 768px a side panel on the panel fill (#F6F8F9, black in dark) with 16px around it and 16px
- * corners: the name (700, 16/20), the Follow slot 12px under it, then Karma and Reddit Age in
- * two columns with 24px between rows, each number (600, 14/20) over its label (400, 12/16), then
+ * corners: the name (700, 16/20), the Follow slot 12px under it, then Karma, Reddit Age and
+ * Cake day in two columns with 24px between rows, each number (600, 14/20) over its label (400, 12/16), then
  * the bio. Under 768px a folded "About" row, 56px tall, opens with the same facts.
  *
  * @summary the side panel on a wide screen, a folded About box on a phone
@@ -93,12 +93,26 @@ export const Default = meta.story({
     await expect(canvas.getByText('731').getAttribute('title')).toBe(
       '500 post karma, 231 comment karma',
     )
-    await expect(canvas.getByText('4 y').getAttribute('title')).toBe('Cake day: March 3, 2022')
+    await expect(canvas.getByText('4 y').getAttribute('title')).toBeNull()
     // The number is above its label.
     await expect(canvas.getByText('731').getBoundingClientRect().bottom).toBeLessThanOrEqual(
       canvas.getByText('Karma').getBoundingClientRect().top + 1,
     )
     await expectApprovedLook(canvasElement, 'profile-about-default', { forcedStates: false })
+  },
+})
+
+/**
+ * The cake day is read as text under its own label, so a touch screen shows it too.
+ *
+ * @summary the cake day as a visible fact
+ */
+export const CakeDay = meta.story({
+  name: 'Cake day',
+  play: async ({ canvas, canvasElement }) => {
+    await openOnPhone(canvasElement)
+    await expect(drawn(canvas.getByText('Cake day'))).toBe(true)
+    await expect(drawn(canvas.getByText('March 3, 2022'))).toBe(true)
   },
 })
 

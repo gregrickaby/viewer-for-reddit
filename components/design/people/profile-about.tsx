@@ -15,7 +15,7 @@ interface ProfileAboutProps {
   karmaDetail?: string
   /** How old the account is, already formatted, such as `4 y`. Leave it out when it isn't known. */
   redditAge?: string
-  /** The cake day in full, such as `March 3, 2022`. Shown as a tooltip on the age. */
+  /** The cake day in full, such as `March 3, 2022`. Leave it out when it isn't known. */
   cakeDay?: string
   /** The account's bio, such as `FormattedText` or a paragraph. Leave it out when there is none. */
   bio?: ReactNode
@@ -23,12 +23,12 @@ interface ProfileAboutProps {
 
 /**
  * The facts about a person, as a region named "About": the name (an `h2`), the Follow slot,
- * Karma, Reddit Age and the bio. From 768px it is a side panel, always open. Under 768px it is
+ * Karma, Reddit Age, Cake day and the bio. From 768px it is a side panel, always open. Under 768px it is
  * a folded box whose row reads "About" and opens with the same facts, in a native `details`, so it
  * works without JavaScript. The facts are in the markup once. A browser without `::details-content`
  * keeps the box folded at every width, so nothing is lost.
  *
- * @summary a person's name, Follow, Karma, Reddit Age and bio as a side panel or a folded box
+ * @summary a person's name, Follow, Karma, Reddit Age, Cake day and bio as a side panel or a folded box
  */
 export function ProfileAbout({
   bio,
@@ -39,7 +39,7 @@ export function ProfileAbout({
   name,
   redditAge,
 }: ProfileAboutProps) {
-  const hasFacts = karma !== undefined || redditAge !== undefined
+  const hasFacts = karma !== undefined || redditAge !== undefined || cakeDay !== undefined
   return (
     <section aria-label="About" className={styles.root}>
       <details className={styles.box}>
@@ -65,9 +65,13 @@ export function ProfileAbout({
               {redditAge !== undefined ? (
                 <div className={styles.fact}>
                   <dt className={styles.label}>Reddit Age</dt>
-                  <dd className={styles.value} title={cakeDay ? `Cake day: ${cakeDay}` : undefined}>
-                    {redditAge}
-                  </dd>
+                  <dd className={styles.value}>{redditAge}</dd>
+                </div>
+              ) : null}
+              {cakeDay !== undefined ? (
+                <div className={styles.fact}>
+                  <dt className={styles.label}>Cake day</dt>
+                  <dd className={styles.value}>{cakeDay}</dd>
                 </div>
               ) : null}
             </dl>
