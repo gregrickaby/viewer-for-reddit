@@ -41,7 +41,8 @@ async function MultiHeader({
       multi.name.toLowerCase() === name.toLowerCase() &&
       multi.owner.toLowerCase() === ownerName.toLowerCase(),
   )
-  if (!found) return <ListingTitle owner={own ? undefined : ownerName} title={`m/${name}`} />
+  if (!found)
+    return <ListingTitle compact owner={own ? undefined : ownerName} title={`m/${name}`} />
 
   return (
     <CustomFeedHeader

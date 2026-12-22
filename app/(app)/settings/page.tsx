@@ -38,7 +38,7 @@ export default function SettingsPage() {
     <PageTransition>
       <div className={listing.page}>
         <ListingBackLink href="/home">Home</ListingBackLink>
-        <ListingTitle large title="Settings" />
+        <ListingTitle title="Settings" />
         <FeedError title="Couldn't load your settings">
           <div className={styles.sections}>
             <Suspense fallback={<SettingsSkeleton />}>

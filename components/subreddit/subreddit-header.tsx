@@ -43,7 +43,7 @@ export async function SubredditHeader({
     if (error instanceof RedditRateLimitError) {
       return (
         <div className={styles.top}>
-          <ListingTitle title={`r/${name}`} />
+          <ListingTitle compact title={`r/${name}`} />
         </div>
       )
     }

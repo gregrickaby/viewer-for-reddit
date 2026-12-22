@@ -2,21 +2,10 @@ import { Breadcrumb } from '@/components/design/breadcrumb'
 
 import styles from './listing-heading.module.css'
 
-/**
- * The back link of a page drawn in this column, lined up with the page title. With `banner`, it
- * lines up with the banner under it, and takes the title's inset only on a narrow screen.
- */
-export function ListingBackLink({
-  banner = false,
-  children,
-  href,
-}: {
-  banner?: boolean
-  children: string
-  href: string
-}) {
+/** The back link of a page drawn in this column, lined up with the title or avatar under it. */
+export function ListingBackLink({ children, href }: { children: string; href: string }) {
   return (
-    <div className={banner ? styles.back : styles.heading}>
+    <div className={styles.heading}>
       <Breadcrumb href={href}>{children}</Breadcrumb>
     </div>
   )
@@ -27,17 +16,17 @@ export function ListingTitle({
   title,
   owner,
   description,
-  large = false,
+  compact = false,
 }: {
   title: string
   owner?: string
   description?: string
-  /** The 32px title of Subscriptions and Settings. */
-  large?: boolean
+  /** The smaller size, for a community's or custom feed's name. A page's own title is large. */
+  compact?: boolean
 }) {
   return (
     <div className={styles.heading}>
-      <h1 className={large ? `${styles.title} ${styles.large}` : styles.title}>{title}</h1>
+      <h1 className={compact ? `${styles.title} ${styles.compact}` : styles.title}>{title}</h1>
       {owner ? <p className={styles.owner}>by u/{owner}</p> : null}
       {description ? <p className={styles.description}>{description}</p> : null}
     </div>

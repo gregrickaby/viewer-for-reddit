@@ -57,7 +57,7 @@ describe('HoverCardBody', () => {
     expect(out).toContain('>NSFW</span>')
     expect(out).toMatch(/<span class="blurred"><span [^>]*><img /)
     expect(out).toContain('1 karma')
-    expect(out).toContain('Joined 3d ago')
+    expect(out).toContain('Joined 3 days ago')
   })
 })
 

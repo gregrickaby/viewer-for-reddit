@@ -8,7 +8,7 @@
   .title {
     margin: 0;
     color: var(--text-1);
-    font: var(--type-page-title);
+    font: var(--type-large-title);
     overflow-wrap: anywhere;
   }
 

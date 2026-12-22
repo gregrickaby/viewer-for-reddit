@@ -14,7 +14,7 @@
 
   .title {
     inline-size: 70%;
-    block-size: 24px;
+    block-size: 36px;
     margin-block: var(--space-1) var(--space-2);
   }
 

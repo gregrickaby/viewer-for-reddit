@@ -12,6 +12,8 @@ describe('designTimeAgo', () => {
   it.each([
     [0, 'just now'],
     [59, 'just now'],
+    [45 * DAY, '1 mo. ago'],
+    [800 * DAY, '2 yr. ago'],
     [MIN, '1 min. ago'],
     [59 * MIN, '59 min. ago'],
     [59 * MIN + 59, '59 min. ago'],

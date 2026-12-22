@@ -9,7 +9,8 @@ import { DesignShare } from '@/components/islands/design-share'
 import { DesignVote } from '@/components/islands/design-vote'
 import { PostCardHost } from '@/components/islands/post-card-host'
 import { RedditHtml } from '@/components/reddit-html'
-import { absoluteTime, isoTime, timeAgo } from '@/lib/format'
+import { designTimeAgo } from '@/lib/design-format'
+import { absoluteTime, isoTime } from '@/lib/format'
 import { isCommentFullname } from '@/lib/reddit/names'
 import { getReplyTargets } from '@/lib/reddit/reply-targets'
 import type { FeedView } from '@/lib/settings'
@@ -78,7 +79,7 @@ function CommentRow({
       locked={comment.flags.locked}
       more={
         <DesignCommentMenu
-          about={`comment on ${title}, ${timeAgo(comment.createdUtc, now)}`}
+          about={`comment on ${title}, ${designTimeAgo(comment.createdUtc, now)}`}
           editPanelId={null}
           fullname={comment.fullname}
           gone={gone}

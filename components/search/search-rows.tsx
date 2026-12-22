@@ -7,7 +7,8 @@ import sections from '@/components/design/search-section.module.css'
 import { mapCompactCard, previewText } from '@/components/feed/map-post-card'
 import { SubscribeButton } from '@/components/islands/subscribe-button'
 import { AddToMultiMenu } from '@/components/multi/add-to-multi-menu'
-import { isoTime, timeAgo } from '@/lib/format'
+import { designTimeAgo } from '@/lib/design-format'
+import { isoTime } from '@/lib/format'
 import type { ListItem, MultiView, PostView, SubredditView } from '@/lib/view-models'
 
 import styles from './search-rows.module.css'
@@ -31,7 +32,6 @@ export function SearchPostRows({
 
   return posts.map((post) => {
     const { gate, thumb } = mapCompactCard(post, { blurNsfw, now })
-    const age = timeAgo(post.createdUtc, now)
     return (
       <SearchPost
         commentCount={post.numComments}
@@ -48,7 +48,7 @@ export function SearchPostRows({
         score={post.hideScore ? null : post.score}
         spoiler={post.flags.spoiler}
         thumb={thumb}
-        time={age === 'now' ? 'just now' : `${age} ago`}
+        time={designTimeAgo(post.createdUtc, now)}
         title={post.title}
       />
     )

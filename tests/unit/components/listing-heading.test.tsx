@@ -13,17 +13,16 @@ describe('ListingBackLink', () => {
     expect(title).toBeTruthy()
     expect(back).toBe(title)
   })
+})
 
-  it("keeps the column's edge over a banner", async () => {
-    const title = wrapper(await renderServer(<ListingTitle title="Settings" />))
-    const back = wrapper(
-      await renderServer(
-        <ListingBackLink banner href="/home">
-          Home
-        </ListingBackLink>,
-      ),
-    )
-    expect(back).toBeTruthy()
-    expect(back).not.toBe(title)
+describe('ListingTitle', () => {
+  const classes = async (compact?: boolean) =>
+    (await renderServer(<ListingTitle compact={compact} title="Saved" />)).match(
+      /<h1 class="([^"]+)"/,
+    )?.[1]
+
+  it('draws a page title large, and a community or custom feed name smaller', async () => {
+    expect(await classes()).toBe('title')
+    expect(await classes(true)).toBe('title compact')
   })
 })

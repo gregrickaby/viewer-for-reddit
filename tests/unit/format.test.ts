@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { absoluteTime, compactNumber, isoTime, plural, timeAgo } from '@/lib/format'
+import { absoluteTime, compactNumber, isoTime, plural } from '@/lib/format'
 
 describe('compactNumber', () => {
   it.each([
@@ -20,28 +20,6 @@ describe('compactNumber', () => {
     [1_500_000, '1.5M'],
   ])('%d → %s', (value, expected) => {
     expect(compactNumber(value)).toBe(expected)
-  })
-})
-
-describe('timeAgo', () => {
-  const now = 1_700_000_000_000
-  const ago = (seconds: number) => timeAgo(now / 1000 - seconds, now)
-
-  it.each([
-    [0, 'now'],
-    [59, 'now'],
-    [60, '1m'],
-    [3599, '59m'],
-    [3600, '1h'],
-    [86_400 * 2, '2d'],
-    [86_400 * 45, '1mo'],
-    [86_400 * 800, '2y'],
-  ])('%ds → %s', (seconds, expected) => {
-    expect(ago(seconds)).toBe(expected)
-  })
-
-  it('treats future times as now', () => {
-    expect(ago(-100)).toBe('now')
   })
 })
 

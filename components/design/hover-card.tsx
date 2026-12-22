@@ -127,7 +127,7 @@ export function PersonPreview({
   nsfw?: boolean
   /** Such as `34K karma`. */
   karma: string
-  /** Such as `Joined 6y ago`. */
+  /** Such as `Joined 6 yr. ago`. */
   joined: string
   /** The full date, shown on hover. */
   joinedOn?: string

@@ -16,7 +16,7 @@ import { writeMarkdown } from './write-markdown'
 import { trackWrite } from './writes-in-flight'
 
 interface DesignCommentMenuProps {
-  /** What tells this menu's button from the others, such as `comment by fern, 3h ago`. */
+  /** What tells this menu's button from the others, such as `comment by fern, 3 hr. ago`. */
   about?: string
   /** The comment's id, which the panel ids are built from. */
   id: string

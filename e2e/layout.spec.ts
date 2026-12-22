@@ -391,3 +391,42 @@ test.describe('public page cards', () => {
     }
   }
 })
+
+for (const width of [375, 768, 1280]) {
+  test(`the back link starts at the avatar's left edge at ${width}px`, async ({
+    signedIn: page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 })
+    for (const path of ['/r/pics', '/r/C_Programming', '/user/spez']) {
+      await page.goto(path)
+      const main = page.getByRole('main')
+      await expect(main.getByRole('heading', { level: 1 }).first()).toBeAttached()
+      const back = main.getByRole('link', { name: '← Home' })
+      await expect(back).toBeVisible()
+      // The avatar is the first child of the header's row, beside the name.
+      const avatar = main.locator('h1:visible').locator('xpath=../../*[1]')
+      await expect(avatar).toBeVisible()
+      await expect
+        .poll(async () => (await back.boundingBox())!.x - (await avatar.boundingBox())!.x)
+        .toBe(0)
+    }
+  })
+}
+
+test('plain pages share one title size', async ({ signedIn: page }) => {
+  for (const path of [
+    '/subreddits',
+    '/settings',
+    '/saved',
+    '/active',
+    '/multis',
+    '/multis/one',
+    '/live/e2elivethread1',
+  ]) {
+    await page.goto(path)
+    const title = page.getByRole('main').locator('h1:visible')
+    await expect(title).toHaveCSS('font-size', '32px')
+    await expect(title).toHaveCSS('line-height', '36px')
+    await expect(title).toHaveCSS('font-weight', '700')
+  }
+})

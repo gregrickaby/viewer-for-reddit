@@ -16,7 +16,8 @@ import { LinkPendingHint } from '@/components/islands/link-pending-hint'
 import { TranslateButton } from '@/components/islands/translate-button'
 import { RedditHtml } from '@/components/reddit-html'
 import { formAction } from '@/lib/actions/form-action'
-import { absoluteTime, isoTime, timeAgo } from '@/lib/format'
+import { designTimeAgo } from '@/lib/design-format'
+import { absoluteTime, isoTime } from '@/lib/format'
 import { expandMoreHref, type ThreadQuery } from '@/lib/url-state'
 import type { CommentNode, CommentView, MoreNode } from '@/lib/view-models'
 
@@ -164,7 +165,7 @@ export function ThreadComment({
       more={
         <>
           <DesignCommentMenu
-            about={`comment by ${comment.author ?? '[deleted]'}, ${timeAgo(comment.createdUtc, now)}`}
+            about={`comment by ${comment.author ?? '[deleted]'}, ${designTimeAgo(comment.createdUtc, now)}`}
             editPanelId={canEdit ? editId : null}
             fullname={comment.fullname}
             gone={gone}

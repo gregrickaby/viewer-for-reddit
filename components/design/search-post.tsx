@@ -23,7 +23,7 @@ interface SearchPostProps {
   communitySrc?: string | null
   /** The community's own color for the "r/" icon. */
   communityColor?: string | null
-  /** How long ago the post was made, such as `5d ago`. */
+  /** How long ago the post was made, such as `5 days ago`. */
   time: string
   /** The post's time as `YYYY-MM-DDTHH:mm:ssZ`, for the `time` element. */
   dateTime: string

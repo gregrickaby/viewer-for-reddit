@@ -62,7 +62,7 @@ describe('loadHoverCard', () => {
     expect(getHoverCard).toHaveBeenCalledWith('user', 'spez')
     expect(markup).toContain('u/spez')
     expect(markup).toContain('912K karma')
-    expect(markup).toContain('Joined 19y ago')
+    expect(markup).toContain('Joined 19 yr. ago')
   })
 
   it('says a suspended account is suspended', async () => {

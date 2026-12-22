@@ -23,7 +23,7 @@
   .titleSkeleton {
     display: block;
     inline-size: 12rem;
-    block-size: 24px;
+    block-size: 36px;
   }
 
   .ownerSkeleton {

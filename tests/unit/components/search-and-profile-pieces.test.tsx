@@ -99,7 +99,7 @@ describe('SearchPostRows', () => {
     expect(out).toContain('First')
     expect(out).not.toContain('First again')
     expect(out).toContain('Second')
-    expect(out).toContain('5d ago')
+    expect(out).toContain('>5 days ago</time>')
   })
 
   it('says "just now" for a new post and leaves a hidden score out', async () => {

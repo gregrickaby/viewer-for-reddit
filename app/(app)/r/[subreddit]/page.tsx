@@ -25,9 +25,7 @@ function CommunityTop({
 }: Pick<PageProps<'/r/[subreddit]'>, 'params'> & { details: Promise<SubredditView> }) {
   return (
     <>
-      <ListingBackLink banner href="/home">
-        Home
-      </ListingBackLink>
+      <ListingBackLink href="/home">Home</ListingBackLink>
       <FeedError title="Couldn't load this community">
         <Suspense
           fallback={

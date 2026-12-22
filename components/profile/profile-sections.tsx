@@ -126,11 +126,7 @@ export function ProfileTopFallback() {
 }
 
 export function ProfileBackLink() {
-  return (
-    <ListingBackLink banner href="/home">
-      Home
-    </ListingBackLink>
-  )
+  return <ListingBackLink href="/home">Home</ListingBackLink>
 }
 
 /** Name, Follow, Karma, Reddit Age and the bio: a side panel from 768px, a folded box under it. */

@@ -9,22 +9,6 @@ export function compactNumber(value: number): string {
   return Math.abs(value) < 1000 ? String(value) : compact.format(value)
 }
 
-const UNITS: Array<[limit: number, seconds: number, suffix: string]> = [
-  [60 * 60, 60, 'm'],
-  [60 * 60 * 24, 60 * 60, 'h'],
-  [60 * 60 * 24 * 30, 60 * 60 * 24, 'd'],
-  [60 * 60 * 24 * 365, 60 * 60 * 24 * 30, 'mo'],
-  [Number.POSITIVE_INFINITY, 60 * 60 * 24 * 365, 'y'],
-]
-
-/** Short relative age, like Reddit's: now, 5m, 3h, 2d, 4mo, 2y. */
-export function timeAgo(utcSeconds: number, nowMs: number): string {
-  const elapsed = Math.max(0, Math.floor(nowMs / 1000 - utcSeconds))
-  if (elapsed < 60) return 'now'
-  const [, seconds, suffix] = UNITS.find(([limit]) => elapsed < limit)!
-  return `${Math.floor(elapsed / seconds)}${suffix}`
-}
-
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 /**

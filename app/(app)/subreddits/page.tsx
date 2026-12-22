@@ -94,7 +94,7 @@ export default function SubscriptionsPage({ searchParams }: PageProps<'/subreddi
     <PageTransition>
       <div className={styles.page}>
         <ListingBackLink href="/home">Home</ListingBackLink>
-        <ListingTitle large title="Subscriptions" />
+        <ListingTitle title="Subscriptions" />
         <PhoneLinks />
         <FeedError title="Couldn't load your subscriptions">
           <Suspense
