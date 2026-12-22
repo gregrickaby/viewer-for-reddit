@@ -167,8 +167,11 @@ export async function SearchResults({ searchParams }: Pick<PageProps<'/search'>,
     )
   }
 
-  const tab = pick(SEARCH_TABS, params.tab)
   const query = parseFeedQuery(params, SORTS)
+  // Search once listed only communities, so an old next or previous link has their cursor and no tab.
+  const oldCommunities =
+    params.tab === undefined && (query.after ?? query.before)?.startsWith('t5_')
+  const tab = oldCommunities ? 'communities' : pick(SEARCH_TABS, params.tab)
   let found: Found
   try {
     found = await readResults(q, tab, query)

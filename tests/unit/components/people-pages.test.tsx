@@ -350,6 +350,20 @@ describe('second pages of search results', () => {
     expect(queryOf(call)).toMatchObject({ q: 'fern', after: 't3_prev', count: 25 })
   })
 
+  it.each(['after', 'before'])(
+    'opens an old community page link, which has a t5 %s cursor and no tab, on Communities',
+    async (cursor) => {
+      world.communities = listing('t5', [])
+      await renderSearch({ q: 'fern', [cursor]: 't5_prev', count: '25' })
+
+      expect(queryOf(callsTo('/subreddits/search')[0])).toMatchObject({
+        q: 'fern',
+        [cursor]: 't5_prev',
+      })
+      expect(callsTo('/search')).toHaveLength(0)
+    },
+  )
+
   it('sends the cursor for the next page of people results', async () => {
     world.people = listing('t2', [account('fernfan')])
     const out = await renderSearch({ q: 'fern', tab: 'people', after: 't2_prev', count: '25' })
