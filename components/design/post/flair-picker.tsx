@@ -106,8 +106,8 @@ export function FlairPicker({
         {status === 'sign-in' ? (
           <>
             <MenuPanelText>
-              To add flair, sign in again. Reddit asks for one more permission, and your current
-              sign-in doesn&apos;t include it.
+              To add flair, sign in again. Reddit asks for new permissions, and your current sign-in
+              doesn&apos;t include them.
             </MenuPanelText>
             <MenuPanelFooter>
               <ButtonLink href={signInHref ?? '/api/auth/login'}>Sign in again</ButtonLink>

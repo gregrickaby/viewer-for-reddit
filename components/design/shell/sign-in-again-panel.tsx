@@ -3,7 +3,7 @@
 import { Button, ButtonLink } from '@/components/design/ui/button'
 import { MenuPanel, MenuPanelFooter, MenuPanelText } from '@/components/design/ui/menu-panel'
 
-/** What the reader tried to do. Reddit asks for a permission that earlier sign-ins don't have. */
+/** What the reader tried to do. Reddit asks for permissions that earlier sign-ins don't have. */
 type SignInAgainAction = 'hide' | 'report'
 
 interface SignInAgainBodyProps {
@@ -33,7 +33,7 @@ export function SignInAgainBody({
   return (
     <>
       <MenuPanelText>
-        {`To ${action} ${noun}, sign in again. Reddit asks for one more permission, and your current sign-in doesn't include it.`}
+        {`To ${action} ${noun}, sign in again. Reddit asks for new permissions, and your current sign-in doesn't include them.`}
       </MenuPanelText>
       <MenuPanelFooter>
         <Button autoFocus popoverTarget={id} popoverTargetAction="hide" variant="secondary">

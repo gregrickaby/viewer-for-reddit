@@ -6,8 +6,10 @@ import { env } from '@/lib/env'
 
 /**
  * Every scope the app uses is requested at sign-in. A sign-in made before a scope was added
- * lacks it, and the reader signs in again when they reach a feature that needs it (Hide and
- * Report need `report`).
+ * lacks it. Hide and Report (`report`) and picking flair (`flair`) then ask the reader to sign in
+ * again. Comment authors' pictures (`privatemessages`) and sidebar widgets (`structuredstyles`)
+ * are left out. Reddit requires `privatemessages` to read those pictures
+ * (`lib/reddit/avatars.ts`); the app never reads or sends messages.
  */
 export const SCOPES = [
   'identity',
