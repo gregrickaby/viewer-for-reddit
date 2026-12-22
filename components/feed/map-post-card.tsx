@@ -172,7 +172,10 @@ function slideOf(
         alt: item.caption ?? `${post.title}, image ${index + 1} of ${count}`,
         height,
         src: media.image.src,
-        srcSet: media.image.cardSrcSet || undefined,
+        srcSet:
+          (layout === 'post'
+            ? (media.image.fullSrcSet ?? media.image.srcSet)
+            : media.image.cardSrcSet) || undefined,
         width,
       },
       key,
@@ -219,7 +222,10 @@ function contentOf(
           height,
           priority: eager,
           src: media.image.src,
-          srcSet: media.image.cardSrcSet || undefined,
+          srcSet:
+            (layout === 'post'
+              ? (media.image.fullSrcSet ?? media.image.srcSet)
+              : media.image.cardSrcSet) || undefined,
           width,
         },
       }

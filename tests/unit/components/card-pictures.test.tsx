@@ -58,6 +58,16 @@ describe('an image post', () => {
     expect(images.map((img) => img.getAttribute('sizes'))).toEqual([POST, POST])
   })
 
+  it('offers the post page the full set, while a feed card keeps the card set', () => {
+    const cardSrcSet = `${BASE}1080 1080w`
+    const image = { ...picture, cardSrcSet, fullSrcSet: SRC_SET }
+    // The imageSet helper has no separate full set, so start from one that does.
+    const post = imagesOf(card({ type: 'image', image }, { layout: 'post' }))
+    for (const img of post) expect(img.getAttribute('srcset')).toBe(SRC_SET)
+    const feed = imagesOf(card({ type: 'image', image }))
+    for (const img of feed) expect(img.getAttribute('srcset')).toBe(cardSrcSet)
+  })
+
   it('loads the first picture at once and its backdrop lazily', () => {
     const [backdrop, photo] = imagesOf(card({ type: 'image', image: picture }, { priority: true }))
     expect(photo!.getAttribute('loading')).toBe('eager')

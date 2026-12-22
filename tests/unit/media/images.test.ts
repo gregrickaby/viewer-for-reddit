@@ -45,4 +45,14 @@ describe('the pictures a card offers', () => {
     const cut = imageSet(sized(3000, 9000), [sized(640, 1920), sized(1080, 2160)])!
     expect(widths(cut.cardSrcSet)).toEqual([640, 3000])
   })
+
+  it('offers the source on the post page, still without cropped previews', () => {
+    const image = imageSet(sized(3000, 2000), [sized(640, 427), sized(1080, 720)])!
+    expect(widths(image.fullSrcSet!)).toEqual([640, 1080, 3000])
+    const tall = previews.find(({ source }) => source.height > source.width * 2)!
+    const imageTall = previewImageSet(tall)!
+    expect(widths(imageTall.fullSrcSet!)).toEqual([tall.source.width])
+    const cut = imageSet(sized(3000, 9000), [sized(640, 1920), sized(1080, 2160)])!
+    expect(widths(cut.fullSrcSet!)).toEqual([640, 3000])
+  })
 })

@@ -33,6 +33,7 @@ export function imageSet(
     src,
     srcSet: srcSet([...resolutions, source], hosts),
     cardSrcSet: srcSet(cardRenditions(source, resolutions, hosts), hosts),
+    fullSrcSet: srcSet([...wholeRenditions(source, resolutions), source], hosts),
     width: source.width,
     height: source.height,
     blurred: blurredSet(blurred),
@@ -105,13 +106,18 @@ function cardRenditions(
   resolutions: readonly Rendition[],
   hosts: readonly string[],
 ): Rendition[] {
-  const whole = resolutions.filter(
-    ({ width, height }) => Math.abs(height - (width * source.height) / source.width) <= 1,
-  )
+  const whole = wholeRenditions(source, resolutions)
   const capped = whole.some(
     ({ url, width }) => width === MAX_CARD_WIDTH && safeMediaUrl(url, hosts),
   )
   return capped ? whole.filter(({ width }) => width <= MAX_CARD_WIDTH) : [...whole, source]
+}
+
+/** Previews that show the source's whole shape, leaving out Reddit's crops. */
+function wholeRenditions(source: Rendition, resolutions: readonly Rendition[]): Rendition[] {
+  return resolutions.filter(
+    ({ width, height }) => Math.abs(height - (width * source.height) / source.width) <= 1,
+  )
 }
 
 function srcSet(
