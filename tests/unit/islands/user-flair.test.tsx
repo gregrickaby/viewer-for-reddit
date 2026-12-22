@@ -137,11 +137,13 @@ describe('UserFlairControl', () => {
     saveUserFlair.mockImplementation(async () => redirect('/api/auth/signout?reason=expired'))
     draw()()
     await screen.findByRole('radio', { name: 'Fan', hidden: true })
+    const panel = document.querySelector('[popover]')!
+    vi.spyOn(panel, 'matches').mockReturnValue(false)
     press('Clear Flair')
     await waitFor(() =>
       expect(caught).toHaveBeenCalledWith(expect.objectContaining({ message: 'NEXT_REDIRECT' })),
     )
-    expect(document.body.textContent).not.toContain("Couldn't save your flair")
+    expect(toast).not.toHaveBeenCalled()
   })
 
   it('reads again after a dropped connection', async () => {

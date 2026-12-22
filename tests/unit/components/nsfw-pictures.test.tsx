@@ -28,7 +28,6 @@ vi.mock('@/app/actions/subscriptions', () => ({ setSubscription: vi.fn() }))
 vi.mock('@/app/actions/multis', () => ({ setMembership: vi.fn(), createMultiForm: vi.fn() }))
 vi.mock('@/components/feed/listing-feed', () => ({
   ListingFeed: ({ header }: { header: ReactNode }) => header,
-  ListingTitle: () => null,
 }))
 vi.mock('next/navigation', () => ({
   usePathname: () => '/home',
