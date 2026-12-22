@@ -119,6 +119,19 @@ export const Refused = meta.story({
   },
 })
 
+/** @summary a change on its way: the form is busy and its buttons are off */
+export const Saving = meta.story({
+  tags: ['!dev', '!autodocs', '!manifest'],
+  args: { children: form({ pending: true }) },
+  play: async ({ canvas, canvasElement }) => {
+    await openMenu(canvasElement)
+    const apply = canvas.getByRole('button', { name: 'Apply' })
+    await waitFor(() => expect(apply).toBeVisible())
+    await expect(apply).toBeDisabled()
+    await expect(apply.closest('form')).toHaveAttribute('aria-busy', 'true')
+  },
+})
+
 /** @summary flairs that couldn't be read, or none to pick */
 export const Unavailable = meta.story({
   tags: ['!dev', '!autodocs', '!manifest'],
