@@ -4,7 +4,7 @@ import { CommunityRow } from '@/components/design/community/community-row'
 import { PersonRow } from '@/components/design/people/person-row'
 import { SearchPost } from '@/components/design/search/search-post'
 import sections from '@/components/design/search/search-section.module.css'
-import { mapCompactCard } from '@/components/feed/map-post-card'
+import { mapCompactCard, thumbnailOf } from '@/components/feed/map-post-card'
 import { previewText } from '@/components/feed/preview-text'
 import { SubscribeButton } from '@/components/islands/subscribe-button'
 import { AddToMultiMenu } from '@/components/multi/add-to-multi-menu'
@@ -31,7 +31,8 @@ export function SearchPostRows({
   })
 
   return posts.map((post) => {
-    const { gate, thumb } = mapCompactCard(post, { blurNsfw, now })
+    const { gate } = mapCompactCard(post, { blurNsfw, now })
+    const thumb = post.removal === null ? thumbnailOf(post) : null
     return (
       <SearchPost
         commentCount={post.numComments}
