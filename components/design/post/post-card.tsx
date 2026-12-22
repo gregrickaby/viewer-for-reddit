@@ -68,6 +68,12 @@ interface PostCardBaseProps {
    * 88px cover as the preview. The page gives it as a slot, such as `FormattedText`.
    */
   body?: ReactNode
+  /**
+   * The Translate control of a post with no text, in the `post` layout only: below the content
+   * and above the action row, outside any cover. A post with text puts it in `body`, under the
+   * text. Left out with `removal`.
+   */
+  translate?: ReactNode
   /** The vote pill. */
   vote: ReactNode
   /**
@@ -668,6 +674,7 @@ export function PostCard(props: PostCardProps) {
     spoiler = false,
     time,
     title,
+    translate,
     vote,
   } = props
   const postLayout = layout === 'post'
@@ -677,7 +684,7 @@ export function PostCard(props: PostCardProps) {
   const cross = crosspost && !removal ? crosspost : null
   const ownTitleDrawn = postLayout || !cross || cross.title.trim() !== title.trim()
   const heading = postLayout ? (
-    <h1 className={styles.title} id={titleId}>
+    <h1 className={styles.title} data-translate="" id={titleId}>
       {title}
     </h1>
   ) : ownTitleDrawn ? (
@@ -908,6 +915,8 @@ export function PostCard(props: PostCardProps) {
           <div className={styles.postBody}>{body}</div>
         </Gate>
       ) : null}
+
+      {postLayout && !removal ? translate : null}
 
       <footer className={styles.actions} data-long={commentCount.length > 4 || undefined}>
         {vote}
