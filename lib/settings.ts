@@ -2,7 +2,7 @@ import 'server-only'
 
 import { cookies } from 'next/headers'
 
-import { THEME_COOKIE } from '@/lib/theme-cookie'
+import { isTheme, THEME_COOKIE, type Theme } from '@/lib/theme-cookie'
 
 /*
  * Device preferences: one-year cookies, independent of the
@@ -12,9 +12,6 @@ import { THEME_COOKIE } from '@/lib/theme-cookie'
 export const BLUR_COOKIE = 'rv_blur_nsfw'
 export const FEED_VIEW_COOKIE = 'rv_feed_view'
 
-const THEMES = ['system', 'light', 'dark'] as const
-export type Theme = (typeof THEMES)[number]
-
 export const FEED_VIEWS = ['card', 'compact'] as const
 export type FeedView = (typeof FEED_VIEWS)[number]
 
@@ -22,10 +19,6 @@ export interface Settings {
   theme: Theme
   blurNsfw: boolean
   feedView: FeedView
-}
-
-export function isTheme(value: unknown): value is Theme {
-  return THEMES.some((theme) => theme === value)
 }
 
 function isFeedView(value: unknown): value is FeedView {

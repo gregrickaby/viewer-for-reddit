@@ -3,8 +3,7 @@
 import { useEffect, useRef } from 'react'
 
 import { ThemeChoice } from '@/components/design/settings/theme-choice'
-import { isTheme, type Theme } from '@/lib/settings'
-import { SETTINGS_MAX_AGE, THEME_COOKIE } from '@/lib/theme-cookie'
+import { isTheme, SETTINGS_MAX_AGE, THEME_COOKIE, type Theme } from '@/lib/theme-cookie'
 
 const THEME_EVENT = 'rv:theme'
 

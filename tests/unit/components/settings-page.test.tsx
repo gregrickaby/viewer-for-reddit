@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as Settings from '@/lib/settings'
+import type { Theme } from '@/lib/theme-cookie'
 import { renderServer } from '@/tests/helpers/render-server'
 
 const state = {
-  settings: { theme: 'system' as Settings.Theme, blurNsfw: false, feedView: 'card' as const },
+  settings: { theme: 'system' as Theme, blurNsfw: false, feedView: 'card' as const },
 }
 vi.mock('@/lib/settings', async (importOriginal) => ({
   ...(await importOriginal<typeof Settings>()),
