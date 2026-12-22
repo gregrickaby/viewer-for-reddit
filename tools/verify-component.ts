@@ -37,7 +37,10 @@ try {
 const storyFiles = list('components/design', '.stories.tsx').filter(
   (file) => !file.includes('/story/'),
 )
-const testFiles = list('tests/unit/design', '.test.tsx')
+const testFiles = [
+  ...list('tests/unit/design', '.test.tsx'),
+  ...list('tests/unit/design', '.test.ts'),
+]
 // The helpers in story/ count too: story files reach components through them.
 const sources = Object.fromEntries(
   [

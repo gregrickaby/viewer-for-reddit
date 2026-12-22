@@ -3,8 +3,9 @@ import { defineConfig, devices } from '@playwright/test'
 /*
  * End-to-end tests: a production build of the app talking
  * to the mock Reddit server (e2e/mock-reddit/server.ts). Runs over plain HTTP
- * on localhost, which browsers treat as a secure context, so the app's Secure
- * cookies still work.
+ * on localhost, which Chromium treats as a secure context, so the app's Secure
+ * cookies still work there. WebKit drops them, so it signs in through
+ * `signInWithoutSecure` (e2e/fixtures.ts).
  */
 
 const APP_PORT = 3100
@@ -26,6 +27,12 @@ export const appEnv = {
   DD_API_KEY: '',
   USER_AGENT: 'web-app:viewer-for-reddit:e2e (by u/fixture_user)',
 }
+
+/*
+ * A server already on a port may be from another checkout or an older build, so reusing one is
+ * asked for: `E2E_REUSE_SERVER=1`.
+ */
+const reuseExistingServer = Boolean(process.env.E2E_REUSE_SERVER)
 
 export default defineConfig({
   testDir: './e2e',
@@ -53,7 +60,7 @@ export default defineConfig({
       command: `npx tsx e2e/mock-reddit/server.ts`,
       url: `${MOCK_URL}/__mock/state`,
       env: { MOCK_REDDIT_PORT: String(MOCK_PORT) },
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer,
       stdout: 'pipe',
     },
     {
@@ -61,7 +68,7 @@ export default defineConfig({
       url: APP_URL,
       env: appEnv,
       timeout: 300_000,
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer,
       stdout: 'pipe',
     },
   ],

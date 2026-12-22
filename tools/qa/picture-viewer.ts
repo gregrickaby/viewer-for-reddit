@@ -31,6 +31,8 @@ import {
   type Page,
 } from '@playwright/test'
 
+import { signInWithoutSecure } from '@/e2e/fixtures'
+
 const [app = 'http://localhost:3100', out = 'test-results/qa'] = process.argv.slice(2)
 const origin = new URL(app).origin
 const PLACEHOLDER = readFileSync(path.join(process.cwd(), 'public/social-share.png'))
@@ -121,9 +123,13 @@ async function openPage(browser: Browser, combo: Combo, requested: string[]) {
     if (new URL(response.url()).origin === origin && response.status() >= 400)
       combo.errors.push(`${response.status()} ${response.url()}`)
   })
-  await page.goto('/')
-  await page.getByRole('button', { name: 'Sign in with Reddit' }).first().click()
-  await page.waitForURL('**/home')
+  // WebKit drops the session cookies the sign-in sets over http://localhost.
+  if (combo.type === webkit) await signInWithoutSecure(page, context.request, app)
+  else {
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Sign in with Reddit' }).first().click()
+    await page.waitForURL('**/home')
+  }
   await card(page, PHOTO_ID).waitFor()
   return page
 }

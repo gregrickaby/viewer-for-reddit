@@ -8,10 +8,11 @@
  * Starts the mock Reddit on port 4058 and `next dev` on port 3158. Prints each
  * hydration warning, then `ok` or the number of warnings.
  */
-import { spawn, type ChildProcess } from 'node:child_process'
 import { webkit } from '@playwright/test'
 
+import { signInWithoutSecure } from '@/e2e/fixtures'
 import { appEnv } from '@/playwright.config'
+import { start, stopAll, waitFor } from '@/tools/lib/servers'
 
 const APP_PORT = 3158
 const MOCK_PORT = 4058
@@ -19,46 +20,6 @@ const APP_URL = `http://localhost:${APP_PORT}`
 const MOCK_URL = `http://localhost:${MOCK_PORT}`
 const THREAD = '/r/pics/comments/e2elive/game_thread?sort=new'
 const WIDTHS = [375, 768, 1280]
-
-const children: ChildProcess[] = []
-
-/** Starts a server. The promise rejects with its stderr if it exits early. */
-function start(command: string, args: string[], env: NodeJS.ProcessEnv): Promise<never> {
-  const child = spawn(command, args, { env, stdio: ['ignore', 'ignore', 'pipe'], detached: true })
-  children.push(child)
-  let stderr = ''
-  child.stderr?.on('data', (chunk: Buffer) => {
-    stderr = (stderr + chunk.toString()).slice(-2000)
-  })
-  return new Promise((_, reject) => {
-    child.on('exit', (code) =>
-      reject(new Error(`${command} ${args.join(' ')} exited (${code}):\n${stderr}`)),
-    )
-  })
-}
-
-function stopAll() {
-  for (const child of children) {
-    try {
-      if (child.pid) process.kill(-child.pid, 'SIGTERM')
-    } catch {
-      // already gone
-    }
-  }
-}
-
-async function waitFor(url: string, timeoutMs: number) {
-  const until = Date.now() + timeoutMs
-  while (Date.now() < until) {
-    try {
-      if ((await fetch(url)).status < 500) return
-    } catch {
-      // not up yet
-    }
-    await new Promise((resolve) => setTimeout(resolve, 500))
-  }
-  throw new Error(`${url} did not answer within ${timeoutMs / 1000}s`)
-}
 
 async function main() {
   for (const signal of ['SIGINT', 'SIGTERM'] as const) {
@@ -99,9 +60,7 @@ async function main() {
         const diff = text.split('\n').filter((line) => /^\s*[-+]\s/.test(line))
         warnings.push(`${width}px: ${text.split('\n')[0]}\n${diff.slice(0, 6).join('\n')}`)
       })
-      await page.goto(APP_URL)
-      await page.getByRole('button', { name: 'Sign in with Reddit' }).first().click()
-      await page.waitForURL('**/home', { timeout: 120_000 })
+      await signInWithoutSecure(page, page.context().request, APP_URL)
       await page.goto(`${APP_URL}${THREAD}`)
       await page.locator('#comments time[datetime]').first().waitFor({ timeout: 120_000 })
       // Hydration warnings arrive after the page has painted.

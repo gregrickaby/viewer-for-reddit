@@ -91,6 +91,12 @@ describe('component files', () => {
     ])
     expect(testFilesFor('nothing', tests)).toEqual([])
   })
+
+  it('finds the tests that are not components too, such as those of a stylesheet', () => {
+    const styles = ['tests/unit/design/ui/menu-panel-css.test.ts']
+    expect(testFilesFor('menu-panel', styles)).toEqual(styles)
+    expect(componentNames([], styles)).toEqual(['menu-panel-css'])
+  })
 })
 
 describe('storiesFor', () => {

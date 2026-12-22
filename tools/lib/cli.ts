@@ -5,7 +5,7 @@
  */
 
 const STORY_SUFFIX = '.stories.tsx'
-const TEST_SUFFIX = '.test.tsx'
+const TEST_SUFFIX = /\.test\.tsx?$/
 
 export interface VerifyComponentArgs {
   name: string
@@ -74,7 +74,7 @@ export function componentNames(storyFiles: string[], testFiles: string[]): strin
   return [...names].sort()
 }
 
-/** The unit test files of a component: `<name>.test.tsx` and `<name>-*.test.tsx`. */
+/** The unit test files of a component: `<name>.test.ts(x)` and `<name>-*.test.ts(x)`. */
 export function testFilesFor(name: string, testFiles: string[]): string[] {
   return testFiles.filter((file) => {
     const base = baseName(file, TEST_SUFFIX)
@@ -82,7 +82,7 @@ export function testFilesFor(name: string, testFiles: string[]): string[] {
   })
 }
 
-function baseName(file: string, suffix: string): string {
+function baseName(file: string, suffix: string | RegExp): string {
   return (file.split('/').pop() as string).replace(suffix, '')
 }
 

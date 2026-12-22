@@ -10,6 +10,8 @@ import { mkdirSync } from 'node:fs'
 import path from 'node:path'
 import { chromium, webkit, type Browser, type BrowserType } from '@playwright/test'
 
+import { signInWithoutSecure } from '@/e2e/fixtures'
+
 const [app = 'http://localhost:3100', out = 'test-results/qa'] = process.argv.slice(2)
 const POSTS = 'ol[role="list"] > li:has(> div > article[aria-labelledby])'
 const results: string[] = []
@@ -42,9 +44,13 @@ async function openFeed(browser: Browser, colorScheme: 'light' | 'dark', width: 
     if (response.url().startsWith(app) && response.status() >= 400)
       problems.push(`${response.status()} ${response.url()}`)
   })
-  await page.goto('/')
-  await page.getByRole('button', { name: 'Sign in with Reddit' }).first().click()
-  await page.waitForURL('**/home')
+  // WebKit drops the session cookies the sign-in sets over http://localhost.
+  if (browser.browserType() === webkit) await signInWithoutSecure(page, context.request, app)
+  else {
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Sign in with Reddit' }).first().click()
+    await page.waitForURL('**/home')
+  }
   await page.locator(POSTS).first().waitFor()
   return page
 }
