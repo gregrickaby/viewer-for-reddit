@@ -1,7 +1,7 @@
 # 0005. Install, self-update and the offline screen
 
 - Date: 2026-12-21
-- Status: Proposed
+- Status: Accepted
 
 ## Context
 
