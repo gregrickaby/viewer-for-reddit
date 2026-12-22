@@ -1,7 +1,7 @@
 'use client'
 
 import Image from 'next/image'
-import { useState } from 'react'
+import { useState, type KeyboardEvent } from 'react'
 
 import type { FlairProps } from '@/components/design/people/author-marks'
 import { Button, ButtonLink } from '@/components/design/ui/button'
@@ -62,6 +62,13 @@ export function FlairName({ choice: { parts, text } }: { choice: FlairChoice }) 
       part.text
     ),
   )
+}
+
+/** Enter on a flair field is done with the panel, not with the post. */
+function closeOnEnter(event: KeyboardEvent<HTMLInputElement>) {
+  if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
+  event.preventDefault()
+  event.currentTarget.closest<HTMLElement>('[popover]')?.hidePopover()
 }
 
 /**
@@ -128,6 +135,7 @@ export function FlairPicker({
                     label="No flair"
                     name="flairId"
                     onChange={() => setPicked('')}
+                    onKeyDown={closeOnEnter}
                     value=""
                   />
                 )}
@@ -138,6 +146,7 @@ export function FlairPicker({
                     label={<FlairName choice={choice} />}
                     name="flairId"
                     onChange={() => setPicked(choice.id)}
+                    onKeyDown={closeOnEnter}
                     value={choice.id}
                   />
                 ))}
@@ -153,12 +162,7 @@ export function FlairPicker({
                   label="Flair text"
                   maxLength={FLAIR_TEXT_MAX}
                   name="flairText"
-                  // Enter here is done with the words, not with the post.
-                  onKeyDown={(event) => {
-                    if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
-                    event.preventDefault()
-                    event.currentTarget.closest<HTMLElement>('[popover]')?.hidePopover()
-                  }}
+                  onKeyDown={closeOnEnter}
                 />
               </div>
             ) : null}

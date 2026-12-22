@@ -19,4 +19,19 @@ describe('sendOnce', () => {
     expect(send).toHaveBeenCalledTimes(3)
     vi.useRealTimers()
   })
+
+  it('keeps a send that has not settled when a post is deleted', async () => {
+    let finish: (value: string) => void = () => {}
+    const send = vi.fn(() => new Promise<string>((resolve) => (finish = resolve)))
+    const first = sendOnce('spez', 'video', send)
+    forgetSentPosts('spez')
+    expect(sendOnce('spez', 'video', send)).toBe(first)
+    expect(send).toHaveBeenCalledOnce()
+    finish('sent')
+    await first
+    forgetSentPosts('spez')
+    void sendOnce('spez', 'video', send)
+    expect(send).toHaveBeenCalledTimes(2)
+    finish('sent')
+  })
 })

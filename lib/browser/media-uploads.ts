@@ -108,7 +108,12 @@ export interface Uploads {
   retry(id: string): void
   /** The reader's own picture for a video. */
   setPoster(file: File): void
-  clear(): void
+  /** Removes the files with these ids, or all of them. */
+  clear(ids?: string[]): void
+  /** Whether every file of `other` has been here, even one removed since. */
+  has(other: Uploads): boolean
+  /** Adds the files of `other` that aren't here. If one breaks a limit, none are added. */
+  merge(other: Uploads, allowed: Allowed): void
   /** The form's tab, which travels with the files to another community. */
   tab(): PostKind | undefined
   setTab(tab: PostKind): void
@@ -116,6 +121,11 @@ export interface Uploads {
 
 /** Shared, so files from two forms never share an id. */
 let count = 0
+
+/** The same file chosen twice has the same one. */
+function print({ name, size, lastModified, type }: File): string {
+  return JSON.stringify([name, size, lastModified, type])
+}
 
 export function createUploads({
   prepare,
@@ -133,6 +143,7 @@ export function createUploads({
   const listeners = new Set<() => void>()
   const waiting: (() => Promise<void>)[] = []
   const controllers = new Map<string, AbortController>()
+  const seen = new Set<string>()
 
   function set(change: Partial<UploadsState>) {
     state = { ...state, ...change }
@@ -281,6 +292,7 @@ export function createUploads({
         .join(' ')
       set({ items: [...state.items, ...added], rejected, announcement })
       for (const item of added) {
+        seen.add(print(item.file))
         upload(item.id)
         if (item.kind === 'video') void uploadPoster(() => frame(item.file), false)
       }
@@ -322,11 +334,33 @@ export function createUploads({
       set({ rejected: [] })
       void uploadPoster(() => Promise.resolve(file), true)
     },
-    clear() {
+    clear(ids) {
+      const left = ids ? state.items.filter((item) => !ids.includes(item.id)) : []
+      // Files added since stay, and so does their work.
+      if (left.length) return set({ items: left, rejected: [] })
       posterTurn += 1
       waiting.length = 0
       for (const controller of controllers.values()) controller.abort()
       set(EMPTY)
+    },
+    has: (other) => other.get().items.every((item) => seen.has(print(item.file))),
+    merge(other, allowed) {
+      const here = new Set(state.items.map((item) => print(item.file)))
+      const added: UploadItem[] = []
+      const rejected: string[] = []
+      for (const item of other.get().items) {
+        if (here.has(print(item.file))) continue
+        const reason = refusal(item.file, [...state.items, ...added], allowed)
+        if (reason) rejected.push(reason)
+        else added.push(item.status === 'uploading' ? { ...item, progress: 0 } : item)
+      }
+      if (rejected.length) return set({ rejected, announcement: rejected.join(' ') })
+      set({ items: [...state.items, ...added], rejected })
+      for (const item of added) {
+        seen.add(print(item.file))
+        // Its progress is reported to the other set, so this one sends it for itself.
+        if (item.status === 'uploading') upload(item.id)
+      }
     },
   }
 }

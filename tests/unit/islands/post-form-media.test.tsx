@@ -285,3 +285,136 @@ describe('a kept form', () => {
     expect(hide).toHaveBeenCalled()
   })
 })
+
+describe('the flair radios', () => {
+  const choices = [{ id: 'a', text: 'Fan', editable: false }]
+
+  it('close the panel on Enter, keep the choice and do not post', () => {
+    const hide = vi.fn()
+    render(
+      <PostForm flair={{ status: 'ready', required: false, choices }} picker={picker} sr="pics" />,
+    )
+    const radio = screen.getByRole<HTMLInputElement>('radio', { name: 'Fan', hidden: true })
+    fireEvent.click(radio)
+    Object.assign(radio.closest('[popover]')!, { hidePopover: hide })
+    expect(fireEvent.keyDown(radio, { key: ' ' })).toBe(true)
+    expect(fireEvent.keyDown(radio, { key: 'ArrowDown' })).toBe(true)
+    expect(hide).not.toHaveBeenCalled()
+    expect(fireEvent.keyDown(radio, { key: 'Enter' })).toBe(false)
+    expect(hide).toHaveBeenCalledOnce()
+    expect(radio.checked).toBe(true)
+    const done = screen.getByRole('button', { name: 'Done', hidden: true })
+    expect(fireEvent.keyDown(done, { key: 'Enter' })).toBe(true)
+  })
+})
+
+describe('two kept forms', () => {
+  type Community = 'pics' | 'aww'
+
+  function kept(allowed = files) {
+    const pages = (shown: Community) => (
+      <>
+        <Activity mode={shown === 'pics' ? 'visible' : 'hidden'}>
+          <PostForm
+            files={allowed}
+            picker={
+              <>
+                <Link href="/r/aww/submit">to aww</Link>
+                <Link href="/r/pics/submit">stay on pics</Link>
+              </>
+            }
+            sr="pics"
+          />
+        </Activity>
+        <Activity mode={shown === 'aww' ? 'visible' : 'hidden'}>
+          <PostForm files={allowed} picker={<Link href="/r/pics/submit">to pics</Link>} sr="aww" />
+        </Activity>
+      </>
+    )
+    const view = render(pages('pics'))
+    return (name: Community) => act(async () => view.rerender(pages(name)))
+  }
+
+  /** Chooses in the form on screen. */
+  async function pick(shown: Community, ...chosen: File[]) {
+    fireEvent.click(tab('Images & Video'))
+    const inputs = screen.getAllByLabelText('Add images or video', { selector: 'input' })
+    await act(async () => {
+      fireEvent.change(inputs[shown === 'pics' ? 0 : inputs.length - 1]!, {
+        target: { files: chosen },
+      })
+    })
+    await act(async () => {})
+  }
+
+  const follow = (name: string, init?: object) =>
+    fireEvent.click(screen.getByRole('link', { name }), init)
+  const has = (name: string) => screen.queryAllByRole('button', { name: `Remove ${name}` }).length
+
+  it("adds the carried files to a form's own, each once", async () => {
+    const show = kept()
+    const same = image('same.png')
+    await show('aww')
+    await pick('aww', image('a.png'), same)
+    await show('pics')
+    await pick('pics', image('b.png'), same)
+    follow('to aww')
+    await show('aww')
+    expect([has('a.png'), has('b.png'), has('same.png')]).toEqual([1, 1, 1])
+    follow('to pics')
+    await show('pics')
+    expect([has('a.png'), has('b.png'), has('same.png')]).toEqual([1, 1, 1])
+  })
+
+  it("keeps a form's own files, and says why, when both sets break a limit", async () => {
+    const show = kept({ ...files, galleries: false })
+    await show('aww')
+    await pick('aww', image('a.png'))
+    await show('pics')
+    await pick('pics', image('b.png'))
+    follow('to aww')
+    await show('aww')
+    expect([has('a.png'), has('b.png')]).toEqual([1, 0])
+    expect(screen.getAllByText('b.png: only one image is allowed here.').length).toBeGreaterThan(0)
+    follow('to pics')
+    await show('pics')
+    expect([has('a.png'), has('b.png')]).toEqual([0, 1])
+  })
+
+  it.each([
+    ['its own community', 'stay on pics', {}],
+    ['another with a modifier', 'to aww', { metaKey: true }],
+    ['another with Shift', 'to aww', { shiftKey: true }],
+  ])('carries nothing on a press on %s', async (_, link, init) => {
+    const show = kept()
+    await show('aww')
+    fireEvent.change(title(), { target: { value: 'On aww' } })
+    await show('pics')
+    fireEvent.change(title(), { target: { value: 'On pics' } })
+    follow(link, init)
+    await show('aww')
+    expect(title().value).toBe('On aww')
+  })
+
+  it('clears only the files it sent when a post left behind turns out to be processing', async () => {
+    let finish: (state: PostFormState) => void = () => {}
+    createPost.mockImplementation(() => new Promise((resolve) => (finish = resolve)))
+    const show = kept()
+    fireEvent.change(title(), { target: { value: 'T' } })
+    await pick('pics', image('a.png'))
+    await act(async () => submit())
+    follow('to aww')
+    await show('aww')
+    await pick('aww', image('b.png'))
+    await act(async () => finish({ ok: true, processing: true, href: '/user/me?tab=submitted' }))
+    fireEvent.change(title(), { target: { value: 'Next' } })
+    follow('to pics')
+    await show('pics')
+    expect(screen.getByText('Your post is being processed')).toBeTruthy()
+    // The words carried here wait for a form that is drawn.
+    expect(sessionStorage.getItem('post-draft')).toContain('Next')
+    await show('aww')
+    expect([has('a.png'), has('b.png')]).toEqual([0, 1])
+    expect(title().value).toBe('Next')
+  })
+})

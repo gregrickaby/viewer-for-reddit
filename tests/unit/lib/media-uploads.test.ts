@@ -337,3 +337,31 @@ describe('takeFrame', () => {
     await expect(takeFrame(new Blob(['v']), 5)).rejects.toThrow()
   })
 })
+
+describe('merging the files of another form', () => {
+  it('sends an unfinished one for itself, and keeps a finished or failed one as it is', async () => {
+    const other = held()
+    other.uploads.add([image('a.png'), image('b.png'), image('c.png')], all)
+    await tick()
+    other.sends[0]!.resolve('ref-a')
+    other.sends[1]!.reject(new Error('No.'))
+    await tick()
+    const own = held()
+    own.uploads.add([image('d.png')], all)
+    await tick()
+    expect(own.uploads.has(other.uploads)).toBe(false)
+    own.uploads.merge(other.uploads, all)
+    await tick()
+    expect(own.uploads.get().items.map((item) => [item.name, item.status])).toEqual([
+      ['d.png', 'uploading'],
+      ['a.png', 'done'],
+      ['b.png', 'error'],
+      ['c.png', 'uploading'],
+    ])
+    // Its own file and the unfinished one.
+    expect(own.sends).toHaveLength(2)
+    // A file removed since has still been here.
+    own.uploads.remove(own.uploads.get().items[1]!.id)
+    expect(own.uploads.has(other.uploads)).toBe(true)
+  })
+})

@@ -4,6 +4,7 @@ import {
   startTransition,
   useActionState,
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useRef,
   useState,
@@ -183,6 +184,8 @@ function Draft({
   const gave = useRef(false)
   /** The post is with Reddit, so this form is done. */
   const finished = useRef(false)
+  /** The files that went with the post, and the set they were in. */
+  const posting = useRef<{ from: Uploads; ids: string[] } | null>(null)
   const [uploads, setUploads] = useState(
     () => carriedUploads ?? createUploads({ prepare: () => prepareUpload() }),
   )
@@ -192,8 +195,19 @@ function Draft({
     unready ?? (refused ? { message: refused.error.message, field: refused.field } : undefined)
   const processing = state?.ok && state.processing ? state.href : null
 
+  /** Adds the carried files to this form's own, or takes their set when it has had them all. */
+  const takeFiles = useEffectEvent((carried: Uploads, given: boolean) => {
+    if (carried === uploads || !(given || carried.get().items.length)) return
+    if (carried.has(uploads)) setUploads(carried)
+    // Only a form that takes files has any of its own.
+    else uploads.merge(carried, files!)
+  })
+  const isSent = useEffectEvent(() => state?.ok)
+
   // A page left is kept, hidden, and this runs again when it comes back.
   useEffect(() => {
+    // This form's post went through while it was away: what was carried is for the next one.
+    if (isSent()) return
     const carried = carriedUploads
     carriedUploads = null
     const again = shown.current
@@ -203,7 +217,7 @@ function Draft({
     const { [CARRIED_FROM]: from, ...typed } = readCarried()
     // A press that went nowhere leaves this form's own words behind, older than what it has now.
     if (again && from === props.sr) return
-    if (carried && (given || carried.get().items.length)) setUploads(carried)
+    if (carried) takeFiles(carried, given)
     for (const [name, value] of Object.entries(typed)) {
       const field = form.current?.elements.namedItem(name)
       if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) {
@@ -231,14 +245,14 @@ function Draft({
       busy.current = true
       if (state.processing) {
         finished.current = true
-        uploads.clear()
+        posting.current?.from.clear(posting.current.ids)
       }
       // A page load, so the post isn't drawn over this form, and Back doesn't return to it.
       else window.location.replace(state.href)
     } else if (state.field) {
       focusField(form.current, state.field)
     }
-  }, [state, uploads])
+  }, [state])
 
   useEffect(() => {
     if (unready) focusField(form.current, unready.field)
@@ -252,13 +266,17 @@ function Draft({
     setUnready(missing)
     if (missing) return
     busy.current = true
+    posting.current = { from: uploads, ids: uploads.get().items.map((item) => item.id) }
     startTransition(() => dispatch(formData))
   }
 
   /** A click on another community's link, or on signing in again, keeps what was typed. */
   function carry(event: MouseEvent<HTMLDivElement>) {
     if (!(event.target instanceof Element)) return
-    if (!event.target.closest('a[href$="/submit"], a[href^="/api/auth/login"]')) return
+    const link = event.target.closest('a[href$="/submit"], a[href^="/api/auth/login"]')
+    // A press that opens elsewhere, or stays here, leaves this form as it is.
+    if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    if (link.getAttribute('href')!.toLowerCase() === `/r/${props.sr}/submit`.toLowerCase()) return
     const typed = Object.fromEntries([
       [CARRIED_FROM, props.sr],
       ...CARRIED_FIELDS.flatMap((name) => {
