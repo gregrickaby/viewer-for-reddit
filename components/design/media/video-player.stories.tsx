@@ -1422,7 +1422,7 @@ export const Fullscreen = meta.story({
 
       // A refusal, going in or coming out, changes nothing.
       player.requestFullscreen = () => Promise.reject(new TypeError('Refused'))
-      canvas.getByRole('button', { name: 'Enter fullscreen' }).click()
+      ;(await canvas.findByRole('button', { name: 'Enter fullscreen' })).click()
       await pause(100)
       await expect(canvas.getByRole('button', { name: 'Enter fullscreen' })).toBeVisible()
       await change(player)
