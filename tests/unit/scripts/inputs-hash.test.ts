@@ -55,7 +55,7 @@ describe('inputs-hash.sh', () => {
     '.vscode/settings.json',
     '.github/workflows/claude-code-review.yml',
     'tests/unit/a.test.ts',
-    'tests/stubs/server-only.ts',
+    'tests/unit/helpers.ts',
     'tests/setup-env.ts',
   ])('ignores %s', (file) => {
     write(file, 'first')
@@ -70,6 +70,7 @@ describe('inputs-hash.sh', () => {
     '.github/workflows/ci.yml',
     '.github/scripts/inputs-hash.sh',
     'a-new-kind-of.file',
+    'tests/a-new-folder/thing.ts',
   ])('runs both jobs for %s', (file) => {
     write(file, 'first')
     expect(changedBy(file)).toEqual(['e2e', 'storybook'])
@@ -86,6 +87,8 @@ describe('inputs-hash.sh', () => {
     'app/(app)/settings/page.ts',
     // The mock Reddit serves these.
     'tests/fixtures/reddit/things/t3.json',
+    'tests/helpers/views.ts',
+    'tests/media/corpus/a.json',
   ])('runs only E2E for %s', (file) => {
     write(file, 'first')
     expect(changedBy(file)).toEqual(['e2e'])
@@ -96,6 +99,8 @@ describe('inputs-hash.sh', () => {
     'components/design/story/page-frame.tsx',
     'components/design/card.stories.tsx',
     'components/design/foundations/color.mdx',
+    // vitest.config.ts aliases `server-only` to this for every project.
+    'tests/stubs/server-only.ts',
   ])('runs only Storybook for %s', (file) => {
     write(file, 'first')
     expect(changedBy(file)).toEqual(['storybook'])

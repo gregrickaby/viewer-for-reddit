@@ -20,7 +20,9 @@ case "$1" in
     left_out+=(.storybook components/design/story '*.stories.tsx' '*.mdx')
     ;;
   storybook)
-    left_out+=(tests e2e playwright.config.ts proxy.ts 'instrumentation*.ts')
+    # Not all of tests/: vitest.config.ts aliases `server-only` to tests/stubs for every project.
+    left_out+=(tests/unit tests/helpers tests/fixtures tests/media tests/setup-env.ts)
+    left_out+=(e2e playwright.config.ts proxy.ts 'instrumentation*.ts')
     # No story imports app code, only its CSS.
     left_out+=('app/*.ts' 'app/*.tsx')
     ;;

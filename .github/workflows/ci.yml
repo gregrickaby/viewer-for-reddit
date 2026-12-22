@@ -46,13 +46,16 @@ jobs:
           e2e=$(.github/scripts/inputs-hash.sh e2e)
           storybook=$(.github/scripts/inputs-hash.sh storybook)
           printf '%s\n' "playwright=$playwright" "e2e=$e2e" "storybook=$storybook" >> "$GITHUB_OUTPUT"
+      # A fork's pull request can save a marker its own next run would find, so it looks up none.
       - id: e2e-marker
+        if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .ci-passed
           key: passed-e2e-${{ steps.inputs.outputs.e2e }}
           lookup-only: true
       - id: storybook-marker
+        if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .ci-passed

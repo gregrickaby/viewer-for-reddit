@@ -70,6 +70,20 @@ describe('repository configuration', () => {
     expect(read('.github/workflows/ci.yml').match(/actions\/cache\/save@/g)).toHaveLength(2)
   })
 
+  // A fork's pull request can save a cache that its own next run reads, so it gets no markers.
+  it.each(['e2e', 'storybook'])('looks up no %s pass marker for a fork', (gate) => {
+    const step = job('changes')
+      .split(/\n(?= {6}- )/)
+      .find((text) => text.startsWith(`      - id: ${gate}-marker\n`))
+    expect(step).toContain(
+      "\n        if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository\n",
+    )
+    // A skipped step's output is empty, which must run the tests.
+    expect(job(`${gate}-tests`)).toContain(
+      `\n    if: needs.changes.outputs.${gate}-passed != 'true'\n`,
+    )
+  })
+
   it('lets no job or step hide a failure', () => {
     expect(read('.github/workflows/ci.yml')).not.toContain('continue-on-error')
     expect(job('e2e-tests')).toMatch(
