@@ -30,6 +30,7 @@ beforeEach(() => {
 afterEach(() => {
   clearHoverCards()
   resetRateLimit()
+  vi.useRealTimers()
 })
 
 describe('getHoverCard', () => {
@@ -126,6 +127,9 @@ describe('getHoverCard', () => {
   })
 
   it('caps how many cards one reader can load from Reddit in a minute', async () => {
+    // The error stamps `endsAt` from Date.now(), so freeze the clock for an exact comparison.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(T0)
     redditFetch.mockResolvedValue(about())
     for (let index = 0; index < READER_LIMIT; index++) {
       await getHoverCard('subreddit', `sub_${index}`, T0 + index)
@@ -147,6 +151,9 @@ describe('getHoverCard', () => {
   })
 
   it("leaves the last of the reader's budget to page loads", async () => {
+    // The error stamps `endsAt` from Date.now(), so freeze the clock for an exact comparison.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(T0)
     recordRateLimit(
       'tok',
       new Headers({ 'x-ratelimit-remaining': '20', 'x-ratelimit-reset': '45' }),
