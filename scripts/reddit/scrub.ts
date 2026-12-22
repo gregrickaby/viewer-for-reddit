@@ -60,7 +60,11 @@ const VOTES = [true, false, null]
  * drops modhash, and removes what the account voted, saved, joined and wears.
  */
 export function scrub(value: unknown, username: string): unknown {
-  const pattern = new RegExp(`(?:\\b|(?<=\\bu_))${escapeRegExp(username)}\\b`, 'gi')
+  // `\b` would miss a name that starts or ends with a hyphen.
+  const pattern = new RegExp(
+    `(?<=^|[^\\w-]|(?<![\\w-])u_)${escapeRegExp(username)}(?![\\w-])`,
+    'gi',
+  )
   let votes = 0
   const json = JSON.stringify(value, (key, v: unknown) => {
     if (key === 'modhash') return undefined

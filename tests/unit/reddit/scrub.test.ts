@@ -17,6 +17,14 @@ describe('fixture scrubbing', () => {
     })
   })
 
+  it('replaces a login that starts or ends with a hyphen', () => {
+    expect(scrub({ a: '-gr-', b: '/user/-gr-/x u_-gr-', c: '-gr-x' }, '-gr-')).toEqual({
+      a: FIXTURE_USER,
+      b: `/user/${FIXTURE_USER}/x u_${FIXTURE_USER}`,
+      c: '-gr-x',
+    })
+  })
+
   it('replaces the login in a profile name, after u_', () => {
     expect(scrub({ display_name: 'u_GregR', other: 'u_GregRite' }, 'GregR')).toEqual({
       display_name: `u_${FIXTURE_USER}`,

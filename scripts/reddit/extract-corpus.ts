@@ -43,6 +43,9 @@ async function main() {
   for (const file of names.sort()) {
     all.push(...links(JSON.parse(await readFile(path.join(RAW, file), 'utf8')), seen))
   }
+  if (all.length === 0) {
+    throw new Error('No posts in the raw captures: the committed corpus is left as it was')
+  }
   const info = console.info
   console.info = () => {}
   const isMediaHost = (host: string) =>
