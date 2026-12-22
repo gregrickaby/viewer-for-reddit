@@ -11,6 +11,7 @@ import {
   interact,
   isCoarsePointer,
   withMoves,
+  atRest,
 } from '@/components/design/story/play'
 import { Tabs, type Tab } from '@/components/design/tabs'
 
@@ -374,6 +375,7 @@ async function expectArrows(canvasElement: HTMLElement, back: boolean, forward: 
     [end, forward],
   ] as const) {
     // Visibility follows the fade, so it flips once the 300ms are over.
+    await atRest(cover)
     await waitFor(() =>
       expect(getComputedStyle(cover).visibility).toBe(shown ? 'visible' : 'hidden'),
     )

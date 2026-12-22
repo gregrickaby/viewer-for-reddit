@@ -18,6 +18,7 @@ import {
   interact,
   pressKey,
   withMoves,
+  atRest,
 } from '@/components/design/story/play'
 import { sampleAvatar } from '@/components/design/story/sample-media'
 
@@ -467,6 +468,7 @@ export const Default = meta.story({
     await expect(getComputedStyle(fallback.parentElement!).color).toBe('rgb(255, 69, 0)')
 
     const feeds = summaryOf(nav, 'Custom Feeds')
+    await atRest(feeds)
     await waitFor(() =>
       expect(getComputedStyle(feeds.lastElementChild!).transform).toBe(
         'matrix(-1, 0, 0, -1, 0, 0)',
@@ -796,6 +798,7 @@ export const FoldSections = meta.story({
       await userEvent.click(feeds)
       await waitFor(() => expect(details.open).toBe(false))
       await expect(firstRow).not.toBeVisible()
+      await atRest(feeds)
       await waitFor(() => expect(getComputedStyle(feeds.lastElementChild!).transform).toBe('none'))
       await userEvent.click(feeds)
       await waitFor(() => expect(details.open).toBe(true))
@@ -808,6 +811,7 @@ export const FoldSections = meta.story({
         await pressKey('Enter')
         await waitFor(() => expect(details.open).toBe(true))
       }
+      await atRest(feeds)
       await waitFor(() =>
         expect(getComputedStyle(feeds.lastElementChild!).transform).toBe(
           'matrix(-1, 0, 0, -1, 0, 0)',

@@ -8,6 +8,7 @@ import {
   expectApprovedLook,
   expectTapArea,
   hoverWithMouse,
+  atRest,
 } from '@/components/design/story/play'
 import { StateTable } from '@/components/design/story/state-table'
 import { TextField } from '@/components/design/text-field'
@@ -52,8 +53,9 @@ function labelTop(control: HTMLElement) {
 }
 
 /** The label eases up over 0.15s, so a position is read once it has settled. */
-function expectLabelTop(control: HTMLElement, top: number) {
-  return waitFor(() => expect(labelTop(control)).toBe(top))
+async function expectLabelTop(control: HTMLElement, top: number) {
+  await atRest(fieldOf(control))
+  await waitFor(() => expect(labelTop(control)).toBe(top))
 }
 
 /**

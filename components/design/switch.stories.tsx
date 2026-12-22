@@ -9,6 +9,7 @@ import {
   expectApprovedLook,
   expectTapArea,
   hoverWithMouse,
+  atRest,
 } from '@/components/design/story/play'
 import { FORCED_STATES } from '@/components/design/story/pseudo-states'
 import { StateTable } from '@/components/design/story/state-table'
@@ -36,8 +37,9 @@ const meta = preview.meta({
  * Fills ease in over 0.3s, and a story switches theme right after it first draws, so a fill is
  * read once the ease has finished.
  */
-function expectFill(element: HTMLElement, color: string) {
-  return waitFor(() => expect(getComputedStyle(element).backgroundColor).toBe(color))
+async function expectFill(element: HTMLElement, color: string) {
+  await atRest(element)
+  await waitFor(() => expect(getComputedStyle(element).backgroundColor).toBe(color))
 }
 
 /** The track and knob of the switch, as pixels from the track's start edge to the knob's. */
@@ -228,17 +230,9 @@ export const Hover = meta.story({
   play: async ({ canvas, canvasElement }) => {
     const tracks = [...canvasElement.querySelectorAll<HTMLElement>('[aria-hidden="true"]')]
     if (!(await hoverWithMouse(canvas.getByRole('switch', { name: 'Off' })))) return
-    await waitFor(() =>
-      expect(getComputedStyle(tracks[0]!).backgroundColor).toBe(
-        byTheme('rgb(151, 175, 188)', 'rgb(72, 84, 91)'),
-      ),
-    )
+    await expectFill(tracks[0]!, byTheme('rgb(151, 175, 188)', 'rgb(72, 84, 91)'))
     await hoverWithMouse(canvas.getByRole('switch', { name: 'On' }))
-    await waitFor(() =>
-      expect(getComputedStyle(tracks[1]!).backgroundColor).toBe(
-        byTheme('rgb(33, 39, 42)', 'rgb(139, 162, 173)'),
-      ),
-    )
+    await expectFill(tracks[1]!, byTheme('rgb(33, 39, 42)', 'rgb(139, 162, 173)'))
   },
 })
 
@@ -293,12 +287,14 @@ export const Toggle = meta.story({
     const control = canvas.getByRole('switch')
     await userEvent.click(control)
     await expect(control).toHaveAttribute('aria-checked', 'true')
+    await atRest(control)
     await waitFor(() => expect(slide(canvasElement)).toBe(18))
     await userEvent.keyboard('{Enter}')
     await expect(control).toHaveAttribute('aria-checked', 'false')
     await userEvent.keyboard(' ')
     await expect(control).toHaveAttribute('aria-checked', 'true')
     await expect(args.onClick).toHaveBeenCalledTimes(3)
+    await atRest(control)
     await waitFor(() => expect(slide(canvasElement)).toBe(18))
   },
 })

@@ -9,7 +9,7 @@ import {
   PreviewSkeleton,
   SuspendedPreview,
 } from '@/components/design/hover-card'
-import { boxOf, expectApprovedLook } from '@/components/design/story/play'
+import { boxOf, expectApprovedLook, atRest } from '@/components/design/story/play'
 import { sampleAvatar } from '@/components/design/story/sample-media'
 
 /** Opens the box under a link, as the island's popover is, and waits for it to show. */
@@ -19,6 +19,7 @@ async function open(canvasElement: HTMLElement) {
   if (!box.matches(':popover-open')) {
     ;(box.showPopover as (options: { source: HTMLElement }) => void).call(box, { source: link })
   }
+  await atRest(box)
   await waitFor(() => expect(getComputedStyle(box).opacity).toBe('1'))
   await expect(box).toHaveAttribute('role', 'tooltip')
   await expect(boxOf(box).width).toBeLessThanOrEqual(320)

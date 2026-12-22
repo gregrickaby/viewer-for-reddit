@@ -8,6 +8,7 @@ import {
   expectTapArea,
   hoverWithMouse,
   pressKey,
+  atRest,
 } from '@/components/design/story/play'
 import { Still, VideoFrame } from '@/components/design/story/video-frame'
 import { CaptionBox } from '@/components/design/video-captions'
@@ -208,6 +209,7 @@ export const Hovered = meta.story({
     const pause = canvas.getByRole('button', { name: 'Pause' })
     await expect(getComputedStyle(pause).transitionDuration).toBe('0.15s')
     if (!(await hoverWithMouse(pause))) return
+    await atRest(pause)
     await waitFor(() => expect(getComputedStyle(pause).scale).toBe('1.2'))
   },
 })

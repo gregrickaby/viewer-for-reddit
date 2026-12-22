@@ -52,6 +52,27 @@ export function boxOf(element: Element) {
   return { width: Math.round(width), height: Math.round(height) }
 }
 
+/**
+ * Waits until nothing on the element or inside it is sliding, scaling or fading, so a size,
+ * position or color is read at rest. A busy machine can stretch a short ease past what `waitFor`
+ * allows. It skips looping animations, which never end, and the very long transition that hides
+ * autofill's fill. A story that reads a looping element reads its laid-out size instead, because
+ * a turned box measures wider.
+ */
+export async function atRest(element: Element = document.documentElement) {
+  const moving = () =>
+    element
+      .getAnimations({ subtree: true })
+      .filter(
+        (animation) =>
+          animation.playState === 'running' &&
+          Number(animation.effect?.getComputedTiming().endTime) < 60_000,
+      )
+  for (let left = moving(); left.length > 0; left = moving()) {
+    await Promise.allSettled(left.map((animation) => animation.finished))
+  }
+}
+
 function hasForcedRules() {
   return [...document.styleSheets].some((sheet) =>
     [...sheet.cssRules].some((rule) => rule.cssText.includes('.pseudo-')),

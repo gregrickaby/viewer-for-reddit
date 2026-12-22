@@ -4,7 +4,7 @@ import { expect, fn, waitFor } from 'storybook/test'
 import preview from '@/.storybook/preview'
 import { Action } from '@/components/design/action'
 import { PostCard } from '@/components/design/post-card'
-import { boxOf, expectApprovedLook, pressKey } from '@/components/design/story/play'
+import { boxOf, expectApprovedLook, pressKey, atRest } from '@/components/design/story/play'
 import {
   MISSING_CAPTIONS,
   SAMPLE_CAPTIONS,
@@ -92,11 +92,13 @@ export const Waterfall = meta.story({
     // After 1.5 seconds without a move only the speaker is left.
     await waitFor(() => expect(root).toHaveAttribute('data-faded', 'true'), { timeout: 4000 })
     const pause = canvas.getByRole('button', { name: 'Pause' })
+    await atRest(pause.parentElement!)
     await waitFor(() => expect(getComputedStyle(pause.parentElement!).opacity).toBe('0'))
     await expect(canvas.getByRole('button', { name: 'Unmute' })).toBeVisible()
     // A move brings the bar back.
     await userEvent.hover(video)
     await waitFor(() => expect(root).toHaveAttribute('data-faded', 'false'))
+    await atRest(pause.parentElement!)
     await waitFor(() => expect(getComputedStyle(pause.parentElement!).opacity).toBe('1'))
 
     // A click on the picture pauses, and another plays. The bar stays up while paused.
@@ -781,6 +783,7 @@ export const CaptionsControlsFaded = meta.story({
     await userEvent.unhover(video)
     await waitFor(() => expect(root).toHaveAttribute('data-faded', 'true'), { timeout: 4000 })
     const bar = canvas.getByRole('button', { name: 'Pause' }).parentElement!
+    await atRest(bar)
     await waitFor(() => expect(getComputedStyle(bar).opacity).toBe('0'))
     video.pause()
     video.currentTime = 0.1
@@ -1197,8 +1200,9 @@ async function expectSpinnerLook(canvasElement: HTMLElement) {
   )
   const svg = layer.querySelector('svg')!
   await expect(svg).toHaveAttribute('aria-hidden', 'true')
-  await expect(svg.getBoundingClientRect().width).toBe(64)
-  await expect(svg.getBoundingClientRect().height).toBe(64)
+  // The laid-out size: the box around a turning square is wider than the square.
+  await expect(getComputedStyle(svg).width).toBe('64px')
+  await expect(getComputedStyle(svg).height).toBe('64px')
   await expect(getComputedStyle(svg).animationDuration).toMatch(/^(1|6)s$/)
   await expect(getComputedStyle(svg).animationIterationCount).toBe('infinite')
   // The layer takes no click: the point under its middle belongs to the picture.
@@ -1216,6 +1220,7 @@ async function expectLoadingScreenshot(canvasElement: HTMLElement, name: string)
   ;(document.activeElement as HTMLElement | null)?.blur()
   await waitFor(() => expect(root).toHaveAttribute('data-faded', 'true'), { timeout: 4000 })
   const bar = root.querySelector<HTMLElement>('button')!.parentElement!
+  await atRest(bar)
   await waitFor(() => expect(getComputedStyle(bar).opacity).toBe('0'))
   const turns = spinnerOf(canvasElement)!
     .querySelector('svg')!

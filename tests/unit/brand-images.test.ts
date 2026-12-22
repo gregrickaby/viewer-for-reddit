@@ -157,7 +157,10 @@ describe('one-color icon', () => {
 })
 
 describe('launch screens', () => {
-  it('are one picture per screen and theme, each the page color with the logo in the middle', () => {
+  // Reading every pixel of every picture is slow, so one screen of each kind stands for them.
+  const sample = LAUNCH_SCREENS.filter((screen) => [750, 1179, 2360].includes(screen.width))
+
+  it('are one picture per screen and theme, each at its screen size', () => {
     expect(new Set(LAUNCH_SCREENS.map((screen) => screen.media)).size).toBe(LAUNCH_SCREENS.length)
     for (const screen of LAUNCH_SCREENS) {
       const header = readFileSync(fileFor(screen.url))
@@ -166,20 +169,20 @@ describe('launch screens', () => {
         screen.height,
       ])
     }
-    // Reading every pixel of every picture is slow, so one screen of each kind stands for them.
-    const sample = LAUNCH_SCREENS.filter((screen) => [750, 1179, 2360].includes(screen.width))
     expect(sample.length).toBeGreaterThanOrEqual(6)
-    for (const screen of sample) {
-      const png = readPng(fileFor(screen.url))
-      expect(png.hasAlpha).toBe(false)
-      const background = screen.theme === 'dark' ? [0x0e, 0x11, 0x13] : [255, 255, 255]
-      expect(pixel(png, 0, 0).slice(0, 3), screen.url).toEqual(background)
-      // Orangered just inside the top of the 96pt round logo, background just above it.
-      const middle = Math.floor(png.width / 2)
-      const top = png.height / 2 - 48 * screen.ratio
-      expect(pixel(png, middle, top + 4 * screen.ratio).slice(0, 3)).toEqual(ICON_BACKGROUND)
-      expect(pixel(png, middle, top - 4).slice(0, 3)).toEqual(background)
-    }
+  })
+
+  // One picture per test, so a busy machine never runs one test up to the time limit.
+  it.each(sample)('$url is the page color with the logo in the middle', (screen) => {
+    const png = readPng(fileFor(screen.url))
+    expect(png.hasAlpha).toBe(false)
+    const background = screen.theme === 'dark' ? [0x0e, 0x11, 0x13] : [255, 255, 255]
+    expect(pixel(png, 0, 0).slice(0, 3), screen.url).toEqual(background)
+    // Orangered just inside the top of the 96pt round logo, background just above it.
+    const middle = Math.floor(png.width / 2)
+    const top = png.height / 2 - 48 * screen.ratio
+    expect(pixel(png, middle, top + 4 * screen.ratio).slice(0, 3)).toEqual(ICON_BACKGROUND)
+    expect(pixel(png, middle, top - 4).slice(0, 3)).toEqual(background)
   })
 
   it('cover current iPhones and iPads in both themes', () => {

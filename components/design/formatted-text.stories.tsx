@@ -21,6 +21,7 @@ import {
   interact,
   pressKey,
   withMoves,
+  atRest,
 } from '@/components/design/story/play'
 import { isWide } from '@/components/design/story/post-card-kit'
 import { sampleImage, sampleVideo } from '@/components/design/story/sample-media'
@@ -1099,6 +1100,7 @@ export const SpoilerOpen = meta.story({
     await expect(labels).toHaveLength(3)
     for (const label of labels) {
       const span = label.querySelector('span')!
+      await atRest(label)
       await waitFor(
         () => expect(getComputedStyle(label).backgroundColor).toBe('rgba(0, 0, 0, 0)'),
         {
@@ -1119,6 +1121,7 @@ async function expectOpen(check: HTMLInputElement, open: boolean) {
   const span = label.querySelector('span')!
   await expect(check.checked).toBe(open)
   await expect(getComputedStyle(span).visibility).toBe(open ? 'visible' : 'hidden')
+  await atRest(label)
   await waitFor(
     () =>
       expect(getComputedStyle(label).backgroundColor).toBe(

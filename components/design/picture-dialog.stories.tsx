@@ -2,7 +2,7 @@ import { expect, fn, waitFor } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { PictureDialog, type PictureDialogItem } from '@/components/design/picture-dialog'
-import { byTheme, interact, pressKey, withMoves } from '@/components/design/story/play'
+import { byTheme, interact, pressKey, withMoves, atRest } from '@/components/design/story/play'
 import { sampleImage, type RatioKey } from '@/components/design/story/sample-media'
 
 const onClose = fn()
@@ -42,11 +42,6 @@ const meta = preview.meta({
     open: true,
   },
 })
-
-/** Waits out the dialog's grow, so sizes and opacity are read at rest. */
-async function settled() {
-  await Promise.all(document.getAnimations().map((animation) => animation.finished))
-}
 
 function dialogOf(canvasElement: HTMLElement) {
   return canvasElement.querySelector('dialog')!
@@ -137,7 +132,7 @@ async function press(key: string, target: HTMLElement) {
  */
 export const WidePicture = meta.story({
   play: async ({ canvas, canvasElement }) => {
-    await settled()
+    await atRest()
     const picture = await canvas.findByRole('img', { name: sampleImage('16-9').alt })
     await expectWhole(picture, dialogOf(canvasElement))
     const close = canvas.getByRole('button', { name: 'Close lightbox' })
@@ -175,7 +170,7 @@ export const WidePicture = meta.story({
 export const TallPicture = meta.story({
   args: { items: [picture('1-3')] },
   play: async ({ canvas, canvasElement }) => {
-    await settled()
+    await atRest()
     const picture = await canvas.findByRole('img', { name: sampleImage('1-3').alt })
     await expectWhole(picture, dialogOf(canvasElement))
     await expect(
@@ -203,7 +198,7 @@ export const SmallPicture = meta.story({
     ],
   },
   play: async ({ canvas, canvasElement }) => {
-    await settled()
+    await atRest()
     const picture = await canvas.findByRole('img', { name: 'A gray circle on a gray square' })
     await expectWhole(picture, dialogOf(canvasElement))
     await expect(Math.round(rect(picture).width)).toBe(200)
@@ -221,7 +216,7 @@ export const SmallPicture = meta.story({
 export const GalleryOnSecond = meta.story({
   args: { index: 1, items: gallery(), label: 'Pictures from the trail' },
   play: async ({ canvas, canvasElement }) => {
-    await settled()
+    await atRest()
     await expect(canvas.getByRole('group', { name: 'Pictures from the trail' })).toHaveAttribute(
       'aria-roledescription',
       'carousel',
@@ -282,7 +277,7 @@ export const RightToLeft = meta.story({
     ),
   ],
   play: async ({ canvas, canvasElement }) => {
-    await settled()
+    await atRest()
     await waitFor(() => expect(inView(canvasElement)).toBe('2 of 3'))
     const close = canvas.getByRole('button', { name: 'Close lightbox' })
     const screen = rect(dialogOf(canvasElement))
@@ -323,7 +318,7 @@ export const Caption = meta.story({
     ],
   },
   play: async ({ canvas }) => {
-    await settled()
+    await atRest()
     const caption = await canvas.findByText(/The last climb before the ridge/)
     await expect(caption).toBeVisible()
     const close = canvas.getByRole('button', { name: 'Close lightbox' })
@@ -352,7 +347,7 @@ export const BrokenPicture = meta.story({
     ],
   },
   play: async ({ canvas }) => {
-    await settled()
+    await atRest()
     const alt = await canvas.findByText('A heron standing in the shallows at dawn')
     await expect(alt).toBeVisible()
     await expect(
@@ -371,7 +366,7 @@ export const BrokenPicture = meta.story({
 export const Closed = meta.story({
   args: { open: false },
   play: async ({ canvasElement }) => {
-    await settled()
+    await atRest()
     const dialog = dialogOf(canvasElement)
     await expect(dialog.open).toBe(false)
     await expect(dialog.querySelector('img')).toBeNull()
@@ -386,7 +381,7 @@ export const Closed = meta.story({
  */
 export const CloseWithButton = meta.story({
   play: async ({ canvas, canvasElement }) => {
-    await settled()
+    await atRest()
     const close = canvas.getByRole('button', { name: 'Close lightbox' })
     await expect(dialogOf(canvasElement).open).toBe(true)
     await interact(async () => {
@@ -412,7 +407,7 @@ export const CloseWithButtonMoves = CloseWithButton.extend({
  */
 export const CloseWithEscape = meta.story({
   play: async ({ canvasElement }) => {
-    await settled()
+    await atRest()
     const dialog = dialogOf(canvasElement)
     await expect(dialog.open).toBe(true)
     await interact(async () => {

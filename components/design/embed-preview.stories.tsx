@@ -10,6 +10,7 @@ import {
   hoverWithMouse,
   interact,
   withMoves,
+  atRest,
 } from '@/components/design/story/play'
 import { Remountable, remountStory } from '@/components/design/story/remount'
 import { sampleBigBuckBunny } from '@/components/design/story/sample-media'
@@ -67,6 +68,7 @@ export const Embed = meta.story({
     const body = canvasElement.querySelector<SVGPathElement>('svg path')!
     await expect(getComputedStyle(body).fill).toBe('rgb(54, 54, 54)')
     if (await hoverWithMouse(link)) {
+      await atRest(body)
       await waitFor(() => expect(getComputedStyle(body).fill).toBe('rgb(255, 0, 0)'))
       await expectApprovedLook(canvasElement, 'embed-hover', { forcedStates: false })
     }

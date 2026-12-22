@@ -7,13 +7,15 @@ import {
   expectApprovedLook,
   expectTapArea,
   pressKeys,
+  atRest,
 } from '@/components/design/story/play'
 import { Toast } from '@/components/design/toast'
 
 /** The bar fades in, so wait for it to finish. */
-function shown(canvasElement: HTMLElement) {
+async function shown(canvasElement: HTMLElement) {
   const bar = canvasElement.querySelector<HTMLElement>('[data-tone]')!
-  return waitFor(() => expect(getComputedStyle(bar).opacity).toBe('1'))
+  await atRest(bar)
+  await waitFor(() => expect(getComputedStyle(bar).opacity).toBe('1'))
 }
 
 const meta = preview.meta({
