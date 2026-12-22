@@ -50,27 +50,23 @@ npm run build         # Production build
 - **Infinite scroll.** Feeds render the first page; the `InfiniteFeed` island appends pages that `loadMoreFeed` (`app/actions/feed.tsx`) renders. Previous and Next links stay in the HTML, Next inside `<noscript>`.
 - **Live updates** ([ADR 0002](docs/adr/0002-live-updates-and-reddit-budget.md)). New polling uses `usePolling`. A client component or CSS module a Server Action renders first must also be imported by the page; only `npm run test:e2e` catches a miss.
 - **Posts open over the page** ([ADR 0004](docs/adr/0004-posts-open-over-the-page.md)). A post opened in the app renders in the `@post` slot, first in `<main>`, through `PostStack`. On a touch screen it scrolls on its own, so window-scroll code uses `scrollRoot()`. Style the page under it through `<main>`'s other children, never `<main>`. A link to the post it's shown on sets `prefetch={false}`.
-- **Install and self-update** ([ADR 0005](docs/adr/0005-install-and-self-update.md)). The service worker answers a failed page load with the offline screen and stores nothing; it never handles anything but page loads. `SERVICE_WORKER=off` removes it, and goes on BEFORE a rollback to a version without it.
-- **Pull to refresh** ([ADR 0006](docs/adr/0006-pull-to-refresh.md)). A pull reads only the section shown (`Pulled`, `loadPulled`). A refused read keeps the screen, and typed text blocks a post pull. Press and hold is for feed posts only.
+- **Install and self-update** ([ADR 0005](docs/adr/0005-install-and-self-update.md)). The service worker only answers failed page loads, with the offline screen, and stores nothing. `SERVICE_WORKER=off` removes it, and goes on BEFORE a rollback to a version without it.
+- **Pull to refresh** ([ADR 0006](docs/adr/0006-pull-to-refresh.md)). A pull reads only the section shown. Press and hold is for feed posts only.
 - **Uploads** ([ADR 0008](docs/adr/0008-uploads-go-through-this-server.md)). Files go browser, `/api/upload`, Reddit's bucket; posts name only sealed upload references.
 - **URL state.** Sorts, cursors, tabs, and expanded comments live in the URL (`lib/url-state.ts`).
 - **SEO.** Only `/`, `/about`, and `/donate` are indexable (`PUBLIC_PAGES` in `lib/site.ts`, used by `proxy.ts`, `app/robots.ts`, `app/sitemap.ts`). The signed-in shell is `noindex`. Site name, copy, and links live in `lib/site.ts`.
 
 ## Rules
 
-Read `docs/code-standards.md` before writing or reviewing code. It covers TypeScript, modules, naming, comments, styles, errors, tests, writing.
+Read `docs/code-standards.md` before writing or reviewing code. It covers TypeScript, modules, naming, comments, styles, errors, tests, and the writing rules for UI copy, docs and commits.
 
 Never:
 
-- Fetch from the client, except to upload a file, or call Reddit outside the one client and its exceptions (Architecture).
 - Use the `NEXT_PUBLIC_` env prefix.
 - Render HTML with `dangerouslySetInnerHTML` outside `RedditHtml` and the root layout's theme script.
 - Commit plans. Keep them in the scratchpad or `.plans/` (gitignored).
 
-Always:
-
-- Keep links and forms working without JavaScript where they do now.
-- Follow `docs/code-standards.md` writing rules for UI copy, docs, and commits.
+Always keep links and forms working without JavaScript where they do now.
 
 Ask before changing the auth flow or adding dependencies.
 
@@ -110,7 +106,7 @@ Local reviews and the GitHub review both follow [docs/review.md](docs/review.md)
 - Review `.ts`, `.tsx`, and `.css`. Skip `*.module.css.d.ts`, `coverage/`, `test-results/`. Review the inputs and scripts behind `lib/reddit/schemas/generated.ts`, not the file.
 - Reddit budget: flag new calls per render, per poll, or per list item, and calls that could reuse data the page already has.
 - Boundaries: deleted or removed posts and comments, suspended users, private, quarantined, NSFW subreddits, empty listings, the last page of a cursor, null oembed fields, expired sessions, rate-limit responses. Before trusting a date, count, or format, grep `lib/format.ts`.
-- ADR 0002's rules hold (page imports, `usePolling`). A new indexable page is in `PUBLIC_PAGES`.
+- A new indexable page is in `PUBLIC_PAGES`.
 - Error handling covers rejected Server Action promises in islands.
 - Auth: report a needed flow change as a Blocker for the user.
 - Local review only: every Blocker, Suggestion, and Nit fails it. Fix them and re-review until a round is clean.
@@ -140,9 +136,9 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## Storybook
 
-For every change to how the UI looks (you create, change, or delete a component, story, style, theme, or design token), follow these steps in order. First invoke the Storybook skills of steps 1 and 2, before you edit any file. Then follow each skill at its step. The skills are in `.agents/skills/<name>/SKILL.md`.
+For every change to how the UI looks (you create, change, or delete a component, story, style, theme, or design token), follow these steps in order. Load the skills of steps 1 and 2 before you edit any file (`.agents/skills/<name>/SKILL.md`).
 
-1. `/component-docs`: look up the components to reuse, with their props and usage examples, before you edit any file.
-2. `/write-stories`: every component you create or change gets stories, written with the current best practices for this Storybook version and this project. This repo differs from the skill in two ways: every story file sets `title: '<Level>/<Name>'`, and imports `preview` from `@/.storybook/preview`.
+1. `/component-docs`: look up the components to reuse, with their props and usage examples.
+2. `/write-stories`: every component you create or change gets stories. This repo differs from the skill in two ways: every story file sets `title: '<Level>/<Name>'`, and imports `preview` from `@/.storybook/preview`.
 3. Run stories with the commands in `docs/design-components.md` (Stories), not `npx storybook tools test run`.
-4. ALWAYS inform the user about the `/ui-review` skill after a change the user can see: "Use the /ui-review skill to see the changed components in Storybook"
+4. After a change the user can see, tell them: "Use the /ui-review skill to see the changed components in Storybook"
