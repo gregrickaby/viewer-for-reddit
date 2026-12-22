@@ -1,3 +1,4 @@
+/* oxlint-disable nextjs/no-img-element -- the caller passes the renditions it wants as `srcSet` */
 import type { Route } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -7,6 +8,7 @@ import { Community } from '@/components/design/community/community'
 import { pictureAttributes } from '@/components/design/media/picture-link'
 import { DistinguishedMark, Flair, type FlairProps } from '@/components/design/people/author-marks'
 import { Avatar } from '@/components/design/people/avatar'
+import { CARD_SIZES } from '@/components/design/post/picture-sizes'
 import { Action } from '@/components/design/ui/action'
 import { Icon } from '@/components/design/ui/icon'
 import { Notice } from '@/components/design/ui/notice'
@@ -202,6 +204,8 @@ type PostCardContentProps =
         width: number
         height: number
         blurred?: string
+        /** The picture's smaller copies, as an `<img srcset>`. */
+        srcSet?: string
         /** Loads at once and with high priority: the first picture on a page. Never set it on a covered post. */
         priority?: boolean
       }
@@ -290,6 +294,8 @@ type PostCardContentProps =
       url: string
       /** A small picture of the page. Without one the title and address take the full width. */
       thumbnail?: string
+      /** The thumbnail's smaller copies, as an `<img srcset>`. */
+      thumbnailSrcSet?: string
       /** A small blurred copy of the thumbnail, for the NSFW cover. */
       thumbnailBlurred?: string
     }
@@ -473,6 +479,23 @@ function PhotoLink({
 }
 
 /**
+ * A picture's file. A photo's `<img>` and its backdrop's must match, or two files load.
+ * `sizes` and `srcSet` go before `src`, so no browser starts on `src` first.
+ */
+function pictureSource(
+  image: { src: string; srcSet?: string },
+  slot: keyof typeof CARD_SIZES,
+  eager?: boolean,
+) {
+  return {
+    loading: eager ? ('eager' as const) : ('lazy' as const),
+    sizes: CARD_SIZES[slot],
+    srcSet: image.srcSet || undefined,
+    src: image.src,
+  }
+}
+
+/**
  * The media box of an image, gallery, embed, GIF or video post, behind its NSFW or spoiler cover
  * when `gate` is set. Other kinds draw nothing. The card and the compact card share it. `href` is
  * the post a photo opens in a feed.
@@ -495,26 +518,21 @@ export function PostMedia(
         >
           <Gate cover={props.image.blurred} enabled={gate} label={label}>
             <div aria-hidden="true" className={styles.backdropFrame}>
-              <Image
+              <img
+                {...pictureSource(props.image, layout)}
                 alt=""
                 aria-hidden="true"
                 className={styles.backdrop}
-                fill
-                sizes="620px"
-                src={props.image.src}
-                unoptimized
+                decoding="async"
               />
             </div>
             <PhotoLink href={href} image={props.image} layout={layout}>
-              <Image
+              <img
+                {...pictureSource(props.image, layout, props.image.priority)}
                 alt={props.image.alt}
                 className={styles.picture}
+                decoding="async"
                 fetchPriority={props.image.priority ? 'high' : undefined}
-                fill
-                loading={props.image.priority ? 'eager' : undefined}
-                sizes="620px"
-                src={props.image.src}
-                unoptimized
               />
             </PhotoLink>
           </Gate>
@@ -662,7 +680,12 @@ export function PostCard(props: PostCardProps) {
           <span aria-hidden="true" className={styles.scrim} />
         </>
       ) : (
-        <Image alt="" fill sizes="130px" src={link.thumbnail} unoptimized />
+        <img
+          alt=""
+          className={styles.thumbnailPicture}
+          decoding="async"
+          {...pictureSource({ src: link.thumbnail, srcSet: link.thumbnailSrcSet }, 'thumbnail')}
+        />
       )}
       <ExternalBadge />
     </a>

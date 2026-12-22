@@ -715,6 +715,17 @@
     outline-offset: 2px;
   }
 
+  /* Each fills its box. The clear text color hides the alt text while a picture loads. */
+  .picture,
+  .backdrop,
+  .thumbnailPicture {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    color: transparent;
+  }
+
   .picture {
     object-fit: contain;
   }

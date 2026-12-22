@@ -3,6 +3,7 @@ import type { ComponentProps, ReactNode } from 'react'
 import type { CommunityHighlight } from '@/components/design/community/community-highlights'
 import { Gallery, type GalleryItem as DesignGalleryItem } from '@/components/design/media/gallery'
 import { GifMedia } from '@/components/design/media/gif-media'
+import { CARD_SIZES } from '@/components/design/post/picture-sizes'
 import type { PostCard } from '@/components/design/post/post-card'
 import { VotePost } from '@/components/design/post/vote'
 import { previewText } from '@/components/feed/preview-text'
@@ -25,6 +26,10 @@ type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K>
 
 /** The props only some kinds of post take: `kind` and what it brings with it. */
 type Content = DistributiveOmit<DesignCardProps, Exclude<keyof DesignCardProps, 'kind'>>
+
+/** The widths, in file pixels, of a still that fills a card and of a cover's blurred copy. */
+const STILL_WIDTH = 960
+const COVER_WIDTH = 320
 
 /** What the card shows when Reddit sends no size, or a size of zero: a 16 by 9 box. */
 const FALLBACK_SIZE = { width: 16, height: 9 }
@@ -81,7 +86,7 @@ function Player({ gate, media, title }: { gate: boolean; media: VideoMedia; titl
       key={hls}
       label={title}
       mp4Fallback={mp4Fallback}
-      poster={gate ? undefined : media.poster?.src}
+      poster={gate ? undefined : stillSrc(media.poster)}
       preload={gate ? 'none' : 'metadata'}
     />
   )
@@ -98,7 +103,7 @@ function gifOf(media: AnimatedMedia, alt: string, covered: boolean) {
       clip={media.loop.mp4}
       covered={covered}
       height={height}
-      poster={media.poster?.src}
+      poster={stillSrc(media.poster)}
       width={width}
     />
   ) : (
@@ -107,15 +112,36 @@ function gifOf(media: AnimatedMedia, alt: string, covered: boolean) {
       covered={covered}
       height={height}
       image={media.gif!.src}
-      poster={media.poster?.src}
+      poster={stillSrc(media.poster)}
       width={width}
     />
   )
   return { blurred: blurredOf(media.poster ?? media.gif), height, view, width }
 }
 
+/** The cover is blurred a further 40px, so a small copy looks the same as the largest. */
 function blurredOf(image: ImageSet | null | undefined): string | undefined {
-  return image?.blurred?.src
+  const blurred = image?.blurred
+  return blurred ? renditionSrc(blurred, COVER_WIDTH) : undefined
+}
+
+/** One file for a slot that takes no `srcSet`, such as a video's poster. */
+function stillSrc(image: ImageSet | null | undefined): string | undefined {
+  return image ? renditionSrc(image, STILL_WIDTH) : undefined
+}
+
+/** The smallest rendition at least `minWidth` wide, else the source. */
+function renditionSrc(image: { src: string; srcSet: string }, minWidth: number): string {
+  const sizes = image.srcSet
+    .split(',')
+    .map((entry) => entry.trim().split(/\s+/))
+    .flatMap(([url, width]) => {
+      const px = Number.parseInt(width ?? '', 10)
+      return url && Number.isFinite(px) ? [{ px, url }] : []
+    })
+    .sort((a, b) => a.px - b.px)
+  // The source is the largest file there is, so it stands in when none is wide enough.
+  return sizes.find((size) => size.px >= minWidth)?.url ?? image.src
 }
 
 function hostOf(url: string): string {
@@ -196,6 +222,7 @@ function contentOf(
           height,
           priority: eager,
           src: media.image.src,
+          srcSet: media.image.srcSet || undefined,
           width,
         },
       }
@@ -229,6 +256,7 @@ function contentOf(
               )}
               label={post.title}
               priority={eager}
+              sizes={CARD_SIZES[layout]}
             />
           ),
         },
@@ -241,6 +269,7 @@ function contentOf(
         return {
           kind: 'link',
           thumbnail: media.poster?.src,
+          thumbnailSrcSet: media.poster?.srcSet,
           thumbnailBlurred: blurredOf(media.poster),
           url: embed.originalUrl,
         }
@@ -254,7 +283,7 @@ function contentOf(
             <FeedEmbed
               aspectRatio={embed.aspectRatio > 0 ? embed.aspectRatio : 16 / 9}
               badge={embed.provider === 'youtube' ? 'youtube' : 'play'}
-              cover={media.poster?.src ?? null}
+              cover={stillSrc(media.poster) ?? null}
               href={embed.originalUrl}
               label={post.title}
               player={{
@@ -272,6 +301,7 @@ function contentOf(
       return {
         kind: 'link',
         thumbnail: media.thumbnail?.src,
+        thumbnailSrcSet: media.thumbnail?.srcSet,
         thumbnailBlurred: blurredOf(media.thumbnail),
         url: media.url,
       }
@@ -380,21 +410,8 @@ export function mapPostCard(
 /** The width of the compact row's picture on a dense screen: the smallest file that fills it. */
 const THUMB_WIDTH = 208
 
-/** The smallest rendition at least `THUMB_WIDTH` wide, else the largest, else the source. */
-function thumbSrc(image: ImageSet): string {
-  const sizes = image.srcSet
-    .split(',')
-    .map((entry) => entry.trim().split(/\s+/))
-    .flatMap(([url, width]) => {
-      const px = Number.parseInt(width ?? '', 10)
-      return url && Number.isFinite(px) ? [{ px, url }] : []
-    })
-    .sort((a, b) => a.px - b.px)
-  return (sizes.find((size) => size.px >= THUMB_WIDTH) ?? sizes.at(-1))?.url ?? image.src
-}
-
 function thumbOf(image: ImageSet | null | undefined) {
-  return image ? { blurred: blurredOf(image), src: thumbSrc(image) } : null
+  return image ? { blurred: blurredOf(image), src: renditionSrc(image, THUMB_WIDTH) } : null
 }
 
 /**
@@ -412,7 +429,7 @@ export function mapCompactCard(post: PostView, options: MapPostCardOptions) {
         ? duration(durationSec)
         : undefined,
     galleryCount: media.type === 'gallery' ? media.items.length : undefined,
-    poster: media.type === 'video' && !card.gate ? media.poster?.src : undefined,
+    poster: media.type === 'video' && !card.gate ? stillSrc(media.poster) : undefined,
     thumb: post.removal === null ? thumbOf(stillOf(media)) : null,
   }
 }

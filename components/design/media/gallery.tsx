@@ -295,8 +295,8 @@ function Slide({
     loading:
       phase === 'fallback' || (index === 0 && !priority) ? ('lazy' as const) : ('eager' as const),
     sizes,
-    src: image?.src,
     srcSet: image?.srcSet,
+    src: image?.src,
     width: image?.width,
   }
   const sharp = image ? (
