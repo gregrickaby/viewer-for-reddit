@@ -11,8 +11,11 @@
   /* Places the design button. The box is only the button's size, so it never blocks a tap. */
   .place {
     position: fixed;
+
+    /* The tabs' room already counts the home indicator, so the inset is for when there are none. */
     inset-block-end: calc(
-      max(var(--space-4), env(safe-area-inset-bottom)) + var(--bottom-tabs-space, 0px)
+      var(--bottom-tabs-space, max(0px, env(safe-area-inset-bottom) - var(--space-4))) +
+        var(--space-4)
     );
     inset-inline-end: max(var(--space-4), env(safe-area-inset-right));
     z-index: var(--z-sticky);
