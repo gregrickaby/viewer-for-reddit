@@ -736,12 +736,12 @@ describe('lifetimes', () => {
     ['/subreddits?tab=people', getMySubscriptions, LIST],
     ['/multis', getMyMultis, '/api/multi/mine'],
     ['/multis/news', getMyMultis, '/api/multi/mine'],
-  ])('always asks Reddit on %s', async (path, read, endpoint) => {
+  ])('answers from the saved copy on %s', async (path, read, endpoint) => {
     const paths = fakeReddit()
     await read()
     session.path = path
     await read()
-    expect(count(paths, endpoint)).toBe(2)
+    expect(count(paths, endpoint)).toBe(1)
   })
 
   it('keeps a bounded number of entries, the least recently used going first', async () => {

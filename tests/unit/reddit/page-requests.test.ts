@@ -83,6 +83,8 @@ const PAGES: [string, string, number, () => Promise<unknown>][] = [
     },
   ],
   ['Saved', '/saved', 2, () => getSaved('all', query)],
+  ['Subscriptions', '/subreddits', 0, () => Promise.all([getMySubscriptions(), getMyMultis()])],
+  ['Custom feeds', '/multis', 0, () => getMyMultis()],
 ]
 
 beforeEach(() => resetRateLimit())

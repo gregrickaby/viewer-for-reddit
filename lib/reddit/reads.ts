@@ -178,8 +178,7 @@ async function readSubscriptions(token: string) {
 
 /**
  * Every subscription, communities and followed users alike. Kept for the reader for
- * `LIST_FRESH_MS`; the Subscriptions page always asks Reddit. The reader's own recent changes
- * are laid over it.
+ * `LIST_FRESH_MS`. The reader's own recent changes are laid over it.
  */
 export const getMySubscriptions = cache(async (): Promise<SubredditView[]> => {
   const auth = await requireReader()
@@ -194,7 +193,6 @@ export const getMySubscriptions = cache(async (): Promise<SubredditView[]> => {
     {
       freshMs: LIST_FRESH_MS,
       staleMs: LIST_STALE_MS,
-      force: own || undefined,
       wait: main
         ? undefined
         : () => secondsUntilAllowed(auth.accessToken, Date.now(), LIST_RESERVE),
@@ -207,10 +205,7 @@ export const getMySubscriptions = cache(async (): Promise<SubredditView[]> => {
   )
 })
 
-/**
- * The reader's custom feeds, by display name. Kept for them for `LIST_FRESH_MS`; the custom
- * feed pages always ask Reddit.
- */
+/** The reader's custom feeds, by display name. Kept for them for `LIST_FRESH_MS`. */
 export const getMyMultis = cache(async (): Promise<MultiView[]> => {
   const auth = await requireReader()
   const { accessToken, username } = auth
@@ -229,7 +224,6 @@ export const getMyMultis = cache(async (): Promise<MultiView[]> => {
     {
       freshMs: LIST_FRESH_MS,
       staleMs: LIST_STALE_MS,
-      force: own || undefined,
       wait: own ? undefined : () => secondsUntilAllowed(auth.accessToken, Date.now(), LIST_RESERVE),
     },
   )
