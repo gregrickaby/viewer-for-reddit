@@ -81,8 +81,11 @@ function attach(tip: HTMLElement, anchor: HTMLElement) {
     anchor.style.setProperty('anchor-name', `--${tip.id}`)
     tip.style.setProperty('--tooltip-anchor', `--${tip.id}`)
   }
-  // The button's description, tied to it while the tooltip is closed too.
-  anchor.setAttribute('aria-describedby', tip.id)
+  // The button's description, tied to it while the tooltip is closed too. One that only repeats
+  // the name would be read twice.
+  if (anchor.getAttribute('aria-label') !== tip.textContent) {
+    anchor.setAttribute('aria-describedby', tip.id)
+  }
 
   let isOpen = false
   let suppressed = false
@@ -247,7 +250,7 @@ function attach(tip: HTMLElement, anchor: HTMLElement) {
  * above and sliding to stay on screen, with an arrow that keeps pointing at the button. A browser
  * without anchor positioning gets the same from a script that measures and follows scrolling. A
  * small script measures the side and the arrow in both. The text is the button's description, not
- * its name, tied to it even while the tooltip is closed. Escape closes the tooltip and nothing
+ * its name, tied to it even while the tooltip is closed, unless it only repeats the name. Escape closes the tooltip and nothing
  * around it.
  *
  * Pass one button as `children`. It renders the tooltip right after it, so the parent keeps its

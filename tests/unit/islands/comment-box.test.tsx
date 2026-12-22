@@ -8,7 +8,8 @@ import type { ActionResult } from '@/lib/actions/result'
 type Result = ActionResult<{ id: string | null }>
 const postComment = vi.fn<(formData: FormData) => Promise<Result>>()
 vi.mock('@/app/actions/comments', () => ({ postComment }))
-vi.mock('@/lib/browser/toasts', () => ({ toast: vi.fn() }))
+const toast = vi.fn()
+vi.mock('@/lib/browser/toasts', () => ({ toast }))
 
 const { ThreadMeProvider } = await import('@/components/islands/thread-me')
 const { CommentBox } = await import('@/components/islands/comment-box')
@@ -282,5 +283,28 @@ describe('a send that fails after the box is gone', () => {
     await act(async () => settle({ ok: false, error: { code: 'REDDIT', message: 'No.' } }))
     rerender(box('visible'))
     expect(screen.getByLabelText<HTMLTextAreaElement>('Comment').value).toBe('Hello there')
+  })
+})
+
+describe('CommentBox while the comments are searched', () => {
+  afterEach(() => window.history.replaceState(null, '', '/'))
+
+  it.each([
+    ['?q=ferns', 1],
+    ['', 0],
+  ])('says a sent comment was posted at %j %i times', async (search, times) => {
+    window.history.replaceState(null, '', `/r/pics/comments/abc${search}`)
+    toast.mockClear()
+    postComment.mockResolvedValue({ ok: true, data: { id: 'x' } })
+    render(<CommentBox label="Comment" me="spez" parent="t3_abc" />)
+    type('Hello')
+    await act(async () => fireEvent.click(submit()))
+    expect(toast).toHaveBeenCalledTimes(times)
+    if (times) {
+      expect(toast).toHaveBeenCalledWith({
+        tone: 'success',
+        message: 'Posted. Clear the search to see it.',
+      })
+    }
   })
 })

@@ -4,7 +4,13 @@ import { expect, userEvent } from 'storybook/test'
 import preview from '@/.storybook/preview'
 import { CommunitySidebar } from '@/components/design/community/community-sidebar'
 import { UserFlair } from '@/components/design/community/user-flair'
-import { byTheme, interact, withMoves } from '@/components/design/story/play'
+import {
+  byTheme,
+  expectTapArea,
+  interact,
+  isCoarsePointer,
+  withMoves,
+} from '@/components/design/story/play'
 import { sampleAvatar, sampleImage } from '@/components/design/story/sample-media'
 import { Button } from '@/components/design/ui/button'
 import type { CommunityPanelView, SafeHtml, FlairView } from '@/lib/view-models'
@@ -257,7 +263,10 @@ export const FlairChips = meta.story({
     const help = canvas.getByRole('link', { name: 'Help' })
     await expect(help).toHaveAttribute('href', '/r/ferngrowers?f=flair_name%3A%22Help%22')
     await expect(help).toHaveAttribute('aria-current', 'page')
-    await expect(help.offsetHeight).toBe(32)
+    // A chip grows to a full tap target on touch.
+    const height = isCoarsePointer() ? 44 : 32
+    await expect(help.offsetHeight).toBe(height)
+    await expectTapArea(help)
     await expect(getComputedStyle(help).color).toBe('rgb(255, 255, 255)')
     await expect(getComputedStyle(help).textDecorationLine).toBe('none')
     const dark = canvas.getByRole('link', { name: 'Show and tell' })
@@ -265,7 +274,7 @@ export const FlairChips = meta.story({
     await expect(dark).not.toHaveAttribute('aria-current')
     const long = canvas.getByRole('link', { name: /^A flair with so long/ })
     await expect(long.scrollWidth).toBeGreaterThan(long.clientWidth)
-    await expect(long.offsetHeight).toBe(32)
+    await expect(long.offsetHeight).toBe(height)
   },
 })
 

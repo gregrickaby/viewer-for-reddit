@@ -599,3 +599,14 @@ describe('placeTooltip', () => {
     expect(place.left).toBe(8)
   })
 })
+
+describe('a tooltip that only repeats the name', () => {
+  it('is not read a second time as the description', () => {
+    render(
+      <Tooltip text="Collapse navigation">
+        <button aria-label="Collapse navigation" type="button" />
+      </Tooltip>,
+    )
+    expect(screen.getByRole('button').getAttribute('aria-describedby')).toBeNull()
+  })
+})

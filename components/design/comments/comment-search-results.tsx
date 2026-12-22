@@ -80,7 +80,7 @@ export function CommentSearchResults({
         <p>
           {`${matchText(query, count)} Searched the ${plural(searched, 'comment')} loaded here.`}
         </p>
-        <p>Clear the search to see more replies, live comments and Summarize.</p>
+        <p>Clear the search to see all comments.</p>
         <Link className={styles.all} href={clearHref as Route} prefetch={false} scroll={false}>
           Show all comments
         </Link>

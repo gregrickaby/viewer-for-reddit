@@ -4,7 +4,7 @@ import { refresh } from 'next/cache'
 import * as z from 'zod'
 
 import type { ActionResult } from '@/lib/actions/result'
-import { formText, invalid, runAction } from '@/lib/actions/run-action'
+import { formText, invalid, runAction, runInPlace } from '@/lib/actions/run-action'
 import { FLAIR_TEXT_MAX } from '@/lib/post-form'
 import { isSubredditName, memberUsername } from '@/lib/reddit/names'
 import {
@@ -30,7 +30,7 @@ export async function loadUserFlair(name: string): Promise<ActionResult<UserFlai
   const parsed = Community.safeParse(name)
   if (!parsed.success) return invalid()
   // Opening a panel never signs the reader out.
-  return runAction(() => getUserFlairChoices(parsed.data), { keepPage: true })
+  return runInPlace(() => getUserFlairChoices(parsed.data))
 }
 
 /** Sets or clears the reader's flair, then draws the page again with it. */

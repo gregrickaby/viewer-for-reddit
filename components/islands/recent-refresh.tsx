@@ -67,6 +67,8 @@ export function RecentRefresh({
   const known = useRef({ stamp, ids: seen })
   const turn = useRef(0)
   const anchor = useRef<Anchor | null>(null)
+  /** The box focus is in, if any. */
+  const held = useRef<Element | null>(null)
 
   useEffect(() => {
     if (known.current.stamp !== stamp) known.current = { stamp, ids: seen }
@@ -107,12 +109,33 @@ export function RecentRefresh({
   }, [pathname, seen, stamp])
 
   useLayoutEffect(() => {
-    const held = anchor.current
+    const reading = anchor.current
     anchor.current = null
-    if (!held) return
-    const moved = held.post.getBoundingClientRect().top - held.top
+    if (!reading) return
+    const moved = reading.post.getBoundingClientRect().top - reading.top
     if (moved) window.scrollBy({ top: moved, behavior: 'instant' })
   }, [fetched])
+
+  useEffect(() => {
+    function note() {
+      held.current = document.activeElement?.closest('[data-recent-posts]') ?? null
+    }
+    document.addEventListener('focusin', note)
+    return () => document.removeEventListener('focusin', note)
+  }, [])
+
+  // Clear takes the box away with the focused button in it. Focus goes to the feed, not the body.
+  useLayoutEffect(() => {
+    const box = held.current
+    if (!box || box.isConnected) return
+    held.current = null
+    if (document.activeElement !== document.body) return
+    const feed = marker.current?.closest('[data-page-columns]')?.firstElementChild
+    const target = feed?.querySelector('h1') ?? feed
+    if (!(target instanceof HTMLElement)) return
+    target.tabIndex = -1
+    target.focus({ preventScroll: true })
+  })
 
   return (
     <>

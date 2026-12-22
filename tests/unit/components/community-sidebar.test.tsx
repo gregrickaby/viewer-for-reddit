@@ -50,7 +50,7 @@ function render(subreddit = 'ferngrowers') {
 }
 
 describe('a community’s sidebar', () => {
-  it('has Join forms that work without JavaScript, saying what the reader joined', async () => {
+  it('has Join forms that post before the app scripts load, saying what the reader joined', async () => {
     answer()
     const out = await render()
     expect(out).toContain('aria-label="Community information"')
@@ -66,7 +66,7 @@ describe('a community’s sidebar', () => {
     answer(new RedditForbiddenError('unknown'))
     const out = await render()
     expect(out).toContain('Be kind')
-    expect(out).not.toContain('Community Bookmarks')
+    expect(out).not.toContain('Community bookmarks')
     expect(out).not.toMatch(/sign in|log in|couldn/i)
     expect(redditFetch.mock.calls.map(([url]) => url)).not.toContain('/subreddits/mine/subscriber')
   })

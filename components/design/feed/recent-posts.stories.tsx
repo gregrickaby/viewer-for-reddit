@@ -6,7 +6,7 @@ import {
   RecentPostsSkeleton,
   type RecentPost,
 } from '@/components/design/feed/recent-posts'
-import { byTheme } from '@/components/design/story/play'
+import { byTheme, expectTapArea } from '@/components/design/story/play'
 import { sampleAvatar, sampleImage } from '@/components/design/story/sample-media'
 
 const HIDDEN = ['!dev', '!autodocs', '!manifest']
@@ -61,6 +61,7 @@ export const Full = meta.story({
     await expect(canvas.getAllByRole('listitem')).toHaveLength(3)
     await expect(canvas.getAllByText('1.6K upvotes · 3.4K comments')).toHaveLength(2)
     await expect(canvas.getByText('1 comment')).toBeVisible()
+    await expectTapArea(canvas.getByRole('button', { name: 'Clear' }))
     await userEvent.click(canvas.getByRole('button', { name: 'Clear' }))
     await expect(args.clearAction).toHaveBeenCalled()
   },

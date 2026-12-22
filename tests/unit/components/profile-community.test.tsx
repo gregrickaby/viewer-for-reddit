@@ -14,6 +14,7 @@ import { postView } from '@/tests/helpers/views'
 
 vi.mock('@/components/design/ui/menu-panel', () => ({
   MenuPanel: ({ children }: { children: React.ReactNode }) => children,
+  MenuPanelText: ({ children }: { children: React.ReactNode }) => children,
 }))
 
 afterEach(cleanup)

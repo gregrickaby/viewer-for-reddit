@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const loadUserFlair = vi.fn()
 const saveUserFlair = vi.fn()
+const toast = vi.fn()
+vi.mock('@/lib/browser/toasts', () => ({ toast }))
 vi.mock('@/app/actions/user-flair', () => ({ loadUserFlair, saveUserFlair }))
 
 const { UserFlairControl } = await import('@/components/islands/user-flair')
@@ -85,6 +87,24 @@ describe('UserFlairControl', () => {
     loadUserFlair.mockResolvedValue(result)
     draw()()
     await waitFor(() => expect(document.body.textContent).toContain(words))
+  })
+
+  it('asks for a new sign-in once the session has ended', async () => {
+    loadUserFlair.mockResolvedValue({ ok: false, error: { code: 'SIGNED_OUT', message: 'x' } })
+    draw()()
+    await waitFor(() => expect(document.body.textContent).toContain('Your sign-in has ended'))
+    const link = screen.getByRole('link', { name: 'Sign in again', hidden: true })
+    expect(link.getAttribute('href')).toBe('/api/auth/login?next=%2Fr%2Fferns')
+  })
+
+  it('toasts a failed save when the panel has been closed', async () => {
+    saveUserFlair.mockResolvedValue({ ok: false, error: { message: 'No.' } })
+    draw()()
+    await screen.findByRole('radio', { name: 'Fan', hidden: true })
+    const panel = document.querySelector('[popover]')!
+    vi.spyOn(panel, 'matches').mockReturnValue(false)
+    press('Clear Flair')
+    await waitFor(() => expect(toast).toHaveBeenCalledWith({ tone: 'error', message: 'No.' }))
   })
 
   it('reads again after a dropped connection', async () => {

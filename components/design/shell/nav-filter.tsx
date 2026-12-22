@@ -9,7 +9,7 @@ import styles from './nav-filter.module.css'
 /**
  * The type-to-filter box above a sidebar section. It goes in that section's `lead`: while it has
  * text the section is held open, and clearing puts it back as it was. The caller narrows the
- * rows and words the result.
+ * rows and words the result. It hides without JavaScript.
  *
  * @summary the type-to-filter box above a sidebar section
  */

@@ -282,6 +282,11 @@
   }
 
   a.chip {
+    @media (pointer: coarse) {
+      block-size: 44px;
+      padding-block: 14px;
+    }
+
     &:hover {
       text-decoration: underline;
     }

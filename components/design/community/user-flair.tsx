@@ -16,8 +16,8 @@ import styles from './user-flair.module.css'
 
 /**
  * The reader's own name and flair in a community, with the pencil that opens the panel of its
- * flairs. The panel opens with no script; without script the pencil is hidden, since the flairs
- * are read only when it is pressed.
+ * flairs. The panel opens before the app's scripts load; with scripting off the pencil is hidden,
+ * since the flairs are read only when it is pressed.
  *
  * @summary the reader's flair in a community and the button that changes it
  */
@@ -73,8 +73,11 @@ export function UserFlair({
 }
 
 interface UserFlairFormProps {
-  /** `loading` while the flairs are read; `sign-in` is a sign-in without the flair permission. */
-  status: 'loading' | 'ready' | 'sign-in' | 'unavailable'
+  /**
+   * `loading` while the flairs are read; `sign-in` is a sign-in without the flair permission;
+   * `signed-out` is a sign-in that has ended.
+   */
+  status: 'loading' | 'ready' | 'sign-in' | 'signed-out' | 'unavailable'
   /** The community's flairs the reader can pick. */
   choices?: FlairChoice[]
   /** The reader's flair now: its template and words. */
@@ -83,7 +86,7 @@ interface UserFlairFormProps {
   error?: string
   /** A change is being saved. */
   pending?: boolean
-  /** The sign-in address, for `sign-in`. */
+  /** The sign-in address, for `sign-in` and `signed-out`. */
   signInHref?: string
   /** Gets `flairId`, and `flairText` when the picked flair takes the reader's words. */
   onApply: (formData: FormData) => void
@@ -114,12 +117,13 @@ export function UserFlairForm({
   if (status === 'loading') {
     return <MenuPanelText role="status">Loading flair…</MenuPanelText>
   }
-  if (status === 'sign-in') {
+  if (status === 'sign-in' || status === 'signed-out') {
     return (
       <>
         <MenuPanelText>
-          To change your flair, sign in again. Reddit asks for new permissions, and your current
-          sign-in doesn&apos;t include them.
+          {status === 'sign-in'
+            ? "To change your flair, sign in again. Reddit asks for new permissions, and your current sign-in doesn't include them."
+            : 'Your sign-in has ended. Sign in again to change your flair.'}
         </MenuPanelText>
         <MenuPanelFooter>
           <ButtonLink href={signInHref ?? '/api/auth/login'}>Sign in again</ButtonLink>

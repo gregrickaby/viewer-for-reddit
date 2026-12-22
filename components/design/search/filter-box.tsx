@@ -22,7 +22,7 @@ interface FilterBoxProps {
   clearHref?: string
   /**
    * Makes the box filter in the browser: there is no form, `value` is the field's text, typing
-   * and Escape report here, and "Clear filter" is a button. It hides without JavaScript.
+   * and Escape report here, and "Clear filter" is a button.
    */
   onValueChange?: (value: string) => void
 }

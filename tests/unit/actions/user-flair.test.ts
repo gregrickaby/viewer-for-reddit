@@ -8,7 +8,8 @@ const refresh = vi.fn()
 vi.mock('next/cache', () => ({ refresh }))
 
 const { loadUserFlair, saveUserFlair } = await import('@/app/actions/user-flair')
-const { RedditScopeError } = await import('@/lib/reddit/errors')
+const { RedditAuthError, RedditScopeError } = await import('@/lib/reddit/errors')
+const { inPlace } = await import('@/lib/auth/in-place')
 
 function form(fields: Record<string, string>) {
   const data = new FormData()
@@ -33,6 +34,15 @@ describe('loadUserFlair', () => {
   it.each(['../x', 'u_someone', 'a b', 42])('turns %s away', async (name) => {
     await expect(loadUserFlair(name as string)).resolves.toMatchObject({ ok: false })
     expect(getUserFlairChoices).not.toHaveBeenCalled()
+  })
+
+  it('answers an ended session without signing the reader out', async () => {
+    // With no refresh cookie, only a request run in place gets an error rather than a redirect.
+    getUserFlairChoices.mockImplementation(async () => {
+      if (inPlace.getStore()) throw new RedditAuthError()
+      throw new Error('signed the reader out')
+    })
+    await expect(loadUserFlair('ferns')).resolves.toMatchObject({ error: { code: 'SIGNED_OUT' } })
   })
 
   it('says a missing permission', async () => {

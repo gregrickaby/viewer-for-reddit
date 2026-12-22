@@ -115,7 +115,7 @@ function Row({ post }: { post: RecentPost }) {
 /**
  * The posts the reader opened last, newest first, as reddit.com's Home sidebar draws them:
  * each with its community, age, title, a picture when it has one, and its counts. Clear is a
- * form, so it works without script.
+ * form, so it works before the app's scripts load.
  *
  * @summary the sidebar box of recently opened posts, with Clear
  */

@@ -4,6 +4,7 @@ import { useId, useState, useTransition, type ComponentProps } from 'react'
 
 import { loadUserFlair, saveUserFlair } from '@/app/actions/user-flair'
 import { UserFlair, UserFlairForm } from '@/components/design/community/user-flair'
+import { toast } from '@/lib/browser/toasts'
 
 interface UserFlairControlProps {
   /** The community's name. */
@@ -49,12 +50,21 @@ export function UserFlairControl({
       const result = await loadUserFlair(name)
       if (result.ok) next = result.data
       else if (result.error.code === 'SCOPE') next = { status: 'sign-in' }
+      else if (result.error.code === 'SIGNED_OUT') next = { status: 'signed-out' }
     } catch {
       // A dropped connection reads as a failed load.
     }
     setChoices(next)
     // A failed read is tried again the next time the panel opens.
-    if (next.status === 'unavailable') setAsked(false)
+    if (next.status === 'unavailable' || next.status === 'signed-out') setAsked(false)
+  }
+
+  /** Shown in the panel, and as a toast too when the panel was closed before the answer came. */
+  function failed(message: string) {
+    setError(message)
+    if (document.getElementById(panelId)?.matches(':popover-open') === false) {
+      toast({ tone: 'error', message })
+    }
   }
 
   function save(formData: FormData) {
@@ -64,9 +74,9 @@ export function UserFlairControl({
       try {
         const result = await saveUserFlair(formData)
         if (result.ok) document.getElementById(panelId)?.hidePopover?.()
-        else setError(result.error.message)
+        else failed(result.error.message)
       } catch {
-        setError("Couldn't save your flair. Try again.")
+        failed("Couldn't save your flair. Try again.")
       }
     })
   }

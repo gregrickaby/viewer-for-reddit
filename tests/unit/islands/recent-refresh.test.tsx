@@ -81,6 +81,29 @@ describe('RecentRefresh', () => {
     expect(loadRecentPosts).toHaveBeenCalledTimes(2)
   })
 
+  it("moves focus to the feed's heading when the box holding it is cleared", () => {
+    const box = (shown: boolean) => (
+      <div data-page-columns="">
+        <div>
+          <h1>Home</h1>
+        </div>
+        <div>
+          <RecentRefresh seen={shown ? 'abc' : ''} stamp={shown ? 1 : 2}>
+            {shown ? (
+              <aside data-recent-posts="">
+                <button type="button">Clear</button>
+              </aside>
+            ) : null}
+          </RecentRefresh>
+        </div>
+      </div>
+    )
+    const view = render(box(true))
+    screen.getByRole('button', { name: 'Clear' }).focus()
+    view.rerender(box(false))
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Home' }))
+  })
+
   it('asks nothing while the post is still open', () => {
     const view = render(tree(null, ''))
     route.path = '/r/pics/comments/abc/a_post'

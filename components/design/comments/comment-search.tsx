@@ -10,8 +10,8 @@ import { Icon } from '@/components/design/ui/icon'
 import styles from './comment-search.module.css'
 
 /**
- * The pill field that searches a post's comments. It is a GET form, so it works without
- * JavaScript; with it, the router loads the results without leaving the page. The field is
+ * The pill field that searches a post's comments. It is a GET form, so it works before the app's
+ * scripts load; after, the router loads the results without leaving the page. The field is
  * uncontrolled: text typed before the script loads stays. With a search on, the X is a link back
  * to all comments; with text not yet searched, it is a button that empties the field. It only
  * displays: the page owns the addresses and what a search finds.

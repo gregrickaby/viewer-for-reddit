@@ -83,6 +83,10 @@ export function CommentBox({
       const sent = textOf(formData)
       inFlight.current -= 1
       last.current = { text: '', at: 0 }
+      // A search shows only its matches, so a new comment can be nowhere to see.
+      if (result.ok && new URLSearchParams(window.location.search).has('q')) {
+        toast({ tone: 'success', message: 'Posted. Clear the search to see it.' })
+      }
       const textarea = sentFrom.current
       if (!textarea?.isConnected) {
         // The box is gone, so the reason has nowhere else to show.

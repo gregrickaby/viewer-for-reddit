@@ -100,6 +100,18 @@ export const SignInAgain = meta.story({
   },
 })
 
+/** @summary a sign-in that has ended */
+export const SignedOut = meta.story({
+  name: 'Signed out',
+  args: {
+    children: form({ status: 'signed-out', signInHref: '/api/auth/login?next=%2Fr%2Fferns' }),
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await openMenu(canvasElement)
+    await waitFor(() => expect(canvas.getByText(/Your sign-in has ended/)).toBeVisible())
+  },
+})
+
 /** @summary a change Reddit refused */
 export const Refused = meta.story({
   args: { children: form({ error: "Reddit doesn't allow that here." }) },
