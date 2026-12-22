@@ -21,7 +21,7 @@ import { ContentReveal, Reveal, SkeletonExit } from '@/components/motion/transit
 import { AddToMultiMenu } from '@/components/multi/add-to-multi-menu'
 import { getUsername } from '@/lib/auth/session'
 import { SORT_LABELS, TIME_RANGE_LABELS } from '@/lib/feed/sorts'
-import { absoluteTime, compactNumber } from '@/lib/format'
+import { compactNumber, dateOnly } from '@/lib/format'
 import { isOwnProfile, profileSection, redditAge } from '@/lib/profile'
 import { RedditAuthError, RedditRateLimitError } from '@/lib/reddit/errors'
 import { profileMember } from '@/lib/reddit/names'
@@ -137,7 +137,7 @@ export async function ProfileAboutSection({ read }: { read: Promise<ProfileRead>
     <Reveal>
       <ProfileAbout
         bio={user.bio ?? undefined}
-        cakeDay={absoluteTime(user.createdUtc)}
+        cakeDay={dateOnly(user.createdUtc)}
         follow={
           own ? undefined : (
             <>

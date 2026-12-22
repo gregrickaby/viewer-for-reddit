@@ -18,6 +18,7 @@ export function imageSet(overrides: Partial<ImageSet> = {}): ImageSet {
     src: 'https://i.redd.it/a.jpg',
     srcSet,
     cardSrcSet: srcSet,
+    fullSrcSet: srcSet,
     width: 640,
     height: 480,
     blurred: null,

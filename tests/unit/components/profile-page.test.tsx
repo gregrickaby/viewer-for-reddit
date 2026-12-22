@@ -269,6 +269,15 @@ describe('profile About panel', () => {
       'Follow u/fernfan',
     )
   })
+
+  it('shows the cake day as the date alone, with no time or zone', async () => {
+    const createdUtc = Date.parse('2022-03-03T01:18:00Z') / 1000
+    world.about = { kind: 't2', data: { ...account('fernfan'), created_utc: createdUtc } }
+    const out = await renderProfile()
+
+    expect(text(out)).toContain('March 3, 2022')
+    expect(text(out)).not.toContain('UTC')
+  })
 })
 
 describe('profile Feed options', () => {

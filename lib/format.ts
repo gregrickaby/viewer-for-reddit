@@ -24,6 +24,30 @@ export function absoluteTime(utcSeconds: number): string {
   return `${day}, ${hours % 12 || 12}:${minutes} ${hours < 12 ? 'AM' : 'PM'} UTC`
 }
 
+const FULL_MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+]
+
+/**
+ * A date with no time, like "March 3, 2022". UTC for the same reason as `absoluteTime`, and
+ * built by hand so islands match the server's HTML.
+ */
+export function dateOnly(utcSeconds: number): string {
+  const date = new Date(utcSeconds * 1000)
+  return `${FULL_MONTHS[date.getUTCMonth()]} ${date.getUTCDate()}, ${date.getUTCFullYear()}`
+}
+
 export function isoTime(utcSeconds: number): string {
   return new Date(utcSeconds * 1000).toISOString()
 }

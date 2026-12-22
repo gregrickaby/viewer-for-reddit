@@ -105,6 +105,7 @@ describe('active threads on the approved cards', () => {
             src: 'https://i.redd.it/a.jpg',
             srcSet: '',
             cardSrcSet: '',
+            fullSrcSet: '',
             width: 100,
             height: 100,
             blurred: { src: 'https://preview.redd.it/blur.jpg', srcSet: '' },

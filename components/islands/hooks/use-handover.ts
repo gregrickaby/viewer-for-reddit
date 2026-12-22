@@ -21,7 +21,7 @@ export function holdsInput(comment: Element): boolean {
  * the comment is announced once.
  */
 function setHandedOver(copy: HTMLElement, hidden: boolean) {
-  const replies = hidden ? copy.querySelector(':scope > details > ul, :scope > ul') : null
+  const replies = hidden ? copy.querySelector(':scope > details > ul') : null
   copy.style.display = hidden && !replies ? 'none' : ''
   if (replies) {
     const label = copy.getAttribute('aria-label')

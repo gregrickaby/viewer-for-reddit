@@ -1,6 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { absoluteTime, compactNumber, duration, isoTime, plural, timeAgo } from '@/lib/format'
+import {
+  absoluteTime,
+  compactNumber,
+  dateOnly,
+  duration,
+  isoTime,
+  plural,
+  timeAgo,
+} from '@/lib/format'
 
 describe('compactNumber', () => {
   it.each([
@@ -64,6 +72,20 @@ describe('absoluteTime', () => {
       { type: 'literal', value: webkit },
     ])
     expect(absoluteTime(utc('2026-12-15T01:18:00Z'))).toBe('Dec 15, 2026, 1:18 AM UTC')
+  })
+})
+
+describe('dateOnly', () => {
+  const utc = (iso: string) => Date.parse(iso) / 1000
+
+  it.each([
+    ['2022-03-03T01:18:00Z', 'March 3, 2022'],
+    ['2022-03-03T23:59:59Z', 'March 3, 2022'],
+    ['1970-01-01T00:00:00Z', 'January 1, 1970'],
+    ['2025-12-31T23:59:59Z', 'December 31, 2025'],
+    ['2026-01-01T00:00:00Z', 'January 1, 2026'],
+  ])('%s → %s', (iso, expected) => {
+    expect(dateOnly(utc(iso))).toBe(expected)
   })
 })
 

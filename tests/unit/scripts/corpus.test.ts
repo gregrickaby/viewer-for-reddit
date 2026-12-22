@@ -9,7 +9,15 @@ import { sample, samples } from '@/tests/helpers/fixtures'
 const links = samples('Link').map((value) => Link.parse(value))
 const image: PostMedia = {
   type: 'image',
-  image: { src: 'x', srcSet: '', cardSrcSet: '', width: 1, height: 1, blurred: null },
+  image: {
+    src: 'x',
+    srcSet: '',
+    cardSrcSet: '',
+    fullSrcSet: '',
+    width: 1,
+    height: 1,
+    blurred: null,
+  },
 }
 const everyHost = () => true
 
