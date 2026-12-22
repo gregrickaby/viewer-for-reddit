@@ -83,11 +83,11 @@ const QUESTIONS = [
         <p>
           I use <a href="https://www.datadoghq.com/">Datadog</a> to find bugs and slow pages. It
           records page views, clicks, errors, and load times, with your browser type and a location
-          based on your IP address. I don&apos;t sell your data. Read{' '}
+          based on your IP address. I also use Cloudflare Web Analytics to count page views and
+          measure load times. I don&apos;t sell your data. Read{' '}
           <a href="https://www.datadoghq.com/legal/privacy/">Datadog&apos;s privacy policy</a> for
           how it handles that data.
         </p>
-        <p>I also use Cloudflare Web Analytics to count page views and measure load times.</p>
       </>
     ),
   },
