@@ -176,3 +176,31 @@ export const Nsfw = meta.story({
     await expect(getComputedStyle(canvasElement.querySelector('img')!).filter).toBe('blur(8px)')
   },
 })
+
+/** The community's own title, as a muted line under the name. */
+export const WithTagline = meta.story({
+  name: 'With tagline',
+  args: { tagline: 'Growing things, indoors and out' },
+  play: async ({ canvas }) => {
+    const tagline = canvas.getByText('Growing things, indoors and out')
+    await expect(tagline).toBeVisible()
+    await expect(getComputedStyle(tagline).color).toBe(byTheme(TEXT_2[0], TEXT_2[1]))
+  },
+})
+
+/** A very long title stops at two lines in a 320px box. */
+export const LongTagline = meta.story({
+  name: 'Very long tagline',
+  args: { tagline: `Growing things ${'unbroken'.repeat(30)}` },
+  render: (args) => (
+    <Rows width={320}>
+      <CommunityRow {...args} />
+    </Rows>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const row = canvasElement.querySelector('li')!
+    const tagline = canvas.getByText(/^Growing things unbroken/)
+    await expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth)
+    await expect(boxOf(tagline).height).toBeLessThanOrEqual(32)
+  },
+})

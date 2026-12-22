@@ -28,6 +28,15 @@ export function isoTime(utcSeconds: number): string {
   return new Date(utcSeconds * 1000).toISOString()
 }
 
+/**
+ * A community's title as the line under its name, or nothing when it is empty or only repeats the
+ * name (ignoring case and an `r/` prefix).
+ */
+export function taglineOf(title: string, name: string): string | undefined {
+  const bare = (value: string) => value.trim().toLowerCase().replace(/^r\//, '')
+  return bare(title) && bare(title) !== bare(name) ? title.trim() : undefined
+}
+
 /** "1 comment", "2.3K comments". */
 export function plural(count: number, noun: string): string {
   return `${compactNumber(count)} ${noun}${count === 1 ? '' : 's'}`

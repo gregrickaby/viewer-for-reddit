@@ -2,7 +2,7 @@ import { ListRow, ListRows } from '@/components/design/ui/list-row'
 import { previewText } from '@/components/feed/preview-text'
 import { LeaveButton } from '@/components/islands/leave-button'
 import { AddToMultiMenu } from '@/components/multi/add-to-multi-menu'
-import { compactNumber } from '@/lib/format'
+import { compactNumber, taglineOf } from '@/lib/format'
 import type { MultiView, SubredditView } from '@/lib/view-models'
 
 import styles from './subscription-rows.module.css'
@@ -54,6 +54,7 @@ export function SubscriptionRows({
           key={item.fullname}
           name={`${item.kind === 'user' ? 'u/' : 'r/'}${item.name}`}
           src={item.icon}
+          tagline={item.kind === 'community' ? taglineOf(item.title, item.name) : undefined}
         />
       ))}
     </ListRows>

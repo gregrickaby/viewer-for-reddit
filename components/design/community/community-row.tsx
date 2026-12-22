@@ -18,6 +18,8 @@ interface CommunityRowProps {
   src?: string | null
   /** The community's own color for the "r/" icon. */
   color?: string | null
+  /** The community's own title, as plain text under the name. It stops at two lines. */
+  tagline?: string | null
   /** The one-line description as plain text, or nothing for a community without one. */
   description?: string | null
   /** How many people have joined, or null when it isn't known. */
@@ -33,7 +35,7 @@ interface CommunityRowProps {
 }
 
 /**
- * A community in search results: its 32px picture, `r/name`, a description when it has one, the
+ * A community in search results: its 32px picture, `r/name`, a tagline and a description when it has one, the
  * member count and the Join slot. The name's link stretches over the row; the Join slot stays on
  * top and clickable. It is a list item: put it in `SearchSection`, `SearchPanelGroup` or a `ul`.
  *
@@ -50,6 +52,7 @@ export function CommunityRow({
   name,
   panel = false,
   src,
+  tagline,
 }: CommunityRowProps) {
   const heading = (
     <h3 className={styles.name}>
@@ -77,6 +80,7 @@ export function CommunityRow({
         ) : (
           heading
         )}
+        {tagline ? <p className={styles.tagline}>{tagline}</p> : null}
         {description ? <p className={styles.description}>{description}</p> : null}
         {members !== null ? <p className={styles.meta}>{plural(members, 'member')}</p> : null}
       </div>

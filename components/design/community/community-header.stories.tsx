@@ -16,6 +16,7 @@ import { sampleAvatar, sampleImage } from '@/components/design/story/sample-medi
 import { Button, ButtonLink } from '@/components/design/ui/button'
 import { EmptyState } from '@/components/design/ui/empty-state'
 import { FormattedText } from '@/components/design/ui/formatted-text'
+import { taglineOf } from '@/lib/format'
 
 const meta = preview.meta({
   title: 'Organisms/Community header',
@@ -548,4 +549,57 @@ export const Refused = meta.story({
   args: { ...refused, name: 'exampleother' },
   render: over("Reddit won't show this", 'Reddit refused access to this page.'),
   play: expectRefused('refused'),
+})
+
+const TAGLINE = 'The library for web and native user interfaces'
+const LONG_TAGLINE = `${'Components, hooks, routing and everything else about React. '.repeat(3)}${'unbroken'.repeat(12)}`
+
+/** The community's own title, as a muted line between the name's row and the description. */
+export const WithTagline = meta.story({
+  name: 'With tagline',
+  args: { actions: joined, tagline: TAGLINE },
+  play: async ({ canvas }) => {
+    const tagline = canvas.getByText(TAGLINE)
+    await expect(tagline).toBeVisible()
+    await expect(getComputedStyle(tagline).color).toBe(
+      byTheme(LIGHT_OR_DARK.weak[0], LIGHT_OR_DARK.weak[1]),
+    )
+    await expect(getComputedStyle(tagline).fontSize).toBe('12px')
+  },
+})
+
+/** A community with no title of its own: no line, and no room kept for one. */
+export const WithoutTagline = meta.story({
+  name: 'Without tagline',
+  args: { actions: joined },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelectorAll('header > p')).toHaveLength(0)
+  },
+})
+
+/** A title that only repeats the name is left out. */
+export const TaglineRepeatsName = meta.story({
+  name: 'Tagline repeats the name',
+  args: { actions: joined, tagline: taglineOf('r/ReactJS', 'reactjs') },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.queryByText('r/ReactJS')).toBeNull()
+    await expect(canvasElement.querySelectorAll('header > p')).toHaveLength(0)
+  },
+})
+
+/** A very long title wraps inside a 320px screen. */
+export const LongTagline = meta.story({
+  name: 'Very long tagline',
+  args: { actions: joined, tagline: LONG_TAGLINE },
+  decorators: [
+    (Story) => (
+      <div style={{ maxWidth: 320 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvas }) => {
+    const tagline = canvas.getByText(LONG_TAGLINE)
+    await expect(tagline.scrollWidth).toBeLessThanOrEqual(tagline.clientWidth)
+  },
 })

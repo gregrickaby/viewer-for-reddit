@@ -18,6 +18,8 @@ interface ListRowProps {
   blurred?: boolean
   /** Marks a community's row: without a picture it shows the r/ icon, not the person icon. */
   community?: boolean
+  /** A community's own title, under the name. It stops at two lines. */
+  tagline?: string | null
   /** Plain text under the name, stopped at three lines. Without it the name is centered. */
   description?: string | null
   /** A short line between the name and the description, such as "12 communities · Private". */
@@ -28,7 +30,7 @@ interface ListRowProps {
 
 /**
  * A row of the Subscriptions page and the list of custom feeds: a 40px round picture, a name
- * with an optional details line and description, and actions at the end. The picture and text
+ * with an optional tagline, details line and description, and actions at the end. The picture and text
  * are one link; the actions sit beside it. There are no dividers and no hover fill: only the
  * name changes color. It is a list item: put it in `ListRows`.
  *
@@ -43,12 +45,13 @@ export function ListRow({
   href,
   name,
   src,
+  tagline,
 }: ListRowProps) {
   return (
     <li className={styles.row}>
       <Link
         className={styles.link}
-        data-centered={description || details ? undefined : ''}
+        data-centered={description || details || tagline ? undefined : ''}
         href={href as Route}
       >
         {community && !src ? (
@@ -60,6 +63,7 @@ export function ListRow({
         )}
         <span className={styles.text}>
           <span className={styles.name}>{name}</span>
+          {tagline ? <span className={styles.tagline}>{tagline}</span> : null}
           {details ? <span className={styles.meta}>{details}</span> : null}
           {description ? <span className={styles.description}>{description}</span> : null}
         </span>

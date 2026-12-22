@@ -94,6 +94,17 @@
     -webkit-line-clamp: 2;
   }
 
+  .tagline {
+    display: -webkit-box;
+    margin: 2px 0 0;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    color: var(--text-2);
+    font: var(--type-small);
+    overflow-wrap: anywhere;
+    -webkit-line-clamp: 2;
+  }
+
   .meta {
     margin: 2px 0 0;
     color: var(--text-2);

@@ -307,3 +307,32 @@ export const NoPicture = meta.story({
     await expect(boxOf(person!)).toEqual({ width: 26, height: 26 })
   },
 })
+
+/** A community's own title, between the name and the details. */
+export const WithTagline = meta.story({
+  name: 'With tagline',
+  args: { details: '35.2K members', tagline: 'Ferns and other shade plants' },
+  play: async ({ canvas }) => {
+    const tagline = canvas.getByText('Ferns and other shade plants')
+    await expect(tagline).toBeVisible()
+    await expect(getComputedStyle(tagline).color).toBe(byTheme(TEXT_2[0], TEXT_2[1]))
+  },
+})
+
+/** A very long title stops at two lines in a 320px box. */
+export const LongTagline = meta.story({
+  name: 'Very long tagline',
+  args: { tagline: `Ferns ${'unbroken'.repeat(30)}` },
+  render: (args) => (
+    <Column width={320}>
+      <ListRows>
+        <ListRow {...args} />
+      </ListRows>
+    </Column>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const row = rowOf(canvasElement)
+    await expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth)
+    await expect(boxOf(canvas.getByText(/^Ferns unbroken/)).height).toBeLessThanOrEqual(32)
+  },
+})

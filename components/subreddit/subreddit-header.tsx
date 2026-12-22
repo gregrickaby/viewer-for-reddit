@@ -8,6 +8,7 @@ import { ListingTitle } from '@/components/feed/listing-feed'
 import { SubscribeButton } from '@/components/islands/subscribe-button'
 import { AddToMultiMenu } from '@/components/multi/add-to-multi-menu'
 import { RedditHtml } from '@/components/reddit-html'
+import { taglineOf } from '@/lib/format'
 import { RedditRateLimitError } from '@/lib/reddit/errors'
 import { optionalRead } from '@/lib/reddit/optional-read'
 import { handleReadError } from '@/lib/reddit/read-errors'
@@ -91,6 +92,7 @@ export async function SubredditHeader({
         members={subreddit.subscribers}
         name={subreddit.name}
         nsfw={subreddit.nsfw}
+        tagline={taglineOf(subreddit.title, subreddit.name)}
       />
     </div>
   )

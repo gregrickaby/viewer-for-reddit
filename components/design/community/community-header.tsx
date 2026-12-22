@@ -23,6 +23,8 @@ interface CommunityHeaderProps {
   nsfw?: boolean
   /** Blurs the banner and the picture. */
   blurred?: boolean
+  /** The community's own title, as plain text under the name and buttons. */
+  tagline?: string
   /** The community's description, such as `FormattedText`. Shown in full, under the name. */
   description?: ReactNode
   /** The buttons at the right of the name, such as Join. Under the name on a phone. */
@@ -31,8 +33,8 @@ interface CommunityHeaderProps {
 
 /**
  * The top of a community page: a 64px banner, the community's round icon over its bottom edge,
- * the one `h1` (`r/<name>`), the member count and NSFW label under the name, the actions, and
- * the description. From 768px the icon is 88px, overlaps the banner by 36px, and the actions sit
+ * the one `h1` (`r/<name>`), the member count and NSFW label under the name, the actions, the
+ * tagline and the description. From 768px the icon is 88px, overlaps the banner by 36px, and the actions sit
  * at the right of the name. Below 768px the banner is flat and full width, the icon is 48px
  * with its ring in its own row, and the actions drop under the name. The banner is decoration
  * with no accessible name. The space below the header belongs to the page.
@@ -50,6 +52,7 @@ export function CommunityHeader({
   name,
   nsfw = false,
   status,
+  tagline,
 }: CommunityHeaderProps) {
   return (
     <header className={styles.root}>
@@ -102,6 +105,7 @@ export function CommunityHeader({
         </div>
         {actions ? <div className={styles.actions}>{actions}</div> : null}
       </div>
+      {tagline ? <p className={styles.tagline}>{tagline}</p> : null}
       {description ? <div className={styles.description}>{description}</div> : null}
     </header>
   )

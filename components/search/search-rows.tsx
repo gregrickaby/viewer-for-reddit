@@ -8,7 +8,7 @@ import { mapCompactCard } from '@/components/feed/map-post-card'
 import { previewText } from '@/components/feed/preview-text'
 import { SubscribeButton } from '@/components/islands/subscribe-button'
 import { AddToMultiMenu } from '@/components/multi/add-to-multi-menu'
-import { isoTime, timeAgo } from '@/lib/format'
+import { isoTime, taglineOf, timeAgo } from '@/lib/format'
 import type { ListItem, MultiView, PostView, SubredditView } from '@/lib/view-models'
 
 import styles from './search-rows.module.css'
@@ -94,6 +94,7 @@ export function SearchCommunityRows({
         nsfw={item.nsfw}
         panel={panel}
         src={item.icon}
+        tagline={taglineOf(item.title, item.name)}
       />
     ),
   )

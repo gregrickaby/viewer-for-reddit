@@ -59,12 +59,20 @@
     }
   }
 
+  .tagline,
   .meta,
   .description {
     display: block;
     color: var(--text-2);
     font: var(--type-small);
     overflow-wrap: anywhere;
+  }
+
+  .tagline {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
   }
 
   .description {
