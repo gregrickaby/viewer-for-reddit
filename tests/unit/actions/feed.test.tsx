@@ -26,12 +26,14 @@ const rows = { items: [subredditView()] as SubredditView[], after: null, before:
 const getSaved = vi.fn(async () => mixed)
 const getUserListing = vi.fn(async () => mixed)
 const searchPosts = vi.fn(async () => mixed)
+const searchCommunityPosts = vi.fn(async () => mixed)
 const searchSubreddits = vi.fn(async () => rows)
 const searchPeople = vi.fn(async () => rows)
 vi.mock('@/lib/reddit/people', () => ({
   getSaved,
   getUserListing,
   searchPosts,
+  searchCommunityPosts,
   searchSubreddits,
   searchPeople,
 }))
@@ -234,6 +236,12 @@ describe('loadMoreFeed', () => {
       expect(out).not.toMatch(/aria-label="(Upvote|Save)/)
     },
   )
+
+  it("loads the next page of one community's search from that community", async () => {
+    const source = { type: 'search', q: 'cats', tab: 'posts', community: 'pics' }
+    expect((await loadMoreFeed({ ...request, source })).ok).toBe(true)
+    expect(searchCommunityPosts).toHaveBeenCalledWith('pics', 'cats', cursor)
+  })
 
   it('renders community and people search pages as rows, with multis for communities', async () => {
     const communities = await loadMoreFeed({

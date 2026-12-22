@@ -13,6 +13,7 @@ const {
   getSaved,
   getUserListing,
   searchAll,
+  searchCommunityPosts,
   searchPeople,
   searchPeoplePreview,
   searchPosts,
@@ -253,5 +254,31 @@ describe('setSubscription', () => {
       { action: 'sub', sr_name: 'typescript', skip_initial_defaults: true },
       { action: 'unsub', sr_name: 'u_spez', skip_initial_defaults: true },
     ])
+  })
+})
+
+describe('searchCommunityPosts', () => {
+  const first = parseFeedQuery({}, ['new'])
+
+  it("searches one community's posts, restricted to it", async () => {
+    redditFetch.mockResolvedValue(listing([post], 't3_next'))
+    const page = await searchCommunityPosts('nfl', 'draft', first)
+    expect(redditFetch).toHaveBeenCalledTimes(1)
+    expect(redditFetch.mock.calls[0]![0]).toBe('/r/nfl/search')
+    expect(redditFetch.mock.calls[0]![1].query).toMatchObject({
+      q: 'draft',
+      restrict_sr: 'on',
+      type: 'link',
+      sort: 'relevance',
+      include_over_18: 'on',
+    })
+    expect(page.after).toBe('t3_next')
+  })
+
+  it('refuses a name that is not a community', async () => {
+    await expect(searchCommunityPosts('../x', 'draft', first)).rejects.toBeInstanceOf(
+      RedditNotFoundError,
+    )
+    expect(redditFetch).not.toHaveBeenCalled()
   })
 })

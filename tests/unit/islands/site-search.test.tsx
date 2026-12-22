@@ -15,6 +15,7 @@ vi.mock('next/navigation', () => ({
 }))
 
 const { SiteSearch } = await import('@/components/islands/site-search')
+const { setCommunityIcons } = await import('@/lib/browser/community-icons')
 
 const row = (name: string): SearchSuggestion => ({ href: `/r/${name}`, name, detail: null })
 const answer = (...names: string[]): Result => ({ ok: true, data: names.map(row) })
@@ -366,5 +367,69 @@ describe('NSFW pictures in the suggestions', () => {
     await type('pic')
     await wait(300)
     expect(document.querySelectorAll('.blurred img')).toHaveLength(blurred)
+  })
+})
+
+describe('SiteSearch in a community', () => {
+  const form = () => document.querySelector('form')!
+  const chip = (name = 'nfl') =>
+    screen.queryByRole('button', {
+      name: `Remove r/${name} filter and expand search to all of Reddit`,
+    })
+
+  it('searches the community of the page, until the chip is removed', () => {
+    nav.pathname = '/r/nfl/comments/abc/a_post'
+    render(<SiteSearch />)
+    expect(form().getAttribute('action')).toBe('/r/nfl/search')
+    expect(field().getAttribute('placeholder')).toBe('Search in r/nfl')
+    fireEvent.click(chip()!)
+    expect(form().getAttribute('action')).toBe('/search')
+    expect(chip()).toBeNull()
+    expect(document.activeElement).toBe(field())
+  })
+
+  it('points the "Search for" row at the community', async () => {
+    nav.pathname = '/r/nfl'
+    render(<SiteSearch />)
+    await type('draft')
+    expect(screen.getAllByRole('option')[0]!.getAttribute('href')).toBe('/r/nfl/search?q=draft')
+  })
+
+  it('follows client navigation, and Back brings a removed chip back', () => {
+    nav.pathname = '/r/nfl'
+    const { rerender } = render(<SiteSearch />)
+    fireEvent.click(chip()!)
+    nav.pathname = '/r/pics'
+    rerender(<SiteSearch />)
+    expect(form().getAttribute('action')).toBe('/r/pics/search')
+    nav.pathname = '/r/nfl'
+    rerender(<SiteSearch />)
+    expect(chip()).toBeTruthy()
+    nav.pathname = '/home'
+    rerender(<SiteSearch />)
+    expect(form().getAttribute('action')).toBe('/search')
+    expect(chip()).toBeNull()
+  })
+
+  it('shows the query on the community results page, with no tab', () => {
+    nav.pathname = '/r/nfl/search'
+    nav.params = new URLSearchParams('q=draft&tab=people')
+    const { container } = render(<SiteSearch />)
+    expect((field() as HTMLInputElement).value).toBe('draft')
+    expect(chip()).toBeTruthy()
+    expect(container.querySelector('input[name="tab"]')).toBeNull()
+  })
+
+  it("draws the community's picture from the sidebar's list, whatever the case", () => {
+    nav.pathname = '/r/NFL'
+    render(<SiteSearch />)
+    expect(chip('NFL')!.querySelector('img')).toBeNull()
+    act(() =>
+      setCommunityIcons([
+        { name: 'nfl', icon: 'https://styles.redditmedia.com/nfl.png', blurred: false },
+      ]),
+    )
+    expect(chip('NFL')!.querySelector('img')?.getAttribute('src')).toContain('nfl.png')
+    act(() => setCommunityIcons([]))
   })
 })

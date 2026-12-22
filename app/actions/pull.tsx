@@ -66,6 +66,8 @@ const Request = z.discriminatedUnion('type', [
     type: z.literal('search'),
     q: z.string().min(1).max(512),
     tab: z.enum(SEARCH_TABS),
+    // Validated where the path is built (`searchCommunityPosts`).
+    community: z.string().max(23).optional(),
     query: Query,
   }),
   z.object({
@@ -102,8 +104,8 @@ async function draw(request: z.output<typeof Request>): Promise<ReactNode> {
     case 'saved':
       return drawSaved(request, await getSaved(request.filter, request.query))
     case 'search': {
-      const { q, tab, query } = request
-      return drawResults(request, await readResults(q, tab, query))
+      const { q, tab, query, community } = request
+      return drawResults(request, await readResults(q, tab, query, community))
     }
     case 'profile': {
       const { username, section, query } = request

@@ -15,6 +15,7 @@ describe('backLabel', () => {
 
   it('names communities, custom feeds, profiles, and live threads by their address', () => {
     expect(backLabel('/r/aww')).toBe('r/aww')
+    expect(backLabel('/r/aww/search')).toBe('Search')
     expect(backLabel('/r/aww/')).toBe('r/aww')
     expect(backLabel('/m/cats')).toBe('m/cats')
     expect(backLabel('/multis/cats')).toBe('m/cats')

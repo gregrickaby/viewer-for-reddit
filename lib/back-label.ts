@@ -74,6 +74,7 @@ export function backLabel(pathname: string): string | null {
   if (!name) return null
   if (first === 'r' && parts.length === 2) return `r/${name}`
   if (first === 'r' && third === 'comments') return 'Post'
+  if (first === 'r' && third === 'search' && parts.length === 3) return 'Search'
   if ((first === 'm' || first === 'multis') && parts.length === 2) return `m/${name}`
   if (first === 'user' && parts.length === 2) return `u/${name}`
   if (first === 'user' && third === 'm' && fourth && !fifth) return `m/${fourth}`

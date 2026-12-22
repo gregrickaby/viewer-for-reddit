@@ -806,3 +806,80 @@ export const SearchRowPress = meta.story({
     await expect(canvas.queryByRole('listbox')).toBeNull()
   },
 })
+
+/**
+ * Inside a community: the magnifier, a chip with the community's picture and name, and a
+ * placeholder naming where the search goes. The chip removes the scope.
+ *
+ * @summary a search box limited to one community
+ */
+export const Community = meta.story({
+  args: { scope: { name: 'nfl', icon: sampleAvatar(1) }, onRemoveScope: fn() },
+  play: async ({ args, canvas }) => {
+    const input = canvas.getByRole('searchbox', { name: 'Search in r/nfl' })
+    const chip = canvas.getByRole('button', {
+      name: 'Remove r/nfl filter and expand search to all of Reddit',
+    })
+    await expect(boxOf(pillOf(input)).height).toBe(height())
+    await expect(boxOf(chip).height).toBe(32)
+    // No fill of its own, so the pill shows through, inside a thin outline.
+    await expect(getComputedStyle(chip).backgroundColor).toBe('rgba(0, 0, 0, 0)')
+    await expect(getComputedStyle(chip).borderTopWidth).toBe('1px')
+    await expect(getComputedStyle(chip).borderTopColor).toBe(
+      byTheme('rgba(0, 0, 0, 0.2)', 'rgba(255, 255, 255, 0.2)'),
+    )
+    await expectTapArea(chip)
+    await expect(input.getBoundingClientRect().left).toBeGreaterThanOrEqual(
+      chip.getBoundingClientRect().right,
+    )
+    await expect(pillOf(input).querySelector('img[src*="logo"]')).toBeNull()
+    await expect(args.onRemoveScope).not.toHaveBeenCalled()
+  },
+})
+
+/**
+ * The longest community name on a narrow box: the name truncates, and the field keeps its room.
+ *
+ * @summary a scoped search box with a long community name
+ */
+export const CommunityLongName = meta.story({
+  tags: HIDDEN,
+  args: { scope: { name: 'AbcdefghijklmnopqrstU' } },
+  decorators: [
+    (Story) => (
+      <div style={{ inlineSize: 260, maxInlineSize: '100%' }}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvas }) => {
+    const input = canvas.getByRole('searchbox')
+    const name = canvas.getByText('r/AbcdefghijklmnopqrstU')
+    await expect(name.scrollWidth).toBeGreaterThan(name.clientWidth)
+    await expect(input.getBoundingClientRect().right).toBeLessThanOrEqual(
+      pillOf(input).getBoundingClientRect().right,
+    )
+    await expect(boxOf(input).width).toBeGreaterThan(80)
+  },
+})
+
+/**
+ * Backspace in an empty field removes the scope, and focus stays in the field.
+ *
+ * @summary removing the community with the keyboard
+ */
+export const CommunityRemoval = meta.story({
+  tags: HIDDEN,
+  args: { scope: { name: 'nfl' }, onRemoveScope: fn() },
+  play: async ({ args, canvas, userEvent }) => {
+    const input = canvas.getByRole('searchbox')
+    await userEvent.type(input, 'a{Backspace}')
+    await expect(args.onRemoveScope).not.toHaveBeenCalled()
+    await userEvent.type(input, '{Backspace}')
+    await expect(args.onRemoveScope).toHaveBeenCalledTimes(1)
+    await userEvent.tab({ shift: true })
+    await userEvent.keyboard('{Enter}')
+    await expect(args.onRemoveScope).toHaveBeenCalledTimes(2)
+    await expect(input).toHaveFocus()
+  },
+})

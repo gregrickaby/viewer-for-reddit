@@ -18,7 +18,7 @@ import { parseListing, parseResponse } from './listing'
 import { mapComment } from './mappers/comment'
 import { mapAccountRow, mapSubreddit, mapUser } from './mappers/community'
 import { mapPost } from './mappers/post'
-import { isUsername } from './names'
+import { isSubredditName, isUsername } from './names'
 import { ProfileThing } from './schemas/account'
 import { CommentThing } from './schemas/comment'
 import { LinkThing } from './schemas/link'
@@ -129,11 +129,36 @@ export async function searchPeople(q: string, query: FeedQuery): Promise<Page<Su
 
 /** Posts matching `q` across Reddit, most relevant first. */
 export async function searchPosts(q: string, query: FeedQuery): Promise<Page<ListItem>> {
+  return postSearch('/search', q, query)
+}
+
+/** Posts matching `q` in one community, most relevant first. */
+export async function searchCommunityPosts(
+  community: string,
+  q: string,
+  query: FeedQuery,
+): Promise<Page<ListItem>> {
+  if (!isSubredditName(community)) throw new RedditNotFoundError()
+  return postSearch(`/r/${community}/search`, q, query, { restrict_sr: 'on' })
+}
+
+async function postSearch(
+  path: string,
+  q: string,
+  query: FeedQuery,
+  extra: Record<string, string> = {},
+): Promise<Page<ListItem>> {
   const { accessToken } = await requireAuth()
-  const path = '/search'
   const json = await redditFetch(path, {
     token: accessToken,
-    query: { ...cursors(query), q, type: 'link', sort: 'relevance', include_over_18: 'on' },
+    query: {
+      ...cursors(query),
+      ...extra,
+      q,
+      type: 'link',
+      sort: 'relevance',
+      include_over_18: 'on',
+    },
   })
   const listing = parseListing(json, LinkThing, path)
   return {

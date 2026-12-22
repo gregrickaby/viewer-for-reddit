@@ -14,9 +14,10 @@ vi.mock('@/components/thread/thread-section', () => ({ drawThread: async () => '
 vi.mock('@/components/feed/listing-feed', () => ({ drawListing: async () => 'listing' }))
 vi.mock('@/components/feed/active-section', () => ({ drawActive: async () => 'active' }))
 vi.mock('@/components/feed/saved-list', () => ({ drawSaved: async () => 'saved' }))
+const readResults = vi.fn(async () => ({}))
 vi.mock('@/components/search/search-results', () => ({
   drawResults: async () => 'search',
-  readResults: async () => ({}),
+  readResults,
 }))
 vi.mock('@/components/profile/profile-sections', () => ({ drawActivity: async () => 'profile' }))
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn() } }))
@@ -81,6 +82,12 @@ describe('loadPulled', () => {
     [{ type: 'active' }, 'active'],
   ] as const)('reads and draws %o', async (request, drawn) => {
     expect(await loadPulled(request)).toEqual({ ok: true, data: drawn })
+  })
+
+  it("reads one community's search from that community", async () => {
+    const request = { type: 'search', q: 'cats', tab: 'posts', community: 'pics', query } as const
+    expect(await loadPulled(request)).toEqual({ ok: true, data: 'search' })
+    expect(readResults).toHaveBeenLastCalledWith('cats', 'posts', query, 'pics')
   })
 
   it("does not draw saved items under someone else's profile", async () => {

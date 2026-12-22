@@ -118,3 +118,49 @@ describe('search box', () => {
     })
   })
 })
+
+describe('search box scoped to a community', () => {
+  const scope = { name: 'nfl', icon: null }
+  const remove = () =>
+    screen.getByRole('button', {
+      name: 'Remove r/nfl filter and expand search to all of Reddit',
+    })
+
+  it('shows the community and searches in it', () => {
+    render(<SearchBox action="/search" onRemoveScope={vi.fn()} scope={scope} />)
+    const input = screen.getByRole('searchbox', { name: 'Search in r/nfl' })
+    expect(input.getAttribute('placeholder')).toBe('Search in r/nfl')
+    expect(remove().textContent).toBe('r/nfl')
+    expect(remove().getAttribute('type')).toBe('button')
+  })
+
+  it('removes the community from the chip and keeps focus in the field', () => {
+    const onRemoveScope = vi.fn()
+    render(<SearchBox action="/search" onRemoveScope={onRemoveScope} scope={scope} />)
+    fireEvent.click(remove())
+    expect(onRemoveScope).toHaveBeenCalledTimes(1)
+    expect(document.activeElement).toBe(screen.getByRole('searchbox'))
+  })
+
+  it('removes the community on Backspace in an empty field only', () => {
+    const onRemoveScope = vi.fn()
+    render(<SearchBox action="/search" onRemoveScope={onRemoveScope} scope={scope} />)
+    const input = screen.getByRole<HTMLInputElement>('searchbox')
+    input.value = 'a'
+    fireEvent.keyDown(input, { key: 'Backspace' })
+    expect(onRemoveScope).not.toHaveBeenCalled()
+    input.value = ''
+    fireEvent.keyDown(input, { key: 'Backspace' })
+    expect(onRemoveScope).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the same field, and its text, when the community goes', () => {
+    const { rerender } = render(<SearchBox action="/search" scope={scope} />)
+    const input = screen.getByRole<HTMLInputElement>('searchbox')
+    input.value = 'draft'
+    rerender(<SearchBox action="/search" />)
+    expect(screen.getByRole('searchbox', { name: 'Search Reddit' })).toBe(input)
+    expect(input.value).toBe('draft')
+    expect(screen.queryByRole('button', { name: /Remove r\// })).toBeNull()
+  })
+})

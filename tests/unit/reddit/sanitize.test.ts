@@ -200,6 +200,7 @@ describe('resolveRedditLink', () => {
     ],
     ['https://np.reddit.com/u/spez', '/user/spez'],
     ['/user/spez/m/news', '/user/spez/m/news'],
+    ['https://www.reddit.com/r/nfl/search/?q=draft', '/r/nfl/search?q=draft'],
     ['https://www.reddit.com/live/1HNBHSGIY1DHH/', '/live/1hnbhsgiy1dhh'],
   ])('internalizes %s', (input, expected) => {
     expect(resolveRedditLink(input)).toEqual({ href: expected, internal: true })

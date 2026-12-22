@@ -19,6 +19,7 @@ import {
 import { optionalRead } from '@/lib/reddit/optional-read'
 import {
   searchAll,
+  searchCommunityPosts,
   searchPeople,
   searchPeoplePreview,
   searchPosts,
@@ -71,7 +72,17 @@ type Found =
   | { tab: 'communities'; rows: SubredditView[]; multis?: MultiView[]; after: string | null }
   | { tab: 'people'; rows: SubredditView[]; after: string | null }
 
-export async function readResults(q: string, tab: SearchTab, query: FeedQuery): Promise<Found> {
+export async function readResults(
+  q: string,
+  tab: SearchTab,
+  query: FeedQuery,
+  community?: string,
+): Promise<Found> {
+  // One community's search has posts only.
+  if (community) {
+    const page = await searchCommunityPosts(community, q, query)
+    return { tab: 'posts', posts: page.items, after: page.after }
+  }
   if (tab === 'all') {
     const { communities, posts } = await searchAll(q, query)
     return { tab, communities, posts: posts.items, after: posts.after }
@@ -157,10 +168,21 @@ async function PanelWithPeople({
   return <PanelContents blurNsfw={blurNsfw} communities={communities} people={people} q={q} />
 }
 
-export async function SearchResults({ searchParams }: Pick<PageProps<'/search'>, 'searchParams'>) {
+/** `community` limits the search to one community's posts, with no tabs. */
+export async function SearchResults({
+  community,
+  searchParams,
+}: Pick<PageProps<'/search'>, 'searchParams'> & { community?: string }) {
   const params = await searchParams
   const q = parseText(params.q)
   if (!q) {
+    if (community) {
+      return (
+        <EmptyState title={`Search in r/${community}`}>
+          Type a word or topic to find posts in this community.
+        </EmptyState>
+      )
+    }
     return (
       <EmptyState title="Find communities, people, and posts">
         Search by name or topic, like &quot;typescript&quot; or &quot;houseplants&quot;.
@@ -169,14 +191,14 @@ export async function SearchResults({ searchParams }: Pick<PageProps<'/search'>,
   }
 
   const query = parseFeedQuery(params, SORTS)
-  const tab = searchTab(params.tab, query.after ?? query.before)
+  const tab = community ? 'posts' : searchTab(params.tab, query.after ?? query.before)
   let found: Found
   try {
-    found = await readResults(q, tab, query)
+    found = await readResults(q, tab, query, community)
   } catch (error) {
-    return readFailure(error)
+    return readFailure(error, community)
   }
-  const request = { type: 'search', q, tab, query } as const
+  const request = { type: 'search', q, tab, query, community } as const
   const { blurNsfw } = await getSettings()
   return (
     <div className={styles.layout}>
@@ -203,13 +225,14 @@ export async function SearchResults({ searchParams }: Pick<PageProps<'/search'>,
 
 /** The results column: the server renders draw it, and so does a pull to refresh. */
 export async function drawResults(
-  { q, tab, query }: { q: string; tab: SearchTab; query: FeedQuery },
+  { q, tab, query, community }: { q: string; tab: SearchTab; query: FeedQuery; community?: string },
   found: Found,
 ) {
   const shownPosts = found.tab === 'all' || found.tab === 'posts'
   const [{ blurNsfw }, now] = await Promise.all([getSettings(), shownPosts ? requestTime() : 0])
 
-  const extra: HrefQuery = { q, tab: tab === 'all' ? null : tab }
+  const base = community ? `/r/${community}/search` : '/search'
+  const extra: HrefQuery = { q, tab: community || tab === 'all' ? null : tab }
   const { after } = found
   const first = firstOf(found)
   const empty = isEmpty(found) && !after
@@ -219,8 +242,8 @@ export async function drawResults(
   const previous = !hasPrevious
     ? null
     : first
-      ? prevHref('/search', query, first, 'new', extra)
-      : prevHref('/search', { ...query, after: null, before: null, count: 0 }, '', 'new', extra)
+      ? prevHref(base, query, first, 'new', extra)
+      : prevHref(base, { ...query, after: null, before: null, count: 0 }, '', 'new', extra)
   const nav = (
     <nav aria-label="Pages" className={styles.pages}>
       {previous ? (
@@ -235,7 +258,7 @@ export async function drawResults(
         <noscript>
           <a
             className={styles.pageLink}
-            href={nextHref('/search', query, after, 'new', extra)}
+            href={nextHref(base, query, after, 'new', extra)}
             rel="next"
           >
             Next →
@@ -253,21 +276,23 @@ export async function drawResults(
 
   return (
     <div className={styles.results}>
-      <div className={styles.tabs}>
-        <Tabs
-          label="Search types"
-          look="pill"
-          tabs={SEARCH_TABS.map((value) => ({
-            href: tabHref(q, value),
-            label: LABELS[value],
-            current: value === tab,
-          }))}
-        />
-      </div>
+      {community ? null : (
+        <div className={styles.tabs}>
+          <Tabs
+            label="Search types"
+            look="pill"
+            tabs={SEARCH_TABS.map((value) => ({
+              href: tabHref(q, value),
+              label: LABELS[value],
+              current: value === tab,
+            }))}
+          />
+        </div>
+      )}
       {/* The rows' titles are h3, and only the All tab's sections have a heading above them. */}
       {empty || found.tab === 'all' ? null : <h2 className="visually-hidden">{LABELS[tab]}</h2>}
       <div className={styles.found}>
-        <ContentReveal contentKey={`${q}:${tab}:${cursor}`}>
+        <ContentReveal contentKey={`${community}:${q}:${tab}:${cursor}`}>
           {empty ? (
             <div data-feed-empty>
               <EmptyState title={`No ${NOUNS[tab]} match "${q}"`}>
@@ -304,12 +329,12 @@ export async function drawResults(
         </ContentReveal>
         {empty ? null : after ? (
           <InfiniteFeed
-            base="/search"
+            base={base}
             defaultSort="new"
             extra={extra}
-            key={`${q}:${tab}:${cursor}:${blurNsfw}`}
+            key={`${community}:${q}:${tab}:${cursor}:${blurNsfw}`}
             request={{
-              source: { type: 'search', q, tab },
+              source: { type: 'search', q, tab, community },
               sort: query.sort,
               t: query.t,
               after,

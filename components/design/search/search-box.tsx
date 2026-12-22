@@ -11,6 +11,7 @@ import {
 } from 'react'
 
 import { Logo } from '@/components/brand/logo'
+import { Avatar } from '@/components/design/people/avatar'
 import {
   rowId,
   SEARCH_ROW,
@@ -22,6 +23,16 @@ import { Icon } from '@/components/design/ui/icon'
 import styles from './search-box.module.css'
 
 export type { SearchSuggestion }
+
+/** The community a search is limited to. */
+export interface SearchScope {
+  /** The community name without the `r/` prefix. */
+  name: string
+  /** The community's picture. Without one, Reddit's round "r/" icon shows. */
+  icon?: string | null
+  /** Blurs the picture. */
+  blurred?: boolean
+}
 
 /** A modified click belongs to the browser, such as opening a link in a new tab. */
 function isModified(event: MouseEvent) {
@@ -58,6 +69,10 @@ function countText(count: number) {
  * the text. The component never fetches: the page listens to `onQueryChange`, and swaps the array
  * when its answer arrives. Until then the last list stays.
  *
+ * With `scope` a chip names the community the search is limited to, and the field reads "Search
+ * in r/<name>". The chip is a button that removes it, and so is Backspace in an empty field. The
+ * page owns the scope: it sets `action` to match, and takes `scope` away in `onRemoveScope`.
+ *
  * @summary a pill search field with a Clear button and a list of suggestions
  */
 export function SearchBox({
@@ -67,7 +82,9 @@ export function SearchBox({
   defaultValue,
   name = 'q',
   onQueryChange,
+  onRemoveScope,
   placeholder = 'Search Reddit',
+  scope,
   suggestions,
 }: {
   /** Where the form goes on submit. */
@@ -85,8 +102,15 @@ export function SearchBox({
   name?: string
   /** Runs with the current text each time it changes, including when Clear empties it. */
   onQueryChange?: (text: string) => void
-  /** Shown while the field is empty, and the field's accessible name. */
+  /** Runs when the reader removes the scope, from the chip or with Backspace. */
+  onRemoveScope?: () => void
+  /**
+   * Shown while the field is empty, and the field's accessible name. With `scope` it is "Search in
+   * r/<name>" instead.
+   */
   placeholder?: string
+  /** The community the search is limited to, shown as a chip at the start of the field. */
+  scope?: SearchScope | null
   /**
    * The communities under the field. Left out, there is no list. Given, even empty, the field is a
    * combobox, and the first row is always "Search for" what was typed. `null` means the page has no
@@ -109,7 +133,9 @@ export function SearchBox({
 
   // A results page starts with text and a closed list, and keeps the plain icon. An empty field or
   // a list that starts open (someone is typing) shows the logo. Typing never swaps it.
-  const logo = defaultOpen || !defaultValue
+  // A scoped box has the magnifier beside its chip, as reddit.com does.
+  const logo = !scope && (defaultOpen || !defaultValue)
+  const label = scope ? `Search in r/${scope.name}` : placeholder
   const hasList = suggestions !== undefined
   const list = suggestions ?? []
   const shown = hasList && open && text !== ''
@@ -187,6 +213,11 @@ export function SearchBox({
     report('')
   }
 
+  function removeScope() {
+    input.current?.focus()
+    onRemoveScope?.()
+  }
+
   function search(event: MouseEvent<HTMLAnchorElement>) {
     if (isModified(event)) return
     event.preventDefault()
@@ -208,8 +239,10 @@ export function SearchBox({
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     // Safari's last keydown of a composition has no isComposing, only keyCode 229.
-    if (!hasList || event.nativeEvent.isComposing || event.keyCode === 229) return
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return
     const current = event.currentTarget.value
+    if (event.key === 'Backspace' && current === '' && scope) removeScope()
+    if (!hasList) return
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       if (current === '') return
       event.preventDefault()
@@ -249,7 +282,7 @@ export function SearchBox({
     >
       <form
         action={action}
-        className={styles.pill}
+        className={scope ? `${styles.pill} ${styles.scoped}` : styles.pill}
         method="get"
         onReset={() => {
           clearTimeout(resetTimer.current)
@@ -267,16 +300,34 @@ export function SearchBox({
             <Icon name="search" size={16} />
           </span>
         )}
+        {scope ? (
+          <button
+            aria-label={`Remove r/${scope.name} filter and expand search to all of Reddit`}
+            className={styles.chip}
+            onClick={removeScope}
+            type="button"
+          >
+            {scope.icon ? (
+              <Avatar blurred={scope.blurred} size={16} src={scope.icon} />
+            ) : (
+              <Icon name="community-fill" size={16} />
+            )}
+            <span className={styles.chipName}>r/{scope.name}</span>
+            <Icon name="close" size={12} />
+          </button>
+        ) : null}
         <input
           aria-activedescendant={shown && markedIndex >= 0 ? rowId(listId, markedIndex) : undefined}
           aria-autocomplete={hasList ? 'list' : undefined}
           aria-controls={hasList ? listId : undefined}
           aria-expanded={hasList ? shown : undefined}
-          aria-label={placeholder}
+          aria-label={label}
           autoCapitalize="none"
           autoComplete="off"
           autoCorrect="off"
-          className={logo ? `${styles.input} ${styles.inputLogo}` : styles.input}
+          className={[styles.input, logo && styles.inputLogo, scope && styles.inputScoped]
+            .filter(Boolean)
+            .join(' ')}
           defaultValue={defaultValue}
           enterKeyHint="search"
           name={name}
@@ -293,7 +344,7 @@ export function SearchBox({
             setOpen(value !== '')
           }}
           onKeyDown={onKeyDown}
-          placeholder={placeholder}
+          placeholder={label}
           ref={input}
           role={hasList ? 'combobox' : undefined}
           spellCheck={false}

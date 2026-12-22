@@ -11,7 +11,7 @@ export type MoreSource =
   | FeedSource
   | { type: 'saved'; filter: SavedType }
   | { type: 'user'; name: string; tab: ProfileTab }
-  | { type: 'search'; q: string; tab: SearchTab }
+  | { type: 'search'; q: string; tab: SearchTab; community?: string }
 
 export interface MoreFeedRequest {
   source: MoreSource

@@ -24,6 +24,9 @@ export interface FeedQuery {
 
 type SearchParams = Record<string, string | string[] | undefined>
 
+/** A community's name. Exported for the islands, which can't import `lib/reddit/names.ts`. */
+export const SUBREDDIT_PATTERN = /^[A-Za-z0-9_]{2,21}$/
+
 /** The id part of a post or comment: Reddit's older ids run to 7 characters, newer comment ids to 13. */
 export const THING_ID_BODY = '[a-z0-9]{1,20}'
 

@@ -696,6 +696,14 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
       },
     })
   if (p === `/live/${LIVE_EVENT_ID}`) return send(response, 200, liveUpdates(q))
+  // One community's search: its own posts, or the front page's. `nothing` finds none.
+  if ((match = /^\/r\/([^/]+)\/search$/.exec(p))) {
+    const name = match[1]!.toLowerCase()
+    if (name === 'privatefern') return send(response, 403, { reason: 'private' })
+    if (q.get('restrict_sr') !== 'on') return send(response, 400, { message: 'Not restricted' })
+    const own = LINKS.filter((link) => String(link.subreddit).toLowerCase() === name)
+    return send(response, 200, page(q.get('q') === 'nothing' ? [] : own.length ? own : LINKS, q))
+  }
   if (p === '/search') {
     const types = (q.get('type') ?? '').split(',')
     if (types.includes('user'))

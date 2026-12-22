@@ -19,6 +19,7 @@ import { optionalRead } from '@/lib/reddit/optional-read'
 import {
   getSaved,
   getUserListing,
+  searchCommunityPosts,
   searchPeople,
   searchPosts,
   searchSubreddits,
@@ -51,6 +52,8 @@ const Request = z.object({
       type: z.literal('search'),
       q: z.string().trim().min(1).max(100),
       tab: z.enum(SEARCH_TABS),
+      // Validated where the path is built (`searchCommunityPosts`).
+      community: z.string().max(23).optional(),
     }),
   ]),
   sort: z.enum(HOME_SORTS),
@@ -100,7 +103,12 @@ async function renderPage(
         names,
       }
     }
-    const [{ blurNsfw }, page] = await Promise.all([getSettings(), searchPosts(source.q, query)])
+    const [{ blurNsfw }, page] = await Promise.all([
+      getSettings(),
+      source.community
+        ? searchCommunityPosts(source.community, source.q, query)
+        : searchPosts(source.q, query),
+    ])
     const { fresh, names } = unseen(page.items, fullnameOf, shown)
     return {
       items: <SearchPostRows blurNsfw={blurNsfw} items={fresh} now={Date.now()} />,

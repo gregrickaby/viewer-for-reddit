@@ -1,10 +1,13 @@
 'use client'
 
-import { usePathname, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 
 import { suggestCommunities } from '@/app/actions/search'
 import { SearchBox, type SearchSuggestion } from '@/components/design/search/search-box'
+import { usePagePath } from '@/components/islands/hooks/use-page-path'
+import { useCommunityIcons } from '@/lib/browser/community-icons'
+import { communityPlace } from '@/lib/community-scope'
 import { parseText, searchTab } from '@/lib/url-state'
 
 import styles from './site-search.module.css'
@@ -17,15 +20,29 @@ const DELAY = 300
  * pauses, one ask at a time: text typed while an ask is out waits, and only the newest is sent
  * when it settles. The last list stays while a newer answer is on its way; when an ask for the
  * newest text fails the list goes back to "no answer", so typing and searching always work.
+ *
+ * In a community the box searches that community, with a chip that removes the limit until the
+ * address changes. The chip's picture comes from the sidebar's list, so a community that isn't
+ * in it has the generic icon.
  */
 export function SiteSearch({ blurNsfw = false }: { blurNsfw?: boolean }) {
-  const pathname = usePathname()
-  const searching = pathname === '/search'
+  const pathname = usePagePath()
+  const place = communityPlace(pathname)
+  const everywhere = pathname === '/search'
+  const searching = everywhere || place?.searching === true
   const params = useSearchParams()
   const q = searching ? parseText(params?.get('q') ?? undefined) : ''
-  const tab = searching
+  const tab = everywhere
     ? searchTab(params?.get('tab'), params?.get('after') ?? params?.get('before'))
     : 'all'
+  const [removedAt, setRemovedAt] = useState<string | null>(null)
+  // Another address, Back included, is a fresh page: the chip is there again.
+  if (removedAt !== null && removedAt !== pathname) setRemovedAt(null)
+  const name = place && removedAt !== pathname ? place.name : null
+  const joined = useCommunityIcons()
+  const known = name
+    ? joined.find((community) => community.name.toLowerCase() === name.toLowerCase())
+    : undefined
   const [suggestions, setSuggestions] = useState<SearchSuggestion[] | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const newest = useRef('')
@@ -51,8 +68,8 @@ export function SiteSearch({ blurNsfw = false }: { blurNsfw?: boolean }) {
   useEffect(() => {
     if (seenPath.current === pathname) return
     seenPath.current = pathname
-    if (pathname !== '/search') root.current?.querySelector('form')?.reset()
-  }, [pathname])
+    if (!searching) root.current?.querySelector('form')?.reset()
+  }, [pathname, searching])
 
   function settle(text: string, data: SearchSuggestion[] | null) {
     asking.current = null
@@ -102,11 +119,13 @@ export function SiteSearch({ blurNsfw = false }: { blurNsfw?: boolean }) {
   return (
     <div className={styles.root} ref={root}>
       <SearchBox
-        action="/search"
+        action={name ? `/r/${name}/search` : '/search'}
         defaultValue={q}
         // A new search from elsewhere replaces what was typed.
         key={q}
         onQueryChange={change}
+        onRemoveScope={() => setRemovedAt(pathname)}
+        scope={name ? { name, icon: known?.icon, blurred: known?.blurred } : undefined}
         suggestions={
           suggestions && suggestions.map((row) => ({ ...row, blurred: blurNsfw && row.nsfw }))
         }

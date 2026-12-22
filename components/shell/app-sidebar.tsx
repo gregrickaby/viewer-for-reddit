@@ -2,6 +2,7 @@ import { Suspense, type ReactNode } from 'react'
 
 import { NavList, type NavRow, type NavSection } from '@/components/design/shell/nav-list'
 import { Sidebar } from '@/components/design/shell/sidebar'
+import { CommunityIcons } from '@/components/islands/community-icons'
 import { FeedError } from '@/components/islands/feed-error'
 import { SidebarNav } from '@/components/islands/sidebar-nav'
 import { SidebarToggle } from '@/components/islands/sidebar-toggle'
@@ -128,16 +129,23 @@ async function SidebarLists({ path }: { path?: string }) {
     },
   ]
 
+  const icons = subscriptions.flatMap(({ icon, kind, name, nsfw }) =>
+    kind === 'community' && icon ? [{ name, icon, blurred: blurNsfw && nsfw }] : [],
+  )
+
   return (
-    <Suspense fallback={<NavList leadingDivider rows={[]} sections={sections} />}>
-      <SidebarNav
-        filter={{ keep: MANAGE_COMMUNITIES.href, section: 'Communities' }}
-        ignore={NOT_CURRENT}
-        leadingDivider
-        path={path}
-        rows={[]}
-        sections={sections}
-      />
-    </Suspense>
+    <>
+      <CommunityIcons communities={icons} />
+      <Suspense fallback={<NavList leadingDivider rows={[]} sections={sections} />}>
+        <SidebarNav
+          filter={{ keep: MANAGE_COMMUNITIES.href, section: 'Communities' }}
+          ignore={NOT_CURRENT}
+          leadingDivider
+          path={path}
+          rows={[]}
+          sections={sections}
+        />
+      </Suspense>
+    </>
   )
 }

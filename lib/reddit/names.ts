@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { THING_ID_BODY } from '@/lib/url-state'
+import { SUBREDDIT_PATTERN, THING_ID_BODY } from '@/lib/url-state'
 
 /*
  * Names and ids that end up in Reddit API paths or form bodies. Anything that
@@ -8,7 +8,6 @@ import { THING_ID_BODY } from '@/lib/url-state'
  * reach another endpoint.
  */
 
-const SUBREDDIT = /^[A-Za-z0-9_]{2,21}$/
 const USERNAME = /^[A-Za-z0-9_-]{3,20}$/
 const MULTI = /^[A-Za-z0-9_]{2,50}$/
 const VOTABLE = new RegExp(`^t[13]_${THING_ID_BODY}$`)
@@ -24,7 +23,7 @@ export const LIVE_CURSOR_PATTERN = /^LiveUpdate_[0-9a-f-]{36}$/
  * and hold hyphens.
  */
 export function isSubredditName(value: string): boolean {
-  return SUBREDDIT.test(value) || memberUsername(value) !== null
+  return SUBREDDIT_PATTERN.test(value) || memberUsername(value) !== null
 }
 
 /**

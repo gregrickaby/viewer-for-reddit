@@ -66,6 +66,10 @@ const getProfile = vi.fn(async () => {
 const searchSubreddits = vi.fn(async () => state.search)
 const searchPeople = vi.fn(async () => state.search)
 const searchPosts = vi.fn(async (): Promise<Page<ListItem>> => state.saved)
+const searchCommunityPosts = vi.fn(async (): Promise<Page<ListItem>> => {
+  if (state.listingError) throw state.listingError
+  return state.saved
+})
 const searchAll = vi.fn(async () => ({ communities: state.search.items, posts: state.saved }))
 const searchPeoplePreview = vi.fn(async (): Promise<SubredditView[]> => [])
 vi.mock('@/lib/reddit/people', () => ({
@@ -77,6 +81,7 @@ vi.mock('@/lib/reddit/people', () => ({
   searchPeople,
   searchPeoplePreview,
   searchPosts,
+  searchCommunityPosts,
 }))
 vi.mock('@/lib/reddit/reads', () => ({
   getMySubscriptions: vi.fn(async () => state.subscriptions),
@@ -113,6 +118,7 @@ const savedPage = await import('@/app/(app)/saved/page')
 const profilePage = await import('@/app/(app)/user/[username]/page')
 const subscriptionsPage = await import('@/app/(app)/subreddits/page')
 const searchPage = await import('@/app/(app)/search/page')
+const communitySearchPage = await import('@/app/(app)/r/[subreddit]/search/page')
 const errors = await import('@/lib/reddit/errors')
 const { getMySubscriptions } = await import('@/lib/reddit/reads')
 const { redirect } = await import('next/navigation')
@@ -436,5 +442,52 @@ describe('failed reads', () => {
     // `redirect` is mocked not to throw, so the error reaches the section boundary.
     await render().catch(() => {})
     expect(redirect).toHaveBeenCalledWith('/api/auth/signout?reason=expired')
+  })
+})
+
+describe('/r/[subreddit]/search', () => {
+  const params = Promise.resolve({ subreddit: 'pics' })
+  const render = (query: Record<string, string>, at = params) =>
+    renderServer(<communitySearchPage.default params={at} searchParams={search(query)} />)
+
+  it('searches that community, posts only, and keeps its links there', async () => {
+    state.saved = { items: [{ kind: 'post', post: postView() }], after: 't3_next', before: null }
+    const out = await render({ q: 'cats' })
+    expect(searchCommunityPosts).toHaveBeenLastCalledWith('pics', 'cats', expect.any(Object))
+    expect(out).toContain('href="/r/pics"')
+    expect(out).toContain('href="/r/pics/search?q=cats&amp;after=t3_next&amp;count=25"')
+    expect(out).not.toContain('Search types')
+    expect(
+      await communitySearchPage.generateMetadata({ params, searchParams: search({}) }),
+    ).toEqual({ title: 'Search in r/pics' })
+  })
+
+  it('asks for words before reading anything', async () => {
+    searchCommunityPosts.mockClear()
+    expect(await render({})).toContain('Search in r/pics')
+    expect(searchCommunityPosts).not.toHaveBeenCalled()
+  })
+
+  it('says when no posts match', async () => {
+    expect(await render({ q: 'zzz' })).toContain('No posts match &quot;zzz&quot;')
+  })
+
+  it('is not found for a name that is not a community, or one Reddit does not have', async () => {
+    searchCommunityPosts.mockClear()
+    const bad = Promise.resolve({ subreddit: 'a+b' })
+    // The Suspense boundary takes the throw on the server and names it in the HTML.
+    expect(await render({ q: 'x' }, bad)).toContain('NEXT_NOT_FOUND')
+    expect(searchCommunityPosts).not.toHaveBeenCalled()
+    state.listingError = new errors.RedditNotFoundError()
+    expect(await render({ q: 'x' })).toContain('NEXT_NOT_FOUND')
+  })
+
+  it.each([
+    ['private', 'private'],
+    ['banned', 'banned'],
+    ['quarantined', 'href="https://www.reddit.com/r/pics"'],
+  ] as const)('explains a %s community', async (reason, shown) => {
+    state.listingError = new errors.RedditForbiddenError(reason)
+    expect(await render({ q: 'x' })).toContain(shown)
   })
 })

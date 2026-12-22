@@ -60,10 +60,12 @@ interface Options {
   menu?: boolean
   searchLink?: boolean
   avatar?: boolean
+  /** Limits the search box to this community. */
+  community?: string
 }
 
 /** The header as a page makes it, with the real search box, gear and account button. */
-function Header({ uid, menu, searchLink, avatar = true }: Options) {
+function Header({ uid, menu, searchLink, avatar = true, community }: Options) {
   return (
     <SiteHeader
       account={
@@ -84,7 +86,12 @@ function Header({ uid, menu, searchLink, avatar = true }: Options) {
       }
       brand={<Link href="/">Reddit Viewer</Link>}
       menu={menu ? <Action aria-label="Open sidebar" icon="menu" place="header" /> : undefined}
-      search={<SearchBox action="/search" />}
+      search={
+        <SearchBox
+          action={community ? `/r/${community}/search` : '/search'}
+          scope={community ? { name: community, icon: sampleAvatar(1) } : undefined}
+        />
+      }
       searchLink={
         searchLink ? (
           <Action aria-label="Search" href="/search" icon="search" place="header" />
@@ -353,4 +360,32 @@ export const Scrolled = meta.story({
       window.scrollTo(0, 0)
     })
   }),
+})
+
+/**
+ * In a community on a narrow phone: the chip truncates a long name, and the header stays as wide
+ * as the screen.
+ *
+ * @summary the header's search box limited to a community
+ */
+export const CommunitySearch = meta.story({
+  tags: HIDDEN,
+  render: () => (
+    <div style={{ inlineSize: 375, maxInlineSize: '100%' }}>
+      <Header community="AbcdefghijklmnopqrstU" uid="community" />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    // The 375px box stands for a phone; wider screens keep their own header layout.
+    if (window.innerWidth >= 768) return
+    const header = canvasElement.querySelector('header')!
+    const form = header.querySelector('form')!
+    const input = form.querySelector('input')!
+    await expect(header.scrollWidth).toBeLessThanOrEqual(header.clientWidth)
+    await expect(form.getBoundingClientRect().right).toBeLessThanOrEqual(
+      header.getBoundingClientRect().right,
+    )
+    await expect(input.getBoundingClientRect().width).toBeGreaterThan(80)
+    await expect(input.getAttribute('placeholder')).toBe('Search in r/AbcdefghijklmnopqrstU')
+  },
 })

@@ -14,7 +14,7 @@
     background: var(--action-fill);
     color: var(--text-1);
 
-    &:focus-within:not(:has(.clear:focus-visible)) {
+    &:focus-within:not(:has(.clear:focus-visible, .chip:focus-visible)) {
       outline: 2px solid var(--focus-ring);
       outline-offset: 2px;
     }
@@ -104,6 +104,67 @@
     padding-inline-start: 40px;
   }
 
+  /* With a chip the field takes what the icon and the chip leave. */
+  .scoped {
+    display: flex;
+    align-items: center;
+  }
+
+  .inputScoped {
+    flex: 1;
+    padding-inline-start: 8px;
+
+    &:placeholder-shown {
+      text-align: start;
+    }
+  }
+
+  .chip {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+    box-sizing: border-box;
+    min-inline-size: 0;
+    max-inline-size: 45%;
+    block-size: 32px;
+    margin: 0;
+    margin-inline-start: 42px;
+    padding-block: 0;
+    padding-inline: 8px 6px;
+    border: 1px solid var(--divider);
+    border-radius: var(--radius-2);
+    background: transparent;
+    color: var(--text-1);
+    font: 600 12px/16px var(--font-ui);
+    cursor: pointer;
+
+    & > * {
+      flex: none;
+    }
+
+    /* The tap area: 44px tall around the 32px chip. */
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -7px 0;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+  }
+
+  .chip > .chipName {
+    flex: 0 1 auto;
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   .clear {
     position: absolute;
     inset-block-start: 50%;
@@ -146,8 +207,14 @@
     display: none;
   }
 
+  /* Without script nothing can remove the scope; the placeholder still names it. */
   @media (scripting: none) {
-    .clear {
+    .inputScoped {
+      padding-inline-start: 42px;
+    }
+
+    .clear,
+    .chip {
       display: none;
     }
   }
@@ -182,13 +249,14 @@
       outline: 1px solid ButtonText;
       outline-offset: -1px;
 
-      &:focus-within:not(:has(.clear:focus-visible)) {
+      &:focus-within:not(:has(.clear:focus-visible, .chip:focus-visible)) {
         outline: 2px solid Highlight;
         outline-offset: 2px;
       }
     }
 
-    .clear:focus-visible {
+    .clear:focus-visible,
+    .chip:focus-visible {
       outline-color: Highlight;
     }
   }
