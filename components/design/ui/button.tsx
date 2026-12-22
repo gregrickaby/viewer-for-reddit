@@ -8,14 +8,14 @@ interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'cla
   /** What a press does in a form. It is `button` unless set, so a press submits nothing. */
   type?: ButtonHTMLAttributes<HTMLButtonElement>['type']
   /**
-   * Black (near-white in dark) for the one main action on a screen and for Join in a post's
-   * header, gray for everything else. Use `outlined` for a state that is already on, such as
-   * Joined, and for the quiet actions that sit beside a filled button in a community's header.
-   * Everywhere else the quiet button is `secondary`.
+   * Black (near-white in dark) for the one main action on a screen, gray for everything else.
+   * Use `outlined` for a state that is already on, such as Joined, and for the quiet actions that
+   * sit beside a filled button in a community's header. Everywhere else the quiet button is
+   * `secondary`.
    */
   variant?: 'primary' | 'secondary' | 'outlined'
   /**
-   * `xs` is the 24px button for a post's header, such as Join. `sm` is 32px with 12px type, for
+   * `xs` is 24px with bold 12px type, for a tight row. `sm` is 32px with 12px type, for
    * a retry inside a message. `lg` is 48px with 14px type, for a retry under a feed.
    */
   size?: 'default' | 'xs' | 'sm' | 'lg'
@@ -23,8 +23,7 @@ interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'cla
 
 /**
  * A pill button for actions that don't navigate. Use `primary` once per screen and
- * `secondary` for the rest. The one exception is Join (`size="xs"`) in a post's header, which is
- * `primary` on every post that shows it.
+ * `secondary` for the rest.
  *
  * @summary a pill button, black for the main action and gray for the rest
  */
