@@ -360,7 +360,6 @@ test.describe('public page cards', () => {
     { path: '/donate', region: 'Ways to give' },
     { path: '/donate', region: 'Not ready to donate?' },
     { path: '/about', region: 'What you can do' },
-    { path: '/about', region: 'Frequently asked questions' },
   ]
 
   for (const width of [768, 1280]) {
@@ -410,6 +409,23 @@ test.describe('public page cards', () => {
     }
   }
 })
+
+for (const width of [768, 1280]) {
+  test(`at ${width}px, a question on /about opens without widening the page`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/about')
+    const section = page.getByRole('region', { name: 'Frequently asked questions' })
+    const answer = section.getByText('Reddit ended public access to its API', { exact: false })
+    await expect(answer).toBeHidden()
+    await section.getByText('Why do I have to sign in?').click()
+    await expect(answer).toBeVisible()
+    const { scroll, client } = await page.evaluate(() => ({
+      scroll: document.documentElement.scrollWidth,
+      client: document.documentElement.clientWidth,
+    }))
+    expect(scroll).toBeLessThanOrEqual(client)
+  })
+}
 
 for (const width of [375, 768, 1280]) {
   test(`the back link starts at the avatar's left edge at ${width}px`, async ({
