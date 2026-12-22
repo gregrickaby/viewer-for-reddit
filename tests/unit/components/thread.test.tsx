@@ -612,6 +612,19 @@ describe('comment search', () => {
     expect(out).toContain('q=fern&amp;sort=new')
   })
 
+  // Next's server sends nothing for a navigation from a query to a bare address, and the router
+  // asks a second time (`e2e/post-page.spec.ts` counts the requests).
+  it('keeps a query on the links that leave a search or a sort', async () => {
+    thread()
+    const found = await section({ q: 'fern' })
+    expect(found).toContain(`href="${permalink()}?sort=confidence#comments"`)
+    expect(found).not.toContain(`href="${permalink()}#comments"`)
+
+    state.thread!.sort = 'top'
+    const sorted = await section({ sort: 'top' })
+    expect(sorted).toContain(`href="${permalink()}?sort=confidence"`)
+  })
+
   it('says when no comment matches', async () => {
     thread()
     const out = await section({ q: 'cactus' })

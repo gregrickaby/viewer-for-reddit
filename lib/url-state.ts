@@ -283,6 +283,15 @@ export function threadSortHref(
 }
 
 /**
+ * A thread URL for a link that takes the reader off a sort or a search on the post they are
+ * on. It names the default sort too: Next's server renders nothing for a navigation from a
+ * query to a bare address, so the router would ask a second time.
+ */
+export function samePostHref(base: string, sort: CommentSort, q?: string): string {
+  return withQuery(base, { q, sort })
+}
+
+/**
  * The same thread with one more `more` node expanded, anchored at the
  * comment it belongs under so the reader stays in place. `token` is the node's id, or what
  * `nextMoreToken` gives for one already listed. Returns null when other ids fill the cap.

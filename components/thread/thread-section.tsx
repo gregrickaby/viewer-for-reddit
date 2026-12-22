@@ -42,6 +42,7 @@ import { countSummarizable } from '@/lib/thread-summary'
 import {
   COMMENT_SORTS,
   parseThreadQuery,
+  samePostHref,
   threadSortHref,
   type CommentSort,
   type ThreadQuery,
@@ -198,12 +199,15 @@ export async function drawThread(thread: ThreadView, query: ThreadQuery) {
   const { q } = query
   const watching = live && !q && !readOnly && now / 1000 - post.createdUtc < WATCH_WINDOW_SECONDS
   const found = q ? searchComments(comments, q) : null
-  const allHref = `${threadSortHref(post.permalink, current, defaultSort)}#comments`
+  const allHref = `${samePostHref(post.permalink, current)}#comments`
 
   const sortOptions: SortOption<CommentSort>[] = COMMENT_SORTS.map((sort) => ({
     ...SORTS[sort],
     hint: <LinkPendingHint />,
-    href: threadSortHref(threadBase, sort, defaultSort, q),
+    href:
+      sort === current
+        ? threadSortHref(threadBase, sort, defaultSort, q)
+        : samePostHref(threadBase, sort, q),
     value: sort,
   }))
   const reveal = bodyReveal(post, blurNsfw)
