@@ -21,10 +21,5 @@
     & > button {
       pointer-events: auto;
     }
-
-    /* The bottom tabs take its place on a phone. */
-    @media (width < 768px) {
-      display: none;
-    }
   }
 }
