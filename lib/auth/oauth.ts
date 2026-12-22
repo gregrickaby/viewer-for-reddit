@@ -20,6 +20,9 @@ export const SCOPES = [
   'edit',
   'save',
   'report',
+  'structuredstyles',
+  'privatemessages',
+  'flair',
 ] as const
 
 const TokenOk = z.object({

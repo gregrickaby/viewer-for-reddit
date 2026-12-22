@@ -33,6 +33,11 @@ describe('buildAuthorizeUrl', () => {
       scope: SCOPES.join(' '),
     })
   })
+
+  it('asks for the structuredstyles, privatemessages and flair scopes', () => {
+    const scope = buildAuthorizeUrl('state-123').searchParams.get('scope')?.split(' ')
+    expect(scope).toEqual(expect.arrayContaining(['structuredstyles', 'privatemessages', 'flair']))
+  })
 })
 
 describe('token endpoint', () => {
