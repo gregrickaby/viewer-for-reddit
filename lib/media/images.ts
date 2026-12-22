@@ -64,6 +64,7 @@ export function metadataGifSet(item: RedditMediaMetadataItem): ImageSet | null {
   return source?.gif ? imageSet({ url: source.gif, width: source.x, height: source.y }) : null
 }
 
+/** Null unless `url` is media on one of `hosts` and both sizes are known. */
 export function loopVideo(
   url: string | undefined,
   width: number,

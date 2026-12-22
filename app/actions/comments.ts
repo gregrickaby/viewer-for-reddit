@@ -43,6 +43,7 @@ async function withoutSession(keepPage: boolean): Promise<ActionResult<never> | 
   return sessionEnded()
 }
 
+/** Returns once the thread shows the comment, or the wait for it gives up. `id` is null when Reddit names none. */
 export async function postComment(
   formData: FormData,
 ): Promise<ActionResult<{ id: string | null }>> {

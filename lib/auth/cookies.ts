@@ -71,6 +71,7 @@ export function secondsUntil(expiresAt: number, now = Date.now()): number {
   return Math.max(60, Math.floor((expiresAt - now) / 1000))
 }
 
+/** Encrypts the token for its cookie. The seal expires when the token does. */
 export function sealAccess(token: AccessToken): Promise<string> {
   return seal(token, secondsUntil(token.expiresAt))
 }
@@ -95,6 +96,7 @@ export function unsealOAuthState(value?: string): Promise<OAuthState | null> {
   return unseal(OAuthState, value)
 }
 
+/** How every cookie of the sign-in is set: hidden from scripts, over HTTPS only, and `lax`. */
 export function cookieOptions(maxAgeSeconds: number, path = '/') {
   return {
     httpOnly: true,

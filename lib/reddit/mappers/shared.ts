@@ -64,6 +64,7 @@ function trimParts(parts: FlairPart[]): FlairPart[] {
   return trimmed.filter((part) => part.kind !== 'text' || part.text !== '')
 }
 
+/** Null when there is nothing to show. Emoji parts come from `richtext`, else `text` is used. */
 export function flairFrom(
   text: string | null | undefined,
   background: string | null | undefined,

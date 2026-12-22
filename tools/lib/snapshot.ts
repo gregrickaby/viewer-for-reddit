@@ -34,6 +34,7 @@ function git(cwd: string, args: string[], input?: Buffer) {
   })
 }
 
+/** A temporary worktree holding HEAD plus the changes in `source`. */
 export function createSnapshot(source: string): Snapshot {
   const parent = mkdtempSync(path.join(tmpdir(), 'typecheck-clean-'))
   const dir = path.join(parent, 'tree')

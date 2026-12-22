@@ -7,12 +7,13 @@ import { backLabel, stepsBeforePost } from '@/lib/back-label'
 import { HOVER_CARD_ID, hoverCardTarget } from '@/lib/hover-card'
 
 /** The page a reader came from: its name, its address, and how many entries back it is. */
-export interface Previous {
+interface Previous {
   label: string
   href: string
   steps: number
 }
 
+/** Calls `onChange` when the tab moves through its history. Does nothing without the Navigation API. */
 export function subscribe(onChange: () => void) {
   const navigation = window.navigation
   if (!navigation) return () => {}

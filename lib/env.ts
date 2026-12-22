@@ -46,4 +46,5 @@ function parseEnv(): Env {
   return result.data
 }
 
+/** The validated environment. Importing this throws when a variable is missing or wrong. */
 export const env = parseEnv()

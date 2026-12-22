@@ -14,6 +14,7 @@ import type { CommentNode, MoreNode } from '@/lib/view-models'
 
 /** URL cap on expanded `more` ids, and Reddit's cap on children per call. */
 const MAX_EXPANDED = 20
+/** The most comment ids one `/api/morechildren` call takes. */
 export const MAX_CHILDREN = 100
 const ROUNDS_PER_TIME = 3
 /** Calls to Reddit one page makes for all its expanded ids together. */

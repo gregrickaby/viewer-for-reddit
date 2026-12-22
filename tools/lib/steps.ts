@@ -22,14 +22,14 @@ export interface Step {
   lock?: boolean
 }
 
-export interface RunOptions {
+interface RunOptions {
   /** The port held while a locked step runs. */
   lockPort?: number
   /** How long a waiting run sleeps between tries. */
   pollMs?: number
 }
 
-export const LOCK_PORT = 47613
+const LOCK_PORT = 47613
 /** Set for a child that already runs under the lock, so a nested run doesn't wait for its parent. */
 export const LOCK_HELD_ENV = 'STORY_LOCK_HELD'
 const SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const
@@ -43,7 +43,7 @@ function sleep(ms: number) {
 }
 
 /** Our server's reply starts with this; anything else on the port is some other program. */
-export const LOCK_PREFIX = 'story-lock:'
+const LOCK_PREFIX = 'story-lock:'
 const FOREIGN_LIMIT = 5
 const ASK_MS = 1000
 

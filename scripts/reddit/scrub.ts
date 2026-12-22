@@ -77,6 +77,7 @@ export function scrub(value: unknown, username: string): unknown {
   return JSON.parse(json.replace(pattern, FIXTURE_USER)) as unknown
 }
 
+/** Keeps only the fields the fixtures need from `/api/v1/me`, and removes the username. */
 export function scrubMe(me: unknown, username: string): unknown {
   if (typeof me !== 'object' || me === null) return me
   const kept = Object.fromEntries(Object.entries(me).filter(([key]) => ME_FIELDS.has(key)))

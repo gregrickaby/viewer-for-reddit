@@ -1,7 +1,7 @@
 /* A small PNG encoder for the generated pictures: 8-bit RGB, compressed as far as zlib goes. */
 import { crc32, deflateSync, inflateSync } from 'node:zlib'
 
-export interface Rgb {
+interface Rgb {
   width: number
   height: number
   /** Three bytes per pixel, row by row. */

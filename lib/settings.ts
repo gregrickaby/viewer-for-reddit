@@ -15,7 +15,7 @@ export const FEED_VIEW_COOKIE = 'rv_feed_view'
 export const FEED_VIEWS = ['card', 'compact'] as const
 export type FeedView = (typeof FEED_VIEWS)[number]
 
-export interface Settings {
+interface Settings {
   theme: Theme
   blurNsfw: boolean
   feedView: FeedView

@@ -52,6 +52,7 @@ function readDetails(formData: FormData) {
   return { displayName, description }
 }
 
+/** Opens the new feed on success, so only a failure comes back. */
 export async function createMultiForm(_: FormState, formData: FormData): Promise<FormState> {
   if (!(formData instanceof FormData)) return invalid()
   const details = readDetails(formData)
@@ -85,6 +86,7 @@ export async function updateMultiForm(_: FormState, formData: FormData): Promise
   )
 }
 
+/** Goes to `/multis` on success, so only a failure comes back. */
 export async function deleteMulti(formData: FormData): Promise<ActionResult> {
   if (!(formData instanceof FormData)) return invalid()
   const name = text(formData, 'name')

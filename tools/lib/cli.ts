@@ -95,7 +95,7 @@ export function storybookUrl(port: number): string {
   return `http://localhost:${port}`
 }
 
-export interface Shot {
+interface Shot {
   device: 'phone' | 'desktop'
   theme: 'light' | 'dark'
   width: number

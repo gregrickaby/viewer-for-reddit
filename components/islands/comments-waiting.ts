@@ -31,6 +31,7 @@ export function commentAnswered() {
   add(-1)
 }
 
+/** Whether any comment or edit is still waiting for its answer. */
 export function useCommentWaiting(): boolean {
   return useSyncExternalStore(
     subscribe,

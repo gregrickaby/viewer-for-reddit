@@ -117,6 +117,7 @@ export const getMySubscriptions = cache(async (): Promise<SubredditView[]> => {
   return all.sort((a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }))
 })
 
+/** The reader's custom feeds, by display name. One call per request. */
 export const getMyMultis = cache(async (): Promise<MultiView[]> => {
   const { accessToken, username } = await requireAuth()
   const path = '/api/multi/mine'

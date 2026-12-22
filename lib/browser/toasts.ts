@@ -92,6 +92,7 @@ export function pause(id: number) {
   clock.startedAt = null
 }
 
+/** Restarts a paused timer with the time it had left. */
 export function resume(id: number) {
   const clock = clocks.get(id)
   if (clock && clock.startedAt === null) start(id, clock)

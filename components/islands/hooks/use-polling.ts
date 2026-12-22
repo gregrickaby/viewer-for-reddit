@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { useUnderPost } from '@/components/islands/post-open'
 
+/** How often a live page asks for news. */
 export const POLL_MS = 15_000
 const MAX_BACKOFF_MS = 120_000
 const GIVE_UP_AFTER = 5

@@ -24,6 +24,7 @@ export async function castVote(fullname: string, dir: Vote): Promise<void> {
   parseResponse(json, EmptyResponse, '/api/vote')
 }
 
+/** Saves the post or comment, or unsaves it when `saved` is false. */
 export async function saveThing(fullname: string, saved: boolean): Promise<void> {
   const { accessToken } = await requireAuth()
   const path = saved ? '/api/save' : '/api/unsave'

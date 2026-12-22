@@ -13,8 +13,8 @@ const APP_PORT = 3100
 const MOCK_PORT = 4010
 const TLS_PORT = 3443
 const TLS_URL = `https://localhost:${TLS_PORT}`
-export const APP_URL = `http://localhost:${APP_PORT}`
-export const MOCK_URL = `http://localhost:${MOCK_PORT}`
+const APP_URL = `http://localhost:${APP_PORT}`
+const MOCK_URL = `http://localhost:${MOCK_PORT}`
 
 export const appEnv = {
   BASE_URL: APP_URL,

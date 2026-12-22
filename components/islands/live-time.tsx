@@ -4,6 +4,7 @@ import { useState, useSyncExternalStore } from 'react'
 
 import { timeAgo } from '@/lib/format'
 
+/** How often relative times are redrawn. */
 export const TICK_MS = 30_000
 /** Timestamps updated per task, so a thread with hundreds doesn't block input. */
 export const CHUNK = 50

@@ -22,7 +22,7 @@ const LiveEvent = z.object({
 
 export const LiveEventThing = thing('LiveUpdateEvent', LiveEvent)
 
-export const LiveUpdate = z.object({
+const LiveUpdate = z.object({
   name: z.string(),
   author: z.string().nullish(),
   body_html: z.string().nullish(),

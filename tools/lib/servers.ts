@@ -31,6 +31,7 @@ export function stopAll() {
   }
 }
 
+/** Resolves once `url` answers below 500, and throws after `timeoutMs`. */
 export async function waitFor(url: string, timeoutMs: number) {
   const until = Date.now() + timeoutMs
   while (Date.now() < until) {

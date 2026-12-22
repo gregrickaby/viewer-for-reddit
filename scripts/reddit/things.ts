@@ -18,15 +18,15 @@ export interface JsonObject {
 }
 
 /** Always keep this many samples per kind so "typical" shapes are well represented. */
-export const BASELINE = 15
+const BASELINE = 15
 /** Safety valve per kind. */
-export const MAX_PER_KIND = 250
+const MAX_PER_KIND = 250
 /** How deep shape features are computed. */
 const MAX_DEPTH = 6
 /** Objects keyed by ids rather than field names; their keys collapse to `*`. */
 const MAP_FIELDS = new Set(['media_metadata', 'gildings'])
 
-export const KIND_DIRS: Record<string, string> = {
+const KIND_DIRS: Record<string, string> = {
   t1: 'Comment',
   t2: 'Account',
   t3: 'Link',
@@ -119,7 +119,7 @@ function features(value: Json, at: string, union: KeyUnion, out: Set<string>, de
   }
 }
 
-export interface Selection {
+interface Selection {
   selected: JsonObject[]
   features: number
 }
@@ -169,7 +169,7 @@ export function collectCandidates(
   return new Map([...buckets].map(([dir, bucket]) => [dir, [...bucket.values()]]))
 }
 
-export interface ExtractOptions {
+interface ExtractOptions {
   rawDir: string
   outDir: string
   schemaDir: string
