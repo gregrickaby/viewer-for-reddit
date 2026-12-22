@@ -18,5 +18,7 @@ export function processingMedia(link: RedditLink): 'gallery' | 'video' | null {
     return statuses.length === 0 || statuses.some((status) => status !== 'valid') ? 'gallery' : null
   }
   const video = link.secure_media?.reddit_video ?? link.media?.reddit_video
-  return link.domain === 'v.redd.it' && !video ? 'video' : null
+  // Not `domain`: until the video is ready, Reddit gives the post's own address there.
+  const uploaded = link.is_video && URL.parse(link.url ?? '')?.hostname === 'v.redd.it'
+  return uploaded && !video ? 'video' : null
 }

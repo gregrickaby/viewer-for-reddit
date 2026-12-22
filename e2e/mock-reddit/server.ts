@@ -6,6 +6,7 @@
  *   POST /__mock/control  {"readDelayMs": 2000}              slow the sidebar's community and feed reads
  *   POST /__mock/control  {"feedCopies": 4}                 a longer front page, for deep scrolls
  *   POST /__mock/control  {"ownPost": true}                 the front page's first post is yours
+ *   POST /__mock/control  {"freshVideo": true}              a video still processing, at /comments/e2efresh
  *   POST /__mock/control  {"revoked": true}                 refresh tokens are turned down
  *   POST /__mock/control  {"omitScope": "report"}           sign-ins after this lack that permission
  *   POST /__mock/control  {"lagSubscriptions": true}        the subscriber list stops following writes
@@ -96,10 +97,54 @@ function processingGallery(id: string, sr: string, title: string): Json {
   }
 }
 
-/** Counts a read of a processing gallery; from the second, its pictures are ready. */
+/**
+ * A video just posted, as Reddit sends it while working on it: no media, and the post itself as
+ * its `domain`. The player's data arrives only after `/api/info` has been asked twice.
+ */
+function processingVideo(): Json {
+  const id = 'e2efresh'
+  const picture = 'https://external-preview.redd.it/e2efresh.jpg'
+  const permalink = `/r/pics/comments/${id}/fresh_video/`
+  return {
+    ...processingGallery(id, 'pics', 'A new video'),
+    permalink,
+    url: 'https://v.redd.it/e2efresh',
+    url_overridden_by_dest: 'https://v.redd.it/e2efresh',
+    domain: permalink,
+    post_hint: 'hosted:video',
+    thumbnail: `${picture}?width=140&height=78`,
+    preview: {
+      images: [{ source: { url: picture, width: 640, height: 360 }, resolutions: [] }],
+      enabled: false,
+    },
+    is_video: true,
+    is_gallery: false,
+    gallery_data: undefined,
+    media: null,
+    secure_media: null,
+  }
+}
+
+/** Counts a read of a processing post; from the second, its media is ready. */
 function processMore(link: Json): void {
   link.infoReads = Number(link.infoReads) + 1
-  if (Number(link.infoReads) >= 2) link.media_metadata = galleryMetadata(link)
+  if (Number(link.infoReads) < 2) return
+  if (!link.is_video) {
+    link.media_metadata = galleryMetadata(link)
+    return
+  }
+  const source = 'https://v.redd.it/e2efresh'
+  const media = {
+    reddit_video: {
+      hls_url: `${source}/HLSPlaylist.m3u8`,
+      fallback_url: `${source}/DASH_360.mp4`,
+      width: 640,
+      height: 360,
+    },
+  }
+  link.domain = 'v.redd.it'
+  link.media = media
+  link.secure_media = media
 }
 
 /** `MOCK_FEED_COPIES=6` repeats the samples so a feed can scroll through 200 posts. */
@@ -654,6 +699,7 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     if (typeof form.liveBody === 'string') state.liveBody = form.liveBody
     if (typeof form.omitScope === 'string') state.omitScope = form.omitScope
     if (form.revoked !== undefined) state.revoked = Boolean(form.revoked)
+    if (form.freshVideo) state.posts.push(processingVideo())
     if (form.lagSubscriptions) state.listedSubscriptions = [...state.subscribed]
     if (typeof form.addLiveComment === 'string') {
       const index = 2 + state.liveComments.length

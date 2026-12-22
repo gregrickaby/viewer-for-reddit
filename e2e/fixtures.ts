@@ -26,6 +26,8 @@ interface Fixtures {
       feedCopies?: number
       /** Make the front page's first post the signed-in reader's. */
       ownPost?: boolean
+      /** Add a video Reddit is still processing, at /r/pics/comments/e2efresh. */
+      freshVideo?: boolean
       /** Post a comment to the busy game thread, /r/pics/comments/e2elive. */
       addLiveComment?: string
       /** Replace that thread's body, like a score bot editing it. */

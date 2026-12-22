@@ -76,6 +76,16 @@ test('says a new gallery is processing, then shows its pictures', async ({ signe
   await expect(post.getByText('Reddit is processing the pictures.')).toHaveCount(0)
 })
 
+test('says a new video is processing, then shows its player', async ({ signedIn: page, mock }) => {
+  await mock.control({ freshVideo: true })
+  await page.goto('/r/pics/comments/e2efresh')
+  const post = page.getByRole('article', { name: 'A new video' })
+  await expect(post.getByText('Reddit is processing the video.')).toBeVisible()
+  await expect(post.getByRole('link', { name: /v\.redd\.it/ })).toBeHidden()
+  await expect(post.locator('video')).toBeAttached({ timeout: 20_000 })
+  await expect(post.getByText('Reddit is processing the video.')).toHaveCount(0)
+})
+
 test('requires flair where the community does', async ({ signedIn: page, mock }) => {
   await page.goto('/r/flairfern/submit')
   const form = page.getByRole('form', { name: 'Create post' })

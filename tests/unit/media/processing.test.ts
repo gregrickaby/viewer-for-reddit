@@ -24,6 +24,25 @@ const link = (overrides: Record<string, unknown>): RedditLink =>
     ...overrides,
   })
 
+/** A video upload as Reddit sends it while working on it: the domain is the post itself. */
+const freshVideo = (overrides: Record<string, unknown> = {}) =>
+  link({
+    is_video: true,
+    domain: '/r/u_someone/comments/abc/a_new_video/',
+    post_hint: 'hosted:video',
+    thumbnail: 'https://external-preview.redd.it/abc.jpeg?width=140&height=78',
+    preview: {
+      images: [
+        {
+          source: { url: 'https://external-preview.redd.it/abc.jpeg', width: 1920, height: 1080 },
+          resolutions: [],
+        },
+      ],
+      enabled: false,
+    },
+    ...overrides,
+  })
+
 const gallery = (overrides: Record<string, unknown> = {}) =>
   link({
     url: 'https://www.reddit.com/gallery/abc',
@@ -36,7 +55,7 @@ const gallery = (overrides: Record<string, unknown> = {}) =>
 
 describe('a post Reddit is still processing', () => {
   it.each([
-    ['a video with no media yet', link({}), 'video'],
+    ['a video with no media yet', freshVideo(), 'video'],
     ['a gallery with no list of pictures', gallery({ gallery_data: null }), 'gallery'],
     ['a gallery with no picture data', gallery(), 'gallery'],
     [
@@ -49,7 +68,7 @@ describe('a post Reddit is still processing', () => {
   })
 
   it('waits for nothing on a removed post', () => {
-    expect(processingMedia(link({ removed_by_category: 'moderator' }))).toBeNull()
+    expect(processingMedia(freshVideo({ removed_by_category: 'moderator' }))).toBeNull()
   })
 
   it.each([
@@ -57,7 +76,13 @@ describe('a post Reddit is still processing', () => {
       'a gallery with a failed picture',
       gallery({ media_metadata: { a: { status: 'failed' }, b: { status: 'failed' } } }),
     ],
-    ['a removed video', link({ removed_by_category: 'moderator' })],
+    ['a removed video', freshVideo({ removed_by_category: 'moderator' })],
+    ['a deleted video', freshVideo({ removed_by_category: 'deleted' })],
+    ['a link to a video, which is no upload', freshVideo({ is_video: false })],
+    [
+      'a crosspost of a video with no media',
+      freshVideo({ crosspost_parent_list: [{ ...freshVideo(), id: 'xyz' }] }),
+    ],
     [
       'an ordinary link',
       link({
@@ -68,7 +93,8 @@ describe('a post Reddit is still processing', () => {
     ],
     [
       'a video that is ready',
-      link({
+      freshVideo({
+        domain: 'v.redd.it',
         secure_media: {
           reddit_video: {
             hls_url: 'https://v.redd.it/abc/HLSPlaylist.m3u8',

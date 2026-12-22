@@ -65,8 +65,10 @@ export const Link = LinkSchema.pick({
   thumbnail_width: true,
   thumbnail_height: true,
   is_gallery: true,
+  is_video: true,
   crosspost_parent: true,
 }).extend({
+  is_video: z.boolean().nullish().catch(null),
   // Only the recent posts read needs it, so a post without one still shows.
   subreddit_id: z.string().nullish().catch(null),
   suggested_sort: z.string().nullish(),
