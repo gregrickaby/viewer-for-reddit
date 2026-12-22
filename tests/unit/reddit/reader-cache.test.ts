@@ -463,6 +463,43 @@ describe('writes', () => {
     expect(count(paths, LIST)).toBe(2)
   })
 
+  it('asks on the custom feed pages while Reddit may still answer as before', async () => {
+    let answer = ['old']
+    const paths = fakeReddit({
+      reply: (path) =>
+        path === '/api/multi/mine'
+          ? Response.json(
+              answer.map((name) => ({
+                kind: 'LabeledMulti',
+                data: {
+                  name,
+                  display_name: name,
+                  owner: 'alice',
+                  path: `/user/alice/m/${name}`,
+                  visibility: 'private',
+                  can_edit: true,
+                  created_utc: 1,
+                  subreddits: [],
+                },
+              })),
+            )
+          : undefined,
+    })
+    const feeds = async () => (await getMyMultis()).map((entry) => entry.name)
+    await deleteMulti('old')
+    // The hold is the reader's, so a refreshed token is held to it too.
+    signIn('alice', 'token-refreshed')
+    expect(await feeds()).toEqual(['old'])
+    answer = ['new']
+    session.path = '/multis'
+    expect(await feeds()).toEqual(['new'])
+    advance(cache.SETTLE_MS)
+    await feeds()
+    const asked = count(paths, '/api/multi/mine')
+    await feeds()
+    expect(count(paths, '/api/multi/mine')).toBe(asked)
+  })
+
   it.each([
     ['creating', () => createMulti({ displayName: 'News', description: '' })],
     [

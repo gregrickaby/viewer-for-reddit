@@ -26,6 +26,7 @@ import { requireReader } from './reader'
 import {
   ABOUT_MS,
   communitySection,
+  isSettling,
   LIST_FRESH_MS,
   LIST_STALE_MS,
   ownerKey,
@@ -205,7 +206,10 @@ export const getMySubscriptions = cache(async (): Promise<SubredditView[]> => {
   )
 })
 
-/** The reader's custom feeds, by display name. Kept for them for `LIST_FRESH_MS`. */
+/**
+ * The reader's custom feeds, by display name. Kept for them for `LIST_FRESH_MS`; just after a
+ * change to them, the custom feed pages ask Reddit.
+ */
 export const getMyMultis = cache(async (): Promise<MultiView[]> => {
   const auth = await requireReader()
   const { accessToken, username } = auth
@@ -224,6 +228,7 @@ export const getMyMultis = cache(async (): Promise<MultiView[]> => {
     {
       freshMs: LIST_FRESH_MS,
       staleMs: LIST_STALE_MS,
+      force: (own && isSettling(username, 'multis')) || undefined,
       wait: own ? undefined : () => secondsUntilAllowed(auth.accessToken, Date.now(), LIST_RESERVE),
     },
   )

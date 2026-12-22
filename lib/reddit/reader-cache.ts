@@ -126,6 +126,12 @@ export function forget(username: string | null | undefined, ...sections: string[
   }
 }
 
+/** Whether a write to this section is recent enough that Reddit may still answer as before. */
+export function isSettling(username: string | null | undefined, section: string): boolean {
+  const name = readerKey(username)
+  return name !== null && (entries.get(holdKey(name, section))?.holdUntil ?? 0) > Date.now()
+}
+
 /** A community's section. */
 export function communitySection(name: string): string {
   return `about:${name.toLowerCase()}`
