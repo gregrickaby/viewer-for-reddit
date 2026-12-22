@@ -23,6 +23,7 @@ export function mapComment(comment: RedditComment, viewer: string | null = null)
     postFullname: postFullname(comment),
     parentFullname: comment.parent_id,
     author: authorName(comment.author),
+    authorId: authorName(comment.author) ? (comment.author_fullname ?? null) : null,
     body: removal
       ? null
       : sanitizeRedditHtml(comment.body_html, {

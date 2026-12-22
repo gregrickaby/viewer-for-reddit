@@ -7,6 +7,7 @@ import { CommentBox } from '@/components/design/comments/comment-box'
 import { CommentMenu } from '@/components/design/comments/comment-menu'
 import { CommentMore } from '@/components/design/comments/comment-more'
 import { CommentThread, SingleThreadNotice } from '@/components/design/comments/comment-thread'
+import { Avatar } from '@/components/design/people/avatar'
 import { VoteComment } from '@/components/design/post/vote'
 import { inDeepColumn, PERMALINK_BASE } from '@/components/design/story/comment-sample'
 import { openMenu } from '@/components/design/story/menu-play'
@@ -560,6 +561,23 @@ export const NoAvatar = meta.story({
     await expect(within(deleted).getByText('[deleted]')).toBeVisible()
     await expect(within(deleted).queryByRole('link', { name: '[deleted]' })).toBeNull()
     await expect(deleted.querySelector('article')).not.toHaveAttribute('data-comment-author')
+  },
+})
+
+/**
+ * A picture from an NSFW profile, for a reader who blurs NSFW: the app passes the `Avatar`
+ * itself, blurred, in place of the address.
+ *
+ * @summary a comment with a blurred profile picture
+ */
+export const BlurredPicture = meta.story({
+  name: 'Blurred picture',
+  args: { avatar: <Avatar blurred size={32} src={sampleAvatar(1)} /> },
+  play: async ({ canvasElement }) => {
+    const slot = canvasElement.querySelector('header > span')!
+    await expect(getComputedStyle(slot.querySelector('img')!).filter).toBe('blur(8px)')
+    await expect(boxOf(slot.firstElementChild!).width).toBe(isWide() ? 32 : 24)
+    await expectNoOverflow(canvasElement)
   },
 })
 

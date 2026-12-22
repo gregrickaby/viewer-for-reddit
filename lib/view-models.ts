@@ -162,6 +162,8 @@ export interface PostView {
   authorFlair?: FlairView | null
   /** Self text. */
   body: SafeHtml | null
+  /** The reddit.com address of a post that runs only there, such as an interactive game thread. */
+  liveUrl?: string | null
   media: PostMedia
   crosspostFrom: {
     subreddit: string
@@ -182,6 +184,13 @@ export interface PostView {
   suggestedSort: CommentSort | null
 }
 
+/** A person's profile picture. */
+export interface AvatarView {
+  src: string
+  /** The profile is marked NSFW: blurred when the reader blurs NSFW. */
+  nsfw: boolean
+}
+
 export interface CommentView {
   id: string
   fullname: `t1_${string}`
@@ -191,6 +200,8 @@ export interface CommentView {
   parentFullname?: string
   /** null when the account is deleted. */
   author: string | null
+  /** The author's account, `t2_…`, which their picture is read by. */
+  authorId?: string | null
   /** null when the comment is deleted or removed (see `removal`). */
   body: SafeHtml | null
   createdUtc: number

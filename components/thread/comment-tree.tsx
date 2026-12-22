@@ -16,8 +16,10 @@ import { LiveTime } from '@/components/islands/live-time'
 import { ReplyBox } from '@/components/islands/reply-box'
 import { TranslateButton } from '@/components/islands/translate-button'
 import { Vote } from '@/components/islands/vote'
+import { AuthorAvatar } from '@/components/thread/author-avatar'
 import { formAction } from '@/lib/actions/form-action'
 import { absoluteTime, isoTime, timeAgo } from '@/lib/format'
+import type { Avatars } from '@/lib/reddit/avatars'
 import { expandMoreHref, nextMoreToken, type ThreadQuery } from '@/lib/url-state'
 import { commentPostId } from '@/lib/view-models'
 import type { CommentNode, CommentView, MoreNode } from '@/lib/view-models'
@@ -36,6 +38,9 @@ interface TreeContext {
   /** The post is locked or archived: no voting or replying anywhere. */
   readOnly: boolean
   focusCommentId: string | null
+  /** The authors' pictures. Left out, everyone has the generic icon. */
+  avatars?: Avatars
+  blurNsfw?: boolean
 }
 
 /** A comment tree: Server Components all the way down; only actions hydrate. */
@@ -52,6 +57,11 @@ function nodesOf(nodes: CommentNode[], depth: number, ctx: TreeContext): ReactEl
     const { comment } = node
     return [
       <ThreadComment
+        avatar={
+          ctx.avatars && comment.authorId ? (
+            <AuthorAvatar avatars={ctx.avatars} blurNsfw={ctx.blurNsfw} id={comment.authorId} />
+          ) : undefined
+        }
         comment={comment}
         deeper={
           node.replies.length > 0 ? (
@@ -79,6 +89,7 @@ function nodesOf(nodes: CommentNode[], depth: number, ctx: TreeContext): ReactEl
  * posts a form, and the options menu.
  */
 export function ThreadComment({
+  avatar,
   comment,
   depth,
   now,
@@ -100,6 +111,8 @@ export function ThreadComment({
   me?: string
   /** The author this comment answers, for a comment shown out of place. */
   replyTo?: string | null
+  /** The author's picture, for an `AuthorAvatar`. */
+  avatar?: ReactElement
 }) {
   const gone = comment.removal !== null
   const locked = readOnly || comment.flags.locked || comment.flags.archived
@@ -111,6 +124,7 @@ export function ThreadComment({
     <Comment
       author={comment.author}
       authorHref={comment.author ? `/user/${comment.author}` : undefined}
+      avatar={avatar}
       body={
         comment.body ? (
           <div className={styles.own}>

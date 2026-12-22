@@ -13,6 +13,7 @@ const MULTI = /^[A-Za-z0-9_]{2,50}$/
 const VOTABLE = new RegExp(`^t[13]_${THING_ID_BODY}$`)
 const COMMENT = new RegExp(`^t1_${THING_ID_BODY}$`)
 const POST = new RegExp(`^t3_${THING_ID_BODY}$`)
+const ACCOUNT = new RegExp(`^t2_${THING_ID_BODY}$`)
 /** Exported for Server Action schemas, which validate the same shapes with Zod. */
 export const THING_ID_PATTERN = new RegExp(`^${THING_ID_BODY}$`)
 export const LIVE_ID_PATTERN = /^[a-z0-9]{10,16}$/
@@ -105,6 +106,11 @@ export function isVotableFullname(value: string): boolean {
 /** A comment (`t1_`): the only thing that can be edited here. */
 export function isCommentFullname(value: string): boolean {
   return COMMENT.test(value)
+}
+
+/** An account (`t2_`), as `author_fullname` names a comment's writer. */
+export function isAccountFullname(value: string): boolean {
+  return ACCOUNT.test(value)
 }
 
 /** A post (`t3_`). */

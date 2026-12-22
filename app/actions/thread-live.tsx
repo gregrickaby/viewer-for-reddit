@@ -3,10 +3,12 @@
 import { ViewTransition, type ReactNode } from 'react'
 import * as z from 'zod'
 
+import { AuthorAvatar } from '@/components/thread/author-avatar'
 import { ThreadComment } from '@/components/thread/comment-tree'
 import { bodyReveal, PostBodyText } from '@/components/thread/post-body'
 import type { ActionResult } from '@/lib/actions/result'
 import { invalid, runAction } from '@/lib/actions/run-action'
+import { loadAvatars } from '@/lib/reddit/avatars'
 import { THING_ID_PATTERN } from '@/lib/reddit/names'
 import { pollThread } from '@/lib/reddit/thread-live'
 import { getSettings } from '@/lib/settings'
@@ -52,6 +54,7 @@ export async function pollThreadLive(input: unknown): Promise<ActionResult<Threa
       const [poll, { blurNsfw }] = await Promise.all([pollThread(id, cursor), getSettings()])
       const now = Date.now()
       const changed = poll.bodyHash !== bodyHash
+      const avatars = await loadAvatars(poll.comments.map(({ comment }) => comment.authorId))
       return {
         items: poll.comments.map(({ comment, replyTo }) => ({
           id: comment.id,
@@ -60,6 +63,11 @@ export async function pollThreadLive(input: unknown): Promise<ActionResult<Threa
             <ViewTransition default="none" enter="slide-up">
               <li>
                 <ThreadComment
+                  avatar={
+                    comment.authorId ? (
+                      <AuthorAvatar avatars={avatars} blurNsfw={blurNsfw} id={comment.authorId} />
+                    ) : undefined
+                  }
                   comment={comment}
                   depth={0}
                   now={now}

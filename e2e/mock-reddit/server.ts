@@ -32,6 +32,7 @@ const SCOPES = [
   'edit',
   'save',
   'report',
+  'privatemessages',
   'flair',
 ]
 
@@ -772,6 +773,20 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
         posts,
       ])
     return send(response, 200, posts)
+  }
+  // Every account asked about has a picture.
+  if (p === '/api/user_data_by_account_ids') {
+    const ids = (q.get('ids') ?? '').split(',')
+    return send(
+      response,
+      200,
+      Object.fromEntries(
+        ids.map((id) => [
+          id,
+          { profile_img: `https://styles.redditmedia.com/e2e-${id}.png`, profile_over_18: false },
+        ]),
+      ),
+    )
   }
   // Things by fullname: posts, comments and communities. A post carries no `sr_detail` here,
   // as Reddit's doesn't, so a community's look comes from its own `t5`.

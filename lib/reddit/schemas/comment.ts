@@ -11,6 +11,7 @@ export const Comment = CommentSchema.pick({
   id: true,
   name: true,
   author: true,
+  author_fullname: true,
   body: true,
   body_html: true,
   created_utc: true,

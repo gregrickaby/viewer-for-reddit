@@ -2,6 +2,7 @@ import 'server-only'
 
 import { resolveMedia } from '@/lib/media/detect'
 import { safeMediaUrl } from '@/lib/media/url'
+import { splitLiveVersion } from '@/lib/reddit/live-version'
 import { sanitizeRedditHtml } from '@/lib/reddit/sanitize'
 import { crosspostParent, type RedditLink } from '@/lib/reddit/schemas/link'
 import { COMMENT_SORTS, type CommentSort } from '@/lib/url-state'
@@ -27,6 +28,8 @@ function suggestedSort(value: string | null | undefined): CommentSort | null {
 export function mapPost(link: RedditLink, viewer: string | null = null): PostView {
   const parent = crosspostParent(link)
   const removal = removalFrom(link.removed_by_category)
+
+  const text = removal ? { body: null, liveUrl: null } : postText(link, parent)
 
   return {
     id: link.id,
@@ -68,7 +71,8 @@ export function mapPost(link: RedditLink, viewer: string | null = null): PostVie
           link.author_flair_richtext,
         )
       : null,
-    body: removal ? null : postBody(link, parent),
+    body: text.body,
+    liveUrl: text.liveUrl,
     media: resolveMedia(link),
     suggestedSort: suggestedSort(link.suggested_sort),
     crosspostFrom: parent
@@ -109,9 +113,11 @@ export function selfTextSource(link: RedditLink, parent: RedditLink | null): Red
 }
 
 /** Self text, with inline media; a crosspost of a text post borrows the original's. */
-function postBody(link: RedditLink, parent: RedditLink | null) {
+function postText(link: RedditLink, parent: RedditLink | null) {
   const source = selfTextSource(link, parent)
-  return sanitizeRedditHtml(source?.selftext_html, {
-    inlineMedia: { metadata: source?.media_metadata },
-  })
+  const { html, liveUrl } = source?.is_self
+    ? splitLiveVersion(source.selftext_html)
+    : { html: source?.selftext_html, liveUrl: null }
+  const body = sanitizeRedditHtml(html, { inlineMedia: { metadata: source?.media_metadata } })
+  return { body, liveUrl }
 }

@@ -15,6 +15,11 @@ const REDDIT_HOSTS = new Set([
   'sh.reddit.com',
 ])
 
+/** Whether `hostname` is one of Reddit's own sites. */
+export function isRedditHost(hostname: string): boolean {
+  return REDDIT_HOSTS.has(hostname.toLowerCase())
+}
+
 const NAME = '[A-Za-z0-9_-]{1,50}'
 
 /** Path shapes the app renders, normalized to our route segments. */
@@ -50,7 +55,7 @@ export function resolveRedditLink(href: string): ResolvedLink | null {
   if (url.protocol === 'mailto:') return { href: url.href, internal: false }
   if (url.protocol !== 'https:' && url.protocol !== 'http:') return null
 
-  if (REDDIT_HOSTS.has(url.hostname.toLowerCase())) {
+  if (isRedditHost(url.hostname)) {
     for (const [pattern, toPath] of INTERNAL_ROUTES) {
       const match = pattern.exec(url.pathname)
       if (match) return { href: `${toPath(match)}${url.search}${url.hash}`, internal: true }

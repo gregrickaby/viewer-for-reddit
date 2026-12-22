@@ -7,6 +7,7 @@ import { CommentSkeleton } from '@/components/design/comments/comment-skeleton'
 import { CommentSortRow } from '@/components/design/comments/comment-sort-row'
 import { CommentThread, SingleThreadNotice } from '@/components/design/comments/comment-thread'
 import { LockedNotice } from '@/components/design/comments/locked-notice'
+import { LiveVersionLink } from '@/components/design/post/live-version-link'
 import { PostCard } from '@/components/design/post/post-card'
 import { SortMenu, type SortOption } from '@/components/design/ui/dropdown-menu'
 import { Icon } from '@/components/design/ui/icon'
@@ -28,6 +29,7 @@ import type { RevealReason } from '@/components/media/media-reveal'
 import { ContentReveal } from '@/components/motion/transitions'
 import { getUsername } from '@/lib/auth/session'
 import { matchText } from '@/lib/format'
+import { loadAvatars } from '@/lib/reddit/avatars'
 import { searchComments } from '@/lib/reddit/comment-search'
 import { readerTag } from '@/lib/reddit/recent'
 import { getThread } from '@/lib/reddit/thread'
@@ -44,6 +46,7 @@ import {
 } from '@/lib/url-state'
 import type { CommentNode, PostView, ThreadView } from '@/lib/view-models'
 
+import { AuthorAvatar } from './author-avatar'
 import { CommentTree, ThreadComment } from './comment-tree'
 import { bodyReveal, PostBodyText } from './post-body'
 import styles from './thread.module.css'
@@ -61,6 +64,13 @@ const SORTS: Record<CommentSort, Pick<SortOption, 'label' | 'icon'>> = {
 function commentIds(nodes: CommentNode[]): string[] {
   return nodes.flatMap((node) =>
     node.kind === 'comment' ? [node.comment.id, ...commentIds(node.replies)] : [],
+  )
+}
+
+/** The writers of those comments. */
+function commentAuthors(nodes: CommentNode[]): Array<string | null | undefined> {
+  return nodes.flatMap((node) =>
+    node.kind === 'comment' ? [node.comment.authorId, ...commentAuthors(node.replies)] : [],
   )
 }
 
@@ -104,8 +114,10 @@ function PostPageCard({
         body={
           // A watched post may gain text, so it keeps a place for it. Not a spoiler's, which
           // would draw its cover over nothing.
-          post.removal || (!post.body && (!watching || post.flags.spoiler)) ? undefined : (
+          post.removal ||
+          (!post.body && !post.liveUrl && (!watching || post.flags.spoiler)) ? undefined : (
             <>
+              {post.liveUrl ? <LiveVersionLink href={post.liveUrl} /> : null}
               <LiveBody>
                 {post.body ? <PostBodyText html={post.body} reveal={reveal} /> : null}
               </LiveBody>
@@ -185,6 +197,7 @@ export async function drawThread(thread: ThreadView, query: ThreadQuery) {
     value: sort,
   }))
   const reveal = bodyReveal(post, blurNsfw)
+  const avatars = await loadAvatars(commentAuthors(comments))
 
   const content = (
     <>
@@ -244,6 +257,15 @@ export async function drawThread(thread: ThreadView, query: ThreadQuery) {
                   {found.matches.map((comment) => (
                     <CommentMatch href={comment.permalink} key={comment.id}>
                       <ThreadComment
+                        avatar={
+                          comment.authorId ? (
+                            <AuthorAvatar
+                              avatars={avatars}
+                              blurNsfw={blurNsfw}
+                              id={comment.authorId}
+                            />
+                          ) : undefined
+                        }
                         comment={{ ...comment, flags: { ...comment.flags, collapsed: false } }}
                         depth={0}
                         linked={false}
@@ -265,6 +287,8 @@ export async function drawThread(thread: ThreadView, query: ThreadQuery) {
                   me: me ?? '',
                   readOnly,
                   focusCommentId,
+                  avatars,
+                  blurNsfw,
                 }}
                 nodes={comments}
               />

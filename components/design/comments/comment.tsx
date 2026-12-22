@@ -1,6 +1,6 @@
 import type { Route } from 'next'
 import Link from 'next/link'
-import { Children, isValidElement, type ReactNode } from 'react'
+import { Children, isValidElement, type ReactElement, type ReactNode } from 'react'
 
 import { DistinguishedMark, Flair, type FlairProps } from '@/components/design/people/author-marks'
 import { Avatar } from '@/components/design/people/avatar'
@@ -18,8 +18,11 @@ interface CommentProps {
   author: string | null
   /** Where the author's name goes, such as `/user/fernfan`. Without it the name is plain text. */
   authorHref?: string
-  /** The author's picture. Without one, a person icon fills the circle. */
-  avatar?: string | null
+  /**
+   * The author's picture: its address, or an `Avatar` of size 32 where it is blurred or arrives
+   * later. Without one, a person icon fills the circle.
+   */
+  avatar?: string | ReactElement | null
   /** Marks the author of the post the comment is under, as `OP` after the name. */
   op?: boolean
   /** Marks a comment a moderator or an admin distinguished, as an icon and a label after the name. */
@@ -211,7 +214,7 @@ function CommentHeader({
   return (
     <header className={styles.header}>
       <span className={styles.avatar}>
-        <Avatar size={32} src={avatar} />
+        {isValidElement(avatar) ? avatar : <Avatar size={32} src={avatar} />}
       </span>
       <div className={flair ? `${styles.about} ${styles.withFlair}` : styles.about}>
         {crowded ? (

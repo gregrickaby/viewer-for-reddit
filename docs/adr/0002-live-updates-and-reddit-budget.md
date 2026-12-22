@@ -17,6 +17,8 @@ Islands poll through Server Actions (`pollThreadLive`, `pollLive` in `app/action
 
 Hover cards (`lib/reddit/cards.ts`) are optional reads, so they get tighter limits. A card holds public fields only and is shared by every reader for 6 hours; private and quarantined subreddits are never shared. One reader loads at most 10 cards from Reddit a minute, and a reader's cards stop while fewer than 25 requests remain in their window. The island asks for each name once per page.
 
+Comment authors' profile pictures (`lib/reddit/avatars.ts`) are read for a whole page at once, one call per 100 authors not already known, and saved for 6 hours. A profile picture is public, so every reader shares it. They are optional reads: a reader's stop while fewer than 25 requests remain in their window, comments never wait for them, and a failed or refused read is saved for nobody.
+
 ## Consequences
 
 - New polling uses `usePolling`.
