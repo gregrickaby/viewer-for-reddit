@@ -919,6 +919,23 @@
   }
 
   /*
+   * The spacing is in rem and the labels in px, so a larger browser text size only widens the
+   * gaps and padding. On a narrow card they stop at their default sizes, and the row stays
+   * inside the card.
+   */
+  @container card (width < 376px) {
+    .actions {
+      gap: min(var(--space-3), 12px);
+    }
+
+    .actions > a,
+    .actions .save button,
+    .actions .share > button {
+      padding-inline: min(var(--space-3), 12px);
+    }
+  }
+
+  /*
    * The row has three steps: A with the Save and Share labels, B with Save as an icon, C with both
    * as icons. The query reads the card's content width, which is the card minus 32px.
    *
@@ -946,7 +963,7 @@
 
   @container card (width < 376px) {
     .actions:is([data-long], :has([data-long])) {
-      gap: var(--space-2);
+      gap: min(var(--space-2), 8px);
     }
   }
 
@@ -987,12 +1004,20 @@
     }
   }
 
-  /* 16px above, 4px below: the community row, then the author on its own line. */
+  /*
+   * 16px above, 4px below: the community row, then the author on its own line. The gaps don't
+   * grow with a larger browser text size, so the "..." stays on the first row.
+   */
   .card[data-layout='post'] .header {
     flex-wrap: wrap;
+    gap: min(var(--space-1), 4px);
     height: auto;
     margin-block: 0;
     padding: 16px 0 4px;
+  }
+
+  .card[data-layout='post'] .dot {
+    margin-inline-start: min(var(--space-1), 4px);
   }
 
   .card[data-layout='post'] .postCommunity {

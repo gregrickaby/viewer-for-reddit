@@ -20,18 +20,21 @@
 
   .heading {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     padding-inline: var(--space-4);
   }
 
   .titleSkeleton {
     display: block;
     inline-size: 12rem;
+    max-inline-size: 100%;
     block-size: 36px;
   }
 
   .ownerSkeleton {
     display: block;
     inline-size: 8rem;
+    max-inline-size: 100%;
     block-size: 20px;
   }
 

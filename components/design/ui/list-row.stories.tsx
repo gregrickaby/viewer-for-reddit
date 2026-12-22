@@ -336,3 +336,36 @@ export const LongTagline = meta.story({
     await expect(boxOf(canvas.getByText(/^Ferns unbroken/)).height).toBeLessThanOrEqual(32)
   },
 })
+
+/**
+ * With the browser's text size at 32px the buttons drop under the text, and the name stays whole.
+ *
+ * @summary a row with two actions at twice the text size
+ */
+export const LargeText = meta.story({
+  name: 'Large text',
+  tags: ['!dev', '!autodocs', '!manifest'],
+  args: TwoActionsOnPhone.input.args,
+  render: (args) => (
+    <Column width={375}>
+      <ListRows>
+        <ListRow {...args} name="r/learnprogramming" />
+      </ListRows>
+    </Column>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const root = canvasElement.ownerDocument.documentElement
+    root.style.fontSize = '32px'
+    try {
+      const row = rowOf(canvasElement)
+      const name = canvas.getByText('r/learnprogramming')
+      await expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth)
+      await expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth)
+      const multi = canvas.getByRole('button', { name: '+ Multi' }).getBoundingClientRect()
+      const link = canvas.getByRole('link').getBoundingClientRect()
+      await expect(multi.top).toBeGreaterThanOrEqual(link.bottom)
+    } finally {
+      root.style.fontSize = ''
+    }
+  },
+})

@@ -569,3 +569,27 @@ export const Held = meta.story({
     await expect(style.scale).toBe(still ? 'none' : '0.98')
   },
 })
+
+/** With the browser's text size at 32px the action row stays inside the card's padding. */
+export const ActionRowLargeText = meta.story({
+  name: 'Action row with large text',
+  tags: ['!dev', '!autodocs', '!manifest'],
+  args: { ...base, ...text },
+  render: (args) => (
+    <div style={{ inlineSize: 375, maxInlineSize: '100%' }}>
+      <PostCard {...args} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const root = canvasElement.ownerDocument.documentElement
+    root.style.fontSize = '32px'
+    try {
+      const card = canvasElement.querySelector('article')!
+      const last = card.querySelector('footer')!.lastElementChild!.getBoundingClientRect()
+      const padding = parseFloat(getComputedStyle(card).paddingRight)
+      await expect(last.right).toBeLessThanOrEqual(card.getBoundingClientRect().right - padding)
+    } finally {
+      root.style.fontSize = ''
+    }
+  },
+})

@@ -27,12 +27,14 @@
   .voteSkeleton {
     display: block;
     inline-size: 6rem;
+    max-inline-size: 100%;
     block-size: 2.5rem;
   }
 
   .metaSkeleton {
     display: block;
     inline-size: 12rem;
+    max-inline-size: 100%;
     block-size: 0.9rem;
   }
 
