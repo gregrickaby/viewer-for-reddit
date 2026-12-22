@@ -305,15 +305,15 @@ function contentOf(
 
 function crosspostOf(post: PostView, now: number): DesignCardProps['crosspost'] {
   const from = post.crosspostFrom
-  if (!from || from.title === undefined || from.createdUtc === undefined) return null
+  if (!from) return null
   return {
-    comments: plural(from.numComments ?? 0, 'comment'),
+    comments: plural(from.numComments, 'comment'),
     community: { href: `/r/${from.subreddit}`, name: from.subreddit },
     dateTime: isoTime(from.createdUtc),
     href: from.permalink,
     time: timeAgo(from.createdUtc, now),
     title: from.title,
-    upvotes: from.hideScore ? 'Score hidden' : plural(from.score ?? 0, 'upvote'),
+    upvotes: from.hideScore ? 'Score hidden' : plural(from.score, 'upvote'),
   }
 }
 

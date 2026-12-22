@@ -581,18 +581,14 @@ describe('crossposts', () => {
     expect(screen.getByText('Score hidden')).toBeTruthy()
   })
 
-  it('counts nothing for an original whose counts are missing', () => {
-    show(crossposted({ score: undefined, numComments: undefined }))
+  it('shows zero for an original with no score or comments', () => {
+    show(crossposted({ score: 0, numComments: 0 }))
     expect(screen.getByText('0 upvotes')).toBeTruthy()
     expect(screen.getByText('0 comments')).toBeTruthy()
   })
 
-  it('draws the post alone when the original has no title or time to show', () => {
-    show(
-      postView({
-        crosspostFrom: { subreddit: 'orig', author: null, permalink: '/r/orig/comments/zzz/o' },
-      }),
-    )
+  it('draws the post alone when it is not a crosspost', () => {
+    show(postView({ crosspostFrom: null }))
     expect(screen.queryByRole('group', { name: 'Original post' })).toBeNull()
   })
 })

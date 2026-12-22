@@ -162,11 +162,11 @@ export interface PostView {
     author: string | null
     permalink: string
     /** The original's title, time and counts, as its listing entry carries them. */
-    title?: string
-    createdUtc?: number
-    score?: number
-    hideScore?: boolean
-    numComments?: number
+    title: string
+    createdUtc: number
+    score: number
+    hideScore: boolean
+    numComments: number
   } | null
   /** The community's picture and color. Set only on a feed that asked Reddit for them. */
   communityIcon?: string | null
