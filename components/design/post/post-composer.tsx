@@ -1,6 +1,5 @@
 import {
   useState,
-  useSyncExternalStore,
   type FormEventHandler,
   type KeyboardEvent,
   type ReactNode,
@@ -9,6 +8,7 @@ import {
 
 import { Button } from '@/components/design/ui/button'
 import { TextField } from '@/components/design/ui/text-field'
+import { useHydrated } from '@/lib/browser/use-hydrated'
 import { TITLE_MAX, type PostField, type PostKind, type PostValues } from '@/lib/post-form'
 
 import styles from './post-composer.module.css'
@@ -61,11 +61,6 @@ const FIELD_TABS: Partial<Record<PostField, PostKind>> = {
   text: 'text',
   url: 'link',
   media: 'media',
-}
-
-/** Nothing changes after hydration, so there is nothing to subscribe to. */
-function subscribe() {
-  return () => {}
 }
 
 /** Arrow keys, Home and End move along the tabs and pick what they reach. */
@@ -131,11 +126,7 @@ export function PostComposer({
 }: PostComposerProps) {
   const at = (field: PostField) => (error?.field === field ? error.message : undefined)
   // False on the server and before the scripts load, where every field shows.
-  const hydrated = useSyncExternalStore(
-    subscribe,
-    () => true,
-    () => false,
-  )
+  const hydrated = useHydrated()
   const tabbed = hydrated && Boolean(media)
   const tabs = (['text', 'media', 'link'] as const).filter(
     (tab) => (tab !== 'text' || body !== 'none') && (tab !== 'link' || links),
