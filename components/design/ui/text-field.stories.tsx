@@ -94,6 +94,7 @@ async function expectLabelTop(control: HTMLElement, top: number) {
  * @summary an empty text field with its label inside
  */
 export const Empty = meta.story({
+  tags: HIDDEN,
   args: { placeholder: 'What should people call you?' },
   play: async ({ canvas }) => {
     const control = canvas.getByRole('textbox', { name: 'Display name' })
@@ -121,6 +122,7 @@ export const Empty = meta.story({
  * @summary a text field with a value and its label floated
  */
 export const Filled = meta.story({
+  tags: HIDDEN,
   args: { defaultValue: 'Robin Hale' },
   play: async ({ canvas }) => {
     const control = canvas.getByRole('textbox', { name: 'Display name' })
@@ -182,6 +184,7 @@ export const SeveralLines = meta.story({
  */
 export const WithHint = meta.story({
   name: 'Hint',
+  tags: HIDDEN,
   args: { hint: 'Shown on your profile. You can change it any time.' },
   play: async ({ canvas }) => {
     const control = canvas.getByRole('textbox')
@@ -203,6 +206,7 @@ export const WithHint = meta.story({
  */
 export const WithError = meta.story({
   name: 'Error',
+  tags: HIDDEN,
   args: { defaultValue: 'x', error: 'Use at least 3 characters' },
   play: async ({ canvas }) => {
     const control = canvas.getByRole('textbox', { name: 'Display name' })
@@ -260,6 +264,7 @@ export const WithCount = meta.story({
  * @summary a text field that can't be used
  */
 export const Disabled = meta.story({
+  tags: HIDDEN,
   args: { defaultValue: 'Robin Hale', disabled: true },
   play: async ({ canvas }) => {
     const control = canvas.getByRole('textbox', { name: 'Display name' })

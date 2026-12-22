@@ -5,6 +5,7 @@ import { LiveStatus } from '@/components/design/live/live-status'
 import { boxOf, byTheme, expectSteadyLook, expectTapArea } from '@/components/design/story/play'
 import { Button } from '@/components/design/ui/button'
 
+const HIDDEN = ['!dev', '!autodocs', '!manifest']
 const meta = preview.meta({
   title: 'Molecules/Live status',
   component: LiveStatus,
@@ -46,6 +47,7 @@ export const Live = meta.story({
  */
 export const OneViewer = meta.story({
   name: 'One viewer',
+  tags: HIDDEN,
   args: { state: 'live', viewers: 1 },
   play: async ({ canvas }) => {
     await expect(canvas.getByText(/1 viewer$/)).toBeVisible()
@@ -59,6 +61,7 @@ export const OneViewer = meta.story({
  */
 export const NoViewers = meta.story({
   name: 'No viewers',
+  tags: HIDDEN,
   args: { state: 'live', viewers: null },
   play: async ({ canvas, canvasElement }) => {
     await expect(canvas.getByRole('status').textContent).toBe('Live')
@@ -163,6 +166,7 @@ export const ShowNewUpdates = meta.story({
  * @summary the line at 360px wide
  */
 export const Narrow = meta.story({
+  tags: HIDDEN,
   args: {
     state: 'unreachable',
     action: (
@@ -190,6 +194,7 @@ export const Narrow = meta.story({
  */
 export const ThreadUnreachable = meta.story({
   name: 'Thread unreachable',
+  tags: HIDDEN,
   args: {
     state: 'unreachable',
     beside: true,

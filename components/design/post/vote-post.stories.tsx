@@ -13,6 +13,7 @@ import {
 import { FORCED_STATES } from '@/components/design/story/pseudo-states'
 import { StateTable } from '@/components/design/story/state-table'
 
+const HIDDEN = ['!dev', '!autodocs', '!manifest']
 const meta = preview.meta({
   title: 'Molecules/Vote on a post',
   component: VotePost,
@@ -26,6 +27,7 @@ const meta = preview.meta({
  */
 export const NotVoted = meta.story({
   name: 'Not voted',
+  tags: HIDDEN,
   play: async ({ args, canvas, userEvent }) => {
     const group = canvas.getByRole('group', { name: 'Vote' })
     const up = canvas.getByRole('button', { name: /^Upvote/ })
@@ -65,6 +67,7 @@ export const NotVoted = meta.story({
  */
 export const ArrowHover = meta.story({
   name: 'Arrow hover',
+  tags: HIDDEN,
   play: async ({ canvas }) => {
     const group = canvas.getByRole('group', { name: 'Vote' })
     const up = canvas.getByRole('button', { name: /^Upvote/ })
@@ -92,6 +95,7 @@ export const ArrowHover = meta.story({
  * @summary the pill after an upvote, filled orange
  */
 export const Upvoted = meta.story({
+  tags: HIDDEN,
   args: { vote: 'up' },
   play: async ({ args, canvas, userEvent }) => {
     await expect(canvas.getByRole('button', { name: /^Upvote/ })).toHaveAttribute(
@@ -123,6 +127,7 @@ export const Upvoted = meta.story({
  * @summary the pill after a downvote, filled purple
  */
 export const Downvoted = meta.story({
+  tags: HIDDEN,
   args: { vote: 'down' },
   play: async ({ canvas }) => {
     const up = canvas.getByRole('button', { name: /^Upvote/ })
@@ -150,6 +155,7 @@ export const Downvoted = meta.story({
  * @summary the pill when voting is closed
  */
 export const Disabled = meta.story({
+  tags: HIDDEN,
   args: { disabled: true },
   play: async ({ args, canvas, userEvent }) => {
     const up = canvas.getByRole('button', { name: /^Upvote/ })
@@ -171,6 +177,7 @@ export const Disabled = meta.story({
  */
 export const UpvotedDisabled = meta.story({
   name: 'Upvoted, disabled',
+  tags: HIDDEN,
   args: { vote: 'up', disabled: true },
   play: async ({ canvas }) => {
     const group = canvas.getByRole('group', { name: 'Vote' })
@@ -199,6 +206,7 @@ export const UpvotedDisabled = meta.story({
  */
 export const DownvotedDisabled = meta.story({
   name: 'Downvoted, disabled',
+  tags: HIDDEN,
   args: { vote: 'down', disabled: true },
   play: async ({ canvas }) => {
     const group = canvas.getByRole('group', { name: 'Vote' })
@@ -224,6 +232,7 @@ export const DownvotedDisabled = meta.story({
  * @summary a parent that keeps the vote in state and passes it back in
  */
 export const Controlled = meta.story({
+  tags: HIDDEN,
   render: function Render(args) {
     const [vote, setVote] = useState<VoteState>(args.vote)
     return (

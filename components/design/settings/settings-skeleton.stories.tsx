@@ -42,6 +42,7 @@ export const Default = meta.story({
  */
 export const MatchesRealSection = meta.story({
   name: 'Matches a real section',
+  tags: ['!dev', '!autodocs', '!manifest'],
   render: () => (
     <div style={{ inlineSize: 360 }}>
       <SettingsSkeleton />

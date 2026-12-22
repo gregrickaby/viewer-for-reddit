@@ -75,6 +75,7 @@ export const WithValue = meta.story({
 /** A long value stays inside the box and leaves the Clear link in view. */
 export const LongValue = meta.story({
   name: 'Long value',
+  tags: ['!dev', '!autodocs', '!manifest'],
   args: { value: 'a filter that is much longer than the box can show at once, so it scrolls' },
   decorators: [
     (Story) => (
@@ -93,6 +94,7 @@ export const LongValue = meta.story({
 
 /** On a phone the box is 32px high and its tap area is still 44px. */
 export const Phone = meta.story({
+  tags: ['!dev', '!autodocs', '!manifest'],
   args: { value: 'plants' },
   decorators: [
     (Story) => (

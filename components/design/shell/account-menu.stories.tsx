@@ -177,6 +177,7 @@ async function expectPanel(canvasElement: HTMLElement, name = 'fern_fan') {
  */
 export const Closed = meta.story({
   name: 'Closed',
+  tags: HIDDEN,
   render: () => <Menu id="account-story-1" />,
   play: async ({ canvasElement }) => {
     await expectTrigger(canvasElement)

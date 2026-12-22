@@ -6,6 +6,7 @@ import { FORCED_STATES } from '@/components/design/story/pseudo-states'
 import { StateTable } from '@/components/design/story/state-table'
 import { Button, ButtonLink } from '@/components/design/ui/button'
 
+const HIDDEN = ['!dev', '!autodocs', '!manifest']
 const meta = preview.meta({
   title: 'Atoms/Button',
   component: Button,
@@ -19,6 +20,7 @@ const meta = preview.meta({
  * @summary the main action on a screen, in black
  */
 export const Primary = meta.story({
+  tags: HIDDEN,
   args: { variant: 'primary' },
   play: async ({ args, canvas, userEvent }) => {
     const button = canvas.getByRole('button', { name: 'Sign in' })
@@ -47,6 +49,7 @@ export const Primary = meta.story({
  * @summary a gray button for actions that aren't the main one
  */
 export const Secondary = meta.story({
+  tags: HIDDEN,
   args: { children: 'Cancel', variant: 'secondary' },
   play: async ({ canvas }) => {
     const button = canvas.getByRole('button', { name: 'Cancel' })
@@ -65,6 +68,7 @@ export const Secondary = meta.story({
  * @summary a clear button with a thin border
  */
 export const Outlined = meta.story({
+  tags: HIDDEN,
   args: { children: 'Joined', variant: 'outlined' },
   play: async ({ canvas }) => {
     const button = canvas.getByRole('button', { name: 'Joined' })
@@ -148,6 +152,7 @@ export const OutlinedDisabled = meta.story({
  * @summary a button that can't be used right now
  */
 export const Disabled = meta.story({
+  tags: HIDDEN,
   args: { disabled: true },
   play: async ({ args, canvas, userEvent }) => {
     const button = canvas.getByRole('button', { name: 'Sign in' })
@@ -166,6 +171,7 @@ export const Disabled = meta.story({
  */
 export const ExtraSmall = meta.story({
   name: 'Extra small',
+  tags: HIDDEN,
   args: { children: 'Join', size: 'xs', variant: 'primary' },
   play: async ({ args, canvas, userEvent }) => {
     const button = canvas.getByRole('button', { name: 'Join' })
@@ -195,6 +201,7 @@ export const ExtraSmall = meta.story({
  * @summary a 32px button for a retry inside a message
  */
 export const Small = meta.story({
+  tags: HIDDEN,
   args: { children: 'Try again', size: 'sm', variant: 'primary' },
   play: async ({ args, canvas, userEvent }) => {
     const button = canvas.getByRole('button', { name: 'Try again' })
@@ -222,6 +229,7 @@ export const Small = meta.story({
  * @summary a 48px button for a retry under a feed
  */
 export const Large = meta.story({
+  tags: HIDDEN,
   args: { children: 'Try again', size: 'lg', variant: 'primary' },
   play: async ({ args, canvas, userEvent }) => {
     const button = canvas.getByRole('button', { name: 'Try again' })
@@ -250,6 +258,7 @@ export const Large = meta.story({
  */
 export const AsLink = meta.story({
   name: 'As a link',
+  tags: HIDDEN,
   render: () => (
     <ButtonLink href="/api/auth/login?returnTo=%2Fr%2FPugLife">Sign in again</ButtonLink>
   ),
@@ -273,6 +282,7 @@ export const AsLink = meta.story({
  */
 export const AsLargeLink = meta.story({
   name: 'As a large link',
+  tags: HIDDEN,
   render: () => (
     <ButtonLink href="/donate" size="lg">
       Support the project

@@ -52,7 +52,11 @@ async function play({ canvasElement }: { canvasElement: HTMLElement }) {
 export const Private = meta.story({ args: { name: 'examplequiet', reason: 'private' }, play })
 
 /** @summary a banned community's page */
-export const Banned = meta.story({ args: { name: 'examplegone', reason: 'banned' }, play })
+export const Banned = meta.story({
+  tags: ['!dev', '!autodocs', '!manifest'],
+  args: { name: 'examplegone', reason: 'banned' },
+  play,
+})
 
 /** @summary a quarantined community's page */
 export const Quarantined = meta.story({
@@ -67,6 +71,7 @@ export const Quarantined = meta.story({
 /** @summary a Premium-only community's page */
 export const PremiumOnly = meta.story({
   name: 'Premium only',
+  tags: ['!dev', '!autodocs', '!manifest'],
   args: { name: 'examplelounge', reason: 'gold_only' },
   play,
 })

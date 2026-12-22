@@ -24,6 +24,7 @@ const STRONG = ['rgb(19, 19, 19)', 'rgb(242, 242, 242)'] as const
 const TEXT_2 = ['rgb(92, 108, 116)', 'rgb(139, 162, 173)'] as const
 const HOVER = ['rgb(246, 248, 249)', 'rgb(24, 28, 31)'] as const
 
+const HIDDEN = ['!dev', '!autodocs', '!manifest']
 const meta = preview.meta({
   title: 'Organisms/Activity comment',
   component: ActivityComment,
@@ -180,6 +181,7 @@ export const RepliedTo = meta.story({
  */
 export const RepliedAlone = meta.story({
   name: 'Replied alone',
+  tags: HIDDEN,
   args: { reply: true },
   play: async ({ canvasElement }) => {
     const row = canvasElement.querySelector('article')!
@@ -241,6 +243,7 @@ export const LongText = meta.story({
  */
 export const LongTitleNarrow = meta.story({
   name: 'Long title, narrow',
+  tags: HIDDEN,
   decorators: [inNarrowest],
   args: {
     author: 'a_very_long_account_name_that_never_fits_in_a_phone_column',
@@ -345,6 +348,7 @@ export const Removed = meta.story({
  */
 export const Phone = meta.story({
   name: 'Phone width',
+  tags: HIDDEN,
   decorators: [inNarrowest],
   args: { op: true, reply: true, replyTo: 'ivydan' },
   play: async ({ canvas, canvasElement }) => {

@@ -25,7 +25,14 @@ npm run story:shots -- <story-id>... [--out dir]  # Pictures of stories from the
 
 A story a person opens never leaves the state it's named for, with real content: no placeholder players, a preview picture that matches its video, and no cover opened or media started while it loads. Wrap steps that change the screen (press play, reveal a cover, turn a page) in `interact()`, and add a hidden twin story (`!dev`) that turns it on with `withMoves` or `{interactive: true}`. The exceptions: GIF stories autoplay, and Video player and Video controls stories may operate the player to reach the state they're named for.
 
-The sidebar follows atomic design, in the order of `.storybook/categories.ts` (Foundations, Atoms, Molecules, Organisms, Templates, Pages, with Tests last). An atom can't be split into smaller design components, a molecule combines a few parts for one job, and an organism is a full section of a screen. A title is `<Level>/<Name>`, plus one folder level for a component with several folders of stories.
+The sidebar follows atomic design. An atom can't be split into smaller design components, a molecule combines a few parts for one job, and an organism is a full section of a screen.
+
+- Title: `Level/Component`, no folders. A component split over several story files gets one flat title each, starting with the component's name (`Post card`, `Post card covers`).
+- Order: levels as listed in `.storybook/categories.ts`, components A to Z, the docs page first, stories A to Z. The main story goes first in the file, because the docs page shows it as the example.
+- A visible story shows a state someone would want to look at. A story that only tests behavior, a width, a longer string or a mix of states already shown is hidden with `tags: ['!dev', '!autodocs', '!manifest']`; it still runs as a test.
+- One "All states" story replaces separate disabled, hover and pressed ones when they fit in one picture.
+- Names: short, sentence case, not repeated in a component, and not repeating the component's name.
+- A story with an approved picture keeps its render and its `expectApprovedLook` name; changing its title or display name is safe.
 
 Every design component has stories with `play` functions (a part used only inside another component is covered by that component's stories), and `npm run test:storybook` runs them in Chromium and WebKit, at desktop and phone (390x739, touch) sizes, in light and dark. Axe violations and any `console.error` fail a story; color contrast stays under Incomplete because the colors match reddit.com. Color assertions use `byTheme()` from `components/design/story/play.ts`, and tap areas use `expectTapArea()`. The Storybook sidebar's test widget runs Chromium in light only.
 

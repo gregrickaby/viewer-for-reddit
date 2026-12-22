@@ -114,7 +114,7 @@ async function expectMark(canvas: Canvas, name: string, color: string) {
 }
 
 const meta = preview.meta({
-  title: 'Organisms/Post card/Labels',
+  title: 'Organisms/Post card labels',
   component: PostCard,
   parameters: { layout: 'fullscreen' },
 })

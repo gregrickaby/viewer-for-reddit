@@ -41,6 +41,7 @@ function boxColor(canvasElement: HTMLElement) {
  * @summary a tick box that isn't ticked
  */
 export const Unticked = meta.story({
+  tags: HIDDEN,
   play: async ({ canvas, canvasElement }) => {
     const box = canvas.getByRole('checkbox', { name: 'Pets' })
     await expect(box).toHaveAttribute('aria-checked', 'false')
@@ -62,6 +63,7 @@ export const Unticked = meta.story({
  * @summary a tick box that is ticked
  */
 export const Ticked = meta.story({
+  tags: HIDDEN,
   args: { checked: true },
   play: async ({ canvas, canvasElement }) => {
     const box = canvas.getByRole('checkbox', { name: 'Pets' })
@@ -77,6 +79,7 @@ export const Ticked = meta.story({
  * @summary a tick box that can't be used
  */
 export const Disabled = meta.story({
+  tags: HIDDEN,
   args: { disabled: true },
   play: async ({ canvas, canvasElement }) => {
     const box = canvas.getByRole('checkbox', { name: 'Pets' })
@@ -93,6 +96,7 @@ export const Disabled = meta.story({
  */
 export const TickedAndDisabled = meta.story({
   name: 'Ticked and disabled',
+  tags: HIDDEN,
   args: { checked: true, disabled: true },
   play: async ({ canvas, canvasElement }) => {
     const box = canvas.getByRole('checkbox', { name: 'Pets' })

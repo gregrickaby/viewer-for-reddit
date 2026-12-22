@@ -80,6 +80,7 @@ export const Community = meta.story({
  */
 export const LongText = meta.story({
   name: 'No picture, long text',
+  tags: ['!dev', '!autodocs', '!manifest'],
   args: {
     children: (
       <CommunityPreview

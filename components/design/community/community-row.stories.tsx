@@ -93,6 +93,7 @@ export const JoinedNoPicture = meta.story({
 
 /** No description, no members and no Join: nothing empty is drawn. */
 export const Bare = meta.story({
+  tags: ['!dev', '!autodocs', '!manifest'],
   args: { description: null, join: undefined, members: null },
   play: async ({ canvasElement }) => {
     await expect(canvasElement.querySelectorAll('p')).toHaveLength(0)

@@ -48,6 +48,7 @@ export const Default = meta.story({
  * @summary Undo while it works
  */
 export const Pending = meta.story({
+  tags: ['!dev', '!autodocs', '!manifest'],
   args: { action: '/unhide', pending: true },
   play: async ({ canvas }) => {
     const undo = canvas.getByRole('button', { name: 'Undo' })

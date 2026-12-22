@@ -62,6 +62,7 @@ function slide(canvasElement: HTMLElement) {
  * @summary a switch that is off
  */
 export const Off = meta.story({
+  tags: HIDDEN,
   play: async ({ canvas, canvasElement }) => {
     const control = canvas.getByRole('switch', { name: 'Show NSFW content' })
     const { knob, track } = parts(canvasElement)
@@ -90,6 +91,7 @@ export const Off = meta.story({
  * @summary a switch that is on, with a check in its knob
  */
 export const On = meta.story({
+  tags: HIDDEN,
   args: { on: true },
   play: async ({ canvas, canvasElement }) => {
     const control = canvas.getByRole('switch', { name: 'Show NSFW content' })
@@ -113,6 +115,7 @@ export const On = meta.story({
  * @summary a switch that is off and can't be used
  */
 export const Disabled = meta.story({
+  tags: HIDDEN,
   args: { disabled: true },
   play: async ({ canvas, canvasElement }) => {
     const control = canvas.getByRole('switch', { name: 'Show NSFW content' })
@@ -133,6 +136,7 @@ export const Disabled = meta.story({
  */
 export const OnAndDisabled = meta.story({
   name: 'On and disabled',
+  tags: HIDDEN,
   args: { disabled: true, on: true },
   play: async ({ canvas, canvasElement }) => {
     const control = canvas.getByRole('switch', { name: 'Show NSFW content' })
@@ -155,6 +159,7 @@ export const OnAndDisabled = meta.story({
  */
 export const WithDescription = meta.story({
   name: 'With description',
+  tags: HIDDEN,
   args: {
     description: 'Posts marked 18+ show in your feeds. You must be 18 or older.',
     on: true,
@@ -201,6 +206,7 @@ export const LongLabel = meta.story({
  */
 export const RightToLeft = meta.story({
   name: 'Right to left',
+  tags: HIDDEN,
   args: { on: true },
   decorators: [
     (Story) => (

@@ -123,6 +123,7 @@ export const CakeDay = meta.story({
  */
 export const OwnProfile = meta.story({
   name: 'Own profile',
+  tags: ['!dev', '!autodocs', '!manifest'],
   args: { follow: null },
   play: async ({ canvas, canvasElement }) => {
     await openOnPhone(canvasElement)
@@ -200,6 +201,7 @@ export const LongText = meta.story({
  * @summary the folded About box opening and closing
  */
 export const Folded = meta.story({
+  tags: ['!dev', '!autodocs', '!manifest'],
   play: async ({ canvas, canvasElement, userEvent }) => {
     if (isWide()) return
     const summary = canvasElement.querySelector('summary')!

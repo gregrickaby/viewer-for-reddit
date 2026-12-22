@@ -142,6 +142,7 @@ async function expectPanel(canvasElement: HTMLElement) {
  */
 export const Closed = meta.story({
   name: 'Closed',
+  tags: HIDDEN,
   render: () => (
     <MenuStage>
       <QuickSettingsMenu id="quick-settings-story-1">
@@ -165,6 +166,7 @@ export const Closed = meta.story({
  */
 export const OpenBothOff = meta.story({
   name: 'Open, device and blur off',
+  tags: HIDDEN,
   render: () => (
     <MenuStage>
       <QuickSettingsMenu id="quick-settings-story-2">
@@ -225,6 +227,7 @@ export const OpenBothOn = meta.story({
  */
 export const LongLabels = meta.story({
   name: 'Long labels',
+  tags: HIDDEN,
   render: () => (
     <MenuStage>
       <QuickSettingsMenu id="quick-settings-story-4">

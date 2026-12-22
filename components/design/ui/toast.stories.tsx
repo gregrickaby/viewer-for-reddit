@@ -81,6 +81,7 @@ export const ErrorState = meta.story({
  */
 export const LongText = meta.story({
   name: 'Long text',
+  tags: ['!dev', '!autodocs', '!manifest'],
   args: {
     message: 'Reddit took too long to answer. Reload to see whether it went through.',
     tone: 'error',
@@ -100,6 +101,7 @@ export const LongText = meta.story({
  */
 export const CloseFocused = meta.story({
   name: 'Keyboard focus on Close',
+  tags: ['!dev', '!autodocs', '!manifest'],
   play: async ({ canvas }) => {
     const close = canvas.getByRole('button', { name: 'Close notification' })
     if (await pressKeys('{Tab}')) {

@@ -120,6 +120,7 @@ export const CouldntLoad = meta.story({
  */
 export const SignedOut = meta.story({
   name: 'Signed out',
+  tags: ['!dev', '!autodocs', '!manifest'],
   args: { state: 'error', error: 'Reddit needs you to sign in again.' },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('alert').textContent).toBe('Reddit needs you to sign in again.')

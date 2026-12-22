@@ -26,6 +26,7 @@ import { isWide } from '@/components/design/story/post-card-kit'
 import { sampleImage, sampleVideo } from '@/components/design/story/sample-media'
 import { FormattedText, Spoiler, TableScroll } from '@/components/design/ui/formatted-text'
 
+const HIDDEN = ['!dev', '!autodocs', '!manifest']
 const meta = preview.meta({
   title: 'Molecules/Formatted text',
   component: FormattedText,
@@ -343,6 +344,7 @@ export const Quotes = meta.story({
  * @summary a horizontal rule
  */
 export const Rule = meta.story({
+  tags: HIDDEN,
   args: {
     children: (
       <>
@@ -375,6 +377,7 @@ export const Rule = meta.story({
  * @summary loose text beside blocks
  */
 export const LooseText = meta.story({
+  tags: HIDDEN,
   args: {
     children: (
       <>
@@ -414,6 +417,7 @@ export const LooseText = meta.story({
  * @summary formatted text in a 320px column
  */
 export const NarrowPhone = meta.story({
+  tags: HIDDEN,
   render: () => (
     <div style={{ width: 320 }}>
       <FormattedText>
@@ -467,6 +471,7 @@ export const NarrowPhone = meta.story({
  * @summary formatted text inside another div
  */
 export const InsideAnotherElement = meta.story({
+  tags: HIDDEN,
   args: {
     children: (
       <div>
@@ -832,6 +837,7 @@ async function checkWideContent(canvasElement: HTMLElement, keyboard: boolean) {
  * @summary wide tables and code blocks scroll in their own box
  */
 export const WideContent = meta.story({
+  tags: HIDDEN,
   render: () => wideContent,
   play: async ({ canvasElement }) => {
     await checkWideContent(canvasElement, false)
@@ -845,7 +851,7 @@ export const WideContent = meta.story({
  * @summary keyboard scrolling of wide content
  */
 export const WideContentKeyboard = meta.story({
-  tags: ['!dev'],
+  tags: HIDDEN,
   render: () => wideContent,
   play: withMoves(async ({ canvasElement }) => {
     await checkWideContent(canvasElement, true)
@@ -899,6 +905,7 @@ export const RedditHtmlTableScroll = meta.story({
  * @summary the space above a code block
  */
 export const CodeBlockSpacing = meta.story({
+  tags: HIDDEN,
   render: () => (
     <div>
       <FormattedText>
@@ -935,6 +942,7 @@ export const CodeBlockSpacing = meta.story({
  * @summary code and tables nested in a list and a quote
  */
 export const CodeAndTablesNested = meta.story({
+  tags: HIDDEN,
   render: () => (
     <div style={{ width: 320 }}>
       <FormattedText>
@@ -1139,7 +1147,7 @@ async function expectOpen(check: HTMLInputElement, open: boolean) {
  * @summary press opens and closes a spoiler
  */
 export const SpoilerPress = meta.story({
-  tags: ['!dev'],
+  tags: HIDDEN,
   render: () => spoilerContent(false),
   play: withMoves(async ({ canvasElement }) => {
     const [check] = spoilerChecks(canvasElement)
@@ -1166,7 +1174,7 @@ export const SpoilerPress = meta.story({
  * @summary keyboard use of a spoiler
  */
 export const SpoilerKeyboard = meta.story({
-  tags: ['!dev'],
+  tags: HIDDEN,
   render: () => spoilerContent(false),
   play: withMoves(async ({ canvas, canvasElement }) => {
     const checks = spoilerChecks(canvasElement)
@@ -1213,7 +1221,7 @@ async function pressOpens(point: { x: number; y: number }, check: HTMLInputEleme
  * @summary pressing a wrapped spoiler
  */
 export const SpoilerWrapped = meta.story({
-  tags: ['!dev'],
+  tags: HIDDEN,
   render: () => spoilerContent(false),
   play: withMoves(async ({ canvasElement }) => {
     const [, sentence, linked] = spoilerLabels(canvasElement)
@@ -1245,7 +1253,7 @@ export const SpoilerWrapped = meta.story({
  * @summary spoilers in plain HTML
  */
 export const SpoilerPlainMarkup = meta.story({
-  tags: ['!dev'],
+  tags: HIDDEN,
   render: () => (
     <div style={{ width: 320 }}>
       <FormattedText>
@@ -1366,6 +1374,7 @@ export const Picture = meta.story({
  * @summary pictures in a post at full width
  */
 export const PictureInPost = meta.story({
+  tags: HIDDEN,
   render: () => (
     <div style={{ width: '100%', maxWidth: 640 }}>
       <FormattedText place="post">{pictureChildren()}</FormattedText>
@@ -1623,6 +1632,7 @@ function standaloneLook() {
  * @summary every block in one text
  */
 export const Everything = meta.story({
+  tags: HIDDEN,
   render: () => (
     <div style={{ width: '100%', maxWidth: 400 }}>
       <FormattedText>{everythingText()}</FormattedText>
@@ -1767,6 +1777,7 @@ export const InCommentSpoilerPress = meta.story({
  * @summary the long text in a comment ten levels deep at 320px
  */
 export const InDeepComment = meta.story({
+  tags: HIDDEN,
   render: () => (
     <CommentThread label="Comments">{deepChain(isWide() ? 4 : 3, everythingText())}</CommentThread>
   ),

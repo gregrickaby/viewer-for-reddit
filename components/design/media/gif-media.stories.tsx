@@ -71,6 +71,7 @@ export const ClipStops = Clip.extend({
  * @summary a tall GIF clip on black bars
  */
 export const Portrait = meta.story({
+  tags: ['!dev', '!autodocs', '!manifest'],
   args: {
     alt: 'A frozen waterfall',
     clip: tall.src,
@@ -133,6 +134,7 @@ export const ImageFileStops = ImageFile.extend({
  * @summary a GIF over a link, where only the label takes clicks
  */
 export const UnderPostLink = meta.story({
+  tags: ['!dev', '!autodocs', '!manifest'],
   render: (args) => (
     <div style={{ position: 'relative' }}>
       <a

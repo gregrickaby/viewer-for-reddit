@@ -26,8 +26,9 @@ import {
   sampleThumbnailBlurred,
 } from '@/components/design/story/sample-media'
 
+const HIDDEN = ['!dev', '!autodocs', '!manifest']
 const meta = preview.meta({
-  title: 'Organisms/Post card/Post page',
+  title: 'Organisms/Post card on its own page',
   component: PostCard,
   parameters: { layout: 'fullscreen' },
 })
@@ -97,6 +98,7 @@ export const Text = meta.story({
  */
 export const Body = meta.story({
   name: 'Body',
+  tags: HIDDEN,
   args: {
     ...post,
     body: (
@@ -128,6 +130,7 @@ export const Body = meta.story({
  */
 export const Image = meta.story({
   name: 'Image',
+  tags: HIDDEN,
   args: { ...post, ...mediaProps('image'), image: sampleImage('4-3'), kind: 'image' },
   decorators: [inColumn],
   play: playCheck(postCheck()),
@@ -140,6 +143,7 @@ export const Image = meta.story({
  */
 export const Gallery = meta.story({
   name: 'Gallery',
+  tags: HIDDEN,
   args: {
     ...post,
     ...mediaProps('gallery'),
@@ -157,6 +161,7 @@ export const Gallery = meta.story({
  */
 export const Video = meta.story({
   name: 'Video',
+  tags: HIDDEN,
   args: {
     ...post,
     ...mediaProps('video'),
@@ -178,6 +183,7 @@ export const Video = meta.story({
  */
 export const Link = meta.story({
   name: 'Link',
+  tags: HIDDEN,
   args: {
     ...post,
     kind: 'link',
@@ -197,6 +203,7 @@ export const Link = meta.story({
  */
 export const FlairWithLongTitle = meta.story({
   name: 'Flair with a long title',
+  tags: HIDDEN,
   args: { ...post, ...text, flair: QUESTION, title: LONG_TITLE },
   decorators: [inColumn],
   play: playCheck(postCheck()),
@@ -209,6 +216,7 @@ export const FlairWithLongTitle = meta.story({
  */
 export const NsfwCover = meta.story({
   name: 'NSFW cover',
+  tags: HIDDEN,
   args: {
     ...post,
     ...mediaProps('image'),
@@ -228,6 +236,7 @@ export const NsfwCover = meta.story({
  */
 export const SpoilerCover = meta.story({
   name: 'Spoiler cover',
+  tags: HIDDEN,
   args: {
     ...post,
     ...mediaProps('image'),
@@ -247,6 +256,7 @@ export const SpoilerCover = meta.story({
  */
 export const Removed = meta.story({
   name: 'Removed',
+  tags: HIDDEN,
   args: { ...post, ...text, removal: 'removed' },
   decorators: [inColumn],
   play: playCheck(postCheck()),
@@ -259,6 +269,7 @@ export const Removed = meta.story({
  */
 export const Crosspost = meta.story({
   name: 'Crosspost',
+  tags: HIDDEN,
   args: { ...post, ...text, crosspost: CROSSPOST },
   decorators: [inColumn],
   play: playCheck(postCheck()),
@@ -271,6 +282,7 @@ export const Crosspost = meta.story({
  */
 export const LockedAndArchived = meta.story({
   name: 'Locked and archived',
+  tags: HIDDEN,
   args: { ...post, ...text, archived: true, locked: true },
   decorators: [inColumn],
   play: playCheck(postCheck()),

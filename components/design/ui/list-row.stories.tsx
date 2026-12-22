@@ -48,6 +48,7 @@ function rowOf(canvasElement: HTMLElement) {
   return canvasElement.querySelector('li')!
 }
 
+const HIDDEN = ['!dev', '!autodocs', '!manifest']
 const meta = preview.meta({
   title: 'Molecules/List row',
   component: ListRow,
@@ -71,6 +72,7 @@ const meta = preview.meta({
 /** A community with a one-line description: a 40px round picture, the name and the Joined button. */
 export const OneLine = meta.story({
   name: 'One-line description',
+  tags: HIDDEN,
   play: async ({ canvas, canvasElement }) => {
     await picturesLoaded(canvasElement)
     const row = rowOf(canvasElement)
@@ -97,6 +99,7 @@ export const OneLine = meta.story({
 /** A long description stops at three lines. */
 export const ThreeLines = meta.story({
   name: 'Three-line description',
+  tags: HIDDEN,
   args: { description: THREE_LINES },
   play: async ({ canvas, canvasElement }) => {
     await picturesLoaded(canvasElement)
@@ -110,6 +113,7 @@ export const ThreeLines = meta.story({
 /** Without a description the name is centered beside the picture. */
 export const NoDescription = meta.story({
   name: 'No description',
+  tags: HIDDEN,
   args: { description: null },
   play: async ({ canvas, canvasElement }) => {
     await picturesLoaded(canvasElement)
@@ -166,6 +170,7 @@ export const CustomFeed = meta.story({
 /** A very long name is cut with an ellipsis in a 320px column, with the button still in view. */
 export const LongName = meta.story({
   name: 'Very long name',
+  tags: HIDDEN,
   args: { name: 'r/a_community_name_that_keeps_going_and_going_and_going' },
   render: (args) => (
     <Column width={320}>
@@ -190,6 +195,7 @@ export const LongName = meta.story({
 /** Without actions the link takes the whole row. */
 export const NoActions = meta.story({
   name: 'No actions',
+  tags: HIDDEN,
   args: { actions: undefined },
   play: async ({ canvas, canvasElement }) => {
     await expect(canvasElement.querySelector('button')).toBeNull()

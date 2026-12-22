@@ -6,6 +6,7 @@ import { MenuStage } from '@/components/design/story/menu-stage'
 import { boxOf, byTheme, expectApprovedLook, expectTapArea } from '@/components/design/story/play'
 import { ViewMenu } from '@/components/design/ui/dropdown-menu'
 
+const HIDDEN = ['!dev', '!autodocs', '!manifest']
 const meta = preview.meta({
   title: 'Molecules/View menu',
   component: ViewMenu,
@@ -22,6 +23,7 @@ const TEXT_2 = ['rgb(92, 108, 116)', 'rgb(139, 162, 173)'] as const
  */
 export const Closed = meta.story({
   name: 'Closed',
+  tags: HIDDEN,
   render: () => (
     <MenuStage edge="start">
       <ViewMenu cardHref="/?view=card" compactHref="/?view=compact" current="card" id="view-1" />
@@ -82,6 +84,7 @@ export const OpenCard = meta.story({
  */
 export const OpenCompact = meta.story({
   name: 'Open, Compact current',
+  tags: HIDDEN,
   render: () => (
     <MenuStage edge="start">
       <ViewMenu cardHref="/?view=card" compactHref="/?view=compact" current="compact" id="view-3" />
@@ -110,6 +113,7 @@ export const OpenCompact = meta.story({
  */
 export const AsForms = meta.story({
   name: 'As forms',
+  tags: HIDDEN,
   render: () => (
     <MenuStage edge="start">
       <ViewMenu action="/design" current="card" id="view-4" />

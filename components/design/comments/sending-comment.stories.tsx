@@ -38,6 +38,7 @@ export const Sending = meta.story({
  * @summary a long comment being sent, narrow
  */
 export const Long = meta.story({
+  tags: ['!dev', '!autodocs', '!manifest'],
   args: {
     author: 'a_very_long_username_20',
     text: `https://example.com/${'fern'.repeat(30)}`,

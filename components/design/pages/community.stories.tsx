@@ -84,6 +84,7 @@ export const Default = meta.story({
 })
 
 export const Closed = meta.story({
+  tags: ['!dev', '!autodocs', '!manifest'],
   args: { closed: true },
   play: async ({ canvas, canvasElement }) => {
     await expectPage(canvasElement)

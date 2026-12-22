@@ -53,6 +53,7 @@ async function expectControlsLook(canvasElement: HTMLElement, name: string) {
   await expectApprovedLook(canvasElement, name, { forcedStates: false })
 }
 
+const HIDDEN = ['!dev', '!autodocs', '!manifest']
 const meta = preview.meta({
   title: 'Molecules/Video controls',
   component: VideoControls,
@@ -204,6 +205,7 @@ export const Playing = meta.story({
  * @summary a hovered button grows
  */
 export const Hovered = meta.story({
+  tags: HIDDEN,
   play: async ({ canvas }) => {
     const pause = canvas.getByRole('button', { name: 'Pause' })
     await expect(getComputedStyle(pause).transitionDuration).toBe('0.15s')
@@ -220,6 +222,7 @@ export const Hovered = meta.story({
  * @summary a control with keyboard focus
  */
 export const Focused = meta.story({
+  tags: HIDDEN,
   play: async ({ canvas }) => {
     // A key press first, so the focus that follows counts as the keyboard's.
     if (!(await pressKey('Shift'))) return
@@ -276,6 +279,7 @@ export const Ended = meta.story({
  * @summary a muted video
  */
 export const Muted = meta.story({
+  tags: HIDDEN,
   args: { muted: true },
   play: async ({ args, canvas, canvasElement, userEvent }) => {
     const speaker = canvas.getByRole('button', { name: 'Unmute' })
@@ -570,6 +574,7 @@ export const SettingsTab = SettingsGear.extend({
  * @summary the gear fades with the bar
  */
 export const SettingsGearResting = meta.story({
+  tags: HIDDEN,
   args: { ...withQuality, idle: true },
   render: (args) => <WithMenu args={args} ratio="16-9" width={588} />,
   play: async ({ canvas }) => {
@@ -751,6 +756,7 @@ export const QualityMenu = meta.story({
  * @summary the menu in a narrow, short player
  */
 export const SettingsMenuSmall = meta.story({
+  tags: HIDDEN,
   args: { ...withQuality, currentTime: 0, settingsOpen: true, status: 'paused' },
   render: (args) => <WithMenu args={args} ratio="16-9" width={220} />,
   play: async ({ canvas, canvasElement, userEvent }) => {
@@ -775,6 +781,7 @@ export const SettingsMenuSmall = meta.story({
  * @summary the menu closes on a press outside it
  */
 export const SettingsLightDismiss = meta.story({
+  tags: HIDDEN,
   args: { ...withQuality, settingsOpen: true },
   render: (args) => <WithMenu args={args} ratio="16-9" width={588} />,
   play: async ({ args, canvas, canvasElement, userEvent }) => {
@@ -804,6 +811,7 @@ export const SettingsLightDismiss = meta.story({
  * @summary the speed list fits a 358x201 player
  */
 export const SettingsMenuLandscape = meta.story({
+  tags: HIDDEN,
   args: { ...withQuality, currentTime: 0, settingsOpen: true, status: 'paused' },
   render: (args) => <WithMenu args={args} ratio="16-9" width={358} />,
   play: async ({ canvas, canvasElement, userEvent }) => {
@@ -829,6 +837,7 @@ export const SettingsMenuLandscape = meta.story({
  * @summary the menu stays open inside a focusable box
  */
 export const SettingsInFocusableBox = meta.story({
+  tags: HIDDEN,
   args: withQuality,
   render: (args) => (
     <div data-box tabIndex={-1}>
@@ -855,6 +864,7 @@ export const SettingsInFocusableBox = meta.story({
  * @summary Tab leaves a scrolling quality list
  */
 export const SettingsTabScrolling = meta.story({
+  tags: HIDDEN,
   args: { ...withQuality, currentTime: 0, status: 'paused' },
   render: (args) => <WithMenu args={args} ratio="16-9" width={220} />,
   play: async ({ canvas, canvasElement, userEvent }) => {

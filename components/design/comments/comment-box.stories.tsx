@@ -4,6 +4,7 @@ import preview from '@/.storybook/preview'
 import { CommentBox } from '@/components/design/comments/comment-box'
 import { boxOf, byTheme } from '@/components/design/story/play'
 
+const HIDDEN = ['!dev', '!autodocs', '!manifest']
 const meta = preview.meta({
   title: 'Molecules/Comment box',
   component: CommentBox,
@@ -49,6 +50,7 @@ export const AtRest = meta.story({
  * @summary the comment box open, with focus inside
  */
 export const Focused = meta.story({
+  tags: HIDDEN,
   play: async ({ canvas, userEvent }) => {
     const textbox = canvas.getByRole('textbox', { name: 'Add a comment' })
     await userEvent.click(textbox)
@@ -95,6 +97,7 @@ export const WithText = meta.story({
  * @summary the comment box after Cancel
  */
 export const Cancel = meta.story({
+  tags: HIDDEN,
   play: async ({ canvas, userEvent }) => {
     const textbox = canvas.getByRole('textbox', { name: 'Add a comment' })
     await userEvent.type(textbox, 'Draft')
@@ -187,6 +190,7 @@ export const Saving = meta.story({
  */
 export const PressBelow = meta.story({
   name: 'Press below an empty box',
+  tags: HIDDEN,
   render: (args) => (
     <>
       <CommentBox {...args} />

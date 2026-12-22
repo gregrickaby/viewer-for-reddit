@@ -33,7 +33,7 @@ function Screen({ theirs = false }: { theirs?: boolean }) {
 }
 
 const meta = preview.meta({
-  title: 'Pages/Multireddits/Feed',
+  title: 'Pages/Custom feed',
   component: Screen,
   parameters: { layout: 'fullscreen' },
 })
@@ -45,6 +45,7 @@ export const Default = meta.story({
 
 export const Theirs = meta.story({
   name: "Someone else's",
+  tags: ['!dev', '!autodocs', '!manifest'],
   args: { theirs: true },
   play: ({ canvasElement }) => expectPage(canvasElement),
 })

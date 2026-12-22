@@ -73,7 +73,7 @@ async function expectCrowdedHeaderFits(canvas: Canvas, canvasElement: HTMLElemen
 }
 
 const meta = preview.meta({
-  title: 'Organisms/Post card/Layout',
+  title: 'Organisms/Post card layout',
   component: PostCard,
   parameters: { layout: 'fullscreen' },
 })
@@ -555,6 +555,7 @@ export const ShapesPlay = Shapes.extend({
  * @summary a post card being held
  */
 export const Held = meta.story({
+  tags: ['!dev', '!autodocs', '!manifest'],
   args: { ...base, ...text },
   play: async ({ canvasElement }) => {
     const card = canvasElement.querySelector('article')!

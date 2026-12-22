@@ -72,7 +72,7 @@ async function expectNotice(
 }
 
 const meta = preview.meta({
-  title: 'Organisms/Post card/Removed',
+  title: 'Organisms/Post card removed',
   component: PostCard,
   parameters: { layout: 'fullscreen' },
 })

@@ -300,6 +300,7 @@ export const GalleryOnSecondMoves = GalleryOnSecond.extend({
  * @summary a gallery in a right-to-left page
  */
 export const RightToLeft = meta.story({
+  tags: ['!dev', '!autodocs', '!manifest'],
   args: { index: 1, items: gallery() },
   decorators: [
     (Story) => (
@@ -396,6 +397,7 @@ export const BrokenPicture = meta.story({
  * @summary a closed dialog
  */
 export const Closed = meta.story({
+  tags: ['!dev', '!autodocs', '!manifest'],
   args: { open: false },
   play: async ({ canvasElement }) => {
     await atRest()

@@ -7,6 +7,7 @@ import { FORCED_STATES } from '@/components/design/story/pseudo-states'
 import { StateTable } from '@/components/design/story/state-table'
 import { TEST_PICTURE } from '@/components/design/story/test-picture'
 
+const HIDDEN = ['!dev', '!autodocs', '!manifest']
 const meta = preview.meta({
   title: 'Molecules/Community',
   component: Community,
@@ -20,6 +21,7 @@ const meta = preview.meta({
  * @summary a community link with its picture
  */
 export const Default = meta.story({
+  tags: HIDDEN,
   play: async ({ canvas }) => {
     const link = canvas.getByRole('link', { name: 'r/PlantClinic' })
     await expect(link).toHaveAttribute('href', '/r/PlantClinic')
@@ -44,6 +46,7 @@ export const Default = meta.story({
  */
 export const NoPicture = meta.story({
   name: 'No picture',
+  tags: HIDDEN,
   args: { src: undefined },
   play: async ({ canvasElement }) => {
     await expect(canvasElement.querySelector('img')).toBeNull()
@@ -63,6 +66,7 @@ export const NoPicture = meta.story({
  */
 export const NoPictureWithColor = meta.story({
   name: 'No picture, with a color',
+  tags: HIDDEN,
   args: { color: '#ff4500', src: undefined },
   play: async ({ canvasElement }) => {
     await expect(canvasElement.querySelector('img')).toBeNull()

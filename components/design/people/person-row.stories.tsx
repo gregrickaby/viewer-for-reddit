@@ -41,6 +41,7 @@ const meta = preview.meta({
 
 /** A person: a 32px picture, `u/name` and karma. Follow is a slot, left out here. */
 export const Normal = meta.story({
+  tags: ['!dev', '!autodocs', '!manifest'],
   play: async ({ canvas, canvasElement }) => {
     for (const picture of canvasElement.querySelectorAll('img')) {
       await waitFor(() => expect(picture.complete && picture.naturalWidth > 0).toBe(true))

@@ -13,6 +13,8 @@ import addonVitest from '@storybook/addon-vitest'
 import { definePreview } from '@storybook/nextjs-vite'
 import addonPseudoStates from 'storybook-addon-pseudo-states'
 
+import { DocsPage } from './docs-page'
+
 const consoleErrors: string[] = []
 const inVitest = '__vitest_browser__' in globalThis
 
@@ -55,6 +57,7 @@ export default definePreview({
         rules: [{ id: 'color-contrast', reviewOnFail: true }],
       },
     },
+    docs: { page: DocsPage },
     layout: 'padded',
     nextjs: { appDirectory: true },
     viewport: {

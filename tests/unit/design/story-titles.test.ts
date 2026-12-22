@@ -1,8 +1,10 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { loadCsf } from 'storybook/internal/csf-tools'
 import { describe, expect, it } from 'vitest'
 
-import { LEVEL_ORDER, STORY_CATEGORIES } from '@/.storybook/categories'
+import { STORY_CATEGORIES } from '@/.storybook/categories'
+import { byDocsThenName } from '@/.storybook/story-sort'
 
 const ROOT = join(process.cwd(), 'components/design')
 
@@ -30,68 +32,61 @@ describe('story titles', () => {
     expect(found.length).toBeGreaterThan(10)
   })
 
-  it.each(found.map((path) => [path.slice(ROOT.length + 1), path]))(
-    '%s is titled <Category>/<Name>[/<Folder>], with a category from the list',
+  const named = found.map((path) => [path.slice(ROOT.length + 1), path] as const)
+
+  it.each(named)('%s is titled <Category>/<Name>, with a category from the list', (_name, path) => {
+    const title = titleOf(path)
+    expect(title, 'it has no title, so the sidebar leaves it outside every category').toBeDefined()
+    const [category, name, ...rest] = title!.split('/')
+    expect(STORY_CATEGORIES as readonly string[]).toContain(category)
+    expect(name?.trim()).toBeTruthy()
+    expect(rest).toEqual([])
+  })
+
+  it('gives every file a title of its own', () => {
+    const titles = found.map((path) => titleOf(path))
+    expect(titles.filter((title, index) => titles.indexOf(title) !== index)).toEqual([])
+  })
+
+  it.each(named.filter(([name]) => name.endsWith('.stories.tsx')))(
+    '%s names each story once',
     (_name, path) => {
-      const title = titleOf(path as string)
-      expect(
-        title,
-        'it has no title, so the sidebar leaves it outside every category',
-      ).toBeDefined()
-      const [category, name, ...rest] = title!.split('/')
-      expect(STORY_CATEGORIES as readonly string[]).toContain(category)
-      expect(name?.trim()).toBeTruthy()
-      expect(rest.length).toBeLessThanOrEqual(1)
-      for (const part of rest) expect(part.trim()).toBeTruthy()
+      const csf = loadCsf(readFileSync(path, 'utf8'), {
+        fileName: path,
+        makeTitle: (title) => title,
+      }).parse()
+      const names = csf.stories.map((story) => story.name)
+      expect(names.length).toBeGreaterThan(0)
+      expect(names.filter((name, index) => names.indexOf(name) !== index)).toEqual([])
     },
   )
-
-  /** The folders each component's stories are filed under, by `<Category>/<Name>`. */
-  function foldersByComponent() {
-    const folders = new Map<string, Set<string>>()
-    for (const path of found) {
-      const [category, name, folder] = titleOf(path)!.split('/')
-      const key = `${category}/${name}`
-      const entry = folders.get(key) ?? new Set<string>()
-      if (folder) entry.add(folder)
-      folders.set(key, entry)
-    }
-    return folders
-  }
-
-  it('uses a third title level only for a component with more than one folder', () => {
-    for (const [component, folders] of foldersByComponent()) {
-      expect(
-        folders.size === 0 || folders.size > 1,
-        `${component} has one folder (${[...folders].join(', ')}): put its stories directly under it`,
-      ).toBe(true)
-    }
-  })
-
-  it('files each component under the level the sidebar order lists it in', () => {
-    // Atoms can't be split into smaller design components, molecules combine a few parts for one
-    // job, organisms are a full section of a screen. The order lists name each level's pieces.
-    const listed = (level: string) =>
-      (LEVEL_ORDER[level] ?? []).filter((entry): entry is string => typeof entry === 'string')
-    for (const component of foldersByComponent().keys()) {
-      const [level, name] = component.split('/') as [string, string]
-      if (level === 'Tests' || level === 'Templates' || level === 'Pages') continue
-      if (level === 'Foundations') continue
-      expect(listed(level), `${name} is not listed under ${level} in LEVEL_ORDER`).toContain(name)
-    }
-  })
-
-  it('lists the Post card folders in the sidebar order', () => {
-    const order = LEVEL_ORDER.Organisms!
-    const folders = order[order.indexOf('Post card') + 1]
-    expect(Array.isArray(folders)).toBe(true)
-    const listed = (folders as string[]).filter((folder) => folder !== '*')
-    const used = foldersByComponent().get('Organisms/Post card') ?? new Set<string>()
-    expect([...used].sort()).toEqual([...listed].sort())
-  })
 
   it('sorts the sidebar by the same list', () => {
     const main = readFileSync(join(process.cwd(), '.storybook/main.ts'), 'utf8')
     expect(main).toContain('STORY_CATEGORIES')
+  })
+})
+
+describe('story order inside a component', () => {
+  const sorted = (entries: { type: 'docs' | 'story'; name: string }[]) =>
+    entries.toSorted(byDocsThenName).map((entry) => entry.name)
+
+  it('puts the docs page first', () => {
+    expect(
+      sorted([
+        { type: 'story', name: 'Active' },
+        { type: 'docs', name: 'Docs' },
+      ]),
+    ).toEqual(['Docs', 'Active'])
+  })
+
+  it('sorts stories A to Z, with numbers in number order', () => {
+    const story = (name: string) => ({ type: 'story' as const, name })
+    expect(sorted(['Page 10', 'open', 'Page 2', 'Closed'].map(story))).toEqual([
+      'Closed',
+      'open',
+      'Page 2',
+      'Page 10',
+    ])
   })
 })

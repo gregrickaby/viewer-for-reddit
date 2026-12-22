@@ -41,6 +41,7 @@ export const Default = meta.story({
  */
 export const MatchesRealRow = meta.story({
   name: 'Matches a real row',
+  tags: ['!dev', '!autodocs', '!manifest'],
   render: () => (
     <div style={{ maxWidth: 360 }}>
       <LiveSkeleton />

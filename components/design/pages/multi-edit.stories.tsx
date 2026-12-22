@@ -82,7 +82,7 @@ function Screen() {
 }
 
 const meta = preview.meta({
-  title: 'Pages/Multireddits/Editing',
+  title: 'Pages/Custom feed editing',
   component: Screen,
   parameters: { layout: 'fullscreen' },
 })

@@ -87,6 +87,7 @@ export const Communities = meta.story({
 
 /** Posts with and without a picture. */
 export const Posts = meta.story({
+  tags: ['!dev', '!autodocs', '!manifest'],
   args: { children: posts, moreHref: '/search?q=fern&tab=posts', title: 'Posts' },
   play: async ({ canvas, canvasElement }) => {
     for (const picture of canvasElement.querySelectorAll('img')) {
@@ -120,6 +121,7 @@ export const People = meta.story({
 
 /** A 320px box with a long heading: the link stays, and nothing scrolls sideways. */
 export const Narrow = meta.story({
+  tags: ['!dev', '!autodocs', '!manifest'],
   args: { children: communities.slice(0, 1), title: 'Communities matching your long search' },
   render: (args) => (
     <div style={{ maxWidth: 320 }}>

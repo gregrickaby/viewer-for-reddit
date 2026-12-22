@@ -119,6 +119,7 @@ export const NoMatches = meta.story({
 /** Sixty communities: the box stays above the heading while the rows narrow. */
 export const ManyCommunities = meta.story({
   name: 'Many communities',
+  tags: ['!dev', '!autodocs', '!manifest'],
   render: () => <Demo names={MANY_NAMES} />,
   play: async ({ canvas }) => {
     await expect(canvas.getAllByRole('link')).toHaveLength(MANY_NAMES.length + 1)
@@ -129,6 +130,7 @@ export const ManyCommunities = meta.story({
 /** At the phone width: the box is 32px high with a 44px tap area, and the text is 16px on touch. */
 export const Phone = meta.story({
   name: 'Phone width',
+  tags: ['!dev', '!autodocs', '!manifest'],
   globals: { viewport: { value: 'phone', isRotated: false } },
   render: () => <Demo />,
   play: async ({ canvas, canvasElement }) => {

@@ -518,6 +518,7 @@ export const ClosedSection = meta.story({
  */
 export const OpenedSection = meta.story({
   name: 'Opened section',
+  tags: HIDDEN,
   render: () => (
     <Stage id="sidebar-story-opened">
       <NavList rows={TOP_ROWS} sections={OPENED_SECTIONS} />
@@ -548,6 +549,7 @@ export const OpenedSection = meta.story({
  */
 export const AnotherCurrentRow = meta.story({
   name: 'Another current row',
+  tags: HIDDEN,
   render: () => (
     <Stage id="sidebar-story-current">
       <NavList rows={NO_CURRENT_ROWS} sections={OTHER_CURRENT_SECTIONS} />
@@ -615,6 +617,7 @@ export const LongNames = meta.story({
  */
 export const ManyCommunities = meta.story({
   name: 'Many communities',
+  tags: HIDDEN,
   render: () => (
     <Stage id="sidebar-story-many">
       <NavList rows={TOP_ROWS} sections={MANY_SECTIONS} />
@@ -676,6 +679,7 @@ export const NoCustomFeeds = meta.story({
  */
 export const SplitLists = meta.story({
   name: 'Rows then streamed sections',
+  tags: HIDDEN,
   render: () => (
     <Stage id="sidebar-story-split">
       <NavList rows={TOP_ROWS} sections={[]} />

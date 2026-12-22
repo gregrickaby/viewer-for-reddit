@@ -63,6 +63,7 @@ export const Default = meta.story({
  * @summary the display mode group, light
  */
 export const Light = meta.story({
+  tags: HIDDEN,
   args: { value: 'light' },
   play: async ({ canvasElement }) => {
     const radios = await expectGroup(canvasElement)
@@ -77,6 +78,7 @@ export const Light = meta.story({
  * @summary the display mode group, dark
  */
 export const Dark = meta.story({
+  tags: HIDDEN,
   args: { value: 'dark' },
   play: async ({ canvasElement }) => {
     const radios = await expectGroup(canvasElement)
@@ -155,6 +157,7 @@ function BlurRow() {
  */
 export const QuickMenuThreeChoices = meta.story({
   name: 'Quick menu, three choices',
+  tags: HIDDEN,
   parameters: { layout: 'fullscreen' },
   decorators: [],
   render: () => (

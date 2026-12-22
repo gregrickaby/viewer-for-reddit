@@ -5,6 +5,7 @@ import { IconGallery } from '@/components/design/story/icon-gallery'
 import { boxOf } from '@/components/design/story/play'
 import { Icon } from '@/components/design/ui/icon'
 
+const HIDDEN = ['!dev', '!autodocs', '!manifest']
 const meta = preview.meta({
   title: 'Foundations/Icon',
   component: Icon,
@@ -19,6 +20,7 @@ const meta = preview.meta({
  * @summary a 24 pixel icon in the surrounding text color
  */
 export const Default = meta.story({
+  tags: HIDDEN,
   play: async ({ canvasElement }) => {
     const icon = canvasElement.querySelector('svg')!
     await expect(boxOf(icon)).toEqual({ width: 24, height: 24 })
@@ -32,6 +34,7 @@ export const Default = meta.story({
  * @summary a 16 pixel icon
  */
 export const Small = meta.story({
+  tags: HIDDEN,
   args: { size: 16 },
   play: async ({ canvasElement }) => {
     await expect(boxOf(canvasElement.querySelector('svg')!)).toEqual({ width: 16, height: 16 })
@@ -46,6 +49,7 @@ export const Small = meta.story({
  * @summary an icon with its own accessible name
  */
 export const Named = meta.story({
+  tags: HIDDEN,
   args: { name: 'share', title: 'Share' },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('img', { name: 'Share' })).toBeVisible()

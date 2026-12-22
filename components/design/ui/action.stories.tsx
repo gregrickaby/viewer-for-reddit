@@ -40,6 +40,7 @@ const argTypes = {
   },
 }
 
+const HIDDEN = ['!dev', '!autodocs', '!manifest']
 const meta = preview.meta({
   title: 'Atoms/Action',
   component: Action,
@@ -54,6 +55,7 @@ const meta = preview.meta({
  */
 export const OnPost = meta.story({
   name: 'On a post',
+  tags: HIDDEN,
   args: { place: 'post' },
   play: async ({ args, canvas, userEvent }) => {
     const button = canvas.getByRole('button', { name: '84' })
@@ -84,6 +86,7 @@ export const OnPost = meta.story({
  */
 export const OnComment = meta.story({
   name: 'On a comment',
+  tags: HIDDEN,
   args: { icon: 'comment', label: 'Reply', place: 'comment' },
   play: async ({ canvas }) => {
     const button = canvas.getByRole('button', { name: 'Reply' })
@@ -106,6 +109,7 @@ export const OnComment = meta.story({
  */
 export const AsLink = meta.story({
   name: 'As a link',
+  tags: HIDDEN,
   args: { href: '/r/PlantClinic/comments/abc123', 'aria-label': '84 comments' },
   play: async ({ canvas }) => {
     const link = canvas.getByRole('link', { name: '84 comments' })
@@ -131,6 +135,7 @@ export const AsLink = meta.story({
  */
 export const CountWithName = meta.story({
   name: 'Count with a clearer name',
+  tags: HIDDEN,
   args: { 'aria-label': '84 comments' },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('button', { name: '84 comments' })).toHaveTextContent('84')
@@ -145,6 +150,7 @@ export const CountWithName = meta.story({
  */
 export const IconOnly = meta.story({
   name: 'Icon only',
+  tags: HIDDEN,
   args: { 'aria-label': 'More actions', icon: 'more', label: undefined },
   play: async ({ canvas }) => {
     const button = canvas.getByRole('button', { name: 'More actions' })
@@ -162,6 +168,7 @@ export const IconOnly = meta.story({
  */
 export const TextOnly = meta.story({
   name: 'Text only',
+  tags: HIDDEN,
   args: { icon: undefined, label: 'Translate', place: 'comment' },
   play: async ({ canvas }) => {
     const button = canvas.getByRole('button', { name: 'Translate' })
@@ -177,6 +184,7 @@ export const TextOnly = meta.story({
  * @summary an action that can't be used right now
  */
 export const Disabled = meta.story({
+  tags: HIDDEN,
   args: { disabled: true },
   play: async ({ args, canvas, userEvent }) => {
     const button = canvas.getByRole('button', { name: '84' })

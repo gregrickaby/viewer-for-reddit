@@ -33,6 +33,7 @@ export const ToHome = meta.story({
  */
 export const ToCustomFeeds = meta.story({
   name: 'To Custom feeds',
+  tags: ['!dev', '!autodocs', '!manifest'],
   args: { href: '/multis', children: 'Custom feeds' },
   play: async ({ canvas }) => {
     const link = canvas.getByRole('link', { name: '← Custom feeds' })

@@ -93,6 +93,8 @@ function inNarrowest(Story: ComponentType) {
   )
 }
 
+const HIDDEN = ['!dev', '!autodocs', '!manifest']
+
 const meta = preview.meta({
   title: 'Organisms/Comment',
   component: Comment,
@@ -227,6 +229,7 @@ export const Default = meta.story({
  */
 export const Op = meta.story({
   name: 'OP',
+  tags: HIDDEN,
   args: { author: 'CntrlAltDad', authorHref: '/user/CntrlAltDad', op: true },
   play: async ({ canvas, canvasElement }) => {
     const mark = canvas.getByText('OP')
@@ -252,6 +255,7 @@ export const Op = meta.story({
  */
 export const Moderator = meta.story({
   name: 'MOD',
+  tags: HIDDEN,
   args: { author: 'AutoModerator', authorHref: '/user/AutoModerator', distinguished: 'moderator' },
   play: async ({ canvas, canvasElement }) => {
     const mark = canvas.getByRole('img', { name: 'Comment distinguished by moderator' })
@@ -268,6 +272,7 @@ export const Moderator = meta.story({
  */
 export const Admin = meta.story({
   name: 'ADMIN',
+  tags: HIDDEN,
   args: { author: 'reddit_staff', authorHref: '/user/reddit_staff', distinguished: 'admin' },
   play: async ({ canvas, canvasElement }) => {
     const mark = canvas.getByRole('img', { name: 'Comment distinguished by admin' })
@@ -480,6 +485,7 @@ export const LongNameWithMarks = meta.story({
  */
 export const LongText = meta.story({
   name: 'Long text',
+  tags: HIDDEN,
   args: {
     body: (
       <FormattedText>
@@ -897,8 +903,6 @@ const LONG_THREAD: Sample[] = [
   },
 ]
 
-const HIDDEN = ['!dev', '!autodocs', '!manifest']
-
 /** The space from a folded reply's header to the reply after it, which the list ends must not move. */
 const GAP_AFTER_FOLDED = 0
 
@@ -1055,6 +1059,7 @@ export const Thread = meta.story({
  */
 export const SeveralReplies = meta.story({
   name: 'Several replies',
+  tags: HIDDEN,
   render: () => (
     <>
       {sampleComment({
@@ -1187,6 +1192,7 @@ export const Folded = meta.story({
  */
 export const FoldedNoReplies = meta.story({
   name: 'Folded, no replies',
+  tags: HIDDEN,
   args: { collapsed: true },
   play: async ({ canvasElement }) => {
     await expectFolded(canvasElement.querySelector('article')!)
@@ -1202,6 +1208,7 @@ export const FoldedNoReplies = meta.story({
  */
 export const LongThread = meta.story({
   name: 'Long thread',
+  tags: HIDDEN,
   render: () => sampleThread([...LONG_THREAD, ...REFERENCE_THREAD]),
   play: async ({ canvasElement }) => {
     await expectCirclesBesideActions(canvasElement, 8)
@@ -1221,6 +1228,7 @@ export const LongThread = meta.story({
  */
 export const ThreadNarrow = meta.story({
   name: 'Thread, narrow',
+  tags: HIDDEN,
   render: () => sampleThread(REFERENCE_THREAD),
   decorators: [inNarrowestThread],
   play: async ({ canvasElement }) => {
@@ -1614,6 +1622,7 @@ export const MoreReplies = meta.story({
  */
 export const MoreReply = meta.story({
   name: 'More reply, only item',
+  tags: HIDDEN,
   render: () =>
     sampleThread([
       {
@@ -1781,6 +1790,7 @@ export const DeepThread = meta.story({
  */
 export const DeepThreadNarrow = meta.story({
   name: 'Deep thread, 320px',
+  tags: HIDDEN,
   render: () => sampleThread([chain(10)]),
   decorators: [inDeepColumn(448, 288)],
   play: async ({ canvasElement }) => {
@@ -2272,6 +2282,7 @@ async function expectCircleOnGoneLine(article: HTMLElement) {
  * @summary an edited comment
  */
 export const Edited = meta.story({
+  tags: HIDDEN,
   args: { edited: EDITED },
   play: async ({ canvas, canvasElement }) => {
     const mark = canvas.getByText('edited')
@@ -2302,6 +2313,7 @@ export const Edited = meta.story({
  * @summary a pinned comment
  */
 export const Pinned = meta.story({
+  tags: HIDDEN,
   args: { stickied: true },
   play: async ({ canvas, canvasElement }) => {
     const label = canvas.getByText('Stickied comment')
@@ -2385,6 +2397,7 @@ export const PinnedAndLocked = meta.story({
  * @summary a locked comment
  */
 export const Locked = meta.story({
+  tags: HIDDEN,
   args: {
     locked: true,
     reply: undefined,
@@ -2412,6 +2425,7 @@ export const Locked = meta.story({
  * @summary an archived comment
  */
 export const Archived = meta.story({
+  tags: HIDDEN,
   args: {
     reply: undefined,
     vote: <VoteComment count="128" disabled score={128} vote="none" />,
@@ -2436,6 +2450,7 @@ export const Archived = meta.story({
  * @summary a comment its author deleted
  */
 export const Deleted = meta.story({
+  tags: HIDDEN,
   render: () => (
     <Comment {...base} author={null} authorHref={undefined} avatar={null} removal="deleted" />
   ),
@@ -2958,6 +2973,7 @@ export const SingleCommentThread = meta.story({
  */
 export const LinkedTopLevel = meta.story({
   name: 'Linked, top level',
+  tags: HIDDEN,
   render: () => singleThread(TOP_LEVEL_LINKED),
   play: async ({ canvas, canvasElement }) => {
     await expectSingleThreadParts(
@@ -2990,6 +3006,7 @@ export const LinkedTopLevel = meta.story({
  */
 export const LinkedDeleted = meta.story({
   name: 'Linked, deleted with replies',
+  tags: HIDDEN,
   render: () => (
     <div style={{ display: 'grid', gap: 16 }}>
       <SingleThreadNotice href={ALL_COMMENTS} />

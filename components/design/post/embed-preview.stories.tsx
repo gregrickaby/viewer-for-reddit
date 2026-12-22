@@ -194,6 +194,7 @@ export const SpotifyTrack = meta.story({
  * @summary a 352px audio player's preview
  */
 export const SpotifyAlbum = meta.story({
+  tags: ['!dev', '!autodocs', '!manifest'],
   args: { ...AUDIO.spotifyAlbum, badge: 'play' },
   decorators: remountable,
   play: playAudio,

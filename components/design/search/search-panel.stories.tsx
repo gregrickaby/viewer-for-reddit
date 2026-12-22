@@ -90,6 +90,7 @@ export const Groups = meta.story({
 /** One group, with no link when there is nowhere to send it. */
 export const OneGroup = meta.story({
   name: 'One group',
+  tags: ['!dev', '!autodocs', '!manifest'],
   args: { children: <SearchPanelGroup title="People">{people}</SearchPanelGroup> },
   play: async ({ canvas, canvasElement }) => {
     for (const picture of canvasElement.querySelectorAll('img')) {
@@ -103,6 +104,7 @@ export const OneGroup = meta.story({
 
 /** A 262px-wide column, as at the narrowest width the panel appears: long names are cut. */
 export const Narrow = meta.story({
+  tags: ['!dev', '!autodocs', '!manifest'],
   args: {
     children: (
       <SearchPanelGroup moreHref="/search?q=fern&tab=people" title="People">

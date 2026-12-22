@@ -22,6 +22,7 @@ const meta = preview.meta({
  */
 export const ToCommunity = meta.story({
   name: 'To a community',
+  tags: HIDDEN,
   play: async ({ canvas, canvasElement }) => {
     const link = canvas.getByRole('link', { name: 'Back to r/PlantClinic' })
     await expect(link).toHaveAttribute('href', '/r/PlantClinic')
@@ -44,6 +45,7 @@ export const ToCommunity = meta.story({
  */
 export const ToHome = meta.story({
   name: 'To Home',
+  tags: HIDDEN,
   args: { href: '/home', label: 'Home' },
   play: async ({ canvas }) => {
     const link = canvas.getByRole('link', { name: 'Back to Home' })

@@ -136,6 +136,7 @@ export const StaysOpen = SomeTicked.extend({
  */
 export const NoneTicked = meta.story({
   name: 'None ticked',
+  tags: ['!dev', '!autodocs', '!manifest'],
   args: {
     children: (
       <Rows
@@ -279,6 +280,7 @@ export const Failed = meta.story({
  */
 export const CustomFeedLabel = meta.story({
   name: 'Custom feed label',
+  tags: ['!dev', '!autodocs', '!manifest'],
   args: { triggerLabel: '+ Custom feed' },
   play: async ({ canvasElement }) => {
     const { trigger } = menuIn(canvasElement)

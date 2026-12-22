@@ -7,6 +7,7 @@ import { FORCED_STATES } from '@/components/design/story/pseudo-states'
 import { sampleAvatar } from '@/components/design/story/sample-media'
 import { StateTable } from '@/components/design/story/state-table'
 
+const HIDDEN = ['!dev', '!autodocs', '!manifest']
 const meta = preview.meta({
   title: 'Atoms/Avatar',
   component: Avatar,
@@ -20,6 +21,7 @@ const meta = preview.meta({
  */
 export const NoPicture = meta.story({
   name: 'No picture',
+  tags: HIDDEN,
   play: async ({ canvasElement }) => {
     await expect(canvasElement.querySelector('img')).toBeNull()
     const avatar = canvasElement.querySelector('span')!
@@ -55,6 +57,7 @@ export const WithPicture = meta.story({
  */
 export const AsLink = meta.story({
   name: 'As a link',
+  tags: HIDDEN,
   args: { alt: 'Profile of greg', href: '/user/greg' },
   play: async ({ canvas }) => {
     const link = canvas.getByRole('link', { name: 'Profile of greg' })
@@ -72,6 +75,7 @@ export const AsLink = meta.story({
  */
 export const SmallLink = meta.story({
   name: 'As a link, 24',
+  tags: HIDDEN,
   args: { alt: 'Profile of greg', href: '/user/greg', size: 24 },
   play: async ({ canvas }) => {
     const link = canvas.getByRole('link', { name: 'Profile of greg' })

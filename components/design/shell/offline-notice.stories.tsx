@@ -36,6 +36,7 @@ export const Default = meta.story({
  * @summary the bar at 360px wide
  */
 export const Narrow = meta.story({
+  tags: ['!dev', '!autodocs', '!manifest'],
   render: () => (
     <div style={{ width: 360 }}>
       <OfflineNotice />
@@ -58,6 +59,7 @@ const retry = fn()
  */
 export const OfflineScreen = meta.story({
   name: 'Offline screen',
+  tags: ['!dev', '!autodocs', '!manifest'],
   render: () => (
     <EmptyState
       action={

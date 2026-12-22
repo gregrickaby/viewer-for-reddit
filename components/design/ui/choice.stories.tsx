@@ -38,6 +38,7 @@ const meta = preview.meta({
  */
 export const NotChosen = meta.story({
   name: 'Not chosen',
+  tags: HIDDEN,
   play: async ({ canvas }) => {
     const radio = canvas.getByRole('radio', { name: 'Spam' })
     const row = radio.closest('label')!
@@ -61,6 +62,7 @@ export const NotChosen = meta.story({
  * @summary a radio option that is picked
  */
 export const Chosen = meta.story({
+  tags: HIDDEN,
   args: { defaultChecked: true },
   play: async ({ canvas }) => {
     const radio = canvas.getByRole('radio', { name: 'Spam' })
@@ -75,6 +77,7 @@ export const Chosen = meta.story({
  * @summary a radio option that can't be picked
  */
 export const Disabled = meta.story({
+  tags: HIDDEN,
   args: { disabled: true },
   play: async ({ canvas }) => {
     const radio = canvas.getByRole('radio', { name: 'Spam' })
@@ -90,6 +93,7 @@ export const Disabled = meta.story({
  */
 export const ChosenAndDisabled = meta.story({
   name: 'Chosen and disabled',
+  tags: HIDDEN,
   args: { defaultChecked: true, disabled: true },
   play: async ({ canvas }) => {
     const radio = canvas.getByRole('radio', { name: 'Spam' })

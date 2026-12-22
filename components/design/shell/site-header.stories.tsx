@@ -279,6 +279,7 @@ export const WithMenuButton = meta.story({
  */
 export const NoProfilePicture = meta.story({
   name: 'No profile picture',
+  tags: HIDDEN,
   render: () => (
     <Page>
       <Header avatar={false} uid="plain" />
@@ -299,6 +300,7 @@ export const NoProfilePicture = meta.story({
  */
 export const AccountMenuOpen = meta.story({
   name: 'Account menu open',
+  tags: HIDDEN,
   render: () => (
     <Page>
       <Header uid="open" />

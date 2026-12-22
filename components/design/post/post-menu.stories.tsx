@@ -98,6 +98,7 @@ export const Following = meta.story({
  */
 export const FewerRows = meta.story({
   name: 'Fewer rows',
+  tags: ['!dev', '!autodocs', '!manifest'],
   render: () => (
     <MenuStage>
       <PostMenu copyMarkdown={{ onClick: noop }} openOnReddit={REDDIT} postId="abc123" />

@@ -61,7 +61,7 @@ function Screen({ empty = false }: { empty?: boolean }) {
 }
 
 const meta = preview.meta({
-  title: 'Pages/Multireddits/List',
+  title: 'Pages/Custom feeds',
   component: Screen,
   parameters: { layout: 'fullscreen' },
 })

@@ -13,6 +13,7 @@ import {
 import { Button } from '@/components/design/ui/button'
 import { ConfirmPanel } from '@/components/design/ui/confirm-panel'
 
+const HIDDEN = ['!dev', '!autodocs', '!manifest']
 const meta = preview.meta({
   title: 'Molecules/Confirm panel',
   component: ConfirmPanel,
@@ -119,6 +120,7 @@ export const OpensAndCloses = LeaveCommunity.extend({
  */
 export const DeleteCustomFeed = meta.story({
   name: 'Delete a custom feed',
+  tags: HIDDEN,
   args: {
     title: 'Delete Cute Dogs?',
     body: "This can't be undone.",
@@ -147,6 +149,7 @@ export const DeleteCustomFeed = meta.story({
  */
 export const LongName = meta.story({
   name: 'Long name',
+  tags: HIDDEN,
   args: {
     title: 'Delete my-favourite-pictures-of-very-good-dogs-and-their-owners-from-all-over?',
     body: 'Delete a_very_long_custom_feed_name_with_no_spaces_in_it_at_all_so_it_must_wrap_somewhere.',
@@ -170,6 +173,7 @@ export const LongName = meta.story({
  */
 export const Pending = meta.story({
   name: 'Pending',
+  tags: HIDDEN,
   args: {
     confirm: (
       <form action="/leave" method="post">

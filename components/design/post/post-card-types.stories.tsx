@@ -49,8 +49,9 @@ import {
 } from '@/components/design/story/sample-media'
 import { Action } from '@/components/design/ui/action'
 
+const HIDDEN = ['!dev', '!autodocs', '!manifest']
 const meta = preview.meta({
-  title: 'Organisms/Post card/Types',
+  title: 'Organisms/Post card',
   component: PostCard,
   parameters: { layout: 'fullscreen' },
 })
@@ -455,6 +456,7 @@ export const GalleryPost = meta.story({
  */
 export const GalleryShapes = meta.story({
   name: 'Gallery shapes',
+  tags: HIDDEN,
   ...mergedStory([emptyGalleryCase, onePictureCase]),
 })
 
@@ -550,6 +552,7 @@ export const Gif = meta.story({
  */
 export const Redgifs = meta.story({
   name: 'Redgifs',
+  tags: HIDDEN,
   args: { ...base, ...mediaProps('redgifs'), embed: cardEmbed('redgifs'), kind: 'embed' },
   decorators: [remountable, inColumn],
   play: playCheck(checkRedgifs),
@@ -593,6 +596,7 @@ export const Audio = meta.story({
  */
 export const AudioCovered = meta.story({
   name: 'Audio covered',
+  tags: HIDDEN,
   args: { ...audioArgs, gate: true, nsfw: true },
   decorators: [inColumn],
   play: async ({ canvas, canvasElement }) => {

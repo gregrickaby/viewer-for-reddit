@@ -89,6 +89,7 @@ async function expectLogo(pill: HTMLElement) {
  * @summary an empty search box showing its placeholder
  */
 export const Empty = meta.story({
+  tags: HIDDEN,
   play: async ({ canvas }) => {
     const input = canvas.getByRole('searchbox', { name: 'Search Reddit' })
     const pill = pillOf(input)
@@ -116,6 +117,7 @@ export const Empty = meta.story({
  * @summary a search box holding a query, with Clear showing
  */
 export const Filled = meta.story({
+  tags: HIDDEN,
   args: { defaultValue: 'mechanical keyboards' },
   play: async ({ canvas }) => {
     const input = canvas.getByRole('searchbox', { name: 'Search Reddit' })
@@ -151,6 +153,7 @@ export const Filled = meta.story({
  */
 export const LongText = meta.story({
   name: 'Long text',
+  tags: HIDDEN,
   args: {
     defaultValue: 'the best mechanical keyboards for programmers who type all day long',
   },

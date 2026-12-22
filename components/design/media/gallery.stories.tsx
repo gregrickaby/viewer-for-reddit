@@ -54,6 +54,7 @@ const NINE = ['3-4', '16-9', '1-1', '2-3', '3-2', '4-5', '9-16', '21-9', '4-3'] 
 
 const onOpen = fn()
 
+const HIDDEN = ['!dev', '!autodocs', '!manifest']
 const meta = preview.meta({
   title: 'Organisms/Gallery',
   component: Gallery,
@@ -270,6 +271,7 @@ export const TwoPicturesTurn = TwoPictures.extend({
  * @summary nine pictures, at the first
  */
 export const FirstPage = meta.story({
+  tags: HIDDEN,
   args: { items: pictures(NINE) },
   play: async ({ canvasElement }) => {
     const { pill } = parts(canvasElement)
@@ -367,6 +369,7 @@ export const MiddleOfMany = meta.story({
  * @summary nine pictures, at the last
  */
 export const LastPage = meta.story({
+  tags: HIDDEN,
   args: { items: pictures(NINE) },
   decorators: [
     (Story) => (
@@ -600,6 +603,7 @@ export const OnePicture = meta.story({
  * @summary a narrow card
  */
 export const NarrowCard = meta.story({
+  tags: HIDDEN,
   decorators: [
     (Story) => (
       <Column width={320}>
@@ -670,6 +674,7 @@ export const BrokenPicture = meta.story({
  * @summary arrow keys on the strip
  */
 export const Keyboard = meta.story({
+  tags: HIDDEN,
   args: { items: pictures(['3-4', '16-9', '1-1']) },
   play: async ({ canvas, canvasElement }) => {
     const { slides, strip } = parts(canvasElement)
@@ -726,6 +731,7 @@ export const KeyboardMoves = Keyboard.extend({
  * @summary a right-to-left page
  */
 export const RightToLeft = meta.story({
+  tags: HIDDEN,
   decorators: [
     (Story) => (
       <div dir="rtl">

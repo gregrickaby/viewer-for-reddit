@@ -205,7 +205,7 @@ async function expectCrossLinks(
 }
 
 const meta = preview.meta({
-  title: 'Organisms/Post card/Crossposts',
+  title: 'Organisms/Post card crossposts',
   component: PostCard,
   parameters: { layout: 'fullscreen' },
 })

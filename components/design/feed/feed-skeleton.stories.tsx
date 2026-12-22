@@ -235,7 +235,7 @@ function offsetsIn(card: Element, element: Element | null) {
  */
 export const NextToAPost = meta.story({
   name: 'Next to a post',
-  tags: ['!manifest'],
+  tags: ['!dev', '!autodocs', '!manifest'],
   render: () => (
     <div style={{ maxWidth: 620 }}>
       <FeedSkeleton />

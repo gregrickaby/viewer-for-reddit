@@ -229,6 +229,7 @@ export const Home = meta.story({
  * @summary the bar with Communities open
  */
 export const Communities = meta.story({
+  tags: HIDDEN,
   args: { tabs: tabsFor('communities') },
   render: (args) => (
     <Page>
@@ -246,6 +247,7 @@ export const Communities = meta.story({
  * @summary the bar with Search open
  */
 export const Search = meta.story({
+  tags: HIDDEN,
   args: { tabs: tabsFor('search') },
   render: (args) => (
     <Page>
@@ -263,6 +265,7 @@ export const Search = meta.story({
  * @summary the bar with Saved open
  */
 export const Saved = meta.story({
+  tags: HIDDEN,
   args: { tabs: tabsFor('saved') },
   render: (args) => (
     <Page>
@@ -302,6 +305,7 @@ export const You = meta.story({
  */
 export const NoProfilePicture = meta.story({
   name: 'No profile picture',
+  tags: HIDDEN,
   args: { tabs: tabsFor('you', null) },
   render: (args) => (
     <Page>

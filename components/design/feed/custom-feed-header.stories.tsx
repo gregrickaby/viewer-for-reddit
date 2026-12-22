@@ -10,6 +10,7 @@ import { boxOf, byTheme, expectSteadyLook, expectTapArea } from '@/components/de
 import { sampleAvatar } from '@/components/design/story/sample-media'
 import { Button } from '@/components/design/ui/button'
 
+const HIDDEN = ['!dev', '!autodocs', '!manifest']
 const meta = preview.meta({
   title: 'Organisms/Custom feed header',
   parameters: { layout: 'fullscreen' },
@@ -184,6 +185,7 @@ export const Blurred = meta.story({
  */
 export const NoIcon = meta.story({
   name: 'No icon',
+  tags: HIDDEN,
   args: { icon: null, actions: edit },
   play: async ({ canvasElement }) => {
     const size = sizes()
@@ -204,6 +206,7 @@ export const NoIcon = meta.story({
  */
 export const OneCommunity = meta.story({
   name: 'One community',
+  tags: HIDDEN,
   args: { communityCount: 1 },
   play: async ({ canvas }) => {
     await expect(canvas.getByText('1 community')).toBeVisible()
@@ -262,6 +265,7 @@ export const LongName = meta.story({
  */
 export const LongOwner = meta.story({
   name: 'Long owner',
+  tags: HIDDEN,
   args: { owner: { name: 'WWWWWWWWWWWWWWWWWWWW', href: '/user/w' }, actions: edit },
   render: (args) => (
     <div style={{ maxWidth: 360 }}>
@@ -295,6 +299,7 @@ export const LongOwner = meta.story({
  */
 export const NoRoomForCount = meta.story({
   name: 'No room for the count',
+  tags: HIDDEN,
   args: { owner: { name: 'fern', href: '/user/fern' }, communityCount: 100_000, actions: edit },
   render: (args) => (
     <div style={{ maxWidth: 340 }}>
@@ -393,6 +398,7 @@ export const EightCommunities = meta.story({
  * @summary the links of a merged page take focus
  */
 export const Focus = meta.story({
+  tags: HIDDEN,
   render: () => <CommunitiesHeader communities={EIGHT.slice(0, 2)} />,
   play: async ({ canvas, userEvent }) => {
     await userEvent.tab()

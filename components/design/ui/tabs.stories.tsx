@@ -235,6 +235,7 @@ export const Focused = meta.story({
  * @summary eight tabs that scroll on a phone
  */
 export const Many = meta.story({
+  tags: HIDDEN,
   args: { tabs: MANY },
   play: async ({ canvas }) => {
     const nav = canvas.getByRole('navigation', { name: 'Community pages' })
@@ -518,6 +519,7 @@ export const ArrowsUnderlineFirst = meta.story({
 /** The last tab current: the row opens scrolled to it and only the back arrow shows. */
 export const ArrowsUnderlineLast = meta.story({
   name: 'Arrows, underline, last current',
+  tags: HIDDEN,
   args: { look: 'underline', tabs: LAST_CURRENT },
   render: Narrow,
   play: async ({ canvas, canvasElement }) => {
@@ -528,6 +530,7 @@ export const ArrowsUnderlineLast = meta.story({
 /** Tabs that fit their row show no arrow. */
 export const ArrowsUnderlineFits = meta.story({
   name: 'Arrows, underline, fits',
+  tags: HIDDEN,
   args: { look: 'underline', tabs: TABS },
   render: Wide,
   play: async ({ canvas, canvasElement }) => {
@@ -549,6 +552,7 @@ export const ArrowsUnderlinePress = meta.story({
 /** Eight tabs in a 320px row, the first current: only the forward arrow shows. */
 export const ArrowsPillFirst = meta.story({
   name: 'Arrows, pill, first current',
+  tags: HIDDEN,
   args: { look: 'pill', tabs: FIRST_CURRENT },
   render: Narrow,
   play: async ({ canvas, canvasElement }) => {
@@ -569,6 +573,7 @@ export const ArrowsPillLast = meta.story({
 /** Tabs that fit their row show no arrow. */
 export const ArrowsPillFits = meta.story({
   name: 'Arrows, pill, fits',
+  tags: HIDDEN,
   args: { look: 'pill', tabs: TABS },
   render: Wide,
   play: async ({ canvas, canvasElement }) => {

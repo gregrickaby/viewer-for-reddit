@@ -72,6 +72,7 @@ function Template({ layout }: { layout: Layout }) {
   )
 }
 
+const HIDDEN = ['!dev', '!autodocs', '!manifest']
 const meta = preview.meta({
   title: 'Templates/Signed in',
   component: Template,
@@ -80,6 +81,7 @@ const meta = preview.meta({
 
 export const Feed = meta.story({
   name: 'Feed column',
+  tags: HIDDEN,
   args: { layout: 'feed' },
   play: ({ canvasElement }) => expectPage(canvasElement),
 })
@@ -92,18 +94,21 @@ export const Community = meta.story({
 
 export const Post = meta.story({
   name: 'Post and comments',
+  tags: HIDDEN,
   args: { layout: 'post' },
   play: ({ canvasElement }) => expectPage(canvasElement),
 })
 
 export const Search = meta.story({
   name: 'Results with a side panel',
+  tags: HIDDEN,
   args: { layout: 'search' },
   play: ({ canvasElement }) => expectPage(canvasElement),
 })
 
 export const Profile = meta.story({
   name: 'Profile',
+  tags: HIDDEN,
   args: { layout: 'profile' },
   play: ({ canvasElement }) => expectPage(canvasElement),
 })
@@ -116,12 +121,14 @@ export const List = meta.story({
 
 export const Settings = meta.story({
   name: 'Settings',
+  tags: HIDDEN,
   args: { layout: 'settings' },
   play: ({ canvasElement }) => expectPage(canvasElement),
 })
 
 export const Live = meta.story({
   name: 'Live thread',
+  tags: HIDDEN,
   args: { layout: 'live' },
   play: ({ canvasElement }) => expectPage(canvasElement),
 })

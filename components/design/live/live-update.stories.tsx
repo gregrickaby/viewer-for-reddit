@@ -69,6 +69,7 @@ export const Struck = meta.story({
  */
 export const NoAuthor = meta.story({
   name: 'No author',
+  tags: ['!dev', '!autodocs', '!manifest'],
   args: { author: null, authorHref: undefined },
   play: async ({ canvas }) => {
     await expect(canvas.queryByRole('link')).toBeNull()

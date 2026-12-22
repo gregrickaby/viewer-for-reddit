@@ -23,6 +23,7 @@ const meta = preview.meta({
  * @summary the shown scroll to top button
  */
 export const Shown = meta.story({
+  tags: HIDDEN,
   play: async ({ canvas }) => {
     const button = canvas.getByRole('button', { name: 'Scroll to top' })
     await expect(button).toHaveAttribute('data-shown', 'true')

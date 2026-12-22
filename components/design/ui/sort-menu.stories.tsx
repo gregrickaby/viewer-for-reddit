@@ -19,6 +19,7 @@ import {
 } from '@/components/design/story/play'
 import { SortMenu, type SortOption } from '@/components/design/ui/dropdown-menu'
 
+const HIDDEN = ['!dev', '!autodocs', '!manifest']
 const meta = preview.meta({
   title: 'Molecules/Sort menu',
   component: SortMenu,
@@ -168,6 +169,7 @@ export const Open = meta.story({
  */
 export const FeedClosed = meta.story({
   name: 'Feed, closed',
+  tags: HIDDEN,
   render: () => (
     <MenuStage edge="start">
       <SortMenu current="best" id="sort-story-feed-closed" options={FEED_SORTS} variant="feed" />
@@ -319,6 +321,7 @@ export const TimeRangeOpen = meta.story({
  */
 export const EachRange = meta.story({
   name: 'Each range',
+  tags: HIDDEN,
   render: () => (
     <div style={{ display: 'grid', gap: 8, padding: 16, justifyItems: 'start' }}>
       {TIME_RANGE_OPTIONS.map((range) => (
@@ -369,6 +372,7 @@ export const EachRangeOpens = EachRange.extend({
  */
 export const PairAtRightEdge = meta.story({
   name: 'Pair at the right edge',
+  tags: HIDDEN,
   render: () => (
     <MenuStage edge="end">
       <SortAndRange id="sort-story-edge" />
@@ -417,6 +421,7 @@ export const PairOpensOne = PairAtRightEdge.extend({
  */
 export const EachCurrent = meta.story({
   name: 'Each current',
+  tags: HIDDEN,
   render: () => (
     <div style={{ display: 'grid', gap: 8, padding: 16, justifyItems: 'start' }}>
       {COMMENT_SORTS.map((sort) => (
@@ -497,6 +502,7 @@ export const Tall = meta.story({
  */
 export const LongLabel = meta.story({
   name: 'Long label',
+  tags: HIDDEN,
   render: () => (
     <MenuStage edge="start">
       <SortMenu

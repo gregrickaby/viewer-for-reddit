@@ -98,6 +98,7 @@ export const Default = meta.story({
  */
 export const LongDescription = meta.story({
   name: 'Long description',
+  tags: ['!dev', '!autodocs', '!manifest'],
   decorators: [
     (Story) => (
       <div style={{ inlineSize: 360 }}>

@@ -533,6 +533,7 @@ export const RemovedPost = meta.story({
  */
 export const GatedVideo = meta.story({
   name: 'Gated video',
+  tags: ['!dev', '!autodocs', '!manifest'],
   args: {
     ...videoPost('gated'),
     gate: true,
@@ -578,6 +579,7 @@ export const ImageOpens = ImagePost.extend({
  * @summary a compact post being held
  */
 export const Held = meta.story({
+  tags: ['!dev', '!autodocs', '!manifest'],
   args: {
     ...imagePost('held'),
     more: (

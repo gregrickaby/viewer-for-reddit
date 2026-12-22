@@ -18,6 +18,7 @@ import { EmptyState } from '@/components/design/ui/empty-state'
 import { FormattedText } from '@/components/design/ui/formatted-text'
 import { taglineOf } from '@/lib/format'
 
+const HIDDEN = ['!dev', '!autodocs', '!manifest']
 const meta = preview.meta({
   title: 'Organisms/Community header',
   parameters: { layout: 'fullscreen' },
@@ -255,6 +256,7 @@ export const NoBanner = meta.story({
  */
 export const NoIcon = meta.story({
   name: 'No icon',
+  tags: HIDDEN,
   args: { actions: joined, icon: null },
   play: async ({ canvasElement }) => {
     const { icon, h1, rel } = partsOf(canvasElement)
@@ -302,6 +304,7 @@ export const Nsfw = meta.story({
  */
 export const NsfwNoCount = meta.story({
   name: 'NSFW, no count',
+  tags: HIDDEN,
   args: { actions: joined, members: null, nsfw: true },
   play: async ({ canvas }) => {
     await expect(canvas.getByText('NSFW').parentElement).toHaveTextContent(/^NSFW$/)
@@ -388,6 +391,7 @@ export const Blurred = meta.story({
  */
 export const BlurredNoBanner = meta.story({
   name: 'Blurred, no banner',
+  tags: HIDDEN,
   args: { actions: joined, banner: null, blurred: true, nsfw: true },
   play: async ({ canvasElement }) => {
     await expect(getComputedStyle(partsOf(canvasElement).banner).filter).toBe('none')
@@ -443,7 +447,7 @@ export const Skeleton = meta.story({
  */
 export const NextToAHeader = meta.story({
   name: 'Next to a header',
-  tags: ['!manifest'],
+  tags: HIDDEN,
   args: {
     actions: joined,
     description: (
@@ -510,6 +514,7 @@ export const Private = meta.story({
 
 /** @summary a banned community */
 export const Banned = meta.story({
+  tags: HIDDEN,
   args: { ...refused, name: 'examplegone', status: { icon: 'subtract-circle', label: 'Banned' } },
   render: over('This community was banned', "Reddit has banned it, so there's nothing to show."),
   play: expectRefused('banned'),
@@ -536,6 +541,7 @@ export const Quarantined = meta.story({
 /** @summary a community for Premium members */
 export const PremiumOnly = meta.story({
   name: 'Premium only',
+  tags: HIDDEN,
   args: { ...refused, name: 'examplelounge', status: { icon: 'lock', label: 'Premium only' } },
   render: over(
     'This community is for Reddit Premium members',
@@ -546,6 +552,7 @@ export const PremiumOnly = meta.story({
 
 /** @summary a refusal with no known reason */
 export const Refused = meta.story({
+  tags: HIDDEN,
   args: { ...refused, name: 'exampleother' },
   render: over("Reddit won't show this", 'Reddit refused access to this page.'),
   play: expectRefused('refused'),
@@ -580,6 +587,7 @@ export const WithoutTagline = meta.story({
 /** A title that only repeats the name is left out. */
 export const TaglineRepeatsName = meta.story({
   name: 'Tagline repeats the name',
+  tags: HIDDEN,
   args: { actions: joined, tagline: taglineOf('r/ReactJS', 'reactjs') },
   play: async ({ canvas, canvasElement }) => {
     await expect(canvas.queryByText('r/ReactJS')).toBeNull()

@@ -146,6 +146,7 @@ export const Saved = meta.story({
  */
 export const FewerRows = meta.story({
   name: 'Fewer rows',
+  tags: ['!dev', '!autodocs', '!manifest'],
   render: () => (
     <MenuStage>
       <CommentMenu commentId="k3x9a" openOnReddit={REDDIT} />

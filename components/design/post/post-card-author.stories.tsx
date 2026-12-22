@@ -17,7 +17,7 @@ import {
 import { sampleAvatar } from '@/components/design/story/sample-media'
 
 const meta = preview.meta({
-  title: 'Organisms/Post card/Author',
+  title: 'Organisms/Post card author',
   component: PostCard,
   parameters: { layout: 'fullscreen' },
 })
@@ -105,6 +105,7 @@ const checkNoAvatar: Check = async ({ canvas, canvasElement }) => {
  */
 export const NoAvatar = meta.story({
   name: 'No avatar',
+  tags: ['!dev', '!autodocs', '!manifest'],
   args: { ...withAuthor, author: { href: '/user/fernfan', name: 'fernfan' } },
   decorators: [inColumn],
   play: playCheck(checkNoAvatar),
@@ -152,6 +153,7 @@ const checkHoverCard: Check = async ({ canvas }) => {
  */
 export const HoverCard = meta.story({
   name: 'Hover card',
+  tags: ['!dev', '!autodocs', '!manifest'],
   args: {
     ...withAuthor,
     author: { href: '/user/fernfan', name: 'fernfan', interestFor: 'user-card-fernfan' },

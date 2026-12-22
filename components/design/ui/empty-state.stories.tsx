@@ -103,6 +103,7 @@ export const CouldntLoad = meta.story({
  */
 export const LongText = meta.story({
   name: 'Long text',
+  tags: ['!dev', '!autodocs', '!manifest'],
   args: {
     title: 'SupercalifragilisticexpialidociousSupercalifragilisticexpialidocious',
     children:

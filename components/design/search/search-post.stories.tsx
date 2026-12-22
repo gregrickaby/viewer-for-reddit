@@ -18,6 +18,7 @@ function Rows({ children, width = 732 }: { children: ReactNode; width?: number }
   return <ul style={{ listStyle: 'none', margin: 0, maxWidth: width, padding: 0 }}>{children}</ul>
 }
 
+const HIDDEN = ['!dev', '!autodocs', '!manifest']
 const meta = preview.meta({
   title: 'Molecules/Search post',
   component: SearchPost,
@@ -106,6 +107,7 @@ export const NoThumbnail = meta.story({
 
 /** One vote and one comment are singular. */
 export const Singular = meta.story({
+  tags: HIDDEN,
   args: { commentCount: 1, score: 1, thumb: null },
   play: async ({ canvas }) => {
     await expect(canvas.getByText('1 vote · 1 comment')).toBeVisible()
@@ -115,6 +117,7 @@ export const Singular = meta.story({
 /** A community that hides its scores shows only the comments. */
 export const HiddenScore = meta.story({
   name: 'Hidden score',
+  tags: HIDDEN,
   args: { score: null, thumb: null },
   play: async ({ canvas }) => {
     await expect(canvas.getByText('12 comments')).toBeVisible()
@@ -125,6 +128,7 @@ export const HiddenScore = meta.story({
 /** A community with no picture shows Reddit's round "r/" icon. */
 export const NoCommunityPicture = meta.story({
   name: 'No community picture',
+  tags: HIDDEN,
   args: { communityColor: '#46d160', communitySrc: null, thumb: null },
   play: async ({ canvas, canvasElement }) => {
     await expect(canvas.getByRole('link', { name: 'r/gardening' })).toBeVisible()

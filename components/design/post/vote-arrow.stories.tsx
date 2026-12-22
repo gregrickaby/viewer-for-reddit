@@ -24,6 +24,7 @@ function pillStyle(place: 'post' | 'comment', vote: VoteState, disabled = false)
   return { background: 'var(--action-fill)', color: 'var(--action-contrast)' }
 }
 
+const HIDDEN = ['!dev', '!autodocs', '!manifest']
 const meta = preview.meta({
   title: 'Atoms/Vote arrow',
   component: VoteArrow,
@@ -56,6 +57,7 @@ const meta = preview.meta({
  * @summary an up arrow on a post before a vote
  */
 export const Up = meta.story({
+  tags: HIDDEN,
   play: async ({ args, canvas, userEvent }) => {
     const arrow = canvas.getByRole('button', { name: /^Upvote/ })
     // reddit.com's arrow is a 32px circle around a 16px icon.
@@ -90,6 +92,7 @@ export const Up = meta.story({
  * @summary a down arrow on a post before a vote
  */
 export const Down = meta.story({
+  tags: HIDDEN,
   args: { direction: 'down', label: 'Downvote post, score 1,204' },
   play: async ({ canvas }) => {
     const arrow = canvas.getByRole('button', { name: /^Downvote/ })
@@ -110,6 +113,7 @@ export const Down = meta.story({
  * @summary a pressed up arrow on an orange post pill
  */
 export const Voted = meta.story({
+  tags: HIDDEN,
   args: { vote: 'up' },
   play: async ({ canvas }) => {
     const arrow = canvas.getByRole('button', { name: /^Upvote/ })
@@ -130,6 +134,7 @@ export const Voted = meta.story({
  */
 export const OtherArrowWhenVoted = meta.story({
   name: 'Other arrow when voted',
+  tags: HIDDEN,
   args: { direction: 'down', label: 'Downvote post, score 1,204', vote: 'up' },
   play: async ({ canvas }) => {
     const arrow = canvas.getByRole('button', { name: /^Downvote/ })
@@ -149,6 +154,7 @@ export const OtherArrowWhenVoted = meta.story({
  */
 export const OnComment = meta.story({
   name: 'On a comment',
+  tags: HIDDEN,
   args: { place: 'comment' },
   play: async ({ canvas }) => {
     const arrow = canvas.getByRole('button', { name: /^Upvote/ })
@@ -170,6 +176,7 @@ export const OnComment = meta.story({
  */
 export const VotedOnComment = meta.story({
   name: 'Voted, on a comment',
+  tags: HIDDEN,
   args: { place: 'comment', vote: 'up' },
   play: async ({ canvas }) => {
     const arrow = canvas.getByRole('button', { name: /^Upvote/ })
@@ -190,6 +197,7 @@ export const VotedOnComment = meta.story({
  * @summary an arrow that can't be used
  */
 export const Disabled = meta.story({
+  tags: HIDDEN,
   args: { disabled: true },
   play: async ({ args, canvas, userEvent }) => {
     const arrow = canvas.getByRole('button', { name: /^Upvote/ })

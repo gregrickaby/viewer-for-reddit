@@ -25,6 +25,8 @@ function Clip({ loop, ratio }: { loop?: boolean; ratio: RatioKey }) {
   )
 }
 
+const HIDDEN = ['!dev', '!autodocs', '!manifest']
+
 const meta = preview.meta({
   title: 'Organisms/Video player',
   component: VideoPlayer,
@@ -154,6 +156,7 @@ export const Bee = meta.story({
  * @summary a phone-width player: a tap pauses, the speaker only mutes
  */
 export const Phone = meta.story({
+  tags: HIDDEN,
   render: () => (
     <VideoFrame ratio="4-3" width={358}>
       <Clip loop ratio="4-3" />
@@ -194,6 +197,7 @@ const slots = {
  * @summary the player inside a post card
  */
 export const InPostCard = meta.story({
+  tags: HIDDEN,
   render: () => (
     <PostCard
       {...slots}
@@ -255,6 +259,7 @@ function QualityClip() {
  * @summary a working player with the settings menu
  */
 export const Settings = meta.story({
+  tags: HIDDEN,
   args: { label: 'Sample clip' },
   render: () => (
     <VideoFrame maxHeight={540} ratio="16-9" width={588}>
@@ -334,6 +339,7 @@ export const Settings = meta.story({
  * @summary the controls fade after a speed is picked with the mouse
  */
 export const SettingsFade = meta.story({
+  tags: HIDDEN,
   render: () => (
     <VideoFrame maxHeight={540} ratio="16-9" width={588}>
       <QualityClip />
@@ -364,6 +370,7 @@ export const SettingsFade = meta.story({
  * @summary the speed survives a reload, and follows the owner
  */
 export const SettingsSpeedReload = meta.story({
+  tags: HIDDEN,
   render: () => {
     const { poster, src } = sampleVideo('16-9')
     return (
@@ -469,6 +476,7 @@ export const ErrorNoLongerAvailable = meta.story({
  * @summary the error message for a video that cannot be played
  */
 export const ErrorCannotBePlayed = meta.story({
+  tags: HIDDEN,
   render: () => (
     <VideoFrame ratio="16-9" width={588}>
       <Still ratio="16-9" />
@@ -488,6 +496,7 @@ export const ErrorCannotBePlayed = meta.story({
  * @summary a missing video file shows the message and takes the controls away
  */
 export const ErrorBrokenFile = meta.story({
+  tags: HIDDEN,
   render: () => (
     <VideoFrame ratio="16-9" width={588}>
       <VideoPlayer label="Broken clip" poster={sampleVideo('16-9').poster}>
@@ -543,6 +552,7 @@ function MissingClip() {
  * @summary the message does not take focus back after a hide, a show and a new source
  */
 export const ErrorFocusStaysOutside = meta.story({
+  tags: HIDDEN,
   render: () => <MissingClip />,
   play: async ({ canvas, canvasElement }) => {
     const { frame } = parts(canvasElement)
@@ -574,6 +584,7 @@ export const ErrorFocusStaysOutside = meta.story({
  * @summary a dropped connection recovers by reloading, with no message
  */
 export const NetworkDropRecovers = meta.story({
+  tags: HIDDEN,
   render: () => (
     <VideoFrame ratio="16-9" width={588}>
       <Clip loop ratio="16-9" />
@@ -706,6 +717,7 @@ export const Loading = meta.story({
  * @summary the loading spinner over a tall clip
  */
 export const LoadingPortrait = meta.story({
+  tags: HIDDEN,
   render: () => (
     <VideoFrame maxHeight={540} ratio="9-16" width={588}>
       <VideoPlayer initialMuted label="Sample clip" poster={sampleVideo('9-16').poster} />
@@ -743,6 +755,7 @@ function BlockedClip() {
  * @summary the spinner shows while a clip waits for its file, and clears on pause and on play
  */
 export const LoadingClears = meta.story({
+  tags: HIDDEN,
   render: () => <BlockedClip />,
   play: async ({ canvas, canvasElement, userEvent }) => {
     const video = await startWithoutSource(canvas, canvasElement, userEvent)
@@ -768,6 +781,7 @@ export const LoadingClears = meta.story({
  * @summary keyboard shortcuts with focus in the player
  */
 export const Keyboard = meta.story({
+  tags: HIDDEN,
   render: () => (
     <VideoFrame ratio="16-9" width={588}>
       <Clip loop ratio="16-9" />
@@ -888,7 +902,6 @@ export const NoAudio = meta.story({
 
 const mouse = { button: 0, pointerType: 'mouse' }
 const finger = { button: 0, pointerType: 'touch' }
-const HIDDEN = ['!dev', '!autodocs', '!manifest']
 
 /** A clip that plays once, with buttons outside it that hide the page it is on and show it again. */
 function HideableClip({ preload }: { preload?: 'none' }) {

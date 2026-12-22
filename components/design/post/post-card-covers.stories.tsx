@@ -51,7 +51,7 @@ import {
 } from '@/components/design/story/sample-media'
 
 const meta = preview.meta({
-  title: 'Organisms/Post card/Covers',
+  title: 'Organisms/Post card covers',
   component: PostCard,
   parameters: { layout: 'fullscreen' },
 })
@@ -623,6 +623,7 @@ export const NsfwGallery = meta.story({
  */
 export const NsfwRedgifs = meta.story({
   name: 'NSFW Redgifs',
+  tags: ['!dev', '!autodocs', '!manifest'],
   beforeEach: clearRequests,
   args: {
     ...base,
@@ -662,6 +663,7 @@ export const SpoilerImage = meta.story({
  */
 export const SpoilerVideoAndGif = meta.story({
   name: 'Spoiler video and GIF',
+  tags: ['!dev', '!autodocs', '!manifest'],
   beforeEach: clearRequests,
   ...mergedStory(spoilerMediaCases),
 })

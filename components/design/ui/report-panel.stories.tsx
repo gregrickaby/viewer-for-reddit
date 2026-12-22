@@ -11,6 +11,7 @@ import { ReportStage } from '@/components/design/story/report-stage'
 import { Action } from '@/components/design/ui/action'
 import { ReportPanel, type ReportPanelFormProps } from '@/components/design/ui/report-panel'
 
+const HIDDEN = ['!dev', '!autodocs', '!manifest']
 const meta = preview.meta({
   title: 'Molecules/Report panel',
   component: ReportPanel as (props: ReportPanelFormProps) => ReactNode,
@@ -174,6 +175,7 @@ export const Failed = meta.story({
  */
 export const SignInAgain = meta.story({
   name: 'Sign in again',
+  tags: HIDDEN,
   render: (args) => (
     <ReportStage id={args.id}>
       <ReportPanel
@@ -200,6 +202,7 @@ export const SignInAgain = meta.story({
  */
 export const NoCommunityRules = meta.story({
   name: 'No community rules',
+  tags: HIDDEN,
   args: { communityRules: [] },
   play: async ({ canvas, canvasElement }) => {
     await expectReportPanel(canvasElement)
@@ -218,6 +221,7 @@ export const NoCommunityRules = meta.story({
  */
 export const ManyRules = meta.story({
   name: 'Many rules',
+  tags: HIDDEN,
   args: { communityRules: MANY_RULES },
   play: async ({ canvasElement }) => {
     const { panel } = await openMenu(canvasElement)
@@ -258,6 +262,7 @@ const commentStage = {
 export const Comment = meta.story({
   ...commentStage,
   name: 'Comment',
+  tags: HIDDEN,
   args: { subject: 'comment' },
   play: async ({ canvas, canvasElement }) => {
     const { panel } = await openMenu(canvasElement)
@@ -277,6 +282,7 @@ export const Comment = meta.story({
 export const CommentSent = meta.story({
   ...commentStage,
   name: 'Comment sent',
+  tags: HIDDEN,
   args: { state: 'sent', subject: 'comment' },
   play: async ({ canvas, canvasElement }) => {
     const { panel } = await openMenu(canvasElement)

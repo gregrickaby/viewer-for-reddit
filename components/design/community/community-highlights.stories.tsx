@@ -15,6 +15,7 @@ import {
 } from '@/components/design/story/play'
 import { sampleAvatar, sampleImage, sampleThumbnail } from '@/components/design/story/sample-media'
 
+const HIDDEN = ['!dev', '!autodocs', '!manifest']
 const meta = preview.meta({
   title: 'Organisms/Community highlights',
   component: CommunityHighlights,
@@ -140,6 +141,7 @@ export const One = meta.story({
  * @summary two pinned posts sharing the row
  */
 export const Two = meta.story({
+  tags: HIDDEN,
   args: { items: ITEMS.slice(0, 2) },
   // The feed column at 1280px is 620px wide, which leaves each card's text a narrow column.
   decorators: [
@@ -294,6 +296,7 @@ export const Hidden = meta.story({
  */
 export const HiddenScore = meta.story({
   name: 'Hidden score',
+  tags: HIDDEN,
   args: { items: [{ ...RELEASE, votes: undefined }] },
   play: async ({ canvas, canvasElement }) => {
     await expectPicturesLoaded(canvasElement)
@@ -328,7 +331,7 @@ export const Folded = meta.story({
 /** Folds the open row and opens it again. Hidden from the sidebar. */
 export const FoldAndUnfold = meta.story({
   name: 'Fold and unfold',
-  tags: ['!dev'],
+  tags: HIDDEN,
   args: { items: ITEMS },
   play: withMoves(async ({ canvasElement, userEvent }) => {
     const summary = canvasElement.querySelector('summary')!
@@ -350,6 +353,7 @@ export const FoldAndUnfold = meta.story({
  * @summary a pinned post with keyboard focus
  */
 export const Focused = meta.story({
+  tags: HIDDEN,
   args: { items: ITEMS.slice(0, 2) },
   play: async ({ canvasElement, userEvent }) => {
     await expectPicturesLoaded(canvasElement)
@@ -377,7 +381,7 @@ export const Focused = meta.story({
 
 /** An empty list draws nothing, not even the heading. */
 export const Empty = meta.story({
-  tags: ['!dev'],
+  tags: HIDDEN,
   args: { items: [] },
   play: async ({ canvasElement }) => {
     await expect(canvasElement.querySelector('details')).toBeNull()

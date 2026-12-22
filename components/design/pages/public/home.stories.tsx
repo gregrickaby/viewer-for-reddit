@@ -32,6 +32,7 @@ export const SessionEnded = meta.story({
 /** @summary signed out, when Reddit didn't confirm the access was removed */
 export const SignedOutUnconfirmed = meta.story({
   name: 'Sign-out notice',
+  tags: ['!dev', '!autodocs', '!manifest'],
   args: { signIn: <SignInPanel error="revoke_failed" /> },
   play: async ({ canvas, canvasElement }) => {
     await expect(canvas.getByRole('alert')).toHaveTextContent('Reddit app settings')
