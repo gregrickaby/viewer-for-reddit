@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { searchComments } from '@/lib/reddit/comment-search'
 import { sanitizeRedditHtml } from '@/lib/reddit/sanitize'
-import type { CommentNode, CommentView } from '@/lib/view-models'
+import type { CommentNode, CommentView, SafeHtml } from '@/lib/view-models'
 
 function commentView(overrides: Partial<CommentView>): CommentView {
   return {
@@ -73,6 +73,21 @@ describe('searchComments', () => {
     expect(ids(nodes, 'href')).toEqual([])
     expect(ids(nodes, '& "jerry" <3')).toEqual(['b'])
     expect(ids(nodes, 'onetwo')).toEqual([])
+  })
+
+  it('leaves no part of a nested, split or unclosed tag in the text', () => {
+    const nodes = [
+      node('a', '', { body: '<p><scr<script>ipt>one</p>' as SafeHtml }),
+      node('b', '', { body: '<p>two <script</p>' as SafeHtml }),
+    ]
+    expect(ids(nodes, '<script')).toEqual([])
+    expect(ids(nodes, 'one')).toEqual(['a'])
+    expect(ids(nodes, 'two')).toEqual(['b'])
+  })
+
+  it('reads typed comparisons and entities as they were written', () => {
+    const nodes = [node('a', '<p>a &lt; b &gt; c, type &amp;lt; or &amp;amp;</p>')]
+    expect(ids(nodes, 'a < b > c, &lt; &amp;')).toEqual(['a'])
   })
 
   it('leaves spoilers out', () => {

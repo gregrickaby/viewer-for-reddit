@@ -1,5 +1,7 @@
 import 'server-only'
 
+import sanitizeHtml from 'sanitize-html'
+
 import type { CommentNode, CommentView, SafeHtml } from '@/lib/view-models'
 
 /** A spoiler as `sanitizeRedditHtml` writes it, with no spoiler inside. */
@@ -15,9 +17,8 @@ function textOf(body: SafeHtml): string {
     before = html
     html = html.replace(SPOILER, ' ')
   }
-  return html
-    .replace(BLOCK_END, ' ')
-    .replace(/<[^>]*>/g, '')
+  // The parser drops every tag and writes the text back with only these four entities.
+  return sanitizeHtml(html.replace(BLOCK_END, ' '), { allowedTags: [], allowedAttributes: {} })
     .replaceAll('&quot;', '"')
     .replaceAll('&lt;', '<')
     .replaceAll('&gt;', '>')
