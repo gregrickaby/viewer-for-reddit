@@ -9,7 +9,15 @@ import { VotePost } from '@/components/design/post/vote'
 import { previewText } from '@/components/feed/preview-text'
 import { FeedEmbed } from '@/components/islands/feed-embed'
 import { HlsVideoPlayer } from '@/components/islands/hls-video-player'
-import { compactNumber, duration, isoTime, plural, timeAgo, hostOf } from '@/lib/format'
+import {
+  communityPath,
+  compactNumber,
+  duration,
+  hostOf,
+  isoTime,
+  plural,
+  timeAgo,
+} from '@/lib/format'
 import { HOVER_CARD_ID } from '@/lib/hover-card'
 import type {
   AnimatedMedia,
@@ -308,7 +316,7 @@ function crosspostOf(post: PostView, now: number): DesignCardProps['crosspost'] 
   if (!from) return null
   return {
     comments: plural(from.numComments, 'comment'),
-    community: { href: `/r/${from.subreddit}`, name: from.subreddit },
+    community: { href: communityPath(from.subreddit), name: from.subreddit },
     dateTime: isoTime(from.createdUtc),
     href: from.permalink,
     time: timeAgo(from.createdUtc, now),
@@ -331,7 +339,7 @@ function whoOf(post: PostView, byline: 'community' | 'author', blurNsfw: boolean
   return {
     community: {
       color: post.communityColor,
-      href: `/r/${post.subreddit}`,
+      href: communityPath(post.subreddit),
       interestFor: HOVER_CARD_ID,
       name: post.subreddit,
       src: post.communityIcon,

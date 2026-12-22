@@ -9,13 +9,13 @@ import { ButtonLink } from '@/components/design/ui/button'
 import { FormattedText } from '@/components/design/ui/formatted-text'
 import { CommentEdit } from '@/components/islands/comment-edit'
 import { CommentMenu } from '@/components/islands/comment-menu'
+import { CommentText } from '@/components/islands/comment-text'
 import { COMMENT_MAX_CHARS, placeholderFor } from '@/components/islands/composer-copy'
 import { LinkPendingHint } from '@/components/islands/link-pending-hint'
 import { LiveTime } from '@/components/islands/live-time'
 import { ReplyBox } from '@/components/islands/reply-box'
 import { TranslateButton } from '@/components/islands/translate-button'
 import { Vote } from '@/components/islands/vote'
-import { RedditHtml } from '@/components/reddit-html'
 import { formAction } from '@/lib/actions/form-action'
 import { absoluteTime, isoTime, timeAgo } from '@/lib/format'
 import { expandMoreHref, nextMoreToken, type ThreadQuery } from '@/lib/url-state'
@@ -117,7 +117,7 @@ export function ThreadComment({
             <div className={styles.text}>
               <FormattedText>
                 {replyTo ? <p>Replying to u/{replyTo}</p> : null}
-                <RedditHtml html={comment.body} translatable />
+                <CommentText html={comment.body} thing={comment.fullname} />
               </FormattedText>
             </div>
             {canEdit || comment.mine ? (
@@ -125,7 +125,11 @@ export function ThreadComment({
                 {canEdit ? (
                   <details className={styles.edit} id={editId}>
                     <summary className={`${styles.action} ${styles.editSummary}`}>Edit</summary>
-                    <CommentEdit initial={comment.bodyMarkdown!} thing={comment.fullname} />
+                    <CommentEdit
+                      initial={comment.bodyMarkdown!}
+                      shown={comment.body}
+                      thing={comment.fullname}
+                    />
                   </details>
                 ) : null}
                 {comment.mine ? (

@@ -1,5 +1,7 @@
 import { useId, type ReactNode } from 'react'
 
+import { communityParts } from '@/lib/format'
+
 import styles from './posting-rules.module.css'
 
 interface PostingRulesProps {
@@ -22,7 +24,7 @@ export function PostingRules({ name, rules, title }: PostingRulesProps) {
   return (
     <aside aria-labelledby={headingId} className={styles.panel}>
       <h2 className={styles.heading} id={headingId}>
-        r/{name} rules
+        {communityParts(name)} rules
       </h2>
       {title ? <p className={styles.title}>{title}</p> : null}
       {rules.length > 0 ? (

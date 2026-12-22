@@ -9,7 +9,7 @@ import { PostCardHost } from '@/components/islands/post-card-host'
 import { Share } from '@/components/islands/share'
 import { Vote } from '@/components/islands/vote'
 import { RedditHtml } from '@/components/reddit-html'
-import { absoluteTime, isoTime, timeAgo } from '@/lib/format'
+import { absoluteTime, communityPath, isoTime, timeAgo } from '@/lib/format'
 import { isCommentFullname } from '@/lib/reddit/names'
 import { getReplyTargets } from '@/lib/reddit/reply-targets'
 import type { FeedView } from '@/lib/settings'
@@ -63,7 +63,7 @@ function CommentRow({
           </FormattedText>
         ) : null
       }
-      community={subreddit ? { href: `/r/${subreddit}`, name: subreddit } : undefined}
+      community={subreddit ? { href: communityPath(subreddit), name: subreddit } : undefined}
       dateTime={isoTime(comment.createdUtc)}
       distinguished={comment.distinguished}
       flair={comment.flair}

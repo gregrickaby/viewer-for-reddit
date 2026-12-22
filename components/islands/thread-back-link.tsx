@@ -4,6 +4,7 @@ import { useSyncExternalStore } from 'react'
 
 import { BackLink } from '@/components/design/ui/back-link'
 import { backLabel, stepsBeforePost } from '@/lib/back-label'
+import { communityName, communityPath } from '@/lib/format'
 import { HOVER_CARD_ID, hoverCardTarget } from '@/lib/hover-card'
 
 /** The page a reader came from: its name, its address, and how many entries back it is. */
@@ -56,13 +57,13 @@ export function ThreadBackLink({ subreddit, postId }: { subreddit: string; postI
     () => null,
   )
   const previous = snapshot ? (JSON.parse(snapshot) as Previous) : null
-  const href = previous?.href ?? `/r/${subreddit}`
+  const href = previous?.href ?? communityPath(subreddit)
 
   return (
     <BackLink
       href={href}
       interestfor={hoverCardTarget(href.split('?')[0]!) ? HOVER_CARD_ID : undefined}
-      label={previous?.label ?? `r/${subreddit}`}
+      label={previous?.label ?? communityName(subreddit)}
       onClick={(event) => {
         // A modified or middle click opens `href` in a new tab, as any link would.
         const modified = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey

@@ -24,3 +24,12 @@ export const Default = meta.story({
     await expect(canvas.getByText('Critique the picture, not the person.')).toBeVisible()
   },
 })
+
+/** @summary the rules of a profile's community, named as the person */
+export const Profile = meta.story({
+  tags: ['!dev', '!autodocs', '!manifest'],
+  args: { name: 'u_fernfan' },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('complementary', { name: 'u/fernfan rules' })).toBeVisible()
+  },
+})

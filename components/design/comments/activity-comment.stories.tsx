@@ -383,3 +383,15 @@ export const HoveredRow = meta.story({
   tags: ['!dev', '!autodocs', '!manifest'],
   play: withMoves(hoverRow),
 })
+
+/** @summary a comment in a profile's community, named as the person */
+export const Profile = meta.story({
+  tags: HIDDEN,
+  args: { community: { name: 'u_fernfan', href: '/user/fernfan' } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('link', { name: 'u/fernfan' })).toHaveAttribute(
+      'href',
+      '/user/fernfan',
+    )
+  },
+})

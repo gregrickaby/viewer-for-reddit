@@ -61,6 +61,24 @@ export function taglineOf(title: string, name: string): string | undefined {
   return bare(title) && bare(title) !== bare(name) ? title.trim() : undefined
 }
 
+/** A profile's own community is named `u_<username>` by Reddit. */
+const PROFILE_COMMUNITY = /^u_/
+
+/** A community's prefix and name, apart: `r/` and `pics`, or `u/` and `spez` for a profile's. */
+export function communityParts(name: string): [prefix: string, bare: string] {
+  return PROFILE_COMMUNITY.test(name) ? ['u/', name.slice(2)] : ['r/', name]
+}
+
+/** How a community reads: `r/pics`, or `u/spez` for a profile's community. */
+export function communityName(name: string): string {
+  return communityParts(name).join('')
+}
+
+/** Where a community's name links: `/r/pics`, or `/user/spez` for a profile's community. */
+export function communityPath(name: string): string {
+  return PROFILE_COMMUNITY.test(name) ? `/user/${name.slice(2)}` : `/r/${name}`
+}
+
 /** "1 comment", "2.3K comments". */
 export function plural(count: number, noun: string): string {
   return `${compactNumber(count)} ${noun}${count === 1 ? '' : 's'}`

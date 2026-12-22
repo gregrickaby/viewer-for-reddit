@@ -75,3 +75,33 @@ describe('ReplyBox', () => {
     host.remove()
   })
 })
+
+describe('ReplyBox focus', () => {
+  it('puts the cursor in the box when Reply is pressed, and again on reopening', async () => {
+    const { container } = render(comment())
+    const summary = container.querySelector('summary')!
+    const details = container.querySelector('details')!
+    summary.focus()
+    await act(async () => void fireEvent.click(summary))
+    expect(details.open).toBe(true)
+    expect(document.activeElement).toBe(screen.getByLabelText('Reply'))
+
+    details.open = false
+    summary.focus()
+    await act(async () => void fireEvent.click(summary))
+    expect(document.activeElement).toBe(screen.getByLabelText('Reply'))
+  })
+
+  it('leaves focus alone when the box is only drawn, or opened by script', async () => {
+    render(comment(true))
+    expect(document.activeElement).toBe(document.body)
+    cleanup()
+    const { container } = render(comment())
+    const details = container.querySelector('details')!
+    await act(async () => {
+      details.open = true
+      fireEvent(details, new Event('toggle'))
+    })
+    expect(document.activeElement).toBe(document.body)
+  })
+})

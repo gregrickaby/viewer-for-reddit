@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const submitComment = vi.fn(async () => ({ id: 'new1', postId: 'abc' }))
-const editComment = vi.fn(async () => {})
+const editComment = vi.fn(async () => ({ postId: null, body: null }))
 const deleteComment = vi.fn(async () => {})
 const refresh = vi.fn()
 const waitForComment = vi.fn(async () => {})
@@ -79,7 +79,7 @@ describe('editComment and deleteComment', () => {
   })
 
   it('re-renders an edit only once Reddit reads it back', async () => {
-    editComment.mockResolvedValueOnce('p1' as never)
+    editComment.mockResolvedValueOnce({ postId: 'p1', body: null } as never)
     await actions.editComment(form({ thing: 't1_abc', text: 'Fixed' }))
     expect(waitForComment).toHaveBeenCalledWith('p1', 'abc', { body: 'Fixed' })
   })
@@ -176,5 +176,15 @@ describe('a form post, which sends newlines as CRLF', () => {
     const typed = `${'x'.repeat(9_980)}${'\r\ny'.repeat(10)}`
     expect((await actions.postComment(form({ parent: 't3_abc', text: typed }))).ok).toBe(true)
     expect(submitComment).toHaveBeenCalledWith('t3_abc', typed.replaceAll('\r\n', '\n'))
+  })
+})
+
+describe("an edit's saved text", () => {
+  it('goes back to the page, which may still read the old one', async () => {
+    editComment.mockResolvedValueOnce({ postId: 'p1', body: '<p>Fixed</p>' } as never)
+    expect(await actions.editComment(form({ thing: 't1_abc', text: 'Fixed' }))).toEqual({
+      ok: true,
+      data: { body: '<p>Fixed</p>' },
+    })
   })
 })

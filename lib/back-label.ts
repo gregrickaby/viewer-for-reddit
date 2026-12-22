@@ -1,3 +1,5 @@
+import { communityName } from './format'
+
 /** Pages with a fixed name, by path. */
 const PAGES: Record<string, string> = {
   '/home': 'Home',
@@ -72,7 +74,7 @@ export function backLabel(pathname: string): string | null {
   const parts = segments(pathname)
   const [first, name, third, fourth, fifth] = parts
   if (!name) return null
-  if (first === 'r' && parts.length === 2) return `r/${name}`
+  if (first === 'r' && parts.length === 2) return communityName(name!)
   if (first === 'r' && third === 'comments') return 'Post'
   if (first === 'r' && third === 'search' && parts.length === 3) return 'Search'
   if ((first === 'm' || first === 'multis') && parts.length === 2) return `m/${name}`

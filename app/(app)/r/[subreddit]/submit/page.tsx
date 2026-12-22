@@ -4,12 +4,13 @@ import { Suspense } from 'react'
 import { FeedError } from '@/components/islands/feed-error'
 import { SubmitTo } from '@/components/submit/submit-screen'
 import { addressName } from '@/lib/community-address'
+import { communityName } from '@/lib/format'
 
 export async function generateMetadata({
   params,
 }: PageProps<'/r/[subreddit]/submit'>): Promise<Metadata> {
   const { subreddit } = await params
-  return { title: `Submit to r/${addressName(subreddit)}` }
+  return { title: `Submit to ${communityName(addressName(subreddit))}` }
 }
 
 async function Submit({ params }: Pick<PageProps<'/r/[subreddit]/submit'>, 'params'>) {

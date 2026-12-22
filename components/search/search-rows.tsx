@@ -8,7 +8,7 @@ import { mapCompactCard } from '@/components/feed/map-post-card'
 import { previewText } from '@/components/feed/preview-text'
 import { SubscribeButton } from '@/components/islands/subscribe-button'
 import { AddToMultiMenu } from '@/components/multi/add-to-multi-menu'
-import { isoTime, taglineOf, timeAgo } from '@/lib/format'
+import { communityPath, isoTime, taglineOf, timeAgo } from '@/lib/format'
 import type { ListItem, MultiView, PostView, SubredditView } from '@/lib/view-models'
 
 import styles from './search-rows.module.css'
@@ -38,7 +38,7 @@ export function SearchPostRows({
         community={post.subreddit}
         communityBlurred={blurNsfw && post.communityNsfw}
         communityColor={post.communityColor}
-        communityHref={`/r/${post.subreddit}`}
+        communityHref={communityPath(post.subreddit)}
         communitySrc={post.communityIcon}
         dateTime={isoTime(post.createdUtc)}
         gate={gate}

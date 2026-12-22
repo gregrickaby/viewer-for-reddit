@@ -2,6 +2,7 @@ import { Avatar } from '@/components/design/people/avatar'
 import { Icon } from '@/components/design/ui/icon'
 import { MenuItem, MenuList } from '@/components/design/ui/menu'
 import { MenuPanel } from '@/components/design/ui/menu-panel'
+import { communityName, communityParts } from '@/lib/format'
 
 import styles from './community-picker.module.css'
 
@@ -36,7 +37,7 @@ export function CommunityPicker({ communities, id, selected }: CommunityPickerPr
     <div>
       <button className={styles.trigger} popoverTarget={id} type="button">
         {selected ? <Picture icon={selected.icon} /> : null}
-        {selected ? `r/${selected.name}` : 'Select Community'}
+        {selected ? communityName(selected.name) : 'Select Community'}
         <Icon name="chevron-down" size={16} />
       </button>
       <MenuPanel fromStart id={id} placement="anchored" title="Select Community">
@@ -48,7 +49,7 @@ export function CommunityPicker({ communities, id, selected }: CommunityPickerPr
               media={<Picture icon={community.icon} />}
               on={community.name === selected?.name}
             >
-              r/{community.name}
+              {communityParts(community.name)}
             </MenuItem>
           ))}
         </MenuList>

@@ -59,3 +59,12 @@ export const Open = meta.story({
     )
   },
 })
+
+/** @summary a profile's community on the button, named as the person */
+export const Profile = meta.story({
+  tags: ['!dev', '!autodocs', '!manifest'],
+  args: { id: 'story-profile', selected: { name: 'u_fernfan', icon: sampleAvatar(1) } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('button', { name: 'u/fernfan' })).toBeVisible()
+  },
+})

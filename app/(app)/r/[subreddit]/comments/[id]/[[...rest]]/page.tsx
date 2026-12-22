@@ -13,6 +13,7 @@ import { PageColumns } from '@/components/design/shell/page-columns'
 import { FeedError } from '@/components/islands/feed-error'
 import { PageTransition, Reveal, SkeletonExit } from '@/components/motion/transitions'
 import { ThreadSection, ThreadSkeleton } from '@/components/thread/thread-section'
+import { communityName } from '@/lib/format'
 
 type Props = PageProps<'/r/[subreddit]/comments/[id]/[[...rest]]'>
 
@@ -20,7 +21,8 @@ type Props = PageProps<'/r/[subreddit]/comments/[id]/[[...rest]]'>
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { subreddit, rest } = await params
   const slug = rest?.[0]?.replace(/_/g, ' ').trim()
-  return { title: slug ? `${slug} · r/${subreddit}` : `r/${subreddit}` }
+  const community = communityName(subreddit)
+  return { title: slug ? `${slug} · ${community}` : community }
 }
 
 export default function PostPage({ params, searchParams }: Props) {

@@ -59,6 +59,22 @@ describe('the create-post pages', () => {
     expect(html).not.toContain('name="title"')
   })
 
+  it('shows no rules box for a community without rules', async () => {
+    getPostingRules.mockResolvedValueOnce([])
+    const html = await renderServer(await SubmitTo({ name: 'pics' }))
+    expect(html).toContain('name="title"')
+    expect(html).not.toContain('pics rules')
+    expect(html).not.toContain('<aside')
+  })
+
+  it("names a profile's community as the person", async () => {
+    getPostingCommunity.mockResolvedValue({ ...community, name: 'u_fernfan' })
+    const html = await renderServer(await SubmitTo({ name: 'u_fernfan' }))
+    expect(html).toContain('Create post in u/fernfan')
+    expect(html).not.toContain('r/u_fernfan<')
+    expect(html).toContain('value="u_fernfan"')
+  })
+
   it('names a private community', async () => {
     getPostingCommunity.mockRejectedValue(new RedditForbiddenError('private'))
     const html = await renderServer(await SubmitTo({ name: 'pics' }))

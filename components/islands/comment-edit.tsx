@@ -5,7 +5,9 @@ import { useRef, type FormEvent } from 'react'
 import { editComment } from '@/app/actions/comments'
 import { CommentBox as CommentBoxView } from '@/components/design/comments/comment-box'
 import { useEnhancedForm } from '@/components/islands/hooks/use-enhanced-form'
+import type { SafeHtml } from '@/lib/view-models'
 
+import { saveCommentText } from './comment-text'
 import { commentAnswered, commentSent } from './comments-waiting'
 import { COMMENT_MAX_CHARS, EDIT_HINT } from './composer-copy'
 import { focusFailed } from './focus-failed'
@@ -30,7 +32,16 @@ function close(form: HTMLFormElement) {
  * be called back, so Cancel and a second press wait for it. Without JavaScript the form posts
  * to the Server Action.
  */
-export function CommentEdit({ thing, initial }: { thing: string; initial: string }) {
+export function CommentEdit({
+  thing,
+  initial,
+  shown,
+}: {
+  thing: string
+  initial: string
+  /** The comment's text as the page shows it, which a save replaces. */
+  shown?: SafeHtml
+}) {
   const form = useRef<HTMLFormElement | null>(null)
   const saving = useRef(false)
 
@@ -53,6 +64,7 @@ export function CommentEdit({ thing, initial }: { thing: string; initial: string
       // What was saved is no longer unsent text.
       if (textarea) textarea.defaultValue = textarea.value = textarea.value.trim()
       close(current)
+      if (result.data && shown) saveCommentText(thing, shown, result.data.body)
     },
   })
 

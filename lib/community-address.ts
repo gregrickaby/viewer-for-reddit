@@ -1,6 +1,8 @@
 import { isPseudoSubreddit } from '@/lib/feed/feed-source'
 import { joinedSubreddits } from '@/lib/reddit/names'
 
+import { communityName } from './format'
+
 /** The address as written: `pics%2Baww` reads as `pics+aww`. */
 export function addressName(segment: string): string {
   try {
@@ -21,7 +23,7 @@ export function isJoinedAddress(address: string): boolean {
  */
 export function communityTitle(address: string): string {
   if (!isJoinedAddress(address)) {
-    return `r/${isPseudoSubreddit(address) ? address.toLowerCase() : address}`
+    return communityName(isPseudoSubreddit(address) ? address.toLowerCase() : address)
   }
   const names = joinedSubreddits(address)
   return names ? names.map((name) => `r/${name}`).join(' + ') : 'Communities'

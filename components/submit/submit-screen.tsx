@@ -6,6 +6,7 @@ import { FormattedText } from '@/components/design/ui/formatted-text'
 import { REFUSALS } from '@/components/errors/refusals'
 import { PostForm } from '@/components/islands/post-form'
 import { RedditHtml } from '@/components/reddit-html'
+import { communityName } from '@/lib/format'
 import { optionalRead } from '@/lib/reddit/optional-read'
 import { getPostingCommunity, getPostingRules, type PostingCommunity } from '@/lib/reddit/posting'
 import { handleReadError } from '@/lib/reddit/read-errors'
@@ -52,7 +53,7 @@ export async function SubmitTo({ name }: { name: string }) {
   } catch (error) {
     const refusal = REFUSALS[handleReadError(error)]
     return (
-      <EmptyState headingLevel={1} title={`You can't post in r/${name}`}>
+      <EmptyState headingLevel={1} title={`You can't post in ${communityName(name)}`}>
         {refusal ? `This community is ${refusal.label.toLowerCase()}.` : "Reddit doesn't allow it."}
       </EmptyState>
     )
@@ -67,7 +68,7 @@ export async function SubmitTo({ name }: { name: string }) {
     <div className={styles.page}>
       <div className={styles.columns}>
         <div>
-          <h1 className="visually-hidden">Create post in r/{community.name}</h1>
+          <h1 className="visually-hidden">{`Create post in ${communityName(community.name)}`}</h1>
           {community.blocked ? (
             <>
               <div className={styles.picker}>{picker}</div>
@@ -96,18 +97,20 @@ export async function SubmitTo({ name }: { name: string }) {
             />
           )}
         </div>
-        <PostingRules
-          name={community.name}
-          rules={rules.map((rule) => ({
-            name: rule.name,
-            description: rule.description ? (
-              <FormattedText place="post">
-                <RedditHtml html={rule.description} />
-              </FormattedText>
-            ) : undefined,
-          }))}
-          title={community.title}
-        />
+        {rules.length > 0 ? (
+          <PostingRules
+            name={community.name}
+            rules={rules.map((rule) => ({
+              name: rule.name,
+              description: rule.description ? (
+                <FormattedText place="post">
+                  <RedditHtml html={rule.description} />
+                </FormattedText>
+              ) : undefined,
+            }))}
+            title={community.title}
+          />
+        ) : null}
       </div>
     </div>
   )

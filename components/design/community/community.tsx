@@ -3,6 +3,7 @@ import Link from 'next/link'
 
 import { Avatar } from '@/components/design/people/avatar'
 import { Icon } from '@/components/design/ui/icon'
+import { communityParts } from '@/lib/format'
 
 import styles from './community.module.css'
 
@@ -59,7 +60,7 @@ export function Community({
           <Icon name="community-fill" size={size} />
         </span>
       )}
-      <span>r/{name}</span>
+      <span>{communityParts(name)}</span>
     </Link>
   )
 }

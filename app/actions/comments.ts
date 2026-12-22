@@ -16,6 +16,7 @@ import {
   editComment as editRedditComment,
   submitComment,
 } from '@/lib/reddit/writes'
+import type { SafeHtml } from '@/lib/view-models'
 
 /*
  * Comment writes. Each re-renders the thread with `refresh()`,
@@ -68,7 +69,10 @@ export async function postComment(
   )
 }
 
-export async function editComment(formData: FormData): Promise<ActionResult> {
+/** Also returns the saved text, since the re-rendered thread can still read the old one. */
+export async function editComment(
+  formData: FormData,
+): Promise<ActionResult<{ body: SafeHtml } | undefined>> {
   if (!(formData instanceof FormData)) return invalid()
   const thing = formText(formData, 'thing')
   const text = readText(formData)
@@ -81,10 +85,11 @@ export async function editComment(formData: FormData): Promise<ActionResult> {
 
   return runAction(
     async () => {
-      const postId = await editRedditComment(thing, text)
+      const { postId, body } = await editRedditComment(thing, text)
       // Reddit's thread cache lags the write, and would redraw the old text.
       if (postId) await waitForComment(postId, thing.slice(3), { body: text })
       refresh()
+      return body ? { body } : undefined
     },
     { write: true, keepPage },
   )

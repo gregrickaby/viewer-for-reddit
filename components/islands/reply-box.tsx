@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 
 import { CommentBox } from './comment-box'
 
@@ -37,10 +38,24 @@ export function ReplyBox({
       const draft = field?.value ?? ''
       setOpened((current) => current ?? { draft })
     }
+    // A press on Reply, by pointer or key, also puts the cursor in the box. It happens in the
+    // press itself, or a phone would not raise its keyboard.
+    const press = (event: Event) => {
+      if (details.open) return
+      event.preventDefault()
+      details.open = true
+      flushSync(open)
+      root.current?.querySelector('textarea')?.focus()
+    }
+    const summary = details.querySelector('summary')
     // Opened before hydration: no `toggle` is coming.
     open()
+    summary?.addEventListener('click', press)
     details.addEventListener('toggle', open)
-    return () => details.removeEventListener('toggle', open)
+    return () => {
+      summary?.removeEventListener('click', press)
+      details.removeEventListener('toggle', open)
+    }
   }, [])
 
   // After the box's own effects, so its draft is in.

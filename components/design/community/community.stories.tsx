@@ -115,3 +115,19 @@ export const AllStates = meta.story({
     )
   },
 })
+
+/**
+ * A profile's community, which Reddit names `u_<username>`, reads as the person.
+ *
+ * @summary a profile's community, named as the person
+ */
+export const Profile = meta.story({
+  tags: HIDDEN,
+  args: { href: '/user/fernfan', name: 'u_fernfan' },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('link', { name: 'u/fernfan' })).toHaveAttribute(
+      'href',
+      '/user/fernfan',
+    )
+  },
+})

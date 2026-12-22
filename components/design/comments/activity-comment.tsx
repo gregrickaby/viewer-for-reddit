@@ -6,6 +6,7 @@ import { DistinguishedMark, Flair, type FlairProps } from '@/components/design/p
 import { Avatar } from '@/components/design/people/avatar'
 import { hasContent } from '@/components/design/ui/has-content'
 import { Icon } from '@/components/design/ui/icon'
+import { communityParts } from '@/lib/format'
 import type { Removal } from '@/lib/view-models'
 
 import styles from './activity-comment.module.css'
@@ -125,7 +126,7 @@ export function ActivityComment({
           {community ? (
             <>
               <Link className={styles.community} href={community.href as Route}>
-                r/{community.name}
+                {communityParts(community.name)}
               </Link>
               <span aria-hidden="true" className={styles.dot}>
                 •

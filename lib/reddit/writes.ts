@@ -2,11 +2,12 @@ import 'server-only'
 
 import { requireAuth, type Auth } from '@/lib/auth/session'
 import type { PostValues } from '@/lib/post-form'
-import type { Vote } from '@/lib/view-models'
+import type { SafeHtml, Vote } from '@/lib/view-models'
 
 import { redditFetch } from './client'
 import { RedditApiError, RedditScopeError } from './errors'
 import { parseItems, parseResponse } from './listing'
+import { mapComment } from './mappers/comment'
 import { CommentThing } from './schemas/comment'
 import { EmptyResponse, FormResponse, SubmitResponse } from './schemas/responses'
 
@@ -67,10 +68,16 @@ export async function submitComment(
   }
 }
 
-/** Returns the id of the comment's post, or null when Reddit omits it. */
-export async function editComment(fullname: string, text: string): Promise<string | null> {
+/** Returns the comment's post id and its saved text, each null when Reddit omits it. */
+export async function editComment(
+  fullname: string,
+  text: string,
+): Promise<{ postId: string | null; body: SafeHtml | null }> {
   const [edited] = await submitForm('/api/editusertext', { thing_id: fullname, text })
-  return edited?.data.link_id?.replace(/^t3_/, '') ?? null
+  return {
+    postId: edited?.data.link_id?.replace(/^t3_/, '') ?? null,
+    body: edited ? mapComment(edited.data).body : null,
+  }
 }
 
 export async function deleteComment(fullname: string): Promise<void> {

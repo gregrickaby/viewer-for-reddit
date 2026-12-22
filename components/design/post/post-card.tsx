@@ -12,6 +12,7 @@ import { CARD_SIZES } from '@/components/design/post/picture-sizes'
 import { Action } from '@/components/design/ui/action'
 import { Icon } from '@/components/design/ui/icon'
 import { Notice } from '@/components/design/ui/notice'
+import { communityName, communityParts } from '@/lib/format'
 
 import styles from './post-card.module.css'
 
@@ -407,7 +408,7 @@ function PostNames({
             interestfor={community.interestFor}
             transitionTypes={['nav-forward']}
           >
-            <span>{`r/${community.name}`}</span>
+            <span>{communityName(community.name)}</span>
           </Link>
           {children}
         </div>
@@ -867,7 +868,7 @@ export function PostCard(props: PostCardProps) {
               href={cross.community.href as Route}
               transitionTypes={['nav-forward']}
             >
-              <span className={styles.crossName}>r/{cross.community.name}</span>
+              <span className={styles.crossName}>{communityParts(cross.community.name)}</span>
             </Link>
             <span aria-hidden="true" className={styles.dot}>
               •
