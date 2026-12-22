@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, type FormEvent, type KeyboardEvent } from 'react'
+import { useRef, type FormEvent } from 'react'
 
 import { editComment } from '@/app/actions/comments'
 import { CommentBox as CommentBoxView } from '@/components/design/comments/comment-box'
@@ -9,6 +9,7 @@ import { useEnhancedForm } from '@/components/islands/hooks/use-enhanced-form'
 import { commentAnswered, commentSent } from './comments-waiting'
 import { COMMENT_MAX_CHARS, EDIT_HINT } from './composer-copy'
 import { focusFailed } from './focus-failed'
+import { submitOnShortcut } from './submit-shortcut'
 
 /** Closes the edit `<details>` and puts focus back on the comment's "..." button. */
 function close(form: HTMLFormElement) {
@@ -76,13 +77,6 @@ export function CommentEdit({ thing, initial }: { thing: string; initial: string
     close(event.currentTarget)
   }
 
-  function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
-    if (event.key !== 'Enter' || !(event.metaKey || event.ctrlKey)) return
-    if (event.nativeEvent.isComposing) return
-    event.preventDefault()
-    event.currentTarget.form?.requestSubmit()
-  }
-
   return (
     <CommentBoxView
       action={formProps.action}
@@ -94,7 +88,7 @@ export function CommentEdit({ thing, initial }: { thing: string; initial: string
       id={`edit-${thing}`}
       label="Edit comment"
       maxLength={COMMENT_MAX_CHARS}
-      onKeyDown={onKeyDown}
+      onKeyDown={submitOnShortcut}
       onReset={onReset}
       onSubmit={onSubmit}
       placeholder=""

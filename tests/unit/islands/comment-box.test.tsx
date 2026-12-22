@@ -35,6 +35,31 @@ describe('CommentBox', () => {
     await act(async () => settle({ ok: true, data: { id: 'x' } }))
   })
 
+  it.each(['metaKey', 'ctrlKey'])(
+    'posts on Enter with %s held, and not on Enter alone',
+    async (key) => {
+      postComment.mockReset()
+      postComment.mockResolvedValue({ ok: true, data: { id: 'x' } })
+      render(<CommentBox label="Comment" me="spez" parent="t3_abc" />)
+      type('Hello')
+      // happy-dom's own names the form as the submitter, which a browser never does.
+      const requestSubmit = vi
+        .spyOn(HTMLFormElement.prototype, 'requestSubmit')
+        .mockImplementation(function (this: HTMLFormElement) {
+          fireEvent.submit(this)
+        })
+      const box = screen.getByLabelText('Comment')
+      await act(async () => fireEvent.keyDown(box, { key: 'Enter' }))
+      await act(async () =>
+        fireEvent.keyDown(box, { key: 'Enter', [key]: true, isComposing: true }),
+      )
+      expect(postComment).not.toHaveBeenCalled()
+      await act(async () => fireEvent.keyDown(box, { key: 'Enter', [key]: true }))
+      expect(postComment).toHaveBeenCalledOnce()
+      requestSubmit.mockRestore()
+    },
+  )
+
   it('brings the draft back with the reason when Reddit refuses it', async () => {
     postComment.mockResolvedValue({ ok: false, error: { code: 'REDDIT', message: 'Locked.' } })
     render(<CommentBox label="Comment" me="spez" parent="t3_abc" />)

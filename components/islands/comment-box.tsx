@@ -12,6 +12,7 @@ import styles from './comment-composer.module.css'
 import { commentAnswered, commentSent } from './comments-waiting'
 import { COMMENT_MAX_CHARS, placeholderFor } from './composer-copy'
 import { focusFailed } from './focus-failed'
+import { submitOnShortcut } from './submit-shortcut'
 import { useThreadMe } from './thread-me'
 
 const DOUBLE_PRESS_MS = 1_000
@@ -134,6 +135,7 @@ export function CommentBox({
         id={`text-${parent}`}
         label={label}
         maxLength={COMMENT_MAX_CHARS}
+        onKeyDown={submitOnShortcut}
         onReset={() => {
           restored.current = ''
           clearError()
