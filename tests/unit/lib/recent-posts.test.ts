@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest'
 import {
   addRecent,
   parseEntries,
-  parseRecent,
   recentCookie,
   rememberedIds,
   RECENT_MAX,
@@ -11,7 +10,11 @@ import {
 
 const READER = 'abcDEF_123-xyz'
 
-describe('parseRecent', () => {
+/** The reader's post ids, newest first. */
+const parseRecent = (value: string | undefined, reader: string) =>
+  parseEntries(value, reader).map(({ id }) => id)
+
+describe('parseEntries', () => {
   it('reads the ids of this reader, newest first', () => {
     expect(parseRecent(`${READER}.abc.def`, READER)).toEqual(['abc', 'def'])
   })

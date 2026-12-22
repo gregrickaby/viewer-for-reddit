@@ -193,14 +193,6 @@ describe('compact post card', () => {
       ])
     })
 
-    it('starts open when asked, and then offers to collapse', () => {
-      const { container } = render(
-        <CompactPostCard {...base} expanded image={image} kind="image" />,
-      )
-      expect(container.querySelector('details')!.open).toBe(true)
-      expect(container.querySelector('summary')!.textContent).toContain('Collapse post')
-    })
-
     it('hands the opened video its picture as a CSS variable, so it is not requested while closed', () => {
       const { container } = render(
         <CompactPostCard

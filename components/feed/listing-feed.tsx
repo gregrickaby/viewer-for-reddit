@@ -50,8 +50,6 @@ import styles from './listing-feed.module.css'
 import { mapHighlight } from './map-post-card'
 import { readFailure } from './read-failure'
 
-export { ListingBackLink, ListingTitle } from './listing-heading'
-
 interface ListingFeedProps {
   /** Which feed to read, and the one `loadMoreFeed` reads the later pages of. */
   source: FeedSource
@@ -70,24 +68,10 @@ interface ListingFeedProps {
   details?: Promise<unknown>
 }
 
-/** What a page of this feed waits behind: the same column, a heading and toolbar of the same height, and the posts' placeholders. */
-export function ListingFeedSkeleton({
-  titled = false,
-  owned = false,
-}: {
-  /** Reserves the visible heading of a page that has one. */
-  titled?: boolean
-  /** Reserves the line naming the owner under that heading. */
-  owned?: boolean
-}) {
+/** What a page of this feed waits behind: the same column, a toolbar of the same height, and the posts' placeholders. */
+export function ListingFeedSkeleton() {
   return (
     <div className={styles.page}>
-      {titled ? (
-        <div aria-hidden="true" className={styles.heading}>
-          <span className={`skeleton ${styles.titleSkeleton}`} />
-          {owned ? <span className={`skeleton ${styles.ownerSkeleton}`} /> : null}
-        </div>
-      ) : null}
       <div aria-hidden="true" className={styles.toolbar}>
         <span className={`skeleton ${styles.toolbarSkeleton}`} />
       </div>

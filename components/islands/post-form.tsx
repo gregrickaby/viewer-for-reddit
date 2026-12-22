@@ -69,20 +69,7 @@ async function send(state: PostFormState, formData: FormData): Promise<PostFormS
   } catch (error) {
     const failed = unreachable(error)
     if (failed.ok) return state
-    const text = (name: string) => String(formData.get(name) ?? '')
-    return {
-      ok: false,
-      error: failed.error,
-      field: null,
-      values: {
-        sr: text('sr'),
-        title: text('title'),
-        url: text('url'),
-        text: text('text'),
-        nsfw: formData.has('nsfw'),
-        spoiler: formData.has('spoiler'),
-      },
-    }
+    return { ok: false, error: failed.error, field: null }
   }
 }
 

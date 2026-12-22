@@ -186,12 +186,6 @@
     color: var(--mark-moderator);
   }
 
-  .join {
-    position: relative;
-    z-index: 1;
-    flex: none;
-  }
-
   .text {
     grid-column: 1;
     grid-row: 2;

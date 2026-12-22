@@ -1,14 +1,6 @@
 import type { ReportReason } from '@/components/design/ui/report-panel'
 
-/** A community's rules, as its moderators wrote them. */
-export const COMMUNITY_RULES: ReportReason[] = [
-  { value: 'rule:Pugs only', label: 'Pugs only' },
-  { value: 'rule:Be kind', label: 'Be kind to each other' },
-  { value: 'rule:No selling', label: 'No selling or ads' },
-  { value: 'rule:No medical advice', label: 'Ask a vet, not the internet' },
-]
-
-/** Reddit's own rules, offered after the community's. */
+/** Reddit's own rules. */
 export const SITE_RULES: ReportReason[] = [
   { value: 'site:Spam', label: 'Spam' },
   { value: 'site:Harassment', label: 'Harassment' },
@@ -20,7 +12,7 @@ export const SITE_RULES: ReportReason[] = [
   { value: 'site:Self-harm', label: 'Self-harm or suicide' },
 ]
 
-/** A community with many rules, and a few as long as real ones get. */
+/** Many rules, one of them long, to fill and scroll the panel. */
 export const MANY_RULES: ReportReason[] = [
   {
     value: 'rule:Show a pug',

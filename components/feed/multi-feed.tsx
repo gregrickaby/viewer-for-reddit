@@ -14,8 +14,9 @@ import { getMyMultis } from '@/lib/reddit/reads'
 import { getSettings } from '@/lib/settings'
 import { LISTING_SORTS } from '@/lib/url-state'
 
-import { ListingFeed, ListingTitle } from './listing-feed'
+import { ListingFeed } from './listing-feed'
 import styles from './listing-feed.module.css'
+import { ListingTitle } from './listing-heading'
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>
 
