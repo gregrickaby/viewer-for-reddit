@@ -9,6 +9,8 @@ import { recentCookie, rememberedIds } from '@/lib/recent-posts'
 /** Frames the feed is on screen before the box changes, so its scroll has been put back. */
 const SETTLE_FRAMES = 2
 const WAIT_MS = 2000
+/** As long as the browser keeps a visited page (`staleTimes` in next.config.ts). */
+const KEPT_MS = 30 * 60_000
 
 interface Box {
   ids: string
@@ -21,9 +23,9 @@ interface Kept {
 }
 
 /*
- * What was fetched over each server render, by its stamp, for when its Home is drawn again: the
- * newest box, and the request still on its way. A request that fails leaves nothing, so it is asked
- * for again.
+ * What was fetched over each server render, by its stamp (the render's time), for when its Home is
+ * drawn again: the newest box, and the request still on its way. A request that fails, or finds no
+ * box while posts are remembered (Reddit's budget is low), keeps nothing, so it is asked for again.
  */
 const kept = new Map<number, Kept>()
 
@@ -34,8 +36,12 @@ export function forgetRecentBox() {
 
 /** The box for `ids`: the kept one, the one on its way, or a new one from the server. */
 function boxFor(stamp: number, ids: string): Promise<Box | null> {
-  const entry = kept.get(stamp) ?? {}
-  kept.set(stamp, entry)
+  let entry = kept.get(stamp)
+  if (!entry) {
+    for (const other of kept.keys()) if (stamp - other > KEPT_MS) kept.delete(other)
+    entry = {}
+    kept.set(stamp, entry)
+  }
   if (entry.asked?.ids === ids) return entry.asked.answer
   if (entry.drawn?.ids === ids) {
     // An answer still on its way is for other ids, and now out of date.
@@ -54,7 +60,7 @@ function boxFor(stamp: number, ids: string): Promise<Box | null> {
   answer.then((box) => {
     if (entry.asked !== asked) return
     entry.asked = undefined
-    if (box) entry.drawn = box
+    if (box && (box.box || !ids)) entry.drawn = box
   })
   return answer
 }

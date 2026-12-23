@@ -308,4 +308,27 @@ describe('RecentRefresh', () => {
     }
     expect(loadRecentPosts).toHaveBeenCalledTimes(2)
   })
+
+  it('asks again on the next draw when an answer for remembered posts held no box', async () => {
+    cookie = 'rv_recent=tag.abc'
+    loadRecentPosts.mockResolvedValueOnce(answer(null)).mockResolvedValue(answer('New box'))
+    const first = await drawHome()
+    expect(screen.queryByText('Server box')).toBeNull()
+    expect(loadRecentPosts).toHaveBeenCalledTimes(1)
+    first.unmount()
+
+    await drawHome()
+    expect(screen.getByText('New box')).toBeTruthy()
+    expect(loadRecentPosts).toHaveBeenCalledTimes(2)
+  })
+
+  it('lets go of a box over 30 minutes older than a newer render', async () => {
+    cookie = 'rv_recent=tag.abc'
+    loadRecentPosts.mockResolvedValue(answer('New box'))
+    const old = Date.UTC(2026, 11, 22)
+    const later = old + 30 * 60_000
+    for (const stamp of [old, later, old, later + 1, old]) (await drawHome(stamp)).unmount()
+    // Kept at 30 minutes apart, and asked for again once over.
+    expect(loadRecentPosts).toHaveBeenCalledTimes(4)
+  })
 })
