@@ -48,7 +48,7 @@ Server logs:
 - `[auth] ...`: sign-in, sign-out and token refresh. `app token request failed` is the app's own token, so shared posts show the general card.
 - `[card] drawing failed`: a shared post's card picture couldn't be drawn, so it shows the general one.
 - `[card] font download failed`: Google Fonts didn't give a font for a shared post's title, so the title may be cut to its Latin text for a minute. `family` is the font.
-- `[card] emoji download failed`: jsDelivr didn't give an emoji in a shared post's title, so the card leaves it out for a minute.
+- `[card] emoji download failed`: jsDelivr didn't give an emoji in a shared post's title, so for a minute the card leaves it out, or draws a flag as its two letters.
 - `[reddit:schema]`: Reddit sent a shape the schema refused. The item or replies are dropped.
 - `[reddit:rate-limit] read drawn as rate limited`: a reader saw the rate-limit panel. `resetSeconds` is the wait.
 - `[reddit:reply-targets] lookup failed`: comment cards show without who they reply to.
