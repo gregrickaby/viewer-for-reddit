@@ -157,17 +157,18 @@ function emojiName(emoji: string): string {
 }
 
 /**
- * The title without the emoji the library couldn't download, except that two flag letters are
- * then drawn as letters. It asks for those no font draws, each once, and the library never sees a
- * missing one, whose answer it would take for the picture.
+ * The title without the emoji the library couldn't download, except that two flag letters it asked
+ * for are then drawn as letters. It asks for those no font draws, each once and `MAX_EMOJI` at most,
+ * and the library never sees a missing one, whose answer it would take for the picture.
  */
 async function dropMissingEmoji(title: string, fonts: readonly Coverage[], signal: AbortSignal) {
   const wanted = [
     ...new Set(graphemes(title).filter((part) => EMOJI.test(part) && !isCovered(part, fonts))),
   ]
+  const asked = wanted.slice(0, MAX_EMOJI)
   let failed = false
   const answers = await Promise.all(
-    wanted.slice(0, MAX_EMOJI).map(async (emoji) => {
+    asked.map(async (emoji) => {
       const url = `${EMOJI_URL}${emojiName(emoji)}.svg`
       const { status, bytes } = await downloadBytes(url, EMOJI_MAX_BYTES, { signal })
       // A 404 is an answer: the set has no such emoji.
@@ -180,7 +181,7 @@ async function dropMissingEmoji(title: string, fonts: readonly Coverage[], signa
   const kept = graphemes(title)
     .map((grapheme) => {
       if (!missing.has(grapheme)) return grapheme
-      return /^\p{RI}{2}$/u.test(grapheme) ? asLetters(grapheme) : ''
+      return asked.includes(grapheme) && /^\p{RI}{2}$/u.test(grapheme) ? asLetters(grapheme) : ''
     })
     .join('')
   return { title: kept.trim() ? kept : '', failed }

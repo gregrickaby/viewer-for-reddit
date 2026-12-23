@@ -266,6 +266,13 @@ describe('an emoji in a title', () => {
     expect(drawn.png).toEqual((await card(`HELLO world ${flag}`)).png)
   }, 30_000)
 
+  it('is left out past the 20 checked, also when it is a flag', async () => {
+    emojiHost(svg)
+    const checked = Array.from({ length: 20 }, (_, i) => String.fromCodePoint(0x1f400 + i)).join('')
+    const drawn = await card(`${checked} \u{1F1F5}\u{1F1F1}`)
+    expect(drawn.png).toEqual((await card(`${checked} `)).png)
+  }, 30_000)
+
   it('is the general card when it is all there is and jsDelivr lacks it', async () => {
     emojiHost(() => new Response('', { status: 404 }))
     expect(await card('\u{1FA75}')).toMatchObject({ status: 307, seconds: 1800 })
