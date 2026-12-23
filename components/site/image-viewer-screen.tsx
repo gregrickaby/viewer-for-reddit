@@ -110,10 +110,13 @@ export function ImageViewerScreen() {
       <section aria-labelledby="keys-title" className={site.section}>
         <h2 id="keys-title">Keyboard shortcuts</h2>
         <div className={site.keys}>
-          <p className={site.note}>Video keys work after you press play on that video.</p>
+          <p className={site.note}>
+            To use the video keys, press Tab until you reach the play button, then press Enter.
+          </p>
           <ul>
             <li>
-              <kbd>Left</kbd> and <kbd>Right</kbd> arrows: previous or next picture in a gallery
+              <kbd>Left</kbd> and <kbd>Right</kbd> arrows: previous or next picture in a full-screen
+              gallery
             </li>
             <li>
               <kbd>Escape</kbd>: close the full-screen picture

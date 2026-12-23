@@ -428,14 +428,14 @@ for (const path of ['/subreddit-viewer', '/reddit-image-viewer']) {
   test(`${path} fits a phone, footer links included`, async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 })
     await page.goto(path)
-    await expect(
-      page.getByRole('contentinfo').getByRole('link', { name: 'Image viewer' }),
-    ).toBeVisible()
-    const { scroll, client } = await page.evaluate(() => ({
-      scroll: document.documentElement.scrollWidth,
-      client: document.documentElement.clientWidth,
-    }))
-    expect(scroll).toBeLessThanOrEqual(client)
+    // The page clips sideways overflow, so its scroll width can't show a link that is cut off.
+    const links = page.getByRole('contentinfo').getByRole('link')
+    await expect(links.filter({ hasText: 'Image viewer' })).toBeVisible()
+    const edges = await links.evaluateAll((all) =>
+      all.map((link) => link.getBoundingClientRect()).flatMap(({ left, right }) => [left, right]),
+    )
+    expect(Math.min(...edges)).toBeGreaterThanOrEqual(0)
+    expect(Math.max(...edges)).toBeLessThanOrEqual(375)
   })
 
   test(`${path} shows its heading and the sign-in button without JavaScript @nojs`, async ({

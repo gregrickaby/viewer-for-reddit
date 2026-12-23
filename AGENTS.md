@@ -103,7 +103,7 @@ Local and GitHub reviews follow [docs/review.md](docs/review.md), the rules abov
 - Auth: report a needed flow change as a Blocker for the user.
 - Local review only: every Blocker, Suggestion, and Nit fails it. Fix and re-review until a round is clean.
 - Checks (local review only): see Definition of done.
-- QA (local review only): light and dark, real-size screenshots at 375, 768, 1280px (never judge a downscaled one), main interaction, console errors. Signed-out pages (landing, About, Donate): fresh Playwright context (`ignoreHTTPSErrors`), `https://localhost:3000`. Save and list a screenshot of each visual change.
+- QA (local review only): light and dark, real-size screenshots at 375, 768, 1280px (never judge a downscaled one), main interaction, console errors. Signed-out pages (`PUBLIC_PAGES`): fresh Playwright context (`ignoreHTTPSErrors`), `https://localhost:3000`. Save and list a screenshot of each visual change.
 - Copy: About is first person. Never claim "no analytics": Datadog RUM records page views, clicks, errors, and IP-based location.
 
 ## Commits
