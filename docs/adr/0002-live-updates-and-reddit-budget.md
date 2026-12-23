@@ -29,7 +29,7 @@ Added 2026-12-22: on a phone, the server still reads for panels hidden under 768
 
 Added 2026-12-22: the browser keeps visited pages. `experimental.staleTimes.dynamic` in `next.config.ts` is 1800, so a page opened again within 30 minutes shows at once, with no request to this server or to Reddit. It is an experimental setting, so check it on every Next.js upgrade. `'use cache: private'` was tried and was no better.
 
-A visited Home can still make one request: it reads the recent posts box, once after a post is opened (`recent-refresh.tsx`). The box is kept in browser memory, so later visits ask nothing.
+A visited Home can still make one request: it reads the recent posts box, once after a post is opened (`recent-refresh.tsx`). The box is kept in browser memory, so later visits ask nothing. When no box came back (the read failed, Reddit's budget was low, or every remembered post was removed), nothing is kept, so Home asks again the next time it is drawn.
 
 What clears or updates a kept page:
 

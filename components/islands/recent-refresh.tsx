@@ -25,7 +25,8 @@ interface Kept {
 /*
  * What was fetched over each server render, by its stamp (the render's time), for when its Home is
  * drawn again: the newest box, and the request still on its way. A request that fails, or finds no
- * box while posts are remembered (Reddit's budget is low), keeps nothing, so it is asked for again.
+ * box while posts are remembered (Reddit's budget is low, or every one of them was removed), keeps
+ * nothing, so it is asked for again.
  */
 const kept = new Map<number, Kept>()
 
