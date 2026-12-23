@@ -30,20 +30,27 @@ function isErrorCode(value: unknown): value is ErrorCode {
   return typeof value === 'string' && Object.hasOwn(ERROR_MESSAGES, value)
 }
 
-/** Plain GET form so sign-in works before hydration or without JavaScript. */
-export function SignInForm({ next }: { next?: string }) {
+/** Submits the form around it, or the one `form` names. */
+export function SignInButton({ form }: { form?: string }) {
   return (
-    <form action="/api/auth/login" className={site.signIn} method="get">
+    <Button form={form} size="lg" type="submit">
+      Sign in with Reddit
+    </Button>
+  )
+}
+
+/** Plain GET form so sign-in works before hydration or without JavaScript. */
+export function SignInForm({ id, next }: { id?: string; next?: string }) {
+  return (
+    <form action="/api/auth/login" className={site.signIn} id={id} method="get">
       {next ? <input name="next" type="hidden" value={next} /> : null}
-      <Button size="lg" type="submit">
-        Sign in with Reddit
-      </Button>
+      <SignInButton />
     </form>
   )
 }
 
 /** Why the last try failed, when the address says, and the button. */
-export function SignInPanel({ error, next }: { error?: unknown; next?: string }) {
+export function SignInPanel({ error, id, next }: { error?: unknown; id?: string; next?: string }) {
   const code = isErrorCode(error) ? error : null
 
   return (
@@ -56,7 +63,7 @@ export function SignInPanel({ error, next }: { error?: unknown; next?: string })
           </Notice>
         </div>
       ) : null}
-      <SignInForm next={next} />
+      <SignInForm id={id} next={next} />
     </>
   )
 }

@@ -3,12 +3,16 @@ import { expect } from 'storybook/test'
 import preview from '@/.storybook/preview'
 import { atLargeText, expectFitsPhone, expectScreen } from '@/components/design/story/screen-checks'
 import { LandingScreen } from '@/components/site/landing-screen'
-import { LandingPreview, SignInPanel } from '@/components/site/landing-sign-in'
+import { LandingPreview, SignInForm, SignInPanel } from '@/components/site/landing-sign-in'
 
 const meta = preview.meta({
   title: 'Pages/Home, signed out',
   component: LandingScreen,
-  args: { preview: <LandingPreview />, signIn: <SignInPanel /> },
+  args: {
+    closingSignIn: <SignInForm />,
+    preview: <LandingPreview />,
+    signIn: <SignInPanel />,
+  },
   parameters: { layout: 'fullscreen' },
 })
 

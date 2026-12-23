@@ -26,6 +26,19 @@ test.describe('without JavaScript @nojs', () => {
     await expect(page.getByRole('search')).toBeVisible()
   })
 
+  test('the top sign-in button on a shared link lands on the post, one of two shown @nojs', async ({
+    page,
+    mock,
+  }) => {
+    void mock
+    const post = '/r/pics/comments/e2eshared/shared_post'
+    await page.goto(post)
+    const buttons = page.getByRole('button', { name: 'Sign in with Reddit' })
+    await expect(buttons).toHaveCount(2)
+    await buttons.first().click()
+    await expect(page).toHaveURL(new RegExp(`${post}$`))
+  })
+
   test('the post page shows the post and its comments, with no skeletons @nojs', async ({
     page,
     mock,
