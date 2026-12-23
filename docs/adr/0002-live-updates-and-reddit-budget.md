@@ -27,6 +27,20 @@ The catch: a community joined or left on reddit.com can take 5 minutes to appear
 
 Added 2026-12-22: on a phone, the server still reads for panels hidden under 768px: people on search, Recent on Home and the community sidebar on a post. The cost is accepted. Loading them in the browser would need JavaScript, could shift the page and would add code.
 
+Added 2026-12-22: the browser keeps visited pages. `experimental.staleTimes.dynamic` in `next.config.ts` is 1800, so a page opened again within 30 minutes shows at once, with no request to this server or to Reddit. It is an experimental setting, so check it on every Next.js upgrade. `'use cache: private'` was tried and was no better.
+
+What clears or updates a kept page:
+
+- `refresh()` in a Server Action clears every kept page. Any action that changes a list, a comment, a post, a custom feed or a setting calls it once the change is accepted, and an action that sets a cookie clears them too. `createPost` calls it even though its form opens a ready post with a page load: a reader who left the form before Reddit answered gets no page load. The exceptions are next.
+- Votes, saves, hides, follows, reports and post deletes don't clear pages, because one vote would then cost every page. `components/islands/kept.tsx` keeps the confirmed value in browser memory. A vote, save, hide or report wins until a newer server render. A list under a post opened over it leaves out a post hidden or reported there once the post closes, or once Reddit confirms it after that (`post-card-host.tsx`). A follow or a delete lasts until the next full page load. `/saved` and the profile's Saved tab also read their list again on arrival, and on return from a post opened over them (`use-return-from-post.ts`), when a save changed, or once Reddit accepts a save that was still on its way on arrival or return. On return, a list with pages appended to it is left as it is, so the reader keeps their place.
+- A pull to refresh reads its section again. What it drew stays when the reader comes back, until a newer server render (ADR 0006).
+- A section that showed a Reddit error asks for the page again on the next visit, once any rate limit has ended (`use-reload-on-return.ts`). A community refused as private, banned or gold only is an answer, not an error: it stays kept for 30 minutes, or until a full page load or anything else that clears kept pages. A quarantined one asks again on the next visit, since the reader can opt in on reddit.com, and so does an `unknown` reason, which can pass.
+- When the reader signs in, signs out or switches accounts, other open tabs reload (`reader-watch.tsx`, `lib/browser/reader.ts`). Each tab compares the username it was drawn for with the one in `localStorage`, when that changes and when the tab wakes. `BroadcastChannel` was the first idea, but a suspended phone tab misses its messages.
+
+Search and filter boxes use `next/form`, since a page load drops everything the browser keeps.
+
+The catch: a kept page can be 30 minutes behind Reddit until a pull to refresh. Next.js keeps three routes mounted, so a page left three or more pages ago is drawn again from what the browser holds and can flash its skeleton for about 0.3 seconds, with no request.
+
 `tests/unit/reddit/page-requests.test.ts` fails when a repeat visit to a main page makes more or fewer requests to Reddit than its target.
 
 ## Consequences
@@ -37,3 +51,5 @@ Added 2026-12-22: on a phone, the server still reads for panels hidden under 768
 - A client component or CSS module a Server Action renders first must also be imported by the page.
 - Review flags new Reddit calls per render, per poll, or per list item.
 - Revisit the 10 second cache and the hover card limits if the budget changes.
+- A new Server Action that changes what a page shows calls `refresh()` after Reddit accepts, or records the change in `kept.tsx`. Otherwise a visited page shows the old state for up to 30 minutes.
+- In-app links and forms go through the router. A plain page load drops every kept page.

@@ -25,7 +25,7 @@ const STATES: Record<VoteDirection, VoteState> = { 1: 'up', 0: 'none', '-1': 'do
  * message when Reddit refuses it. Without JavaScript the arrows post the form.
  */
 export function Vote({ fullname, likes, score, hideScore, disabled, place = 'post' }: VoteProps) {
-  const { view, formProps } = useVote({ likes, score })
+  const { view, formProps } = useVote(fullname, { likes, score })
   const Control = place === 'comment' ? VoteComment : VotePost
 
   return (

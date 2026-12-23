@@ -1,10 +1,12 @@
 'use client'
 
 import type { Route } from 'next'
+import Form from 'next/form'
 import Link from 'next/link'
-import { useState } from 'react'
+import { useEffect, useRef } from 'react'
 
 import { Icon } from '@/components/design/ui/icon'
+import { blurOnCoarsePointer } from '@/lib/browser/blur-on-coarse-pointer'
 
 import styles from './filter-box.module.css'
 
@@ -31,9 +33,10 @@ interface FilterBoxProps {
 }
 
 /**
- * A bordered 8px box with a search icon, for filtering a list on the page. It is a plain GET form
- * in a `search` landmark, so Enter submits it without script, unless `onValueChange` takes the
- * text instead. The caller owns what the text filters.
+ * A bordered 8px box with a search icon, for filtering a list on the page. It filters inside the
+ * app through the router, and without script it is a plain GET form in a `search` landmark, so
+ * Enter submits it, unless `onValueChange` takes the text instead. The caller owns what the text
+ * filters.
  *
  * @summary a bordered filter field with a search icon and a Clear filter link
  */
@@ -47,14 +50,26 @@ export function FilterBox({
   placeholder,
   value,
 }: FilterBoxProps) {
-  // An edited field ignores a new `defaultValue`, so a cleared filter draws a new one. Any other
-  // change keeps the field, with its focus and what was typed.
-  const [last, setLast] = useState(value)
-  const [cleared, setCleared] = useState(0)
-  if (last !== value) {
-    setLast(value)
-    if (!value && !onValueChange) setCleared(cleared + 1)
+  const field = useRef<HTMLInputElement>(null)
+  const sent = useRef<string | null>(null)
+  const last = useRef(value ?? '')
+
+  // The field is uncontrolled, so a changed value sets its text, unless it is the text just sent:
+  // the reader may have typed more by then, and that stays. An effect also runs on load and when
+  // a hidden page shows again, so the value is compared with the last one.
+  useEffect(() => {
+    const text = value ?? ''
+    if (text === last.current) return
+    last.current = text
+    if (!onValueChange && field.current && text !== sent.current) field.current.value = text
+    sent.current = null
+  }, [value, onValueChange])
+
+  function submit() {
+    if (field.current) sent.current = field.current.value.trim()
+    blurOnCoarsePointer(field.current)
   }
+
   let clear = null
   if (value && onValueChange) {
     clear = (
@@ -90,9 +105,9 @@ export function FilterBox({
         autoCorrect="off"
         className={styles.input}
         enterKeyHint="search"
-        key={cleared}
         name={onValueChange ? undefined : name}
         placeholder={placeholder}
+        ref={field}
         spellCheck={false}
         type="search"
         {...(onValueChange
@@ -116,12 +131,12 @@ export function FilterBox({
 
   return (
     <search className={styles.root}>
-      <form action={action} method="get">
+      <Form action={(action ?? '') as Route} onSubmit={submit}>
         {Object.entries(fields ?? {}).map(([key, text]) => (
           <input key={key} name={key} type="hidden" value={text} />
         ))}
         {box}
-      </form>
+      </Form>
     </search>
   )
 }

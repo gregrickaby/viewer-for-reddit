@@ -8,6 +8,8 @@ vi.mock('next/font/google', () => ({
   Reddit_Mono: () => ({ variable: 'font-mono-var' }),
   Reddit_Sans: () => ({ variable: 'font-sans-var' }),
 }))
+// The landing page asks who is reading, to tell the reader's other tabs.
+vi.mock('@/lib/auth/session', () => ({ getUsername: vi.fn(async () => null) }))
 
 const { default: LandingPage, metadata: landingMetadata } = await import('@/app/(public)/page')
 const { JsonLd } = await import('@/components/site/json-ld')

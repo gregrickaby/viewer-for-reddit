@@ -25,6 +25,7 @@ vi.mock('next/navigation', () => ({
   redirect: vi.fn(),
   notFound: vi.fn(),
   unstable_rethrow: vi.fn(),
+  useRouter: () => ({ refresh: vi.fn() }),
 }))
 
 const { ActiveSection } = await import('@/components/feed/active-section')

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -26,6 +27,11 @@ vi.mock('@/lib/reddit/multis', () => ({
     return state.multi
   }),
 }))
+vi.mock('@/components/islands/reload-on-return', () => ({
+  ReloadOnReturn: ({ children }: { children: ReactNode }) => (
+    <div data-asks-again="">{children}</div>
+  ),
+}))
 vi.mock('@/app/actions/multis', () => ({
   createMultiForm: vi.fn(),
   updateMultiForm: vi.fn(),
@@ -42,6 +48,7 @@ vi.mock('next/navigation', () => ({
     throw new Error('NEXT_NOT_FOUND')
   }),
   unstable_rethrow: vi.fn(),
+  useRouter: () => ({ refresh: vi.fn() }),
 }))
 
 const { AddToMultiMenu } = await import('@/components/multi/add-to-multi-menu')
@@ -205,6 +212,16 @@ describe('/multis/[multi]', () => {
     expect(out).not.toContain('From your subscriptions')
     expect(warn).toHaveBeenCalledTimes(1)
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('read failed'), { error: 'Error' })
+  })
+
+  it.each([
+    ['unknown', true],
+    ['private', false],
+  ] as const)('asks again on return after a %s refusal: %s', async (reason, asks) => {
+    state.multiError = new errors.RedditForbiddenError(reason)
+    const out = await render()
+    expect(out).toContain('Reddit won&#x27;t let you edit this custom feed')
+    expect(out.includes('data-asks-again')).toBe(asks)
   })
 
   it("refuses multis the viewer can't edit, and 404s missing ones", async () => {

@@ -1,4 +1,5 @@
 import type * as Navigation from 'next/navigation'
+import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { sample } from '@/tests/helpers/fixtures'
@@ -52,6 +53,11 @@ vi.mock('@/lib/auth/session', () => ({
   requireAuth: vi.fn(async () => ({ accessToken: 'tok', username: world.viewer })),
   getUsername: vi.fn(async () => world.viewer),
   SessionUnavailableError: class extends Error {},
+}))
+vi.mock('@/components/islands/reload-on-return', () => ({
+  ReloadOnReturn: ({ children }: { children: ReactNode }) => (
+    <div data-asks-again="">{children}</div>
+  ),
 }))
 vi.mock('@/app/actions/settings', () => ({ setFeedView: vi.fn() }))
 vi.mock('@/app/actions/subscriptions', () => ({ setSubscription: vi.fn() }))
@@ -258,6 +264,21 @@ describe('Reddit reads per tab', () => {
     await renderProfile({ tab: 'saved' })
 
     expect(paths().toSorted()).toEqual(['/user/Fernfan/saved', '/user/fernfan/about'].toSorted())
+  })
+})
+
+describe('a refused profile list', () => {
+  it.each([
+    ['submitted', 'unknown', true],
+    ['saved', 'unknown', true],
+    ['saved', 'quarantined', true],
+    ['saved', 'private', false],
+  ] as const)('on %s, asks again after a %s refusal: %s', async (tab, reason, asks) => {
+    const { RedditForbiddenError } = await import('@/lib/reddit/errors')
+    world.viewer = 'Fernfan'
+    world[tab === 'saved' ? 'saved' : 'activity'] = new RedditForbiddenError(reason)
+    const out = await renderProfile({ tab })
+    expect(out.includes('data-asks-again')).toBe(asks)
   })
 })
 

@@ -164,3 +164,26 @@ describe('search box scoped to a community', () => {
     expect(screen.queryByRole('button', { name: /Remove r\// })).toBeNull()
   })
 })
+
+describe('sending the search', () => {
+  function send(coarse: boolean) {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(pointer: coarse)' && coarse,
+    }))
+    const { container } = render(<SearchBox action="/search" />)
+    const input = screen.getByRole('searchbox')
+    input.focus()
+    fireEvent.submit(container.querySelector('form')!)
+    return input
+  }
+
+  it('blurs the field on a coarse pointer', () => {
+    const input = send(true)
+    expect(document.activeElement).not.toBe(input)
+  })
+
+  it('keeps focus in the field on a fine pointer', () => {
+    const input = send(false)
+    expect(document.activeElement).toBe(input)
+  })
+})

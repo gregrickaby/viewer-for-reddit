@@ -22,6 +22,8 @@ interface Fixtures {
     control(options: {
       delayMs?: number
       failNext?: number
+      /** Fail reads of paths ending with this, such as `/saved`, until the next call. */
+      failRead?: string
       /** Repeat the front page's samples this many times, for a feed many pages deep. */
       feedCopies?: number
       /** Make the front page's first post the signed-in reader's. */

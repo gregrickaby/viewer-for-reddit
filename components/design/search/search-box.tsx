@@ -1,5 +1,7 @@
 'use client'
 
+import type { Route } from 'next'
+import Form from 'next/form'
 import {
   useEffect,
   useId,
@@ -19,6 +21,7 @@ import {
   type SearchSuggestion,
 } from '@/components/design/search/search-suggestions'
 import { Icon } from '@/components/design/ui/icon'
+import { blurOnCoarsePointer } from '@/lib/browser/blur-on-coarse-pointer'
 
 import styles from './search-box.module.css'
 
@@ -57,11 +60,11 @@ function countText(count: number) {
 }
 
 /**
- * A gray pill search field with a Clear button. It is a plain GET form, so it works without
- * script, and the field is uncontrolled: text typed before the script loads stays, and the
- * browser restores it on Back. Clear shows through CSS while the field has text, and not at all
- * without script. It only displays: the page owns the address and what a search does with the
- * text.
+ * A gray pill search field with a Clear button. It searches inside the app through the router,
+ * and is a plain GET form without script. The field is uncontrolled: text typed before the script
+ * loads stays, and the browser restores it on Back. Clear shows through CSS while the field has
+ * text, and not at all without script. It only displays: the page owns the address and what a
+ * search does with the text.
  *
  * With `suggestions` it is a combobox: a list under the field with a "Search for" row and the
  * communities the page passes, from 768px an overlay that never pushes the page down. Focus stays
@@ -160,6 +163,11 @@ export function SearchBox({
   function close() {
     setOpen(false)
     setMarked(null)
+  }
+
+  function submit() {
+    close()
+    blurOnCoarsePointer(input.current)
   }
 
   // Text typed before the script loaded, or restored on Back, is in the field already. A hidden
@@ -280,15 +288,14 @@ export function SearchBox({
       }}
       ref={root}
     >
-      <form
-        action={action}
+      <Form
+        action={action as Route}
         className={scope ? `${styles.pill} ${styles.scoped}` : styles.pill}
-        method="get"
         onReset={() => {
           clearTimeout(resetTimer.current)
           resetTimer.current = setTimeout(afterReset)
         }}
-        onSubmit={close}
+        onSubmit={submit}
         ref={form}
       >
         {logo ? (
@@ -354,7 +361,7 @@ export function SearchBox({
           <Icon name="close" size={16} />
         </button>
         {children}
-      </form>
+      </Form>
       {shown ? (
         <div className={styles.sheet}>
           <SearchSuggestions

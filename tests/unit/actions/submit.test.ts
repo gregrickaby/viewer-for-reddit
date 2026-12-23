@@ -8,6 +8,10 @@ vi.mock('next/headers', () => ({
 }))
 const redirect = vi.fn()
 vi.mock('next/navigation', () => ({ redirect, unstable_rethrow: vi.fn() }))
+const refresh = vi.fn()
+vi.mock('next/cache', () => ({ refresh }))
+const waitForPost = vi.fn()
+vi.mock('@/lib/reddit/processing', () => ({ waitForPost }))
 const getUsername = vi.fn(async (): Promise<string | null> => 'spez')
 vi.mock('@/lib/auth/session', () => ({
   getUsername,
@@ -18,6 +22,7 @@ vi.mock('@/lib/auth/session', () => ({
 const { createPost } = await import('@/app/actions/submit')
 const { requireAuth } = await import('@/lib/auth/session')
 const { forgetSentPosts } = await import('@/lib/actions/sent-posts')
+const { sealUpload } = await import('@/lib/reddit/uploads')
 const { RedditRateLimitError, RedditTimeoutError } = await import('@/lib/reddit/errors')
 
 const form = (values: Record<string, string>) => {
@@ -35,6 +40,8 @@ const post = (more: Record<string, string> = {}) =>
 beforeEach(() => {
   redditFetch.mockReset().mockResolvedValue(ok)
   redirect.mockClear()
+  refresh.mockClear()
+  waitForPost.mockReset()
   getUsername.mockResolvedValue('spez')
   posted.scripted = true
 })
@@ -72,6 +79,31 @@ describe('createPost', () => {
     posted.scripted = false
     await createPost(null, post())
     expect(redirect).toHaveBeenCalledWith('/r/pics/comments/new1')
+  })
+
+  it('refreshes visited pages after a scripted success', async () => {
+    await createPost(null, post())
+    expect(refresh).toHaveBeenCalledOnce()
+  })
+
+  it('refreshes visited pages while a media post is still processing', async () => {
+    redditFetch.mockResolvedValueOnce({
+      json: { errors: [], data: { websocket_url: 'wss://x.redditmedia.com/1' } },
+    })
+    waitForPost.mockResolvedValueOnce(null)
+    const asset = await sealUpload({
+      username: 'spez',
+      kind: 'image',
+      assetId: 'a1',
+      url: 'https://bucket/a1',
+    })
+    const state = await createPost(null, post({ kind: 'media', asset }))
+    expect(state).toEqual({
+      ok: true,
+      href: '/user/spez?tab=submitted',
+      processing: true,
+    })
+    expect(refresh).toHaveBeenCalledOnce()
   })
 
   it.each([

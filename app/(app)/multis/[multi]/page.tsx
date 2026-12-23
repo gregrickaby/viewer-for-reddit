@@ -13,7 +13,7 @@ import { ListRowSkeleton } from '@/components/design/ui/list-row-skeleton'
 import { TextField } from '@/components/design/ui/text-field'
 import styles from '@/components/feed/listing-feed.module.css'
 import { ListingBackLink, ListingTitle } from '@/components/feed/listing-heading'
-import { readFailure } from '@/components/feed/read-failure'
+import { readFailure, refused } from '@/components/feed/read-failure'
 import { ActionForm } from '@/components/islands/action-form'
 import { FeedError } from '@/components/islands/feed-error'
 import { FeedMemberButton } from '@/components/islands/feed-member-toggle'
@@ -59,10 +59,11 @@ async function Editor({ params }: Pick<Props, 'params'>) {
     multi = await getMulti(name)
   } catch (error) {
     if (!(error instanceof RedditForbiddenError)) return readFailure(error)
-    return (
+    return refused(
+      error.reason,
       <EmptyState title="Reddit won't let you edit this custom feed">
         Only the person who made a custom feed can change it.
-      </EmptyState>
+      </EmptyState>,
     )
   }
   const subscriptions = await optionalRead<SubredditView[]>(

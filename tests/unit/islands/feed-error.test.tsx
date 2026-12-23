@@ -6,6 +6,7 @@ import { FeedError } from '@/components/islands/feed-error'
 
 const { addNextjsError } = vi.hoisted(() => ({ addNextjsError: vi.fn() }))
 vi.mock('@datadog/browser-rum-nextjs', () => ({ addNextjsError }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
 
 afterEach(cleanup)
 

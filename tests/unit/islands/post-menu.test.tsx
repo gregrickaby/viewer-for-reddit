@@ -51,6 +51,7 @@ const { PostCardHost } = await import('@/components/islands/post-card-host')
 const { PostMenu } = await import('@/components/islands/post-menu')
 const { Save } = await import('@/components/islands/save')
 const { Vote } = await import('@/components/islands/vote')
+const { forgetKept } = await import('@/components/islands/kept')
 
 const ok: Result = { ok: true, data: {} }
 const failure: Result = { ok: false, error: { code: 'REDDIT', message: 'Reddit said no.' } }
@@ -79,6 +80,8 @@ it("names the post in the menu button's accessible name", () => {
 })
 
 beforeEach(() => {
+  // These tests share fullnames, and what Reddit confirmed is kept for the life of the tab.
+  forgetKept()
   for (const list of Object.values(calls)) list.length = 0
   for (const mock of [setHidden, setFollowed, report, toast]) mock.mockClear()
   // happy-dom has no popover API: record what the host asks of it.

@@ -1,6 +1,7 @@
 'use server'
 
 import type { Route } from 'next'
+import { refresh } from 'next/cache'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import * as z from 'zod'
@@ -269,6 +270,7 @@ export async function createPost(_: PostFormState, formData: FormData): Promise<
     return fail(reason ? { ...result.error, message: sentence(reason) } : result.error, refusal)
   }
 
+  refresh()
   if (!scripted) redirect(result.data.href as Route)
   return { ok: true, ...result.data }
 }

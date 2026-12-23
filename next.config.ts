@@ -36,6 +36,8 @@ const nextConfig: NextConfig = {
     turbopackRustReactCompiler: true,
     // Retries navigations, prefetches, and Server Actions after a dropped connection.
     useOffline: true,
+    // The browser reuses a visited page for 30 minutes, and refresh() clears them.
+    staleTimes: { dynamic: 1800 },
     serverActions: {
       // Comments cap at 10k characters; nothing else we submit is large.
       bodySizeLimit: '100kb',

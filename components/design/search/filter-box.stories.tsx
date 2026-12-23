@@ -46,7 +46,7 @@ export const Empty = meta.story({
     await expect(getComputedStyle(field).color).toBe(TEXT_2)
     await expect(canvasElement.querySelector('search')).not.toBeNull()
     const form = canvasElement.querySelector('form')!
-    await expect(form).toHaveAttribute('method', 'get')
+    await expect(form.method).toBe('get')
     await expect(form).toHaveAttribute('action', '/subreddits')
     await expect(canvasElement.querySelector('input[type="hidden"][name="tab"]')).toHaveValue(
       'communities',

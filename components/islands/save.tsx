@@ -11,7 +11,7 @@ import styles from './form.module.css'
  * Without JavaScript it posts the form.
  */
 export function Save({ fullname, saved }: { fullname: string; saved: boolean }) {
-  const { view, formProps } = useSave(saved)
+  const { view, formProps } = useSave(fullname, saved)
   const label = view ? 'Saved' : 'Save'
 
   return (

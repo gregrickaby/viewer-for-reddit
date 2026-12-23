@@ -16,6 +16,7 @@ import { AppBottomBar } from '@/components/shell/app-bottom-bar'
 import { AppHeader } from '@/components/shell/app-header'
 import { AppSidebar } from '@/components/shell/app-sidebar'
 import { AppUpdaterGate } from '@/components/shell/app-updater-gate'
+import { ShellReader } from '@/components/shell/current-reader'
 import { SidebarMore } from '@/components/shell/sidebar-more'
 
 import styles from './layout.module.css'
@@ -66,6 +67,9 @@ export default function AppLayout({ children, post }: LayoutProps<'/'>) {
         <PullToRefresh />
       </Suspense>
       <PressAndHold />
+      <Suspense fallback={null}>
+        <ShellReader />
+      </Suspense>
     </div>
   )
 }

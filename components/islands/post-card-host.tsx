@@ -5,9 +5,10 @@ import {
   startTransition,
   useContext,
   useEffect,
+  useEffectEvent,
+  useLayoutEffect,
   useRef,
   useState,
-  useSyncExternalStore,
   type FormEvent,
   type ReactNode,
 } from 'react'
@@ -17,12 +18,19 @@ import { HiddenPost } from '@/components/design/post/hidden-post'
 import { SignInAgainPanel } from '@/components/design/shell/sign-in-again-panel'
 import { ReportPanel } from '@/components/design/ui/report-panel'
 import { unreachable } from '@/components/islands/hooks/use-enhanced-form'
-import { KeptContext } from '@/components/islands/hooks/use-kept'
 import { useToggleQueue } from '@/components/islands/hooks/use-toggle-queue'
+import {
+  forget,
+  keep,
+  keptSince,
+  Rendered,
+  useKept,
+  useRenderedAt,
+} from '@/components/islands/kept'
+import { useUnderPost } from '@/components/islands/post-open'
 import { toast } from '@/lib/browser/toasts'
 import { SITE_REPORT_REASONS } from '@/lib/report-reasons'
 
-import { isPostDeleted, markPostDeleted, subscribeDeletedPosts } from './deleted-posts'
 import { focusAfterRow } from './focus-after-row'
 import { trackWrite } from './writes-in-flight'
 
@@ -79,8 +87,13 @@ function isOpen(id: string): boolean {
  * own thank-you with it. The card's controls reach it through `usePostActions`. A panel is
  * mounted only once it is asked for, and again only after it closes.
  *
- * The Follow state always starts as not followed: after a reload, a followed post offers
+ * The server doesn't say whether a post is followed: after a reload, a followed post offers
  * "Follow post" again.
+ *
+ * A post hidden or reported since this page was rendered is left out when the reader comes back
+ * to a list, the way a deleted one is. That includes coming back from a post opened over the list,
+ * even if Reddit confirms the change after that. A list's own "Post hidden" row stays until the
+ * list is mounted again. On the post page, coming back shows the post.
  *
  * A deleted post draws nothing but the post page's back link, wherever its card is.
  *
@@ -100,24 +113,18 @@ export function PostCardHost({
   /** The post's id, which the panels' ids are built from. */
   id: string
 }) {
+  const since = useRenderedAt(children)
+  const hiddenNow = () => keptSince('hidden', fullname, since) ?? false
   const [view, setView] = useState<'card' | 'hidden'>('card')
+  const [leftOut, setLeftOut] = useState(() => !back && hiddenNow())
   const [undoing, setUndoing] = useState(false)
   const [undoError, setUndoError] = useState<string | null>(null)
-  const [following, setFollowing] = useState(false)
+  /** The Follow state asked for, while Reddit has yet to answer. */
+  const [wanted, setWanted] = useState<boolean | null>(null)
+  const followed = useKept('followed', fullname, 0) ?? false
+  const following = wanted ?? followed
   const [panel, setPanel] = useState<Panel | null>(null)
-  /** The card's vote and save, so Undo brings them back with the card. */
-  const kept = useState<Record<string, unknown>>({})
-  const [drawn, setDrawn] = useState(children)
-  // Only a new server render brings new children (Undo doesn't), and its values win.
-  if (drawn !== children) {
-    setDrawn(children)
-    kept[1]({})
-  }
-  const gone = useSyncExternalStore(
-    subscribeDeletedPosts,
-    () => isPostDeleted(fullname),
-    () => false,
-  )
+  const gone = useKept('deleted', fullname, 0) ?? false
 
   const root = useRef<HTMLDivElement>(null)
   const panelNow = useRef<Panel | null>(null)
@@ -125,6 +132,7 @@ export function PostCardHost({
   /** Set by a press of Hide or Undo, so focus follows it once the card or the row is drawn. */
   const moveFocus = useRef(false)
   const reporting = useRef(false)
+  const hiding = useRef(false)
 
   const reportId = `report-${id}`
   const hideId = `hide-${id}`
@@ -140,8 +148,19 @@ export function PostCardHost({
   }
 
   const hideQueue = useToggleQueue(false, {
-    send: (target) => setHidden(form({ id: fullname, hidden: String(target) })),
-    onBusy: () => {},
+    // Kept from the answer, which arrives whether or not the card is still on screen.
+    send: async (target) => {
+      const result = await setHidden(form({ id: fullname, hidden: String(target) }))
+      if (result.ok) {
+        if (target) keep('hidden', fullname, true)
+        else forget('hidden', fullname)
+      }
+      return result
+    },
+    known: hiddenNow,
+    onBusy: (busy) => {
+      hiding.current = busy
+    },
     onFailure: ({ target, error }) => {
       if (error.code === 'SCOPE') show({ kind: 'hide', signInHref: signInHref() })
       else if (target) {
@@ -157,13 +176,15 @@ export function PostCardHost({
   })
 
   const followQueue = useToggleQueue(false, {
-    send: (target) => setFollowed(form({ id: fullname, followed: String(target) })),
-    onBusy: () => {},
-    onFailure: ({ error, confirmed }) => {
-      setFollowing(confirmed)
-      toast({ tone: 'error', message: error.message })
+    send: async (target) => {
+      const result = await setFollowed(form({ id: fullname, followed: String(target) }))
+      if (result.ok) keep('followed', fullname, target)
+      return result
     },
-    onSettled: setFollowing,
+    known: () => keptSince('followed', fullname, 0) ?? false,
+    onBusy: () => {},
+    onFailure: ({ error }) => toast({ tone: 'error', message: error.message }),
+    onSettled: () => setWanted(null),
   })
 
   function hide() {
@@ -181,12 +202,13 @@ export function PostCardHost({
     moveFocus.current = true
     setUndoError(null)
     setUndoing(true)
-    hideQueue.request(false)
+    // The row is only there while Reddit has the post hidden, whatever this render knows.
+    hideQueue.request(false, true)
   }
 
   function toggleFollow() {
     const next = !following
-    setFollowing(next)
+    setWanted(next)
     followQueue.request(next)
   }
 
@@ -210,6 +232,7 @@ export function PostCardHost({
       let result
       try {
         result = await trackWrite(report(formData)).catch(unreachable<void>)
+        if (result.ok) keep('hidden', fullname, true)
       } finally {
         reporting.current = false
       }
@@ -247,7 +270,7 @@ export function PostCardHost({
     // On the post page the back link leaves, to where the reader came from or else the community.
     if (back) root.current?.querySelector<HTMLElement>('nav[aria-label="Breadcrumb"] a')?.click()
     else focusAfterRow(root.current)
-    markPostDeleted(fullname)
+    keep('deleted', fullname, true)
   }
 
   /*
@@ -265,6 +288,32 @@ export function PostCardHost({
       submitReport(new FormData(target))
     }
   }
+
+  // Runs when the page is mounted, and again when the reader comes back to it.
+  const arrive = useEffectEvent(() => {
+    if (hiding.current) return
+    showView('card')
+    setLeftOut(!back && hiddenNow())
+  })
+  useLayoutEffect(() => arrive(), [])
+
+  /*
+   * A list stays mounted under an opened post, so it looks again when the post closes, and when
+   * Reddit confirms a hide or report after that. This card's own hide or report keeps its row:
+   * it sets the view in the same tick as it records the change.
+   */
+  const under = useUnderPost()
+  const recorded = useKept('hidden', fullname, since)
+  const look = useEffectEvent(() => {
+    if (hiding.current || viewNow.current === 'hidden') return
+    const leaves = !back && hiddenNow()
+    // Focus the card holds, such as the link that opened the post, would fall to the page's top.
+    if (leaves && root.current?.contains(document.activeElement)) focusAfterRow(root.current)
+    setLeftOut(leaves)
+  })
+  useEffect(() => {
+    if (!under) look()
+  }, [under, recorded])
 
   // Focus follows a press of Hide or Undo: Undo when the card goes, the "..." button when it returns.
   useEffect(() => {
@@ -309,11 +358,11 @@ export function PostCardHost({
   return (
     <PostActionsContext value={actions}>
       <div onSubmit={onSubmit} ref={root}>
-        {gone ? (
+        {gone || leftOut ? (
           // Lists collapse the row this is in.
           <div data-post-deleted="">{back}</div>
         ) : view === 'card' ? (
-          <KeptContext value={kept}>{children}</KeptContext>
+          <Rendered from={children}>{children}</Rendered>
         ) : (
           <div data-hidden-post="">
             {back}

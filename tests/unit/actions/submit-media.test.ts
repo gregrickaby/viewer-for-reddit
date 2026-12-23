@@ -8,6 +8,8 @@ vi.mock('next/headers', () => ({
 }))
 const redirect = vi.fn()
 vi.mock('next/navigation', () => ({ redirect, unstable_rethrow: vi.fn() }))
+const refresh = vi.fn()
+vi.mock('next/cache', () => ({ refresh }))
 const getUsername = vi.fn(async (): Promise<string | null> => 'spez')
 vi.mock('@/lib/auth/session', () => ({
   getUsername,

@@ -1,7 +1,10 @@
+import type { ReactNode } from 'react'
+
 import { RateLimitedPanel } from '@/components/errors/rate-limited-panel'
 import { ForbiddenPanel } from '@/components/feed/forbidden-panel'
+import { ReloadOnReturn } from '@/components/islands/reload-on-return'
 import { logger } from '@/lib/logger'
-import { RedditRateLimitError } from '@/lib/reddit/errors'
+import { RedditRateLimitError, type ForbiddenReason } from '@/lib/reddit/errors'
 import { handleReadError } from '@/lib/reddit/read-errors'
 
 /**
@@ -12,7 +15,21 @@ export function rateLimited(error: RedditRateLimitError) {
   logger.warn('[reddit:rate-limit] read drawn as rate limited', {
     resetSeconds: error.resetSeconds,
   })
-  return <RateLimitedPanel endsAt={error.endsAt} seconds={error.resetSeconds} />
+  return (
+    <ReloadOnReturn endsAt={error.endsAt}>
+      <RateLimitedPanel endsAt={error.endsAt} seconds={error.resetSeconds} />
+    </ReloadOnReturn>
+  )
+}
+
+/**
+ * A refusal's panel, asked for again on return when the answer can change: the reader can opt in
+ * to a quarantined community on reddit.com, and an unknown reason can pass. The other reasons are
+ * Reddit's answer, and asking again would drop every kept page.
+ */
+export function refused(reason: ForbiddenReason, panel: ReactNode) {
+  const canPass = reason === 'quarantined' || reason === 'unknown'
+  return canPass ? <ReloadOnReturn>{panel}</ReloadOnReturn> : panel
 }
 
 /**
@@ -22,5 +39,6 @@ export function rateLimited(error: RedditRateLimitError) {
  */
 export function readFailure(error: unknown, community?: string) {
   if (error instanceof RedditRateLimitError) return rateLimited(error)
-  return <ForbiddenPanel community={community} reason={handleReadError(error)} />
+  const reason = handleReadError(error)
+  return refused(reason, <ForbiddenPanel community={community} reason={reason} />)
 }

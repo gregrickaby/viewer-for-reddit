@@ -3,7 +3,7 @@ import { CommunityPicker } from '@/components/design/post/community-picker'
 import { EmptyState } from '@/components/design/ui/empty-state'
 import { FormattedText } from '@/components/design/ui/formatted-text'
 import { REFUSALS } from '@/components/errors/refusals'
-import { rateLimited } from '@/components/feed/read-failure'
+import { rateLimited, refused } from '@/components/feed/read-failure'
 import { PostForm } from '@/components/islands/post-form'
 import { RedditHtml } from '@/components/reddit-html'
 import { getUsername } from '@/lib/auth/session'
@@ -60,11 +60,13 @@ export async function SubmitTo({ name }: { name: string }) {
     community = await getPostingCommunity(name)
   } catch (error) {
     if (error instanceof RedditRateLimitError) return rateLimited(error)
-    const refusal = REFUSALS[handleReadError(error)]
-    return (
+    const reason = handleReadError(error)
+    const refusal = REFUSALS[reason]
+    return refused(
+      reason,
       <EmptyState headingLevel={1} title={`You can't post in ${communityName(name)}`}>
         {refusal ? `This community is ${refusal.label.toLowerCase()}.` : "Reddit doesn't allow it."}
-      </EmptyState>
+      </EmptyState>,
     )
   }
   const { blurNsfw } = await getSettings()

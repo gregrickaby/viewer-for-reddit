@@ -141,7 +141,7 @@ export function communitySection(name: string): string {
 
 /**
  * Runs a write, then drops the sections it may have changed, whether or not it succeeded. One
- * the rate limit stopped changed nothing, and what is kept is all there is to show until then.
+ * the rate limit stopped changed nothing, and what is kept is all there is to show until the wait ends.
  */
 export async function forgetAfter<T>(
   username: string | null | undefined,
