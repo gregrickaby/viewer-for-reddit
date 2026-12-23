@@ -148,6 +148,13 @@ function writeText(texts: Map<Text, string>): void {
   for (const [node, text] of texts) if (node.isConnected) node.nodeValue = text
 }
 
+/** The text a detection reads. */
+function readText(article: Element): string {
+  return getTextNodes(getRegions(article))
+    .map((node) => node.nodeValue!.trim())
+    .join(' ')
+}
+
 function getLanguageName(tag: string): string {
   try {
     return new Intl.DisplayNames([navigator.language], { type: 'language' }).of(tag) ?? tag
@@ -178,9 +185,7 @@ async function detectSource(apis: Apis, text: string): Promise<string | null> {
 function getSource(apis: Apis, fullname: string, article: Element): Promise<string | null> {
   const saved = detections.get(fullname)
   if (saved?.found) return saved.source
-  const text = getTextNodes(getRegions(article))
-    .map((node) => node.nodeValue!.trim())
-    .join(' ')
+  const text = readText(article)
   if (saved?.length === text.length) return saved.source
   // Not kept: a refresh can bring the item enough text to check.
   if (text.length < MIN_CHARS) return Promise.resolve(null)
@@ -272,14 +277,29 @@ export function TranslateButton({ fullname }: { fullname: string }) {
     const article = ref.current?.closest('article')
     if (!apis || !article) return
     let active = true
-    const unwatch = watchNear(article, () => {
+    // Only for an item with too little text to check, until it gains enough.
+    let growth: MutationObserver | null = null
+    const check = (changes?: MutationRecord[]) => {
+      // Changes inside nested replies leave this item's own text as it was.
+      if (changes?.every(({ target }) => (target as Element).closest('article') !== article)) return
+      if (!detections.get(fullname)?.found && readText(article).length < MIN_CHARS) {
+        if (!growth) {
+          growth = new MutationObserver(check)
+          // Added nodes only, so a translation, which rewrites text in place, doesn't count.
+          growth.observe(article, { childList: true, subtree: true })
+        }
+        return
+      }
+      growth?.disconnect()
       void getSource(apis, fullname, article).then((found) => {
         if (active) setSource(found)
       })
-    })
+    }
+    const unwatch = watchNear(article, check)
     return () => {
       active = false
       unwatch()
+      growth?.disconnect()
     }
   }, [fullname])
 
@@ -353,14 +373,17 @@ export function TranslateButton({ fullname }: { fullname: string }) {
   useEffect(() => {
     const article = ref.current?.closest('article')
     if (!swapped || !article) return
-    const observer = new MutationObserver(() => {
+    const check = () => {
       const done = swap.current
       if (!done || isSameText(done.originals, article)) return
       // The new text isn't translated, so the rest goes back to the original to match it.
       writeText(done.originals)
       swap.current = null
       setPhase('idle')
-    })
+    }
+    // The text can have changed while the page was hidden, with nothing watching.
+    check()
+    const observer = new MutationObserver(check)
     observer.observe(article, { childList: true, subtree: true })
     return () => observer.disconnect()
   }, [swapped])

@@ -742,6 +742,84 @@ describe('TranslateButton', () => {
     expect(watch).not.toHaveBeenCalled()
   })
 
+  /** A post too short to check, with a place for a live update to add text. */
+  const shortPost = (button = true) => (
+    <article>
+      <h1 data-translate="">Ayuda</h1>
+      <div data-testid="body" />
+      {button ? <TranslateButton fullname="t3_short_post" /> : null}
+    </article>
+  )
+
+  const addText = (text: string) =>
+    act(async () => {
+      const region = document.createElement('div')
+      region.setAttribute('data-translate', '')
+      region.textContent = text
+      screen.getByTestId('body').append(region)
+    })
+
+  function spyOnDetect() {
+    const detect = vi.fn(async () => [{ detectedLanguage: 'en', confidence: 0.99 }])
+    vi.stubGlobal('LanguageDetector', {
+      availability: async () => 'available',
+      create: async () => ({ detect }),
+    })
+    return detect
+  }
+
+  it('keeps watching a short post that is still short after a change', async () => {
+    render(shortPost())
+    await nearViewport()
+    await addText('Hola')
+    await addText('¿Dónde está la biblioteca? Mira')
+    expect(screen.getByRole('button', { name: 'Translate' })).toBeTruthy()
+  })
+
+  it('stops watching once a short post is long enough to check', async () => {
+    const detect = spyOnDetect()
+    render(shortPost())
+    await nearViewport()
+    await addText('A long enough English body')
+    await addText('and one more line of it')
+    expect(detect).toHaveBeenCalledTimes(1)
+  })
+
+  it('stops watching a short post when the button goes away', async () => {
+    const detect = spyOnDetect()
+    const view = render(shortPost())
+    await nearViewport()
+    view.rerender(shortPost(false))
+    await addText('A long enough English body')
+    expect(detect).not.toHaveBeenCalled()
+  })
+
+  it('offers Translate when text is added straight under a short article', async () => {
+    const { container } = render(shortPost())
+    await nearViewport()
+    await act(async () => {
+      const region = document.createElement('div')
+      region.setAttribute('data-translate', '')
+      region.textContent = '¿Dónde está la biblioteca? Mira'
+      container.querySelector('article')!.append(region)
+    })
+    expect(screen.getByRole('button', { name: 'Translate' })).toBeTruthy()
+  })
+
+  it('keeps the button on an item that comes back with too little text to check', async () => {
+    const first = render(<Comment id="t1_shrunk" />)
+    await nearViewport()
+    first.unmount()
+    render(
+      <article>
+        <div data-translate="">Hola</div>
+        <TranslateButton fullname="t1_shrunk" />
+      </article>,
+    )
+    await nearViewport()
+    expect(screen.getByRole('button', { name: 'Translate' })).toBeTruthy()
+  })
+
   it('falls back to the language code when the browser cannot name it', async () => {
     detected = [{ detectedLanguage: 'xx-invalid-tag-!!', confidence: 0.99 }]
     render(<Comment />)
