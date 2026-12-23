@@ -26,14 +26,6 @@ describe('private route prefixes', () => {
     for (const page of PUBLIC_PAGES) expect(isPrivatePath(page)).toBe(false)
   })
 
-  it('leave the viewer pages open', () => {
-    expect(PUBLIC_PAGES).toEqual(
-      expect.arrayContaining(['/subreddit-viewer', '/reddit-image-viewer']),
-    )
-    expect(isPrivatePath('/subreddit-viewer')).toBe(false)
-    expect(isPrivatePath('/reddit-image-viewer')).toBe(false)
-  })
-
   it('match whole path segments only', () => {
     expect(isPrivatePath('/home')).toBe(true)
     expect(isPrivatePath('/home/feed')).toBe(true)

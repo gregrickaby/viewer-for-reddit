@@ -3,7 +3,7 @@ import type { Metadata } from 'next'
 import { SubredditViewerScreen } from '@/components/site/subreddit-viewer-screen'
 import { OPEN_GRAPH, TWITTER } from '@/lib/site'
 
-const title = 'Subreddit Viewer: Read Any Community Without Ads'
+const title = 'Subreddit Viewer: Read Subreddits Without Ads'
 const description =
   'Read subreddits without ads. Sort by Hot, New, Top, or Rising, search inside a community, and combine several into one feed. Free with a Reddit account.'
 

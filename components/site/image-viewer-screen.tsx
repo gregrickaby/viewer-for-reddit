@@ -24,7 +24,7 @@ const FEATURES = [
   {
     icon: 'live',
     title: 'Reddit videos',
-    text: 'Press play to watch, with sound if the video has it. You can change the speed and go full screen. On a larger screen, you can pick the quality too.',
+    text: 'Press play to watch, with sound if the video has it. You can change the speed and go full screen. With a mouse or trackpad, you can often pick the quality too.',
   },
   {
     icon: 'share',

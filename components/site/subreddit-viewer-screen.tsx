@@ -4,15 +4,13 @@ import { FactTiles } from '@/components/design/ui/fact-tiles'
 import { FeatureIcon } from '@/components/site/landing-icons'
 import site from '@/components/site/site.module.css'
 import { TopicScreen } from '@/components/site/topic-screen'
+import { STEPS as SITE_STEPS } from '@/lib/site'
 
 const STEPS = [
-  {
-    title: 'Sign in on Reddit',
-    text: 'Press the button, then approve access on reddit.com.',
-  },
+  SITE_STEPS[0],
   {
     title: 'Find a community',
-    text: "Type its name in the search box, or pick one you've joined from your Communities page.",
+    text: "Type its name in the search box, or pick one you've joined under Communities.",
   },
   {
     title: 'Pick a sort',
@@ -49,7 +47,7 @@ const FEATURES = [
   {
     icon: 'user',
     title: 'Check the rules',
-    text: "The sidebar shows the community's description and rules. You can join or leave from there too.",
+    text: "On a wide screen, the sidebar shows the community's rules. You can join or leave from the top of the community's page.",
   },
 ] as const
 
