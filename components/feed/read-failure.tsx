@@ -1,5 +1,6 @@
 import { RateLimitedPanel } from '@/components/errors/rate-limited-panel'
 import { ForbiddenPanel } from '@/components/feed/forbidden-panel'
+import { ReloadOnReturn } from '@/components/islands/reload-on-return'
 import { logger } from '@/lib/logger'
 import { RedditRateLimitError } from '@/lib/reddit/errors'
 import { handleReadError } from '@/lib/reddit/read-errors'
@@ -12,7 +13,11 @@ export function rateLimited(error: RedditRateLimitError) {
   logger.warn('[reddit:rate-limit] read drawn as rate limited', {
     resetSeconds: error.resetSeconds,
   })
-  return <RateLimitedPanel endsAt={error.endsAt} seconds={error.resetSeconds} />
+  return (
+    <ReloadOnReturn endsAt={error.endsAt}>
+      <RateLimitedPanel endsAt={error.endsAt} seconds={error.resetSeconds} />
+    </ReloadOnReturn>
+  )
 }
 
 /**
@@ -22,5 +27,9 @@ export function rateLimited(error: RedditRateLimitError) {
  */
 export function readFailure(error: unknown, community?: string) {
   if (error instanceof RedditRateLimitError) return rateLimited(error)
-  return <ForbiddenPanel community={community} reason={handleReadError(error)} />
+  return (
+    <ReloadOnReturn>
+      <ForbiddenPanel community={community} reason={handleReadError(error)} />
+    </ReloadOnReturn>
+  )
 }

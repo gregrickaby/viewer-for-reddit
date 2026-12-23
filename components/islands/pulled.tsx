@@ -21,8 +21,9 @@ interface Read {
 }
 
 /*
- * Reads of the saved items, by the server render they were made over, for when its page is
- * mounted again: the ones still on their way, and what the newest one drew.
+ * Reads asked for by a pull, by the server render they were made over, for when its page is
+ * mounted again: the reads of saved items still on their way, and what the newest read drew for
+ * any section.
  */
 const reading = new WeakMap<object, Read>()
 const redrawn = new WeakMap<object, { asked: number; node: ReactNode }>()
@@ -96,7 +97,8 @@ export function Pulled({ request, children }: Props) {
     const unsent = () => request.type === 'thread' && holdsDraft(inPost)
     const refused = { error: UNSENT, apply: () => {} }
     if (unsent()) return refused
-    const list = listsSaved(request) && typeof from === 'object' ? from : null
+    const drawn = typeof from === 'object' && from !== null ? from : null
+    const list = listsSaved(request) ? drawn : null
     let pending = join && list ? reading.get(list) : undefined
     if (!pending || savedSince(pending.asked)) {
       // What is read is as old as the asking: a change made while it was on its way is newer.
@@ -128,10 +130,10 @@ export function Pulled({ request, children }: Props) {
       error: result?.ok ? null : (result?.error.message ?? "Couldn't reach the server. Try again."),
       apply: () => {
         if (!result?.ok) return
-        if (list) {
+        if (drawn) {
           // A read asked for later may have answered first.
-          if ((redrawn.get(list)?.asked ?? 0) > asked) return
-          redrawn.set(list, { asked, node: result.data })
+          if ((redrawn.get(drawn)?.asked ?? 0) > asked) return
+          redrawn.set(drawn, { asked, node: result.data })
         }
         noteRendered(result.data, asked)
         setDrawn((now) =>

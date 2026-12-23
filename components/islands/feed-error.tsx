@@ -5,6 +5,7 @@ import { useEffect } from 'react'
 import { addNextjsError } from '@datadog/browser-rum-nextjs'
 
 import { SectionError } from '@/components/errors/section-error'
+import { useReloadOnReturn } from '@/components/islands/hooks/use-reload-on-return'
 
 /**
  * A feed-level error boundary: one failing section doesn't blank the page, and `retry()`
@@ -15,8 +16,9 @@ import { SectionError } from '@/components/errors/section-error'
  */
 function FeedErrorFallback(
   { headingLevel, title }: { headingLevel?: 1; title: string },
-  { error, retry }: ErrorInfo,
+  { error, reset, retry }: ErrorInfo,
 ) {
+  useReloadOnReturn(error instanceof Error ? error : null, { reset })
   useEffect(() => {
     if (error instanceof Error) addNextjsError(error)
   }, [error])

@@ -55,6 +55,7 @@ vi.mock('next/navigation', () => ({
   redirect: vi.fn(),
   notFound: vi.fn(),
   unstable_rethrow: vi.fn(),
+  useRouter: () => ({ refresh: vi.fn() }),
 }))
 
 const { LiveSection } = await import('@/components/live/live-section')

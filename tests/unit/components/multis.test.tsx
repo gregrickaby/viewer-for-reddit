@@ -42,6 +42,7 @@ vi.mock('next/navigation', () => ({
     throw new Error('NEXT_NOT_FOUND')
   }),
   unstable_rethrow: vi.fn(),
+  useRouter: () => ({ refresh: vi.fn() }),
 }))
 
 const { AddToMultiMenu } = await import('@/components/multi/add-to-multi-menu')

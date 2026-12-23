@@ -43,6 +43,7 @@ vi.mock('next/navigation', () => ({
   notFound: vi.fn(),
   unstable_rethrow: vi.fn(),
   usePathname: () => '/r/pics/comments/abc/a_great_post',
+  useRouter: () => ({ refresh: vi.fn() }),
 }))
 
 const { CommentTree } = await import('@/components/thread/comment-tree')
