@@ -528,9 +528,9 @@ export const TaglineRepeatsName = meta.story({
 })
 
 /**
- * A very long title wraps inside a 320px screen. Under it, a 21-character name wraps under
- * itself in two lines at most, two on a phone, and never pushes the actions off the edge. The
- * story viewports are 390px and up, so 320px is the one width they can't show on its own.
+ * A very long title wraps inside a 320px screen. Under it, a 21-character name takes two lines on
+ * a phone and at most two from 768px, and never pushes the actions off the edge. The 320px box is
+ * there because the smallest story viewport is 375px.
  *
  * @summary headers with a very long tagline and a long community name
  */
