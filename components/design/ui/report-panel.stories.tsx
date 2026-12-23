@@ -22,37 +22,14 @@ const meta = preview.meta({
       <ReportPanel {...args} />
     </ReportStage>
   ),
-  // Its props are a union, so the docs table takes its descriptions and types here.
   argTypes: {
-    id: {
-      description: "The panel's id, which the trigger points at, such as `report-abc123`.",
-      table: { type: { summary: 'string' } },
-    },
+    // The prop's own comment is on the form states only, so it leaves out `sign-in`.
     state: {
       description:
         'The form as it opens, the work running, the thank-you line, the form with a message, or a prompt to sign in again.',
-      table: { type: { summary: "'choosing' | 'sending' | 'sent' | 'failed' | 'sign-in'" } },
     },
-    siteRules: {
-      description: "Reddit's own rules. Required except with `sign-in`.",
-      table: { type: { summary: 'ReportReason[]' } },
-    },
-    chosen: {
-      description: 'The value of the reason picked so far. It stays picked after a failure.',
-      table: { type: { summary: 'string' } },
-    },
-    fields: {
-      description: "Hidden inputs for the form, such as the post's name.",
-      table: { type: { summary: 'ReactNode' } },
-    },
-    error: {
-      description: 'Says why sending failed, in a line over the buttons.',
-      table: { type: { summary: 'string' } },
-    },
-    signInHref: {
-      description: 'With `sign-in`: the sign-in address, kept as given.',
-      table: { type: { summary: 'string' } },
-    },
+    // The docs show it as optional, because `sign-in` takes no rules.
+    siteRules: { description: "Reddit's own rules. Required except with `sign-in`." },
   },
   tags: ['webkit'],
 })

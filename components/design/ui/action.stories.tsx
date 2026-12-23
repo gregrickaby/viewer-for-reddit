@@ -6,38 +6,9 @@ import { FORCED_STATES } from '@/components/design/story/pseudo-states'
 import { StateTable } from '@/components/design/story/state-table'
 import { Action } from '@/components/design/ui/action'
 
-/** Its props are a union, so the docs table takes its descriptions and types here. */
+// The docs would otherwise print every icon's name as the type.
 const argTypes = {
-  place: {
-    description:
-      "Filled gray on a post, plain on a comment, a round 40px button in the site header, and a round bordered 32px one on the sidebar's edge.",
-    table: { type: { summary: "'post' | 'comment' | 'header' | 'edge'" } },
-  },
-  icon: {
-    description: 'Which icon to draw. Leave it out for a text-only action, such as Translate.',
-    table: { type: { summary: 'IconName' } },
-  },
-  label: {
-    description:
-      'Text next to the icon, such as a count or `Save`. Without it, `aria-label` is required.',
-    table: { type: { summary: 'string' } },
-  },
-  'aria-label': {
-    description: 'The accessible name. Required when there is no visible label.',
-    table: { type: { summary: 'string' } },
-  },
-  href: {
-    description: "Makes the action a link, such as to a post's comments.",
-    table: { type: { summary: 'string' } },
-  },
-  transitionTypes: {
-    description: "A link only: the view transition types it starts, such as `['nav-forward']`.",
-    table: { type: { summary: 'string[]' } },
-  },
-  prefetch: {
-    description: "A link only: turns Next's prefetch off, for a link to the page it is on.",
-    table: { type: { summary: 'false' } },
-  },
+  icon: { table: { type: { summary: 'IconName' } } },
 }
 
 const HIDDEN = ['!dev', '!autodocs', '!manifest']

@@ -22,33 +22,20 @@ const meta = preview.meta({
         </div>
       ),
   ],
-  // Its props are a union, so the docs table takes its descriptions and types here.
   argTypes: {
+    // `label` and `aria-label` have no comment in the component, so these are their descriptions.
     label: {
       description: 'The visible label, inside the field. Without it, `aria-label` is required.',
-      table: { type: { summary: 'string' } },
     },
-    'aria-label': {
-      description: 'The accessible name of a field with no visible label.',
-      table: { type: { summary: 'string' } },
-    },
-    hint: {
-      description: 'Help shown under the field and read after its name. An error takes its place.',
-      table: { type: { summary: 'string' } },
-    },
-    error: {
-      description:
-        'Says what is wrong. The field gets a red ring, an icon goes with the message, and the field is marked invalid.',
-      table: { type: { summary: 'string' } },
-    },
+    'aria-label': { description: 'The accessible name of a field with no visible label.' },
+    // The docs would otherwise take the single-line comment, "One line. The default."
     multiline: {
       description:
         'Several lines: a textarea that grows with its text up to 10 lines, then scrolls.',
-      table: { type: { summary: 'boolean' } },
     },
+    // The prop's own comment leaves out the default.
     rows: {
       description: 'With `multiline`, the lines it shows when empty. It defaults to 3.',
-      table: { type: { summary: 'number' } },
     },
   },
 })
