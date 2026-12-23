@@ -29,7 +29,7 @@ import * as breadcrumb from '@/components/design/shell/breadcrumb.stories'
 import * as createLink from '@/components/design/shell/create-link.stories'
 import * as navFilter from '@/components/design/shell/nav-filter.stories'
 import * as footer from '@/components/design/shell/public-footer.stories'
-import { atRest, expectTapArea } from '@/components/design/story/play'
+import { atRest, expectTapArea, isCoarsePointer } from '@/components/design/story/play'
 import columns from '@/components/design/story/post-card-column.module.css'
 import { base, text } from '@/components/design/story/post-card-kit'
 import { sampleAvatar } from '@/components/design/story/sample-media'
@@ -183,7 +183,8 @@ export const Controls = meta.story({
 })
 
 /**
- * Links and small buttons of the page's chrome, search, communities and feeds.
+ * Links and small buttons of the page's chrome, search, communities and feeds. On touch, the
+ * sidebar filter and the comment search also use 16px text.
  *
  * @summary tap areas around pages and feeds
  */
@@ -242,6 +243,13 @@ export const AroundPages = meta.story({
       ['summarize', role('button', 'Summarize')],
       ['summary', role('button', 'Close summary')],
     ])
+    // Under 16px, iOS zooms the page when a field takes focus.
+    if (isCoarsePointer()) {
+      for (const name of ['nav-filter', 'search-clear']) {
+        const field = role('searchbox')(caseOf(canvasElement, name))!
+        await expect(getComputedStyle(field).fontSize, name).toBe('16px')
+      }
+    }
   },
 })
 

@@ -215,13 +215,20 @@ export const NameOnly = meta.story({
  */
 export const LongName = meta.story({
   name: 'Long name',
+  tags: ['webkit'],
   args: { name: 'a'.repeat(50), actions: edit },
   render: (args) => <CustomFeedHeader {...args} />,
   play: async ({ canvas, canvasElement }) => {
     await expect(canvas.getByRole('heading', { level: 1 })).toBeVisible()
     const { header, h1, actions, rel } = partsOf(canvasElement)
+    // The reset's `break-word` wraps the same here, so only the computed value tells them apart.
+    await expect(getComputedStyle(h1!).overflowWrap).toBe('anywhere')
     await expect(rel(h1).right).toBeLessThanOrEqual(rel(actions).left)
     await expectNoOverflow(header)
+    if (window.innerWidth < 768) {
+      const lineHeight = parseFloat(getComputedStyle(h1!).lineHeight)
+      await expect(rel(h1).height).toBeGreaterThan(lineHeight)
+    }
   },
 })
 

@@ -55,7 +55,7 @@ export async function openMenu(root: HTMLElement, index = 0) {
 }
 
 const RGB = {
-  panel: ['rgb(255, 255, 255)', 'rgb(24, 28, 31)'],
+  panel: 'rgb(255, 255, 255)',
   scrim: 'rgba(0, 0, 0, 0.6)',
 } as const
 
@@ -78,7 +78,7 @@ export async function expectOpenPanel(canvasElement: HTMLElement) {
   await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
     document.documentElement.clientWidth,
   )
-  await expect(style.backgroundColor).toBe(RGB.panel[0])
+  await expect(style.backgroundColor).toBe(RGB.panel)
   await expect(style.fontSize).toBe('16px')
   const title = panel.querySelector('[id$="-title"]')!
   const close = sheet.querySelector<HTMLElement>('button[popovertargetaction="hide"]')!
@@ -160,7 +160,7 @@ export async function expectDropdownPanel(
   await expect(rect.width).toBeGreaterThanOrEqual(192)
   await expect(rect.width).toBeLessThan(window.innerWidth)
   await expect(rect.height).toBeLessThanOrEqual(window.innerHeight * 0.5 + 1)
-  await expect(style.backgroundColor).toBe(RGB.panel[0])
+  await expect(style.backgroundColor).toBe(RGB.panel)
   await expect(style.borderTopLeftRadius).toBe('8px')
   await expect(style.borderTopWidth).toBe('1px')
   await expect(getComputedStyle(panel).position).toBe('fixed')
