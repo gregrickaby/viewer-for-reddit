@@ -100,9 +100,9 @@ interface Props {
  * comment, replaces what the pull drew.
  *
  * A list of saved items is also read on arrival, and on return from a post opened over it, when
- * something was saved or unsaved since it was drawn. A save still on its way at the return is
- * waited for. On return, a list with pages appended to it is left as it is, since reading it would
- * drop them and lose the reader's place.
+ * something was saved or unsaved since it was drawn. A save still on its way on arrival or return
+ * is waited for. On return, a list with pages appended to it is left as it is, since reading it
+ * would drop them and lose the reader's place.
  *
  * To make a section pullable: wrap it in `Pulled`, draw it with a `draw*` function the page
  * shares, and add its request to `loadPulled`.
@@ -175,41 +175,50 @@ export function Pulled({ request, children }: Props) {
   // A hidden route's effects are cleaned up, so only what is on screen is registered.
   useEffect(() => registerPullRead(() => read(), inPost), [inPost])
 
-  // Only on arrival and return, so a press on the list itself doesn't redraw it under the
-  // reader's finger.
-  const arrive = useEffectEvent(() => {
-    if (!listsSaved(request) || !savedSince(renderedAt(shown))) return
-    read(true).then(
-      (result) => result.apply(),
-      // A redirect, such as signing out, is already on its way.
-      () => {},
-    )
-  })
+  /** Whether pages were appended under this section, which a redraw drops. */
   const laterPages = useRef(false)
   function noteLaterPages(appended: boolean) {
     laterPages.current = appended
   }
+
+  // Only on arrival and return, so a press on the list itself doesn't redraw it under the
+  // reader's finger.
+  const arrive = useEffectEvent(() => {
+    if (!listsSaved(request) || !savedSince(renderedAt(shown))) return
+    // A kept page can arrive with pages appended, which this read drops. One appended while the
+    // read is on its way is where the reader is now, so that list is left alone.
+    const before = laterPages.current
+    read(true).then(
+      (result) => {
+        if (before || !laterPages.current) result.apply()
+      },
+      // A redirect, such as signing out, is already on its way.
+      () => {},
+    )
+  })
   const [returns, setReturns] = useState(0)
   useReturnFromPost(() => {
     if (!laterPages.current) setReturns((count) => count + 1)
   })
+  // Tabs of one route swap `children` in place, and a kept tab is an arrival too.
   useEffect(() => {
     arrive()
-    const sent = returns ? savesInFlight() : []
+    const sent = savesInFlight()
     if (!sent.length) return
+    const before = laterPages.current
     // Another post, or leaving, before the answer: the next return or arrival looks instead.
     let away = false
     const stop = watchPostOpen(() => {
       away ||= isPostOpen()
     })
     Promise.all(sent).then((accepted) => {
-      if (!away && !laterPages.current && accepted.includes(true)) arrive()
+      if (!away && (before || !laterPages.current) && accepted.includes(true)) arrive()
     })
     return () => {
       away = true
       stop()
     }
-  }, [returns])
+  }, [returns, children])
 
   return (
     <NoteLaterPages value={noteLaterPages}>

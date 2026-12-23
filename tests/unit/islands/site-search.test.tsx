@@ -99,6 +99,70 @@ describe('SiteSearch', () => {
     expect(listed()).toContain('pics')
   })
 
+  describe('when the query changes without a search being sent', () => {
+    const on = (q: string) => {
+      nav.pathname = '/search'
+      nav.params = new URLSearchParams({ q })
+    }
+    const open = () => act(async () => fireEvent.click(field()))
+    const send = () =>
+      act(async () => {
+        fireEvent.submit(field().closest('form')!)
+      })
+
+    beforeEach(() => {
+      suggestCommunities.mockImplementation(async (text) => answer(`found-${String(text)}`))
+    })
+
+    /** Searches "dogs" from the "cats" results, with whatever `before` leaves pending. */
+    async function searchDogs(before: () => Promise<void>) {
+      on('cats')
+      const view = render(<SiteSearch />)
+      await type('dogs')
+      await before()
+      await send()
+      on('dogs')
+      view.rerender(<SiteSearch />)
+      return async () => {
+        on('cats')
+        view.rerender(<SiteSearch />)
+        await open()
+      }
+    }
+
+    it('drops the list for the other query, as on Back', async () => {
+      const back = await searchDogs(() => wait(300))
+      await open()
+      expect(listed()).toContain('found-dogs')
+
+      await back()
+      expect(listed()).not.toContain('found-dogs')
+    })
+
+    it('drops an answer still on its way, and a timer', async () => {
+      let finish!: (result: Result) => void
+      suggestCommunities.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)))
+      on('cats')
+      const view = render(<SiteSearch />)
+      await type('dogs')
+      await wait(300)
+      await type('dogsx')
+      on('owls')
+      view.rerender(<SiteSearch />)
+      await act(async () => finish(answer('found-dogs')))
+      await wait(1000)
+      await open()
+      expect(listed()).not.toContain('found-dogs')
+      expect(suggestCommunities).toHaveBeenCalledExactlyOnceWith('dogs')
+    })
+
+    it('keeps the list that is for the new query', async () => {
+      await searchDogs(() => wait(300))
+      await open()
+      expect(listed()).toContain('found-dogs')
+    })
+  })
+
   it('is the search box, posting to /search', () => {
     const { container } = render(<SiteSearch />)
     expect(container.querySelector('form')?.getAttribute('action')).toBe('/search')

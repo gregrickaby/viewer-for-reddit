@@ -1,7 +1,7 @@
 'use client'
 
 import { useSearchParams } from 'next/navigation'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 
 import { suggestCommunities } from '@/app/actions/search'
 import { SearchBox, type SearchSuggestion } from '@/components/design/search/search-box'
@@ -99,14 +99,19 @@ export function SiteSearch({ blurNsfw = false }: { blurNsfw?: boolean }) {
     )
   }
 
-  /** A sent search closes the list: what was waiting to be asked, and an older list, are dropped. */
-  function stopAsking() {
+  /** Makes `text` the newest: nothing waits to be asked, and a list for other text goes. */
+  function startOver(text: string) {
+    newest.current = text
     clearTimeout(timer.current)
     waiting.current = null
-    if (answered.current === newest.current) return
+    if (answered.current === text) return
     answered.current = null
     setSuggestions(null)
   }
+
+  // A new query, Back included, fills the field again: what was typed before it is gone.
+  const showQuery = useEffectEvent(startOver)
+  useEffect(() => showQuery(q), [q])
 
   function change(value: string) {
     const text = value.trim()
@@ -126,7 +131,7 @@ export function SiteSearch({ blurNsfw = false }: { blurNsfw?: boolean }) {
   }
 
   return (
-    <div className={styles.root} onSubmit={stopAsking} ref={root}>
+    <div className={styles.root} onSubmit={() => startOver(newest.current)} ref={root}>
       <SearchBox
         action={name ? `/r/${name}/search` : '/search'}
         defaultValue={q}

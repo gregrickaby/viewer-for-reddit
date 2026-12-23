@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -359,5 +359,241 @@ describe('an unsave in the opened post that Reddit answers after it closed', () 
 
     await view.close()
     expect(loadPulled).toHaveBeenCalledOnce()
+  })
+})
+
+describe('focus on the way back to a list that loses the post', () => {
+  const row = (id: string, host?: ReactNode) => <li>{host ?? <a href={`#${id}`}>Post {id}</a>}</li>
+  const rows = (
+    <ul>
+      {row(
+        'abc',
+        <PostCardHost fullname="t3_abc" id="abc">
+          <article>
+            <a href="#abc">Post abc</a>
+          </article>
+        </PostCardHost>,
+      )}
+      {row('next')}
+    </ul>
+  )
+
+  /** As `PostStack`: focus goes to the post, and back to what opened it as the post closes. */
+  function Stack({ children }: { children?: ReactNode }) {
+    useMarkPostOpen()
+    const content = useRef<HTMLDivElement>(null)
+    useLayoutEffect(() => {
+      const opener = document.activeElement
+      content.current!.focus()
+      return () => {
+        if (opener instanceof HTMLElement && opener.isConnected) opener.focus()
+      }
+    }, [])
+    return (
+      <div ref={content} tabIndex={-1}>
+        {children}
+      </div>
+    )
+  }
+
+  function setup() {
+    const tree = (open: boolean) => (
+      <>
+        <button type="button">Elsewhere</button>
+        {rows}
+        {open ? <Stack /> : null}
+      </>
+    )
+    const view = render(tree(false))
+    const show = async (open: boolean) => {
+      view.rerender(tree(open))
+      await settle()
+    }
+    screen.getByRole('link', { name: 'Post abc' }).focus()
+    return { open: () => show(true), close: () => show(false) }
+  }
+
+  const focused = () => document.activeElement?.textContent
+
+  it('moves to the next post', async () => {
+    const view = setup()
+    await view.open()
+    act(() => keep('hidden', 't3_abc', true))
+    await view.close()
+    expect(screen.queryByText('Post abc')).toBeNull()
+    expect(focused()).toBe('Post next')
+  })
+
+  it('moves to the next post when Reddit confirms after the post closed', async () => {
+    const view = setup()
+    await view.open()
+    await view.close()
+    act(() => keep('hidden', 't3_abc', true))
+    await settle()
+    expect(focused()).toBe('Post next')
+  })
+
+  it('stays where the reader put it', async () => {
+    const view = setup()
+    await view.open()
+    await view.close()
+    screen.getByRole('button', { name: 'Elsewhere' }).focus()
+    act(() => keep('hidden', 't3_abc', true))
+    await settle()
+    expect(screen.queryByText('Post abc')).toBeNull()
+    expect(focused()).toBe('Elsewhere')
+  })
+})
+
+describe('a saved list that reads while other things happen', () => {
+  const query = { sort: 'new', t: 'all', after: null, before: null, count: 0 } as const
+  const request = { type: 'saved', filter: 'links', query } as const
+
+  it('keeps a page appended while the list was being read on return', async () => {
+    let reach!: () => void
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(callback: (entries: Array<{ isIntersecting: boolean }>) => void) {
+          reach = () => callback([{ isIntersecting: true }])
+        }
+        observe() {}
+        disconnect() {}
+      },
+    )
+    loadMoreFeed.mockResolvedValue({ ok: true, data: { items: <li>Second page</li>, after: null } })
+    let answer!: (value: unknown) => void
+    loadPulled.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+    const view = over(
+      <Pulled request={request}>
+        <InfiniteFeed
+          base="/saved"
+          defaultSort="new"
+          request={{
+            source: { type: 'saved', filter: 'links' },
+            sort: 'new',
+            t: 'all',
+            after: 't3_a',
+            count: 25,
+          }}
+        />
+      </Pulled>,
+      null,
+    )
+    await view.open()
+    act(() => keep('saved', 't3_a', false))
+    await view.close()
+    expect(loadPulled).toHaveBeenCalledOnce()
+
+    await act(async () => reach())
+    await settle()
+    await act(async () => answer({ ok: true, data: <h2>Read again</h2> }))
+    await settle()
+    expect(list().getByText('Second page')).toBeTruthy()
+    expect(screen.queryByText('Read again')).toBeNull()
+  })
+
+  it('reads once a save still on its way as the reader arrives, and never for later presses', async () => {
+    let answer!: (value: unknown) => void
+    setSaved.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+    const tree = (saved: boolean) => (
+      <>
+        <Save fullname="t3_home" saved={false} />
+        {saved ? (
+          <Pulled request={request}>
+            <h2>Old</h2>
+            <Save fullname="t3_listed" saved />
+          </Pulled>
+        ) : null}
+      </>
+    )
+    const view = render(tree(false))
+    await press(screen.getByRole('button', { name: 'Save' }))
+    view.rerender(tree(true))
+    await settle()
+    expect(loadPulled).not.toHaveBeenCalled()
+
+    loadPulled.mockResolvedValue({ ok: true, data: <h2>Read again</h2> })
+    await act(async () => answer({ ok: true, data: { saved: true } }))
+    await settle()
+    expect(loadPulled).toHaveBeenCalledOnce()
+
+    loadPulled.mockClear()
+    act(() => keep('saved', 't3_listed', false))
+    await settle()
+    expect(loadPulled).not.toHaveBeenCalled()
+  })
+
+  it('never reads for a press on the list itself after arriving', async () => {
+    render(
+      <Pulled request={request}>
+        <Save fullname="t3_listed" saved />
+      </Pulled>,
+    )
+    await settle()
+    await press(screen.getByRole('button', { name: 'Saved' }))
+    expect(setSaved).toHaveBeenCalledOnce()
+    expect(loadPulled).not.toHaveBeenCalled()
+  })
+})
+
+describe('tabs of one route, which swap what the same list is given', () => {
+  const query = { sort: 'new', t: 'all', after: null, before: null, count: 0 } as const
+  const saved = (filter: 'all' | 'links') => ({ type: 'saved', filter, query }) as const
+  const profile = (section: 'saved' | 'submitted') =>
+    ({ type: 'profile', username: 'fern', section, query }) as const
+
+  it.each([
+    ['Saved', saved('links'), saved('all')],
+    ['the profile', profile('saved'), profile('submitted')],
+  ])('reads a kept tab of %s again after a save on another', async (_name, stale, other) => {
+    const first = <h2>First tab</h2>
+    const second = <h2>Second tab</h2>
+    const view = render(<Pulled request={stale}>{first}</Pulled>)
+    view.rerender(<Pulled request={other}>{second}</Pulled>)
+    await settle()
+    act(() => keep('saved', 't3_a', true))
+    await settle()
+    expect(loadPulled).not.toHaveBeenCalled()
+
+    view.rerender(<Pulled request={stale}>{first}</Pulled>)
+    await settle()
+    expect(loadPulled).toHaveBeenCalledExactlyOnceWith(stale)
+    expect(screen.getByRole('heading').textContent).toBe('Read again')
+  })
+
+  it('asks nothing over a new server render', async () => {
+    const view = render(
+      <Pulled request={saved('all')}>
+        <h2>Before</h2>
+      </Pulled>,
+    )
+    act(() => keep('saved', 't3_a', true))
+    view.rerender(
+      <Pulled request={saved('all')}>
+        <h2>After a comment</h2>
+      </Pulled>,
+    )
+    await settle()
+    expect(loadPulled).not.toHaveBeenCalled()
+  })
+
+  it('never draws a read for one tab over another', async () => {
+    let answer!: (value: unknown) => void
+    loadPulled.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+    const first = <h2>First tab</h2>
+    const view = render(<Pulled request={saved('all')}>{first}</Pulled>)
+    act(() => keep('saved', 't3_a', true))
+    view.rerender(<></>)
+    view.rerender(<Pulled request={saved('all')}>{first}</Pulled>)
+    await settle()
+    view.rerender(
+      <Pulled request={saved('links')}>
+        <h2>Second tab</h2>
+      </Pulled>,
+    )
+    await act(async () => answer({ ok: true, data: <h2>Late</h2> }))
+    await settle()
+    expect(screen.getByRole('heading').textContent).toBe('Second tab')
   })
 })

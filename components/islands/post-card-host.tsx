@@ -306,7 +306,10 @@ export function PostCardHost({
   const recorded = useKept('hidden', fullname, since)
   const look = useEffectEvent(() => {
     if (hiding.current || viewNow.current === 'hidden') return
-    setLeftOut(!back && hiddenNow())
+    const leaves = !back && hiddenNow()
+    // Focus the card holds, such as the link that opened the post, would fall to the page's top.
+    if (leaves && root.current?.contains(document.activeElement)) focusAfterRow(root.current)
+    setLeftOut(leaves)
   })
   useEffect(() => {
     if (!under) look()
