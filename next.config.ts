@@ -29,9 +29,10 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     // Splits CSS by which routes import it. The default merged unrelated routes' styles into the
-    // chunks every signed-in page loads; a request has to save about this many bytes to be worth it.
+    // chunks every signed-in page loads; a request has to save about this many bytes to be worth it,
+    // and each small file compresses worse on its own.
     // Storybook loads this file as a build without Turbopack, where Next refuses the option.
-    cssChunking: process.env.STORYBOOK ? undefined : { type: 'graph', requestCost: 5000 },
+    cssChunking: process.env.STORYBOOK ? undefined : { type: 'graph', requestCost: 1_000_000 },
     // Runs the React Compiler natively instead of through Babel: about 15% faster builds here.
     turbopackRustReactCompiler: true,
     // Retries navigations, prefetches, and Server Actions after a dropped connection.

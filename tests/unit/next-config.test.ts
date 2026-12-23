@@ -54,6 +54,11 @@ describe('CSS chunks', () => {
     expect(nextConfig.experimental?.cssChunking).toMatchObject({ type: 'graph' })
   })
 
+  // Fewer bytes of CSS before first paint: one gzip stream per small file costs more than it saves.
+  it('are merged hard, since every signed-in page waits for all of its CSS', () => {
+    expect(nextConfig.experimental?.cssChunking).toMatchObject({ requestCost: 1_000_000 })
+  })
+
   // Storybook loads this file as a build that isn't Turbopack's, and Next refuses the option there.
   it('are left alone when Storybook loads the config', async () => {
     vi.stubEnv('STORYBOOK', 'true')

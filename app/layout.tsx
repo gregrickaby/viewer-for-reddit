@@ -19,6 +19,8 @@ const redditMono = Reddit_Mono({
   subsets: ['latin'],
   variable: '--font-reddit-mono',
   display: 'swap',
+  // Only code and keys use it: a preload would compete with the styles every page waits for.
+  preload: false,
 })
 
 /*
