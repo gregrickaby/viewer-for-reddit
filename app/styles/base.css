@@ -235,3 +235,79 @@
     }
   }
 }
+
+/*
+ * Without JavaScript, React can't move streamed content into its skeletons: it stays in hidden
+ * `S:` elements after the app's frame. This shows the ones holding posts, a message with a
+ * heading or a profile's or live thread's header, under the app's header. A profile's About is
+ * such a section, so it shows too; one whose content is an `aside` or a `dialog` stays hidden.
+ * A heading in a community's description doesn't count, or its header could land under the posts.
+ * The submit pages keep their form hidden behind `FilesNote`. A read that throws sends no
+ * message: its skeleton stays only when no streamed part shows, since any that does hides every
+ * skeleton. In `utilities`, to win over the frame's modules.
+ */
+@layer utilities {
+  @media (scripting: none) {
+    body:has(
+        > [hidden][id^='S:'] > :not(aside, dialog) :is(article, h2:not(header > div h2)),
+        > [hidden][id^='S:'] > header h1
+      ):not(:has([data-needs-script])) {
+      /* The skeletons left in the frame, one of them with no `aria-busy` around its shapes. */
+      [aria-busy='true'],
+      [aria-hidden='true']:is(.skeleton, :has(.skeleton)) {
+        display: none;
+      }
+
+      /* The frame ends at its header, so the content starts there, not a screen down. */
+      > div:has(> div > main) {
+        min-block-size: 0;
+      }
+
+      main {
+        padding-block: 0;
+      }
+
+      #app-sidebar {
+        position: absolute;
+      }
+
+      /* And a profile's or live thread's header, whose only heading is an `h1`. */
+      > [hidden][id^='S:']:has(
+          > :not(aside, dialog) :is(article, h2:not(header > div h2)),
+          > header h1
+        ) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-4);
+        max-inline-size: 48rem;
+        margin-inline: auto;
+        padding: var(--space-4) var(--space-3) var(--space-7);
+
+        @media (width >= 1200px) {
+          margin-inline: 272px auto;
+          padding-inline: var(--space-5);
+        }
+      }
+
+      /* Under a title that stayed in the frame (settings, saved), take the listing's 620px column. */
+      &:has(main h1:not(.visually-hidden)) > [hidden][id^='S:'] {
+        max-inline-size: 620px;
+        padding-inline: 0;
+
+        @media (width >= 1200px) {
+          margin-inline: max(272px, calc(50% + 136px - 310px)) auto;
+        }
+
+        /* The settings' sections, whose wrapper stayed behind with its padding. */
+        > section[aria-labelledby] {
+          padding-inline: var(--space-4);
+        }
+      }
+
+      /* A rate limit fails the sidebar's read too: say it once. */
+      > [hidden][id^='S:']:has([role='alert']) ~ [hidden][id^='S:']:has([role='alert']) {
+        display: none;
+      }
+    }
+  }
+}

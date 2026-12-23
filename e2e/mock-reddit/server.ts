@@ -3,7 +3,7 @@
  * built from the committed samples in tests/fixtures/reddit/things. Writes are kept
  * in memory so later reads reflect them. Test controls:
  *   POST /__mock/control  {"delayMs": 1500, "failNext": 1}  slow down or fail writes
- *   POST /__mock/control  {"readDelayMs": 2000}              slow the sidebar's community and feed reads
+ *   POST /__mock/control  {"readDelayMs": 2000}              slow thread, community list and feed list reads
  *   POST /__mock/control  {"failRead": "/saved"}             fail reads of paths ending so, until the next call
  *   POST /__mock/control  {"feedCopies": 4}                 a longer front page, for deep scrolls
  *   POST /__mock/control  {"ownPost": true}                 the front page's first post is yours
@@ -425,6 +425,10 @@ function subreddit(name: string): Json {
     allow_galleries: true,
     user_is_subscriber: state.subscribed.has(String(base.display_name).toLowerCase()),
     ...userFlair(name),
+    // A heading its moderators wrote into the description.
+    ...(name === 'welcomefern'
+      ? { public_description_html: '<div class="md"><h2>Welcome</h2></div>' }
+      : {}),
   }
 }
 
@@ -830,6 +834,9 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     return send(response, 500, { message: 'Injected failure' })
   }
 
+  // Every thread, the fixed samples below included.
+  if (state.readDelayMs && p.startsWith('/comments/')) await sleep(state.readDelayMs)
+
   // Writes: optionally slow or failing.
   const isWrite = method !== 'GET'
   if (isWrite) {
@@ -877,8 +884,11 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
   if (p === '/r/chipfern/api/widgets') return send(response, 200, CHIP_WIDGETS)
   // Elsewhere widgets are refused.
   if (/^\/r\/[^/]+\/api\/widgets$/.test(p)) return send(response, 403, { message: 'Forbidden' })
-  if ((match = /^\/r\/([^/]+)\/about$/.exec(p)))
+  if ((match = /^\/r\/([^/]+)\/about$/.exec(p))) {
+    // Its details are always slow, so they arrive after its posts.
+    if (match[1] === 'welcomefern') await sleep(2000)
     return send(response, 200, { kind: 't5', data: subreddit(match[1]!) })
+  }
   if (p === `/comments/${LIVE_ID}`) return send(response, 200, liveThread())
   if (p === `/comments/${LONG_ID}`) return send(response, 200, longThread())
   if (p === `/comments/${RICH_ID}`) return send(response, 200, richThread())

@@ -2,9 +2,8 @@ import { expect, test } from './fixtures'
 
 /*
  * Custom feeds are managed with plain forms. The new feed form is in the prerendered HTML, so it
- * works with scripts off. The editor streams in, and only an inline script can reveal it
- * (platform.spec.ts), so its forms are tried before hydration: inline scripts run, the app's
- * script files never arrive.
+ * works with scripts off. The editor streams in, and its forms are tried before hydration, where
+ * an inline script moves it into place: inline scripts run, the app's script files never arrive.
  */
 test.describe('custom feeds without hydration', () => {
   test('create, rename, add, remove and delete all submit as plain forms', async ({

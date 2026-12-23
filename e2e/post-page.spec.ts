@@ -109,8 +109,8 @@ test.describe('formatted comments', () => {
 })
 
 test.describe('your own comment without JavaScript', () => {
-  // Script-less readers get the shell only (platform.spec.ts): the comments stream in hidden
-  // segments that a script reveals. The Edit form and the Delete button are in the HTML sent.
+  // The comments stream in hidden segments, which `app/styles/base.css` shows with scripts off
+  // (platform.spec.ts). This checks that the Edit form and the Delete button are in the HTML sent.
   test('is sent with its inline Edit form and Delete button', async ({ signedIn: page }) => {
     const text = `Inline actions ${Date.now()}`
     const address = await postOwnComment(page, text)

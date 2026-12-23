@@ -56,6 +56,11 @@
 
   .action {
     margin-inline-start: auto;
+
+    /* Pause and Resume are script's. */
+    @media (scripting: none) {
+      display: none;
+    }
   }
 
   .beside .action {

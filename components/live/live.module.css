@@ -7,6 +7,11 @@
     &[hidden] {
       display: none;
     }
+
+    /* Nothing is watched without a script. */
+    @media (scripting: none) {
+      display: none;
+    }
   }
 
   .updates {

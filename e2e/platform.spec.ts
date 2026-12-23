@@ -10,9 +10,9 @@ import { expect, signIn, test } from './fixtures'
 
 /*
  * Without JavaScript (as amended): forms work before hydration, and
- * sign-in needs no scripts. Streamed Reddit data does: Partial Prerendering
- * sends it in hidden segments that an inline script moves into place, even
- * for crawlers, so script-less readers see the prerendered shell and skeletons.
+ * sign-in needs no scripts. Partial Prerendering sends Reddit data in hidden
+ * segments that an inline script moves into place, so without it the
+ * `scripting: none` rules in `app/styles/base.css` show them instead.
  */
 test.describe('without JavaScript @nojs', () => {
   test('signing in needs no scripts and lands on the server-rendered shell @nojs', async ({
@@ -24,6 +24,71 @@ test.describe('without JavaScript @nojs', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible()
     await expect(page.locator('#app-sidebar').getByRole('link', { name: 'Popular' })).toBeVisible()
     await expect(page.getByRole('search')).toBeVisible()
+  })
+
+  test('the post page shows the post and its comments, with no skeletons @nojs', async ({
+    page,
+    mock,
+  }) => {
+    void mock
+    await signIn(page)
+    await page.goto('/r/pics/comments/e2ereplies/replies_thread')
+    await expect(page.getByRole('heading', { name: 'A thread with replies' })).toBeVisible()
+    // The post is the first article, then its comments, which can stream in outside `#comments`.
+    await expect(page.getByRole('article').nth(1)).toBeVisible()
+    await expect(page.locator('[aria-busy="true"]').filter({ visible: true })).toHaveCount(0)
+    await expect(page.locator('.skeleton').filter({ visible: true })).toHaveCount(0)
+    await expect(page.getByText('Loading comments…').filter({ visible: true })).toHaveCount(0)
+  })
+
+  test('a heading in a description never puts the header under the posts @nojs', async ({
+    page,
+    mock,
+  }) => {
+    void mock
+    await signIn(page)
+    // Its details are slow in the mock, so the header's segment follows the posts'.
+    await page.goto('/r/welcomefern')
+    await expect(page.locator('header h2', { hasText: 'Welcome' })).toHaveCount(1)
+    const post = page.getByRole('article').first()
+    await expect(post).toBeVisible()
+    const top = (await post.boundingBox())!.y
+    for (const heading of await page.locator('h1').filter({ visible: true }).all()) {
+      expect((await heading.boundingBox())!.y).toBeLessThan(top)
+    }
+  })
+
+  test('a suspended profile says so, with no skeletons @nojs', async ({ page, mock }) => {
+    void mock
+    await signIn(page)
+    await page.goto('/user/suspendedfern')
+    await expect(page.getByText('This account has been suspended by Reddit.')).toBeVisible()
+    await expect(page.locator('[aria-busy="true"]').filter({ visible: true })).toHaveCount(0)
+    await expect(page.locator('.skeleton').filter({ visible: true })).toHaveCount(0)
+  })
+})
+
+test.describe('a post page with JavaScript', () => {
+  test('loading shows the skeletons before the post and its comments', async ({
+    signedIn: page,
+    mock,
+  }) => {
+    // Long enough for a slow runner to see the skeletons while the thread is still being read.
+    await mock.control({ readDelayMs: 5000 })
+    await page.goto('/r/pics/comments/e2ereplies/replies_thread', { waitUntil: 'commit' })
+    await expect(page.locator('main [aria-busy="true"]')).toBeVisible()
+    await expect(page.locator('#comments')).toHaveCount(0)
+    await expect(page.locator('#comments article').first()).toBeVisible({ timeout: 20_000 })
+    await mock.control({ readDelayMs: 0 })
+
+    // The `scripting: none` rules must not show a segment React has yet to move.
+    await page.evaluate(() => {
+      document.body.insertAdjacentHTML(
+        'beforeend',
+        '<div hidden id="S:test"><div><article>leak</article></div></div>',
+      )
+    })
+    await expect(page.getByText('leak', { exact: true })).toBeHidden()
   })
 })
 

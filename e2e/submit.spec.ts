@@ -102,9 +102,9 @@ test('requires flair where the community does', async ({ signedIn: page, mock })
 })
 
 /*
- * The form waits for request data, so it streams in and only an inline script can reveal it
- * (platform.spec.ts). It is tried before hydration: inline scripts run, the app's script files
- * never arrive. The note about files is in the prerendered HTML, so scripts can be off for it.
+ * The form waits for request data, so it streams in, and `app/styles/base.css` keeps it hidden
+ * with scripts off. It is tried before hydration: inline scripts run, the app's script files
+ * never arrive. The note that posting needs JavaScript is in the prerendered HTML.
  */
 test('posting files needs script, and text still posts before hydration @prehydration', async ({
   signedIn: page,
@@ -116,6 +116,10 @@ test('posting files needs script, and text still posts before hydration @prehydr
   const plain = await scriptless.newPage()
   await plain.goto('/r/pics/submit')
   await expect(plain.getByText('Posting needs JavaScript.')).toBeVisible()
+  // r/pics has rules, whose heading must not bring the form out with them.
+  const hidden = plain.locator('form[aria-label="Create post"]')
+  await expect(hidden).toHaveCount(1)
+  await expect(hidden).toBeHidden()
   await scriptless.close()
 
   // A deployment id adds a query to each script's address.
