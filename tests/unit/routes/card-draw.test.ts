@@ -269,6 +269,48 @@ describe('an emoji in a title', () => {
   }, 30_000)
 })
 
+describe('a character the image library draws wrong', () => {
+  it.each([
+    [
+      'lone flag letters',
+      '\u{1F1ED} \u{1F1EA} \u{1F1F1} \u{1F1F1} \u{1F1F4} world',
+      'H E L L O world',
+    ],
+    ['flag letters kept apart by zero-width spaces', '\u{1F1ED}\u200B\u{1F1EE} there', 'HI there'],
+    ['marks with no composed letter', 'x\u0302 and n\u0308 and', 'x and n and'],
+  ])(
+    'is drawn as its plain letter: %s',
+    async (_, title, plain) => {
+      const fetchMock = emojiHost(svg)
+      const drawn = await card(title)
+      expect(drawn).toMatchObject({ status: 200, seconds: 1800 })
+      expect(requested(fetchMock)).toEqual([])
+      expect(drawn.png).toEqual((await card(plain)).png)
+    },
+    30_000,
+  )
+
+  it('leaves a real flag a flag beside a lone letter', async () => {
+    const fetchMock = emojiHost(svg)
+    const drawn = await card('\u{1F1FA} vs \u{1F1FA}\u{1F1F8} today')
+    expect(drawn).toMatchObject({ status: 200, seconds: 1800 })
+    expect(emojiRequests(fetchMock)).toEqual([emojiUrl('1f1fa-1f1f8'), emojiUrl('1f1fa-1f1f8')])
+    expect(drawn.png).toEqual((await card('U vs \u{1F1FA}\u{1F1F8} today')).png)
+  }, 30_000)
+
+  it('keeps the marks that compose with their letter, however they are written', async () => {
+    const fetchMock = emojiHost(svg)
+    const marked = 'Vi\u1EC7t \u0451 \u304C'
+    const drawn = await card(marked.normalize('NFD'))
+    expect(drawn.png).toEqual((await card(marked)).png)
+    expect(drawn.png).not.toEqual((await card('Viet')).png)
+    // Asked for composed, so the letters kept their marks.
+    for (const letter of ['\u0451', '\u304C']) {
+      expect(requested(fetchMock).join()).toContain(encodeURIComponent(letter))
+    }
+  }, 30_000)
+})
+
 describe("a card's downloads", () => {
   /** `response` after `ms`, unless the caller stops waiting first, as `fetch` does. */
   const after = (ms: number, response: Response, signal?: AbortSignal | null) =>

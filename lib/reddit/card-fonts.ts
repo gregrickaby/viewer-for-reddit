@@ -100,11 +100,29 @@ function codePoints(text: string): number[] {
   return Array.from(text, (character) => character.codePointAt(0)!)
 }
 
-/** The title as it is drawn: composed, and without invisible characters outside emoji. */
+/**
+ * A flag's letter on its own as the plain letter. The library puts a title's emoji together before
+ * it splits them again, so two lone ones would become a flag it has no font or picture for.
+ */
+function plainLetter(grapheme: string): string {
+  if (grapheme.match(/\p{RI}/gu)?.length !== 1) return grapheme
+  return grapheme.replace(/\p{RI}/u, (letter) =>
+    String.fromCodePoint(letter.codePointAt(0)! - 0x1f1e6 + 65),
+  )
+}
+
+/**
+ * The title as it is drawn: composed, with lone flag letters as plain ones, and outside emoji
+ * without invisible characters or marks that compose with no letter, which the library draws
+ * beside theirs.
+ */
 function tidy(title: string): string {
   return graphemes(title.normalize('NFC'))
+    .map(plainLetter)
     .map((grapheme) =>
-      EMOJI.test(grapheme) ? grapheme : grapheme.replace(/\p{Default_Ignorable_Code_Point}/gu, ''),
+      EMOJI.test(grapheme)
+        ? grapheme
+        : grapheme.replace(/[\p{Default_Ignorable_Code_Point}\p{Mn}]/gu, ''),
     )
     .join('')
     .replace(/\s/gu, ' ')

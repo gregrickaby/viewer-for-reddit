@@ -94,10 +94,10 @@ async function inTime(png: Promise<ArrayBuffer>): Promise<ArrayBuffer> {
 }
 
 /**
- * Downloads what the card shows and draws it. If drawing fails, it is tried without the title's
- * emoji, then with only its Latin text. `png` is null when there is nothing to show. `degraded` means something
- * it should show didn't download. It holds a place in `drawing` until the image library is done,
- * however long that takes.
+ * Downloads what the card shows and draws it. If drawing a title card fails, it is tried without
+ * the title's emoji, then with only its Latin text. `png` is null when there is nothing to show.
+ * `degraded` means something it should show didn't download. It holds a place in `drawing` until
+ * the image library is done, however long that takes.
  */
 async function drawCard(card: Card, shape: LinkCardShape) {
   drawing++
@@ -130,6 +130,8 @@ async function drawCard(card: Card, shape: LinkCardShape) {
     try {
       return { png: await draw(props, text.fonts), degraded }
     } catch (error) {
+      // A card with a picture shows no title, so another title can't help.
+      if (picture) throw error
       let failure = error
       let tried = text.title
       const retries: Array<[title: string, fonts: TitleFont[]]> = [
@@ -138,7 +140,7 @@ async function drawCard(card: Card, shape: LinkCardShape) {
       ]
       for (const [title, fonts] of retries) {
         if (failure instanceof TooSlow) break
-        if (title === tried || (!picture && !title)) continue
+        if (title === tried || !title) continue
         tried = title
         try {
           return { png: await draw({ ...props, title }, fonts), degraded: true }

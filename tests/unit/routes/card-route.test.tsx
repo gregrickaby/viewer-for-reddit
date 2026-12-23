@@ -103,6 +103,7 @@ describe('GET /api/card/[id]', () => {
   })
 
   it('draws again with only the Latin text of the title when drawing fails', async () => {
+    mocks.getLinkCard.mockResolvedValue({ ...view, picture: null })
     mocks.render.mockRejectedValueOnce(new TypeError('fetch failed'))
     expect((await get()).status).toBe(200)
     expect(drawnProps().map(({ title }) => title)).toEqual([view.title, 'Good dog '])
@@ -114,8 +115,14 @@ describe('GET /api/card/[id]', () => {
     expect(mocks.warn).toHaveBeenCalledOnce()
   })
 
+  it('does not draw a card with a picture again, since it shows no title', async () => {
+    mocks.render.mockRejectedValue(new Error('bad'))
+    expectGeneral(await get())
+    expect(mocks.render).toHaveBeenCalledOnce()
+  })
+
   it('does not draw a plain title twice', async () => {
-    mocks.getLinkCard.mockResolvedValue({ ...view, title: 'Plain' })
+    mocks.getLinkCard.mockResolvedValue({ ...view, title: 'Plain', picture: null })
     mocks.render.mockRejectedValue(new Error('bad'))
     expectGeneral(await get())
     expect(mocks.render).toHaveBeenCalledOnce()
@@ -165,6 +172,7 @@ describe('GET /api/card/[id]', () => {
   )
 
   it('keeps a card drawn without the emoji it could not download for a minute', async () => {
+    mocks.getLinkCard.mockResolvedValue({ ...view, picture: null })
     mocks.render.mockRejectedValueOnce(new TypeError('fetch failed'))
     expect(maxAge(await get())).toBe(60)
     vi.setSystemTime(Date.now() + 61_000)
