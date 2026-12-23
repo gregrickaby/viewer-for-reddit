@@ -12,6 +12,7 @@ How code in this repo is written. `AGENTS.md` covers the architecture: the singl
 ## Modules
 
 - Named exports only (lint). Default exports are for files Next.js or a tool loads by default: route files (`page`, `layout`, `error`, `not-found`, `sitemap`, and the rest) and `*.config.ts`.
+- Site name, copy, and links live in `lib/site.ts`. So does `PUBLIC_PAGES`, the indexable pages, which `proxy.ts`, `app/robots.ts`, and `app/sitemap.ts` use.
 - No barrel files. Import from the module that defines the thing.
 - Imports sort into three groups, separated by a blank line: packages (Node built-ins, then `next` and `react`, then the rest), `@/` paths, and `./` siblings. Oxfmt sorts them on format (lint). Oxfmt moves side-effect imports (`import 'server-only'`, global CSS) to the top and keeps their order.
 - Import from another folder with `@/`, and from the same folder with `./` (lint bans `../`).
@@ -22,6 +23,7 @@ How code in this repo is written. `AGENTS.md` covers the architecture: the singl
 
 - Top-level functions are function declarations (lint). Arrow functions are for callbacks, inline handlers, and consts with a type annotation (`const spoiler: sanitizeHtml.Transformer = ...`).
 - Server Components by default. Client code lives in `components/islands/`, or in `components/design/` when it only displays, and never fetches (lint).
+- Feeds render their first page on the server. The `InfiniteFeed` island appends the pages that `loadMoreFeed` (`app/actions/feed.tsx`) renders.
 - Type props inline in the signature. Name them with an `interface` (`PostCardProps`) only when another module uses the type.
 - A component file may also export its skeleton (`PostCardSkeleton`) and the small pure helpers its tests need.
 - No `memo()`, `useCallback()`, or `useMemo()`: the React Compiler handles it.
@@ -52,7 +54,7 @@ How code in this repo is written. `AGENTS.md` covers the architecture: the singl
 ## Errors
 
 - Reddit failures are the typed errors in `lib/reddit/errors.ts`. Reads hand them to `handleReadError()`; Server Actions wrap their work in `runAction()` and return an `ActionResult`.
-- `handleReadError()`: 401 signs out, 404 is `notFound()`, 403 gives `ForbiddenPanel` a reason, anything else reaches the section's `FeedError`.
+- `handleReadError()` (`lib/reddit/read-errors.ts`): 401 signs out, 404 is `notFound()`, 403 gives `ForbiddenPanel` a reason, anything else reaches the section's `FeedError`.
 - Forms that must show errors without JavaScript use a `…Form` action with `ActionForm` (`useActionState`); optimistic islands use `useEnhancedForm`, which reports results as toasts (`lib/browser/toasts.ts`).
 - Server Actions validate every input before doing anything, and return `invalid()` with a message a reader can act on.
 - Client code that awaits a Server Action also handles a rejected promise (a dropped connection, a 5xx from the proxy), so nothing stays stuck in a loading state.
