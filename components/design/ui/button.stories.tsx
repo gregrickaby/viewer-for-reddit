@@ -148,11 +148,10 @@ export const Disabled = meta.story({
 })
 
 /**
- * The 24px button for a post's header, such as Join on a community you haven't joined. It is
- * black (near-white in dark), with bold 12px text and 12px of padding on each side. It is the
- * one place `primary` can sit beside other primary buttons on a screen.
+ * The 24px size, for a tight row. In `primary` it is black (near-white in dark), with bold 12px
+ * text and 12px of padding on each side.
  *
- * @summary a small black button for a post's header
+ * @summary the 24px black button
  */
 export const ExtraSmall = meta.story({
   name: 'Extra small',

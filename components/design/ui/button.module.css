@@ -70,7 +70,7 @@
     }
   }
 
-  /* The 24px button in a post's header: bold 12px type, 11px of padding and a clear 1px border, so 12px a side, which keeps the width reddit.com measured. */
+  /* 24px, for a tight row: bold 12px type, 11px of padding and a clear 1px border, so 12px a side, which keeps the width reddit.com measured. */
   .xs {
     height: 24px;
     padding: 0 11px;
