@@ -145,6 +145,8 @@ test('a vote and a save still show after leaving and coming back', async ({
   await expect(page.getByRole('status').getByText('Saved', { exact: true })).toBeVisible()
 
   await sidebar(page, 'Saved').click()
+  // Home's post has the same heading, so wait until Home is gone.
+  await expect(title(page, 'Saved')).toBeVisible()
   await expect(saved(name)).toBeVisible()
 
   await sidebar(page, 'Home').click()
@@ -169,11 +171,14 @@ test('a join shows on the next visit to Communities', async ({ signedIn: page })
   const field = page.getByRole('banner').getByRole('combobox', { name: 'Search Reddit' })
   await field.fill('fern')
   await field.press('Enter')
-  await page
+  const tab = page
     .getByRole('navigation', { name: 'Search types' })
     .getByRole('link', { name: 'Communities' })
-    .click()
-  const rows = page.locator('main li').filter({ visible: true })
+  await tab.click()
+  // The All tab lists communities twice, so wait until it is gone.
+  await expect(page).toHaveURL(/\/search\?q=fern&tab=communities$/)
+  await expect(tab).toHaveAttribute('aria-current', 'page')
+  const rows = page.locator('main ul[role="list"] > li').filter({ visible: true })
   const joinable = rows.filter({ has: page.getByRole('button', { name: 'Join', exact: true }) })
   const community = (
     await joinable.first().getByRole('link', { name: /^r\// }).first().innerText()
@@ -271,7 +276,9 @@ test('a page that showed an error asks again on the next visit', async ({
   await expect(title(page, 'Home')).toBeVisible()
   const before = requests.length
   await sidebar(page, 'Saved').click()
+  // Home's card is still on screen until Saved shows.
+  await expect(title(page, 'Saved')).toBeVisible()
   await expect(card(page)).toBeVisible()
   await expect(failure).toBeHidden()
-  expect(requests.slice(before)).toContain('/saved')
+  await expect.poll(() => requests.slice(before)).toContain('/saved')
 })
