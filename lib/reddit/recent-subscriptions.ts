@@ -48,6 +48,15 @@ export function recordSubscription(owner: string, name: string, subscribed: bool
   while (changes.size > MAX_READERS) changes.delete(changes.keys().next().value!)
 }
 
+/** Drops what is remembered of one community, under every token of the reader. `owner` is one's `ownerKey`. */
+export function dropSubscription(owner: string, name: string): void {
+  const reader = readerKey(owner)?.split('\n')[0]
+  if (!reader) return
+  for (const [key, own] of changes) {
+    if (key.split('\n')[0] === reader) own.delete(name.toLowerCase())
+  }
+}
+
 /** Gives a reader's recent changes to their refreshed token too. Both names are `ownerKey`s. */
 export function carrySubscriptions(from: string, to: string): void {
   const old = changes.get(readerKey(from) ?? '')

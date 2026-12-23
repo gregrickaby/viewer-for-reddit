@@ -9,8 +9,8 @@ import { RedditApiError, RedditScopeError } from './errors'
 import { parseItems, parseResponse } from './listing'
 import { mapComment } from './mappers/comment'
 import { requireReader } from './reader'
-import { communitySection, forget, ownerKey } from './reader-cache'
-import { recordSubscription } from './recent-subscriptions'
+import { communitySection, FAILED_JOIN, forget, ownerKey } from './reader-cache'
+import { dropSubscription, recordSubscription } from './recent-subscriptions'
 import { CommentThing } from './schemas/comment'
 import {
   EmptyResponse,
@@ -114,6 +114,11 @@ export async function setSubscription(srName: string, subscribe: boolean): Promi
     })
     parseResponse(json, EmptyResponse, '/api/subscribe')
     recordSubscription(ownerKey(username, accessToken) ?? '', srName, subscribe)
+  } catch (error) {
+    // Reddit's answer stands over an earlier change to this one.
+    dropSubscription(ownerKey(username, accessToken) ?? '', srName)
+    forget(username, FAILED_JOIN)
+    throw error
   } finally {
     // Reddit may have taken a write that failed here, so it is read again either way.
     forget(username, 'subscriptions', communitySection(srName))

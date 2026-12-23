@@ -500,6 +500,61 @@ describe('writes', () => {
     expect(count(paths, '/api/multi/mine')).toBe(asked)
   })
 
+  it('asks on /subreddits after a leave that timed out, until Reddit has caught up', async () => {
+    let joined = ['pics']
+    const paths = fakeReddit({
+      joined: () => joined,
+      reply: (path) => {
+        if (path === '/api/subscribe') throw new DOMException('timed out', 'TimeoutError')
+        return undefined
+      },
+    })
+    session.path = '/subreddits'
+    await expect(setSubscription('pics', false)).rejects.toThrow()
+    // The hold is the reader's, so a refreshed token is held to it too.
+    signIn('alice', 'token-refreshed')
+    expect(await names()).toEqual(['pics'])
+    joined = []
+    expect(await names()).toEqual([])
+    expect(count(paths, LIST)).toBe(2)
+    advance(cache.SETTLE_MS)
+    await names()
+    await names()
+    expect(count(paths, LIST)).toBe(3)
+  })
+
+  it.each([
+    ['leave', true],
+    ['join', false],
+  ])('takes Reddit’s word for a community after a %s of it timed out', async (_, first) => {
+    let timedOut = false
+    // The list trails: it has what it had before the first change.
+    fakeReddit({
+      joined: () => (first ? ['pics'] : ['movies', 'pics']),
+      reply: (path) => {
+        if (path === '/api/subscribe' && timedOut) {
+          throw new DOMException('timed out', 'TimeoutError')
+        }
+        return undefined
+      },
+    })
+    session.path = '/subreddits'
+    await setSubscription('aww', true)
+    await setSubscription('movies', first)
+    timedOut = true
+    await expect(setSubscription('Movies', !first)).rejects.toThrow()
+    expect(await names()).toEqual(first ? ['aww', 'pics'] : ['aww', 'movies', 'pics'])
+  })
+
+  it('answers a second visit to /subreddits from the copy after a join', async () => {
+    const paths = fakeReddit()
+    session.path = '/subreddits'
+    await setSubscription('movies', true)
+    await names()
+    await names()
+    expect(count(paths, LIST)).toBe(1)
+  })
+
   it.each([
     ['creating', () => createMulti({ displayName: 'News', description: '' })],
     [
