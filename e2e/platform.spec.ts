@@ -65,7 +65,10 @@ test.describe('without JavaScript @nojs', () => {
     await expect(page.getByRole('heading', { level: 2, name: 'Nothing here yet' })).toBeVisible()
   })
 
-  test("a custom feed's header never lands under its posts @nojs", async ({ page, mock }) => {
+  test('a custom feed puts no header under its posts and shows no Share @nojs', async ({
+    page,
+    mock,
+  }) => {
     // Signs in without opening Home, which would read and keep the list of custom feeds.
     const login = await page.request.get('/api/auth/login', { maxRedirects: 0 })
     const authorize = await page.request.get(login.headers().location!, { maxRedirects: 0 })
@@ -73,8 +76,13 @@ test.describe('without JavaScript @nojs', () => {
     // Holds the list of custom feeds, which the header waits for, so it arrives after the posts.
     await mock.control({ readDelayMs: 2000 })
     await page.goto('/m/one')
+    // The header did arrive after the posts, so the check below has something to catch.
+    await expect(page.locator('[id^="S:"]:has(article) ~ [id^="S:"] > header h1')).toHaveCount(1)
     const post = page.getByRole('article').first()
     await expect(post).toBeVisible()
+    const share = page.getByRole('button', { name: 'Share', exact: true, includeHidden: true })
+    await expect(share).not.toHaveCount(0)
+    await expect(share.filter({ visible: true })).toHaveCount(0)
     const top = (await post.boundingBox())!.y
     for (const heading of await page.locator('h1').filter({ visible: true }).all()) {
       expect((await heading.boundingBox())!.y).toBeLessThan(top)
