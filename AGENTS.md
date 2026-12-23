@@ -40,7 +40,7 @@ npm run build         # Production build
 ## Architecture
 
 - **Server-first.** The browser never fetches Reddit, and the app's own client code fetches only to upload a file: reads run in Server Components, writes in Server Actions (`app/actions/`). Client components are small islands (`components/islands/`).
-- **One Reddit client** ([ADR 0001](docs/adr/0001-one-reddit-client.md)). Only `redditFetch()` (`lib/reddit/client.ts`) calls Reddit, except sign-in (`lib/auth/oauth.ts`), uploads (`lib/reddit/uploads.ts`), and the WebSocket that waits for a new media post (`lib/reddit/processing.ts`); callers validate with Zod and map to view models. Every read and write calls `requireAuth()`. Requests a page makes by itself run in `runInPlace`, which keeps the page when the session has ended ([ADR 0006](docs/adr/0006-pull-to-refresh.md)). Validate every name or id with `lib/reddit/names.ts` before it reaches an API path.
+- **One Reddit client** ([ADR 0001](docs/adr/0001-one-reddit-client.md)). Only `redditFetch()` (`lib/reddit/client.ts`) calls Reddit, except sign-in (`lib/auth/oauth.ts`), uploads (`lib/reddit/uploads.ts`), link card pictures, and the WebSocket that waits for a new media post (`lib/reddit/processing.ts`); callers validate with Zod and map to view models. Every read and write calls `requireAuth()`, except link cards. Requests a page makes by itself run in `runInPlace`, which keeps the page when the session has ended ([ADR 0006](docs/adr/0006-pull-to-refresh.md)). Validate every name or id with `lib/reddit/names.ts` before it reaches an API path.
 - **Design components only display.** Files in `components/design/` never read Reddit, fetch, or call an action: they take data and slots (`ReactNode`) as props. Lint enforces it. A new one goes in `components/design/<area>/`; the areas are listed in `docs/design-components.md`.
 - **Failed reads** go through `handleReadError()` (`lib/reddit/read-errors.ts`).
 - **Server Actions** validate input, run their work in `runAction()`, and return an `ActionResult`; nothing raw reaches the client. `docs/code-standards.md` (Errors) says which form helper to use.
@@ -51,6 +51,7 @@ npm run build         # Production build
 - **Install and self-update** ([ADR 0005](docs/adr/0005-install-and-self-update.md)). The service worker only answers failed page loads, with the offline screen, and stores nothing. `SERVICE_WORKER=off` removes it, and goes on BEFORE a rollback to a version without it.
 - **Pull to refresh** ([ADR 0006](docs/adr/0006-pull-to-refresh.md)). A pull reads only the section shown. Press and hold is for feed posts only.
 - **Uploads** ([ADR 0008](docs/adr/0008-uploads-go-through-this-server.md)). Files go browser, `/api/upload`, Reddit's bucket; posts name only sealed upload references.
+- **Link cards** ([ADR 0009](docs/adr/0009-link-cards.md)). A shared post's card is read with the app-only token, which reads nothing else. NSFW, private, quarantined and removed posts get the general card.
 - **URL state.** Sorts, cursors, tabs, and expanded comments live in the URL (`lib/url-state.ts`).
 - **SEO.** Only `/`, `/about`, and `/donate` are indexable (`PUBLIC_PAGES` in `lib/site.ts`, used by `proxy.ts`, `app/robots.ts`, `app/sitemap.ts`). The signed-in shell is `noindex`. Site name, copy, and links live in `lib/site.ts`.
 

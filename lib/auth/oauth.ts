@@ -124,6 +124,11 @@ export function refreshAccessToken(refreshToken: string): Promise<TokenResult> {
   return postToken({ grant_type: 'refresh_token', refresh_token: refreshToken })
 }
 
+/** A token for the app itself, with no reader behind it. */
+export function fetchAppToken(): Promise<TokenResult> {
+  return postToken({ grant_type: 'client_credentials' })
+}
+
 /** Best-effort: revoking a refresh token also invalidates its access tokens. */
 export async function revokeToken(refreshToken: string): Promise<boolean> {
   try {
