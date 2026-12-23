@@ -1040,6 +1040,19 @@ describe('video player', () => {
       expect(video.defaultPlaybackRate).toBe(2)
     })
 
+    it('shows a speed and mute whose events a new source dropped', () => {
+      const { video } = setup()
+      startPlaying(video)
+      // A source set right after them takes their `ratechange` and `volumechange` with it.
+      video.defaultPlaybackRate = 1.5
+      video.playbackRate = 1.5
+      video.muted = true
+      emit(video, 'loadstart')
+      expect(screen.getByRole('button', { name: 'Unmute' })).toBeTruthy()
+      openSettings()
+      expect(screen.getByRole('menuitem', { name: /Playback speed/ }).textContent).toContain('1.5x')
+    })
+
     it('keeps Escape from reaching the page behind the player', () => {
       const { video } = setup()
       startPlaying(video)

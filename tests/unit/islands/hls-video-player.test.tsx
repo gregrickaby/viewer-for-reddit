@@ -154,6 +154,7 @@ afterEach(() => {
 const { HlsVideoPlayer } = await import('@/components/islands/hls-video-player')
 const { MAX_ATTACHED, registerPlayer } = await import('@/components/islands/player-registry')
 const { InPost, useMarkPostOpen } = await import('@/components/islands/post-open')
+const { takePlace } = await import('@/components/islands/video-place')
 
 const HLS = 'https://v.redd.it/x/HLSPlaylist.m3u8'
 const MP4 = 'https://v.redd.it/x/CMAF_720.mp4'
@@ -871,5 +872,263 @@ describe('the "No audio" note', () => {
 
   it('shows from the start for a video Reddit says has no sound', () => {
     expect(setup({ hasAudio: false }).queryByText('No audio')).not.toBeNull()
+  })
+})
+
+/** A feed player for each of `feed`, and, once open, a post with a player for each of `post`. */
+function FeedAndPost({
+  feed = [HLS],
+  post = [HLS],
+  open = false,
+  gate = false,
+  version = 0,
+}: {
+  feed?: string[]
+  post?: string[]
+  open?: boolean
+  gate?: boolean
+  version?: number
+}) {
+  const player = (hls: string, label: string, covered: boolean) => (
+    <HlsVideoPlayer gate={covered} hls={hls} label={label} mp4Fallback={MP4} preload="metadata" />
+  )
+  return (
+    <>
+      {feed.map((hls, index) => (
+        // oxlint-disable-next-line react/no-array-index-key -- the list never changes
+        <div data-feed key={index}>
+          {player(hls, 'In the feed', false)}
+        </div>
+      ))}
+      {open ? (
+        <InPost value>
+          <OpenPost />
+          {post.map((hls, index) => (
+            // oxlint-disable-next-line react/no-array-index-key -- the list never changes
+            <div data-post key={`${version}-${index}`}>
+              {player(hls, 'In the post', gate)}
+            </div>
+          ))}
+        </InPost>
+      ) : null}
+    </>
+  )
+}
+
+const videosIn = (container: HTMLElement, part: 'feed' | 'post') => [
+  ...container.querySelectorAll<HTMLVideoElement>(`[data-${part}] video`),
+]
+
+/** Brings `videos` near the viewport, one at a time, and reads each one's playlist. */
+async function ready(videos: HTMLVideoElement[]) {
+  const streams: FakeHls[] = []
+  for (const video of videos) {
+    const before = instances.length
+    approach(video.parentElement!)
+    await vi.waitFor(() => expect(instances).toHaveLength(before + 1))
+    const stream = instances[before]!
+    act(() => stream.handlers.hlsManifestParsed!('hlsManifestParsed'))
+    streams.push(stream)
+  }
+  return streams
+}
+
+const set = (video: HTMLVideoElement, name: 'ended' | 'paused' | 'readyState', value: unknown) =>
+  Object.defineProperty(video, name, { configurable: true, value })
+
+describe('a video that moves between a feed and its post', () => {
+  async function feedPage(props: Parameters<typeof FeedAndPost>[0] = {}) {
+    const view = render(<FeedAndPost {...props} />)
+    const feed = videosIn(view.container, 'feed')
+    const streams = await ready(feed)
+    const show = (more: Parameters<typeof FeedAndPost>[0]) =>
+      view.rerender(<FeedAndPost {...props} {...more} />)
+    return { ...view, feed, streams, show, post: () => videosIn(view.container, 'post') }
+  }
+
+  it('hands an ended video over at 0:00, stopped, with its sound', async () => {
+    const page = await feedPage()
+    const [feed] = page.feed
+    feed!.currentTime = 120
+    feed!.volume = 0.6
+    set(feed!, 'ended', true)
+    play.mockClear()
+    page.show({ open: true })
+    await ready(page.post())
+    expect(page.post()[0]!.currentTime).toBe(0)
+    expect(page.post()[0]!.volume).toBe(0.6)
+    expect(play).not.toHaveBeenCalled()
+  })
+
+  it('hands nothing over from a video never played', async () => {
+    const page = await feedPage()
+    page.show({ open: true })
+    expect(takePlace(HLS)).toBeUndefined()
+  })
+
+  it('loads nothing behind a cover in the post, and resumes at the spot on Play', async () => {
+    const page = await feedPage()
+    page.feed[0]!.currentTime = 10
+    set(page.feed[0]!, 'paused', false)
+    play.mockClear()
+    page.show({ open: true, gate: true })
+    const [video] = page.post()
+    approach(video!.parentElement!)
+    await act(async () => {})
+    expect(instances).toHaveLength(1)
+    expect(play).not.toHaveBeenCalled()
+
+    act(() => {
+      video!.dispatchEvent(new Event('play'))
+    })
+    await vi.waitFor(() => expect(instances).toHaveLength(2))
+    act(() => instances[1]!.handlers.hlsManifestParsed!('hlsManifestParsed'))
+    expect(video!.currentTime).toBe(10)
+  })
+
+  it('moves a feed video unloaded while the post was open', async () => {
+    const page = await feedPage()
+    const [feed] = page.feed
+    feed!.currentTime = 10
+    page.show({ open: true })
+    const others = Array.from({ length: MAX_ATTACHED }, () => document.createElement('div'))
+    const cleanups = others.map((element) => registerPlayer(element, { attach: () => {} }))
+    await act(async () => others.forEach((element) => approach(element)))
+    expect(page.streams[0]!.destroy).toHaveBeenCalled()
+    // The real element forgets its position with its source.
+    feed!.currentTime = 0
+    const [stream] = await ready(page.post())
+    page.post()[0]!.currentTime = 25
+    set(page.post()[0]!, 'readyState', 4)
+    page.show({ open: false })
+    expect(stream!.destroy).toHaveBeenCalled()
+
+    play.mockClear()
+    await act(async () => visible(feed!.parentElement!, 1))
+    await vi.waitFor(() => expect(instances).toHaveLength(3))
+    act(() => instances[2]!.handlers.hlsManifestParsed!('hlsManifestParsed'))
+    expect(feed!.currentTime).toBe(25)
+    expect(play).not.toHaveBeenCalled()
+    cleanups.forEach((done) => done())
+  })
+
+  it('gives each video of a gallery its own spot', async () => {
+    const other = 'https://v.redd.it/y/HLSPlaylist.m3u8'
+    const page = await feedPage({ feed: [HLS, other], post: [HLS, other] })
+    page.feed[0]!.currentTime = 10
+    page.feed[1]!.currentTime = 20
+    page.show({ open: true })
+    await ready(page.post())
+    expect(page.post().map((video) => video.currentTime)).toEqual([10, 20])
+  })
+
+  it('takes the copy that is playing when a feed shows one video twice', async () => {
+    const page = await feedPage({ feed: [HLS, HLS] })
+    page.feed[0]!.currentTime = 40
+    page.feed[1]!.currentTime = 5
+    set(page.feed[1]!, 'paused', false)
+    page.show({ open: true })
+    await ready(page.post())
+    expect(page.post()[0]!.currentTime).toBe(5)
+  })
+
+  it('keeps the spot when the post falls back to the MP4', async () => {
+    const page = await feedPage()
+    page.feed[0]!.currentTime = 10
+    page.show({ open: true })
+    const [video] = page.post()
+    approach(video!.parentElement!)
+    await vi.waitFor(() => expect(instances).toHaveLength(2))
+    act(() =>
+      instances[1]!.handlers.hlsError!('hlsError', fatal('networkError', 'manifestLoadError')),
+    )
+    expect(video!.getAttribute('src')).toBe(MP4)
+    expect(video!.currentTime).toBe(10)
+  })
+
+  it('counts a Play that was still waiting for the feed stream as playing', async () => {
+    const view = render(<FeedAndPost />)
+    const [feed] = videosIn(view.container, 'feed')
+    act(() => {
+      feed!.dispatchEvent(new Event('play'))
+    })
+    view.rerender(<FeedAndPost open />)
+    play.mockClear()
+    const [video] = videosIn(view.container, 'post')
+    approach(video!.parentElement!)
+    await vi.waitFor(() =>
+      expect(instances.some((each) => each.attachMedia.mock.calls[0]?.[0] === video)).toBe(true),
+    )
+    const stream = instances.find((each) => each.attachMedia.mock.calls[0]?.[0] === video)!
+    act(() => stream.handlers.hlsManifestParsed!('hlsManifestParsed'))
+    expect(play).toHaveBeenCalledTimes(1)
+  })
+
+  it('resumes in the post after the player there is remounted, and hands that spot back', async () => {
+    const page = await feedPage()
+    page.feed[0]!.currentTime = 10
+    set(page.feed[0]!, 'readyState', 4)
+    page.show({ open: true })
+    await ready(page.post())
+    page.post()[0]!.currentTime = 25
+
+    page.show({ open: true, version: 1 })
+    await ready(page.post())
+    expect(page.post()[0]!.currentTime).toBe(25)
+
+    // Sent back to the start: that is the spot now, not the one it resumed from.
+    set(page.post()[0]!, 'readyState', 4)
+    page.post()[0]!.currentTime = 0
+    page.show({ open: false })
+    expect(page.feed[0]!.currentTime).toBe(0)
+  })
+
+  it.each([
+    [25, 25],
+    // Back at the start: hls.js is told no position, not the one the post was handed.
+    [0, -1],
+  ])('comes back to %is after the page holding the post is hidden', async (seconds, from) => {
+    const tree = (open: boolean, mode: 'visible' | 'hidden' = 'visible') => (
+      <>
+        <FeedAndPost />
+        {open ? (
+          <Activity mode={mode}>
+            <InPost value>
+              <OpenPost />
+              <div data-post>
+                <HlsVideoPlayer
+                  gate={false}
+                  hls={HLS}
+                  label="Post"
+                  mp4Fallback={MP4}
+                  preload="metadata"
+                />
+              </div>
+            </InPost>
+          </Activity>
+        ) : null}
+      </>
+    )
+    const view = render(tree(false))
+    const [feed] = videosIn(view.container, 'feed')
+    await ready([feed!])
+    feed!.currentTime = 10
+    view.rerender(tree(true))
+    const [video] = videosIn(view.container, 'post')
+    await ready([video!])
+    expect(video!.currentTime).toBe(10)
+    set(video!, 'readyState', 4)
+    video!.currentTime = seconds
+
+    view.rerender(tree(true, 'hidden'))
+    view.rerender(tree(true))
+    await ready([video!])
+    act(() => {
+      video!.dispatchEvent(new Event('play'))
+    })
+    expect(instances.at(-1)!.startLoad).toHaveBeenLastCalledWith(from)
+
+    view.rerender(tree(false))
+    expect(feed!.currentTime).toBe(seconds)
   })
 })

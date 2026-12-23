@@ -341,6 +341,7 @@ export function VideoChrome({
     const element = videoRef.current
     if (!element) return
     sync()
+    followSpeed()
     // A wait that began before this loaded sent its event already.
     awaitData()
     // `sync` reads refs and stable setters only.
@@ -550,6 +551,14 @@ export function VideoChrome({
     setSpeed(element.playbackRate)
   }
 
+  // A new source drops the change events still waiting to fire, so the sound and speed are read.
+  function loadStarted() {
+    recovery.onLoadStart()
+    const element = videoRef.current
+    if (element) setSound({ muted: element.muted, volume: element.volume })
+    followSpeed()
+  }
+
   function togglePlay() {
     const element = videoRef.current
     if (!element) return
@@ -738,7 +747,7 @@ export function VideoChrome({
           sync()
         },
         // Our own reload keeps whatever is showing until it succeeds or fails again.
-        onLoadStart: recovery.onLoadStart,
+        onLoadStart: loadStarted,
         onLoadedMetadata: () => {
           recovery.onLoadedMetadata()
           sync()
