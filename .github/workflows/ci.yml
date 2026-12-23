@@ -15,7 +15,6 @@ permissions:
 
 jobs:
   check:
-    name: Types, lint, unit tests
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -30,7 +29,6 @@ jobs:
       - run: npm run typecheck:clean
 
   changes:
-    name: Changes
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -64,7 +62,6 @@ jobs:
           lookup-only: true
 
   e2e-tests:
-    name: E2E tests (shard ${{ matrix.shard }})
     needs: changes
     if: needs.changes.outputs.e2e-passed != 'true'
     runs-on: ubuntu-latest
@@ -105,7 +102,6 @@ jobs:
           retention-days: 7
 
   e2e:
-    name: E2E (Playwright)
     needs: [changes, e2e-tests]
     # A skipped job passes a required check, so this one always runs and decides for itself.
     if: always()
@@ -130,7 +126,6 @@ jobs:
           key: passed-e2e-${{ needs.changes.outputs.e2e-hash }}
 
   storybook-tests:
-    name: Storybook tests
     needs: changes
     if: needs.changes.outputs.storybook-passed != 'true'
     runs-on: ubuntu-latest
@@ -156,7 +151,6 @@ jobs:
       - run: npm run storybook:build
 
   storybook:
-    name: Storybook
     needs: [changes, storybook-tests]
     # A skipped job passes a required check, so this one always runs and decides for itself.
     if: always()

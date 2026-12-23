@@ -31,44 +31,45 @@ describe('repository configuration', () => {
       .split(/\n(?= {2}\S)/)
       .find((text) => text.startsWith(`  ${name}:\n`)) ?? ''
 
-  it.each([
-    ['e2e', 'E2E (Playwright)'],
-    ['storybook', 'Storybook'],
-  ])('passes the %s gate only after its tests passed, now or before', (gate, name) => {
-    const text = job(gate)
-    expect(text).toContain(`\n    name: ${name}\n`)
-    expect(text).toContain(`\n    needs: [changes, ${gate}-tests]\n`)
-    expect(text).toContain('\n    if: always()\n')
-    expect(text).toContain(
-      [
-        '      - env:',
-        '          CHANGES: ${{ needs.changes.result }}',
-        `          PASSED_BEFORE: \${{ needs.changes.outputs.${gate}-passed }}`,
-        `          TESTS: \${{ needs.${gate}-tests.result }}`,
-        '        run: |\n',
-      ].join('\n'),
-    )
+  it.each(['e2e', 'storybook'])(
+    'passes the %s gate only after its tests passed, now or before',
+    (gate) => {
+      const text = job(gate)
+      expect(text).not.toContain('\n    name: ')
+      expect(text).toContain(`\n    needs: [changes, ${gate}-tests]\n`)
+      expect(text).toContain('\n    if: always()\n')
+      expect(text).toContain(
+        [
+          '      - env:',
+          '          CHANGES: ${{ needs.changes.result }}',
+          `          PASSED_BEFORE: \${{ needs.changes.outputs.${gate}-passed }}`,
+          `          TESTS: \${{ needs.${gate}-tests.result }}`,
+          '        run: |\n',
+        ].join('\n'),
+      )
 
-    const script = /run: \|\n((?: {10}.*\n)+)/.exec(text)?.[1] ?? ''
-    for (const CHANGES of ['success', 'failure', 'cancelled']) {
-      for (const PASSED_BEFORE of ['true', '']) {
-        for (const TESTS of ['success', 'failure', 'cancelled', 'skipped']) {
-          const env = { ...process.env, CHANGES, PASSED_BEFORE, TESTS }
-          const { status } = spawnSync('bash', ['-e', '-c', script], { env })
-          const passed = CHANGES === 'success' && (PASSED_BEFORE === 'true' || TESTS === 'success')
-          expect(status, `${CHANGES}/${PASSED_BEFORE}/${TESTS}`).toBe(passed ? 0 : 1)
+      const script = /run: \|\n((?: {10}.*\n)+)/.exec(text)?.[1] ?? ''
+      for (const CHANGES of ['success', 'failure', 'cancelled']) {
+        for (const PASSED_BEFORE of ['true', '']) {
+          for (const TESTS of ['success', 'failure', 'cancelled', 'skipped']) {
+            const env = { ...process.env, CHANGES, PASSED_BEFORE, TESTS }
+            const { status } = spawnSync('bash', ['-e', '-c', script], { env })
+            const passed =
+              CHANGES === 'success' && (PASSED_BEFORE === 'true' || TESTS === 'success')
+            expect(status, `${CHANGES}/${PASSED_BEFORE}/${TESTS}`).toBe(passed ? 0 : 1)
+          }
         }
       }
-    }
 
-    // The marker is written and saved by this job alone, after the check above, on a pass.
-    const after = text.slice(text.indexOf(script) + script.length)
-    expect(after.match(/- if: .*/g)).toEqual(
-      Array(2).fill(`- if: needs.${gate}-tests.result == 'success'`),
-    )
-    expect(after).toContain(`key: passed-${gate}-\${{ needs.changes.outputs.${gate}-hash }}`)
-    expect(read('.github/workflows/ci.yml').match(/actions\/cache\/save@/g)).toHaveLength(2)
-  })
+      // The marker is written and saved by this job alone, after the check above, on a pass.
+      const after = text.slice(text.indexOf(script) + script.length)
+      expect(after.match(/- if: .*/g)).toEqual(
+        Array(2).fill(`- if: needs.${gate}-tests.result == 'success'`),
+      )
+      expect(after).toContain(`key: passed-${gate}-\${{ needs.changes.outputs.${gate}-hash }}`)
+      expect(read('.github/workflows/ci.yml').match(/actions\/cache\/save@/g)).toHaveLength(2)
+    },
+  )
 
   // A fork's pull request can save a cache that its own next run reads, so it gets no markers.
   it.each(['e2e', 'storybook'])('looks up no %s pass marker for a fork', (gate) => {

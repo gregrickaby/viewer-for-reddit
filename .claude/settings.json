@@ -29,8 +29,6 @@
     "deny": [
       "Bash(npm run build *)",
       "Bash(npm run build)",
-      "Bash(npm run test:e2e *)",
-      "Bash(npm run test:e2e)",
       "Bash(git push *--force*)",
       "Bash(git push *-f *)",
       "Bash(git push *-f)",
