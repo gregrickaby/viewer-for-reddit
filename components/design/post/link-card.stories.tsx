@@ -72,17 +72,26 @@ export const TextPost = meta.story({
   },
 })
 
-/** @summary a spoiler with its votes hidden: the title, and no picture or vote count */
+/** @summary a spoiler: the title in place of the picture */
 export const Spoiler = meta.story({
   args: {
     community: 'television',
     communityIcon: null,
     picture: null,
-    score: null,
+    score: 4200,
     title: 'The last scene of the finale, explained',
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText('The last scene of the finale, explained')).toBeVisible()
+    await expect(canvas.getByText('4.2K')).toBeVisible()
+  },
+})
+
+/** @summary a post whose votes the community hides, with a bullet for the count */
+export const HiddenVotes = meta.story({
+  args: { score: null },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('•')).toBeVisible()
     await expect(canvas.queryByText('13K')).toBeNull()
   },
 })

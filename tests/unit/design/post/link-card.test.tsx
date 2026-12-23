@@ -45,9 +45,14 @@ describe('LinkCard', () => {
     expect(screen.getByTestId('play')).toBeTruthy()
   })
 
-  it('leaves out hidden votes and a missing community picture', () => {
-    const { container } = render(card({ score: null, communityIcon: null }))
+  it('shows a bullet for hidden votes', () => {
+    render(card({ score: null }))
+    expect(screen.getByText('•')).toBeTruthy()
     expect(screen.queryByText('1.2K')).toBeNull()
+  })
+
+  it('leaves out a missing community picture', () => {
+    const { container } = render(card({ communityIcon: null }))
     expect(sources(container)).toHaveLength(2)
   })
 

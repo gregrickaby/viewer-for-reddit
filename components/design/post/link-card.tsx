@@ -39,11 +39,11 @@ const fill: CSSProperties = {
 
 const round: CSSProperties = { borderRadius: TOKENS.radiusPill, objectFit: 'cover' }
 
-function Count({ icon, label }: { icon: IconName; label: string | null }) {
+function Count({ icon, label }: { icon: IconName; label: string }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: TOKENS.space5 }}>
       <Icon name={icon} size={48} />
-      {label === null ? null : <span>{label}</span>}
+      <span>{label}</span>
     </div>
   )
 }
@@ -78,7 +78,7 @@ export function LinkCard({
   numComments: number
   /** The post's picture. Null shows the title instead. */
   picture: string | null
-  /** The post's votes, or null while Reddit hides them. */
+  /** The post's votes, or null while Reddit hides them, which shows a bullet as a post does. */
   score: number | null
   /** Square, or 1200x630. */
   shape?: LinkCardShape
@@ -200,7 +200,7 @@ export function LinkCard({
           fontSize: 40,
         }}
       >
-        <Count icon="upvote" label={score === null ? null : compactNumber(score)} />
+        <Count icon="upvote" label={score === null ? '•' : compactNumber(score)} />
         <Count icon="comment" label={plural(numComments, 'comment')} />
       </div>
     </div>
