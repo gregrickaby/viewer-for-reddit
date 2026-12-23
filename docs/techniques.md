@@ -101,9 +101,14 @@ Median largest paint over HTTP/2 with slowed network, 5 runs, 10.0.0 / before / 
 - **Rejected**: `inlineCss`.
   - Result: custom feeds painted at 988 ms, but Home took 4172 ms because its HTML grew to 256 KB compressed.
   - Where: not committed. Judged by: Claude, scripted.
-- **Not tried**: send each icon once per page instead of every time it appears.
+- **Rejected**: load the search and activity rows with `import()` inside `renderPage` (`app/actions/feed.tsx`), to keep their styles out of Home.
+  - Result: Home still loads the styles, now in 17 style files (10 blocking) instead of 16 (8 blocking). No gain: 1956 ms against 1952, median of 10 runs.
+  - Where: #894, not committed. Judged by: Claude, scripted.
+- **Rejected**: the same change, plus importing four small shared style files first in `app/(app)/layout.tsx`: `filter-box`, `scroll-top-button`, `tooltip` and `scroll-to-top`. They are merged into one file with the comment styles, and every signed-in page loads it.
+  - Result: the merged file didn't change. No gain: 1968 ms against 1952, median of 10 runs.
+  - Where: #894, not committed. Judged by: Claude, scripted.
+- **Not tried**: send each icon once per page instead of every time it appears. Home's largest paint already matches 10.0.0, but its first paint is 80 ms slower.
   - Result: estimate only, up to 50 ms on Home.
   - Where: #894.
-- **Not tried**: keep other pages' styles out of Home.
-  - Result: estimate only, up to 130 ms on Home.
-  - Where: #894.
+
+After #917, Home's largest paint is level with 10.0.0: 1952 ms against 1964, median of 10 runs. The first paint is 1576 ms against 1496. Medians of 5 runs moved by up to 76 ms between tests, so use 10 runs or more to judge a smaller gap, with nothing else running.
