@@ -21,5 +21,10 @@ vi.mock('next/font/google', () => ({
   Reddit_Sans: () => ({ variable: 'font-sans-var' }),
 }))
 
+// The App Router's `next/form` can't load outside a Next build.
+vi.mock('next/form', async () => ({
+  default: (await import('@/tests/helpers/next-form')).TestForm,
+}))
+
 // What the server keeps about a reader between requests starts empty in every test.
 beforeEach(() => clearProcessMaps('reader-cache', 'recent-subscriptions'))
