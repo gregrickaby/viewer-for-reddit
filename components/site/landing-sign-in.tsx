@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 import { SampleFeed } from '@/components/design/feed/sample-feed'
 import { Button } from '@/components/design/ui/button'
 import { Icon } from '@/components/design/ui/icon'
@@ -30,41 +32,29 @@ function isErrorCode(value: unknown): value is ErrorCode {
   return typeof value === 'string' && Object.hasOwn(ERROR_MESSAGES, value)
 }
 
-/** Submits the form around it, or the one `form` names. */
-export function SignInButton({ form }: { form?: string }) {
-  return (
-    <Button form={form} size="lg" type="submit">
-      Sign in with Reddit
-    </Button>
-  )
-}
-
 /** Plain GET form so sign-in works before hydration or without JavaScript. */
-export function SignInForm({ id, next }: { id?: string; next?: string }) {
+export function SignInForm({ id, children }: { id?: string; children?: ReactNode }) {
   return (
     <form action="/api/auth/login" className={site.signIn} id={id} method="get">
-      {next ? <input name="next" type="hidden" value={next} /> : null}
-      <SignInButton />
+      {children}
+      <Button size="lg" type="submit">
+        Sign in with Reddit
+      </Button>
     </form>
   )
 }
 
-/** Why the last try failed, when the address says, and the button. */
-export function SignInPanel({ error, id, next }: { error?: unknown; id?: string; next?: string }) {
-  const code = isErrorCode(error) ? error : null
+/** Why the last try failed, when the address says. */
+export function SignInError({ error }: { error?: unknown }) {
+  if (!isErrorCode(error)) return null
 
   return (
-    <>
-      {code ? (
-        <div className={site.alert} role="alert">
-          <Notice>
-            <Icon name="spoiler" size={20} />
-            {ERROR_MESSAGES[code]}
-          </Notice>
-        </div>
-      ) : null}
-      <SignInForm id={id} next={next} />
-    </>
+    <div className={site.alert} role="alert">
+      <Notice>
+        <Icon name="spoiler" size={20} />
+        {ERROR_MESSAGES[error]}
+      </Notice>
+    </div>
   )
 }
 

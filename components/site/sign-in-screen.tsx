@@ -1,14 +1,9 @@
 import { Suspense, type ReactNode } from 'react'
 
+import { NextInput } from '@/components/islands/next-input'
 import { LandingReader } from '@/components/shell/current-reader'
 import { LandingScreen } from '@/components/site/landing-screen'
-import {
-  LandingPreview,
-  SignInButton,
-  SignInForm,
-  SignInPanel,
-} from '@/components/site/landing-sign-in'
-import site from '@/components/site/site.module.css'
+import { LandingPreview, SignInError, SignInForm } from '@/components/site/landing-sign-in'
 import { safeNext } from '@/lib/auth/next-param'
 
 interface SignInScreenProps {
@@ -17,7 +12,6 @@ interface SignInScreenProps {
   children?: ReactNode
 }
 
-/** The forms' ids, which the buttons shown until they stream in submit by. */
 const TOP_FORM = 'sign-in'
 const CLOSING_FORM = 'closing-sign-in'
 
@@ -31,24 +25,26 @@ async function PreviewLink({ searchParams }: Pick<SignInScreenProps, 'searchPara
   return <LandingPreview next={nextFrom(await searchParams)} />
 }
 
-async function SignIn({ searchParams }: Pick<SignInScreenProps, 'searchParams'>) {
-  const params = await searchParams
-  return <SignInPanel error={params.error} id={TOP_FORM} next={nextFrom(params)} />
+async function ErrorNotice({ searchParams }: Pick<SignInScreenProps, 'searchParams'>) {
+  return <SignInError error={(await searchParams).error} />
 }
 
-async function ClosingSignIn({ searchParams }: Pick<SignInScreenProps, 'searchParams'>) {
-  return <SignInForm id={CLOSING_FORM} next={nextFrom(await searchParams)} />
+async function Next({
+  form,
+  searchParams,
+}: Pick<SignInScreenProps, 'searchParams'> & { form: string }) {
+  const next = nextFrom(await searchParams)
+  return next ? <NextInput form={form} value={next} /> : null
 }
 
-/*
- * Without JavaScript the streamed form stays in a hidden element, so this button submits it from
- * outside. A form here would send no `next`.
- */
-function SignInFallback({ form }: { form: string }) {
+/** A sign-in form that is there at once, with `next` streamed into it. */
+function SignIn({ id, searchParams }: Pick<SignInScreenProps, 'searchParams'> & { id: string }) {
   return (
-    <div className={site.signIn}>
-      <SignInButton form={form} />
-    </div>
+    <SignInForm id={id}>
+      <Suspense fallback={null}>
+        <Next form={id} searchParams={searchParams} />
+      </Suspense>
+    </SignInForm>
   )
 }
 
@@ -56,20 +52,19 @@ function SignInFallback({ form }: { form: string }) {
 export function SignInScreen({ searchParams, children }: SignInScreenProps) {
   return (
     <LandingScreen
-      closingSignIn={
-        <Suspense fallback={<SignInFallback form={CLOSING_FORM} />}>
-          <ClosingSignIn searchParams={searchParams} />
-        </Suspense>
-      }
+      closingSignIn={<SignIn id={CLOSING_FORM} searchParams={searchParams} />}
       preview={
         <Suspense fallback={<LandingPreview />}>
           <PreviewLink searchParams={searchParams} />
         </Suspense>
       }
       signIn={
-        <Suspense fallback={<SignInFallback form={TOP_FORM} />}>
-          <SignIn searchParams={searchParams} />
-        </Suspense>
+        <>
+          <Suspense fallback={null}>
+            <ErrorNotice searchParams={searchParams} />
+          </Suspense>
+          <SignIn id={TOP_FORM} searchParams={searchParams} />
+        </>
       }
     >
       {children}

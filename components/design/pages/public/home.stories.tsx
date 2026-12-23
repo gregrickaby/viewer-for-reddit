@@ -3,7 +3,7 @@ import { expect } from 'storybook/test'
 import preview from '@/.storybook/preview'
 import { atLargeText, expectFitsPhone, expectScreen } from '@/components/design/story/screen-checks'
 import { LandingScreen } from '@/components/site/landing-screen'
-import { LandingPreview, SignInForm, SignInPanel } from '@/components/site/landing-sign-in'
+import { LandingPreview, SignInError, SignInForm } from '@/components/site/landing-sign-in'
 
 const meta = preview.meta({
   title: 'Pages/Home, signed out',
@@ -11,7 +11,7 @@ const meta = preview.meta({
   args: {
     closingSignIn: <SignInForm />,
     preview: <LandingPreview />,
-    signIn: <SignInPanel />,
+    signIn: <SignInForm />,
   },
   parameters: { layout: 'fullscreen' },
 })
@@ -35,7 +35,14 @@ export const Default = meta.story({
 /** @summary after a session ends */
 export const SessionEnded = meta.story({
   name: 'Session ended',
-  args: { signIn: <SignInPanel error="session_expired" /> },
+  args: {
+    signIn: (
+      <>
+        <SignInError error="session_expired" />
+        <SignInForm />
+      </>
+    ),
+  },
   play: async ({ canvas, canvasElement }) => {
     await expect(canvas.getByRole('alert')).toHaveTextContent('Your session ended.')
     await expectScreen(canvasElement, { framed: true })
@@ -46,7 +53,14 @@ export const SessionEnded = meta.story({
 export const SignedOutUnconfirmed = meta.story({
   name: 'Sign-out notice',
   tags: ['!dev', '!autodocs', '!manifest'],
-  args: { signIn: <SignInPanel error="revoke_failed" /> },
+  args: {
+    signIn: (
+      <>
+        <SignInError error="revoke_failed" />
+        <SignInForm />
+      </>
+    ),
+  },
   play: async ({ canvas, canvasElement }) => {
     await expect(canvas.getByRole('alert')).toHaveTextContent('Reddit app settings')
     await expectScreen(canvasElement, { framed: true })

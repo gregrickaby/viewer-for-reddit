@@ -25,6 +25,87 @@ test.describe('sign in and out', () => {
     await expect(page.getByRole('link', { name: 'Back to Home' })).toHaveAttribute('href', '/')
   })
 
+  for (const [place, pick] of [
+    ['top', 'first'],
+    ['lower', 'last'],
+  ] as const) {
+    test(`the ${place} sign-in button works while Home is still loading`, async ({
+      page,
+      mock,
+    }) => {
+      void mock
+      await page.goto('/about')
+      await page.waitForLoadState('networkidle')
+
+      // Holds what the navigation reads, and lets prefetches through so Home can show.
+      let release = () => {}
+      const released = new Promise<void>((resolve) => (release = resolve))
+      let held = 0
+      await page.route(
+        (url) => url.pathname === '/' && url.searchParams.has('_rsc'),
+        async (route) => {
+          const headers = route.request().headers()
+          if (!headers['next-router-prefetch'] && !headers['next-router-segment-prefetch']) {
+            held += 1
+            await released
+          }
+          // Signing in leaves the page, which drops the request.
+          await route.continue().catch(() => {})
+        },
+      )
+
+      try {
+        await page.locator('header a[href="/"]').click()
+        await expect(page.getByRole('heading', { level: 2, name: /without ads/ })).toBeVisible()
+        await expect.poll(() => held).toBeGreaterThan(0)
+        await page.getByRole('button', { name: 'Sign in with Reddit' })[pick]().click()
+        await expect(page).toHaveURL(/\/home$/)
+      } finally {
+        release()
+      }
+    })
+  }
+
+  for (const [place, pick] of [
+    ['top', 'first'],
+    ['lower', 'last'],
+  ] as const) {
+    const post = '/r/pics/comments/e2eshared/shared_post'
+    const sharedAddress = /\/\?next=%2Fr%2Fpics%2Fcomments%2Fe2eshared%2Fshared_post$/
+
+    test(`the ${place} button forgets a shared link once the logo leads Home`, async ({
+      page,
+      mock,
+    }) => {
+      void mock
+      await page.goto(post)
+      await expect(page).toHaveURL(sharedAddress)
+      await page.waitForLoadState('networkidle')
+      await page.locator('header a[href="/"]').click()
+      await expect(page).toHaveURL(/\/$/)
+      await page.waitForLoadState('networkidle')
+      await page.getByRole('button', { name: 'Sign in with Reddit' })[pick]().click()
+      await expect(page).toHaveURL(/\/home$/)
+    })
+
+    test(`the ${place} button keeps a shared link after a trip Home and back`, async ({
+      page,
+      mock,
+    }) => {
+      void mock
+      await page.goto(post)
+      await expect(page).toHaveURL(sharedAddress)
+      await page.waitForLoadState('networkidle')
+      await page.locator('header a[href="/"]').click()
+      await expect(page).toHaveURL(/\/$/)
+      await page.waitForLoadState('networkidle')
+      await page.goBack()
+      await expect(page).toHaveURL(sharedAddress)
+      await page.getByRole('button', { name: 'Sign in with Reddit' })[pick]().click()
+      await expect(page).toHaveURL(new RegExp(`${post}$`))
+    })
+  }
+
   test('signing out ends the session', async ({ signedIn: page }) => {
     await page.getByRole('button', { name: 'Open account menu' }).click()
     await page.getByRole('button', { name: 'Sign out' }).click()
