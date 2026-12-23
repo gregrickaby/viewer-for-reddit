@@ -578,6 +578,55 @@ describe('writes', () => {
     expect(count(paths, LIST)).toBe(2)
   })
 
+  const refusing = (path: string, status: number) =>
+    fakeReddit({
+      reply: (asked) => (asked.startsWith(path) ? new Response('{}', { status }) : undefined),
+    })
+  const leave = () => setSubscription('pics', false)
+  const drop = () => deleteMulti('news')
+
+  it.each([
+    ['/subreddits', '/api/subscribe', leave, getMySubscriptions, LIST],
+    ['/multis', '/api/multi/user/', drop, getMyMultis, '/api/multi/mine'],
+  ])('keeps the copy on %s after a write answered 429', async (page, at, write, read, list) => {
+    const paths = refusing(at, 429)
+    session.path = page
+    const saved = await read()
+    await expect(write()).rejects.toBeInstanceOf(RedditRateLimitError)
+    expect(await read()).toEqual(saved)
+    expect(count(paths, list)).toBe(1)
+  })
+
+  it('keeps the list when a leave is over budget before it is sent', async () => {
+    const paths = fakeReddit()
+    session.path = '/subreddits'
+    await names()
+    recordRefusal(session.token, 600)
+    await expect(leave()).rejects.toBeInstanceOf(RedditRateLimitError)
+    expect(await names()).toEqual(['pics'])
+    expect(paths).toEqual([LIST])
+  })
+
+  it('keeps a community’s details after a flair answered 429', async () => {
+    const paths = refusing('/r/pics/api/selectflair', 429)
+    await getSubreddit('pics')
+    await expect(selectUserFlair('pics', null)).rejects.toBeInstanceOf(RedditRateLimitError)
+    await getSubreddit('pics')
+    expect(count(paths, '/r/pics/about')).toBe(1)
+  })
+
+  it.each([
+    ['/subreddits', '/api/subscribe', leave, getMySubscriptions, LIST],
+    ['/multis', '/api/multi/user/', drop, getMyMultis, '/api/multi/mine'],
+  ])('reads %s again after a write answered 403', async (page, at, write, read, list) => {
+    const paths = refusing(at, 403)
+    session.path = page
+    await read()
+    await expect(write()).rejects.toBeInstanceOf(RedditForbiddenError)
+    await read()
+    expect(count(paths, list)).toBe(2)
+  })
+
   it('answers a second visit to /subreddits from the copy after a join', async () => {
     const paths = fakeReddit()
     session.path = '/subreddits'
@@ -626,7 +675,7 @@ describe('writes', () => {
     await getSubreddit('aww')
     signIn('bob')
     await getSubreddit('pics')
-    cache.forgetCommunity('Alice', 'PICS')
+    cache.forget('Alice', cache.communitySection('PICS'))
     await getSubreddit('pics')
     signIn('alice')
     await getSubreddit('aww')

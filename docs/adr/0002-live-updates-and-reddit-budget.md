@@ -31,7 +31,7 @@ Added 2026-12-22: on a phone, the server still reads for panels hidden under 768
 
 ## Consequences
 
-- A write that changes the joined list, custom feeds or a community calls `forget` or `forgetCommunity`.
+- A write that changes the joined list, custom feeds or a community goes through `forgetAfter`, which keeps the saved copy when the rate limit stopped the write.
 - New polling uses `usePolling`.
 - Never share private or quarantined thread data, or a moderator's read, between readers.
 - A client component or CSS module a Server Action renders first must also be imported by the page.

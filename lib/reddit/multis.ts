@@ -8,7 +8,7 @@ import { parseResponse } from './listing'
 import { mapMulti } from './mappers/community'
 import { isMultiMember, isMultiName } from './names'
 import { requireReader } from './reader'
-import { forget } from './reader-cache'
+import { forgetAfter } from './reader-cache'
 import { MultiThing } from './schemas/multi'
 import { EmptyResponse } from './schemas/responses'
 
@@ -56,13 +56,9 @@ function model(details: MultiDetails, subreddits: string[]): string {
   })
 }
 
-/** A write to a custom feed: the list of them is read again, whether or not Reddit took it. */
-async function write(viewer: string, path: string, request: Parameters<typeof redditFetch>[1]) {
-  try {
-    return await redditFetch(path, request)
-  } finally {
-    forget(viewer, 'multis')
-  }
+/** A write to a custom feed: the list of them is read again, unless the rate limit stopped it. */
+function write(viewer: string, path: string, request: Parameters<typeof redditFetch>[1]) {
+  return forgetAfter(viewer, ['multis'], () => redditFetch(path, request))
 }
 
 /** One of the viewer's multis, with its subreddits. */

@@ -139,9 +139,24 @@ export function communitySection(name: string): string {
   return `about:${name.toLowerCase()}`
 }
 
-/** Drops one community's details for one reader: call it after any write that changes them. */
-export function forgetCommunity(username: string | null | undefined, name: string): void {
-  forget(username, communitySection(name))
+/**
+ * Runs a write, then drops the sections it may have changed, whether or not it succeeded. One
+ * the rate limit stopped changed nothing, and what is kept is all there is to show until then.
+ */
+export async function forgetAfter<T>(
+  username: string | null | undefined,
+  sections: string[],
+  write: () => Promise<T>,
+): Promise<T> {
+  let limited = false
+  try {
+    return await write()
+  } catch (error) {
+    limited = error instanceof RedditRateLimitError
+    throw error
+  } finally {
+    if (!limited) forget(username, ...sections)
+  }
 }
 
 /** Drops everything of one reader's: at sign-out, sign-in, and when Reddit refuses the token. */
