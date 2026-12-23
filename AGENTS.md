@@ -39,8 +39,6 @@ npm run build
 
 ## Architecture
 
-Read the linked ADR before changing what it covers.
-
 - **Server-first.** The browser never fetches Reddit; client code fetches only to upload a file. Reads run in Server Components, writes in Server Actions.
 - **One Reddit client** ([ADR 0001](docs/adr/0001-one-reddit-client.md)). Only `redditFetch()` calls Reddit, apart from the ADR's exceptions. Validate responses with Zod and map to view models. Every read and write calls `requireAuth()`, except link cards. Check every name or id with `lib/reddit/names.ts` before it reaches an API path.
 - **Design components only display**: `components/design/` never reads Reddit, fetches, or calls an action.
@@ -82,7 +80,7 @@ Follow [reddit.com](https://www.reddit.com) first, then Reddit's [brand guidelin
 
 ## Testing
 
-Read `docs/design-components.md` before changing a design component or story.
+Read `docs/design-components.md` before adding or changing a design component or story.
 
 ## Definition of done
 
@@ -94,7 +92,7 @@ Keep the `dd-trace` preload in `npm start`. Details: `docs/shipping.md`.
 
 ## Decisions
 
-Write an ADR (`docs/adr/NNNN-short-slug.md`, from `template.md`) for a decision future work must respect, and link it here. Update a replaced one in place.
+Write an ADR (`docs/adr/NNNN-short-slug.md`, from `template.md`) for a decision future work must respect, and link it here. Update a replaced one in place. Read a record before changing what it covers.
 
 ## Review
 
