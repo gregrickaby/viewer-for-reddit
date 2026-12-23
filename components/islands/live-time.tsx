@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useSyncExternalStore } from 'react'
+import { useSyncExternalStore } from 'react'
 
 import { timeAgo } from '@/lib/format'
 
@@ -18,6 +18,8 @@ const started = Date.now()
 let ticks = 0
 let timer: ReturnType<typeof setInterval> | undefined
 const listeners = new Set<() => void>()
+/** The tick each server render was first drawn on in this browser, by its `now`. */
+const firstDrawn = new Map<number, number>()
 
 function clockTicks() {
   return Math.floor((Date.now() - started) / TICK_MS)
@@ -38,6 +40,8 @@ function tick() {
 function subscribe(listener: () => void) {
   listeners.add(listener)
   if (!timer) {
+    // `ticks` stood still with nothing mounted. React reads it again once subscribed.
+    ticks = clockTicks()
     timer = setInterval(tick, TICK_MS)
     document.addEventListener('visibilitychange', tick)
   }
@@ -55,12 +59,24 @@ function getTicks() {
   return ticks
 }
 
-/** The render time moved forward by the ticks since this mounted, so the first render matches the server's. */
+function drawnAt(now: number) {
+  // A server never forgets, and its renders don't tick.
+  if (typeof window === 'undefined') return 0
+  let at = firstDrawn.get(now)
+  if (at === undefined) {
+    at = clockTicks()
+    firstDrawn.set(now, at)
+  }
+  return at
+}
+
+/**
+ * The render time moved forward by the ticks since that render was first drawn here, so a page
+ * the browser kept shows its real age. The first render matches the server's.
+ */
 export function useLiveNow(now: number): number {
   const current = useSyncExternalStore(subscribe, getTicks, () => 0)
-  // The clock, not `ticks`, which stands still while no timestamp is mounted or the tab is hidden.
-  const [mountedAt] = useState(clockTicks)
-  return now + Math.max(0, current - mountedAt) * TICK_MS
+  return now + Math.max(0, current - drawnAt(now)) * TICK_MS
 }
 
 /** A relative time ("3 hr. ago") that keeps counting after the server rendered it. */
