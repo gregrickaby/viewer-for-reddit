@@ -31,8 +31,8 @@ export const Name = meta.story({
 })
 
 /**
- * The outlines cover the same ink as "Reddit Viewer" set in Reddit Sans Bold at 20px, and not as
- * it is set in the device font.
+ * The outlines cover the same ink as "Reddit Viewer" set in Reddit Sans Bold at 20px, with its
+ * baseline at y=19.21.
  *
  * @summary the outlines measured against the font file
  */
@@ -50,14 +50,16 @@ export const OutlinesMatchTheFont = meta.story({
       return {
         left: -text.actualBoundingBoxLeft,
         width: text.actualBoundingBoxLeft + text.actualBoundingBoxRight,
+        top: 19.21 - text.actualBoundingBoxAscent,
+        height: text.actualBoundingBoxAscent + text.actualBoundingBoxDescent,
       }
     }
     const drawn = canvasElement.querySelector('path')!.getBBox()
     const reddit = inkIn("'Wordmark check'")
     await expect(Math.abs(drawn.x - reddit.left)).toBeLessThanOrEqual(0.5)
     await expect(Math.abs(drawn.width - reddit.width)).toBeLessThanOrEqual(0.5)
-    const device = inkIn(getComputedStyle(document.documentElement).getPropertyValue('--font-ui'))
-    await expect(Math.abs(drawn.width - device.width)).toBeGreaterThan(0.5)
+    await expect(Math.abs(drawn.y - reddit.top)).toBeLessThanOrEqual(0.5)
+    await expect(Math.abs(drawn.height - reddit.height)).toBeLessThanOrEqual(0.5)
     document.fonts.delete(face)
   },
 })

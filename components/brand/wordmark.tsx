@@ -3,8 +3,10 @@ const OUTLINES =
 
 /**
  * The site's name in the signed-in header, drawn as outlines of Reddit Sans Bold at 20px, so it
- * needs no font request and its shape can't change as the page loads. A new name needs new
- * outlines from `assets/fonts/RedditSans-Bold.ttf`.
+ * needs no font request and its shape can't change as the page loads. The baseline is at
+ * y=19.21. A new name needs new outlines from `assets/fonts/RedditSans-Bold.ttf`.
+ *
+ * @summary the site's name drawn in Reddit Sans Bold
  */
 export function Wordmark() {
   return (
