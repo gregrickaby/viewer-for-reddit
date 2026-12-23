@@ -45,6 +45,7 @@ describe('useLiveNow', () => {
   })
 
   it('waits while the tab is hidden, then catches up when it shows again', () => {
+    // `useLiveNow` remembers when each `now` was first drawn, so each test needs its own.
     render(<LiveTime now={START + 1} utc={utc} />)
     hide(true)
     pass(TICK_MS * 4)
