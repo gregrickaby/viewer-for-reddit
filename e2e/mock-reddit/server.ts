@@ -425,6 +425,10 @@ function subreddit(name: string): Json {
     allow_galleries: true,
     user_is_subscriber: state.subscribed.has(String(base.display_name).toLowerCase()),
     ...userFlair(name),
+    // A heading its moderators wrote into the description.
+    ...(name === 'welcomefern'
+      ? { public_description_html: '<div class="md"><h2>Welcome</h2></div>' }
+      : {}),
   }
 }
 
@@ -880,8 +884,11 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
   if (p === '/r/chipfern/api/widgets') return send(response, 200, CHIP_WIDGETS)
   // Elsewhere widgets are refused.
   if (/^\/r\/[^/]+\/api\/widgets$/.test(p)) return send(response, 403, { message: 'Forbidden' })
-  if ((match = /^\/r\/([^/]+)\/about$/.exec(p)))
+  if ((match = /^\/r\/([^/]+)\/about$/.exec(p))) {
+    // Its details are always slow, so they arrive after its posts.
+    if (match[1] === 'welcomefern') await sleep(2000)
     return send(response, 200, { kind: 't5', data: subreddit(match[1]!) })
+  }
   if (p === `/comments/${LIVE_ID}`) return send(response, 200, liveThread())
   if (p === `/comments/${LONG_ID}`) return send(response, 200, longThread())
   if (p === `/comments/${RICH_ID}`) return send(response, 200, richThread())

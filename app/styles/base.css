@@ -241,6 +241,7 @@
  * `S:` elements after the app's frame. This shows the ones holding posts, a message with a
  * heading or a profile's or live thread's header, under the app's header. A profile's About is
  * such a section, so it shows too; one whose content is an `aside` or a `dialog` stays hidden.
+ * A heading in a community's description doesn't count, or its header could land under the posts.
  * The submit pages keep their form hidden behind `FilesNote`. A read that throws sends no
  * message: its skeleton stays only when no streamed part shows, since any that does hides every
  * skeleton. In `utilities`, to win over the frame's modules.
@@ -248,7 +249,7 @@
 @layer utilities {
   @media (scripting: none) {
     body:has(
-        > [hidden][id^='S:'] > :not(aside, dialog) :is(article, h2),
+        > [hidden][id^='S:'] > :not(aside, dialog) :is(article, h2:not(header > div h2)),
         > [hidden][id^='S:'] > header h1
       ):not(:has([data-needs-script])) {
       /* The skeletons left in the frame, one of them with no `aria-busy` around its shapes. */
@@ -271,7 +272,10 @@
       }
 
       /* And a profile's or live thread's header, whose only heading is an `h1`. */
-      > [hidden][id^='S:']:has(> :not(aside, dialog) :is(article, h2), > header h1) {
+      > [hidden][id^='S:']:has(
+          > :not(aside, dialog) :is(article, h2:not(header > div h2)),
+          > header h1
+        ) {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
         gap: var(--space-4);

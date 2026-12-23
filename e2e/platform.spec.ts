@@ -34,10 +34,28 @@ test.describe('without JavaScript @nojs', () => {
     await signIn(page)
     await page.goto('/r/pics/comments/e2ereplies/replies_thread')
     await expect(page.getByRole('heading', { name: 'A thread with replies' })).toBeVisible()
-    await expect(page.locator('#comments article').first()).toBeVisible()
+    // The post is the first article, then its comments, which can stream in outside `#comments`.
+    await expect(page.getByRole('article').nth(1)).toBeVisible()
     await expect(page.locator('[aria-busy="true"]').filter({ visible: true })).toHaveCount(0)
     await expect(page.locator('.skeleton').filter({ visible: true })).toHaveCount(0)
     await expect(page.getByText('Loading comments…').filter({ visible: true })).toHaveCount(0)
+  })
+
+  test('a heading in a description never puts the header under the posts @nojs', async ({
+    page,
+    mock,
+  }) => {
+    void mock
+    await signIn(page)
+    // Its details are slow in the mock, so the header's segment follows the posts'.
+    await page.goto('/r/welcomefern')
+    await expect(page.locator('header h2', { hasText: 'Welcome' })).toHaveCount(1)
+    const post = page.getByRole('article').first()
+    await expect(post).toBeVisible()
+    const top = (await post.boundingBox())!.y
+    for (const heading of await page.locator('h1').filter({ visible: true }).all()) {
+      expect((await heading.boundingBox())!.y).toBeLessThan(top)
+    }
   })
 
   test('a suspended profile says so, with no skeletons @nojs', async ({ page, mock }) => {
