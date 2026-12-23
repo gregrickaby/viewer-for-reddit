@@ -110,6 +110,15 @@ describe('a title the image library has no font for', () => {
     30_000,
   )
 
+  it('is drawn as its Latin text for a minute when the library cannot read the font', async () => {
+    const broken = Buffer.from(japanese)
+    broken.write('xxxx', broken.indexOf('head'), 'latin1')
+    google(broken)
+    const drawn = await card('東京 2024')
+    expect(drawn).toMatchObject({ status: 200, seconds: 60 })
+    expect(drawn.png).toEqual((await card(' 2024')).png)
+  }, 30_000)
+
   it('is the general card for a minute when nothing is left and Google Fonts is down', async () => {
     web(async () => Promise.reject(new TypeError()))
     expect(await card('東京')).toMatchObject({ status: 307, seconds: 60 })
@@ -247,6 +256,15 @@ describe('an emoji in a title', () => {
     },
     30_000,
   )
+
+  it('is drawn as its letters when it is two flag letters that make no flag', async () => {
+    const none = [emojiUrl('1f1ed-1f1ea'), emojiUrl('1f1f1-1f1f1')]
+    emojiHost((url) => (none.includes(url) ? new Response('', { status: 404 }) : svg()))
+    const flag = '\u{1F1EB}\u{1F1F7}'
+    const drawn = await card(`\u{1F1ED}\u{1F1EA}\u{1F1F1}\u{1F1F1}\u{1F1F4} world ${flag}`)
+    expect(drawn).toMatchObject({ status: 200, seconds: 1800 })
+    expect(drawn.png).toEqual((await card(`HELLO world ${flag}`)).png)
+  }, 30_000)
 
   it('is the general card when it is all there is and jsDelivr lacks it', async () => {
     emojiHost(() => new Response('', { status: 404 }))

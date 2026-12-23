@@ -102,7 +102,7 @@ describe('GET /api/card/[id]', () => {
     expect(drawnProps()[0]!.picture).toBeNull()
   })
 
-  it('draws again with only the Latin text of the title when drawing fails', async () => {
+  it('draws again without the emoji when drawing fails', async () => {
     mocks.getLinkCard.mockResolvedValue({ ...view, picture: null })
     mocks.render.mockRejectedValueOnce(new TypeError('fetch failed'))
     expect((await get()).status).toBe(200)
@@ -110,8 +110,12 @@ describe('GET /api/card/[id]', () => {
   })
 
   it('is the general picture when drawing keeps failing', async () => {
+    mocks.getLinkCard.mockResolvedValue({ ...view, picture: null })
     mocks.render.mockRejectedValue(new Error('bad'))
-    expectGeneral(await get())
+    const response = await get()
+    // The general card, kept for 1 minute.
+    expectGeneral(response)
+    expect(mocks.render).toHaveBeenCalledTimes(2)
     expect(mocks.warn).toHaveBeenCalledOnce()
   })
 
@@ -153,6 +157,8 @@ describe('GET /api/card/[id]', () => {
     'keeps the place of a drawing that timed out until it %s, and does not retry it',
     async (end) => {
       vi.useFakeTimers()
+      // Only a title card is ever drawn again.
+      mocks.getLinkCard.mockResolvedValue({ ...view, picture: null })
       const draws = heldDraws()
       const running = ['a', 'b', 'c', 'd'].map((id) => get('', id))
       await vi.advanceTimersByTimeAsync(5000)

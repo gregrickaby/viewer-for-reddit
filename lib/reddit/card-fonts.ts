@@ -100,15 +100,19 @@ function codePoints(text: string): number[] {
   return Array.from(text, (character) => character.codePointAt(0)!)
 }
 
+/** The text with its flag letters as plain ones. */
+function asLetters(text: string): string {
+  return text.replace(/\p{RI}/gu, (letter) =>
+    String.fromCodePoint(letter.codePointAt(0)! - 0x1f1e6 + 65),
+  )
+}
+
 /**
  * A flag's letter on its own as the plain letter. The library puts a title's emoji together before
  * it splits them again, so two lone ones would become a flag it has no font or picture for.
  */
 function plainLetter(grapheme: string): string {
-  if (grapheme.match(/\p{RI}/gu)?.length !== 1) return grapheme
-  return grapheme.replace(/\p{RI}/u, (letter) =>
-    String.fromCodePoint(letter.codePointAt(0)! - 0x1f1e6 + 65),
-  )
+  return grapheme.match(/\p{RI}/gu)?.length === 1 ? asLetters(grapheme) : grapheme
 }
 
 /**
@@ -153,8 +157,9 @@ function emojiName(emoji: string): string {
 }
 
 /**
- * The title without the emoji the library couldn't download. It asks for those no font draws,
- * each once, and never sees a missing one, whose answer it would take for the picture.
+ * The title without the emoji the library couldn't download, except that two flag letters are
+ * then drawn as letters. It asks for those no font draws, each once, and the library never sees a
+ * missing one, whose answer it would take for the picture.
  */
 async function dropMissingEmoji(title: string, fonts: readonly Coverage[], signal: AbortSignal) {
   const wanted = [
@@ -173,7 +178,10 @@ async function dropMissingEmoji(title: string, fonts: readonly Coverage[], signa
   if (failed) logger.warn('[card] emoji download failed')
   const missing = new Set(wanted.filter((emoji) => !answers.includes(emoji)))
   const kept = graphemes(title)
-    .filter((grapheme) => !missing.has(grapheme))
+    .map((grapheme) => {
+      if (!missing.has(grapheme)) return grapheme
+      return /^\p{RI}{2}$/u.test(grapheme) ? asLetters(grapheme) : ''
+    })
     .join('')
   return { title: kept.trim() ? kept : '', failed }
 }
