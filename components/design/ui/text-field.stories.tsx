@@ -22,7 +22,7 @@ const meta = preview.meta({
         </div>
       ),
   ],
-  // Its props are a union, which react-docgen can't read, so the docs table takes its rows here.
+  // Its props are a union, so the docs table takes its descriptions and types here.
   argTypes: {
     label: {
       description: 'The visible label, inside the field. Without it, `aria-label` is required.',

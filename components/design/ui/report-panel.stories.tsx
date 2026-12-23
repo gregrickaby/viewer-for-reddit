@@ -22,7 +22,7 @@ const meta = preview.meta({
       <ReportPanel {...args} />
     </ReportStage>
   ),
-  // Its props are a union, which react-docgen can't read, so the docs table takes its rows here.
+  // Its props are a union, so the docs table takes its descriptions and types here.
   argTypes: {
     id: {
       description: "The panel's id, which the trigger points at, such as `report-abc123`.",

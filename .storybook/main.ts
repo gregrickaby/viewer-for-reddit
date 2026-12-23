@@ -62,10 +62,7 @@ export default defineMain({
     componentsManifest: true,
     sidebarOnboardingChecklist: false,
     menuOnboardingChecklist: false,
-    // TypeScript 7.0 can't run server-side docgen, so react-docgen reads the props.
-    docgenServer: false,
   },
-  typescript: { reactDocgen: 'react-docgen' },
   viteFinal: (config) =>
     mergeConfig(config, {
       plugins: [dropViewTransitionTypes, linkWithoutTransitionTypes],
