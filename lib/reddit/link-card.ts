@@ -37,6 +37,8 @@ const FAILED_MS = 60_000
 const WAIT_MS = 2000
 const READ_WINDOW_MS = 60_000
 const READS_PER_WINDOW = 60
+/** A decoded picture takes 4 bytes a pixel, so a very tall one could take 100 MB or more. */
+const MAX_PICTURE_PIXELS = 8_000_000
 /** Cards held at once. */
 export const MAX_CARDS = 1000
 
@@ -171,10 +173,13 @@ function stillOf(media: PostMedia): ImageSet | null {
   }
 }
 
-/** The widest rendition a card needs, so the picture's download stays small. */
+/** The widest rendition a card needs that stays under `MAX_PICTURE_PIXELS`. */
 function pictureOf(image: ImageSet | null): LinkCardView['picture'] {
   if (!image) return null
-  const [src, descriptor] = image.cardSrcSet.split(', ').at(-1)!.split(' ')
-  const width = Number.parseInt(descriptor!, 10)
-  return { src: src!, width, height: Math.round((width * image.height) / image.width) }
+  const renditions = image.cardSrcSet.split(', ').map((rendition) => {
+    const [src, descriptor] = rendition.split(' ')
+    const width = Number.parseInt(descriptor!, 10)
+    return { src: src!, width, height: Math.round((width * image.height) / image.width) }
+  })
+  return renditions.findLast(({ width, height }) => width * height <= MAX_PICTURE_PIXELS) ?? null
 }

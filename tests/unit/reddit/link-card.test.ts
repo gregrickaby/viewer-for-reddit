@@ -77,6 +77,34 @@ describe('a link card', () => {
     })
   })
 
+  const tall = (widths: number[]) => ({
+    ...picture,
+    preview: {
+      images: [
+        {
+          source: { url: PICTURE, width: 1080, height: 30_000 },
+          resolutions: widths.map((width) => ({
+            url: `${PICTURE}?w=${width}`,
+            width,
+            height: Math.round((width * 30_000) / 1080),
+          })),
+        },
+      ],
+    },
+  })
+
+  it('takes the widest rendition of a tall picture that stays under 8 megapixels', async () => {
+    mockReddit(link(tall([216, 320, 640])))
+    expect(await getLinkCard('abc')).toMatchObject({
+      picture: { src: `${PICTURE}?w=320`, width: 320, height: 8889 },
+    })
+  })
+
+  it('has no picture when every rendition is over 8 megapixels', async () => {
+    mockReddit(link(tall([])))
+    expect(await getLinkCard('abc')).toMatchObject({ picture: null })
+  })
+
   it('leaves out votes the community hides', async () => {
     mockReddit(link({ hide_score: true }))
     expect(await getLinkCard('abc')).toMatchObject({ score: null })

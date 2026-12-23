@@ -7,6 +7,7 @@ import { LINK_CARD_SIZES, LinkCard, type LinkCardShape } from '@/components/desi
 import { logger } from '@/lib/logger'
 import { downloadCardPicture } from '@/lib/reddit/card-picture'
 import { getLinkCard } from '@/lib/reddit/link-card'
+import { processMap, sweepEvery } from '@/lib/reddit/process-map'
 import { SHARE_IMAGE } from '@/lib/site'
 
 /*
@@ -22,12 +23,29 @@ const ICON_MAX_BYTES = 1024 * 1024
 /** Each draw holds its pictures and a bitmap in memory, so only a few run at once. */
 const MAX_DRAWS = 4
 const DRAW_WAIT_MS = 5000
-const CARD_SECONDS = 30 * 60
-const FAILED_SECONDS = 60
+const CARD_MS = 30 * 60_000
+const FAILED_MS = 60_000
+/** Pictures saved at once, and their total size. One can reach 2 MB. */
+const MAX_SAVED = 200
+const MAX_SAVED_BYTES = 64 * 1024 * 1024
 
 /** All but Latin text: emoji and other scripts need a download, and Arabic fails to draw. */
 const NOT_LATIN = /[^\p{Script=Latin}\x20-\x7e\u2018-\u201f\u2026]/gu
 
+type Card = Exclude<Awaited<ReturnType<typeof getLinkCard>>, 'general'>
+
+interface SavedPicture {
+  /** The card it shows. Once the post is read again, it is drawn again. */
+  card: Card
+  /** Null when it couldn't be drawn. */
+  png: Promise<ArrayBuffer | null>
+  bytes: number
+  expiresAt: number
+}
+
+class TooSlow extends Error {}
+
+const saved = processMap<SavedPicture>('card-pictures')
 let drawing = 0
 
 function cacheFor(seconds: number) {
@@ -35,67 +53,122 @@ function cacheFor(seconds: number) {
 }
 
 /** The site's own picture, in place of the post's. */
-function generalCard(seconds: number): Response {
+function generalCard(seconds = FAILED_MS / 1000): Response {
   return new Response(null, {
     status: 307,
     headers: { Location: SHARE_IMAGE.url, ...cacheFor(seconds) },
   })
 }
 
-/** The PNG's bytes. `ImageResponse` draws as it is read, so reading it here catches a failure. */
-async function draw(props: Parameters<typeof LinkCard>[0], shape: LinkCardShape) {
-  const image = new ImageResponse(<LinkCard {...props} />, {
-    ...LINK_CARD_SIZES[shape],
-    fonts: [{ name: 'Reddit Sans', data: font, weight: 700, style: 'normal' }],
-  })
+function sweepPictures(now: number): void {
+  for (const [key, { expiresAt }] of saved) if (expiresAt <= now) saved.delete(key)
+}
+
+/** Drops the pictures asked for longest ago until both limits hold. */
+function trimPictures(): void {
+  let bytes = 0
+  for (const entry of saved.values()) bytes += entry.bytes
+  for (const [key, entry] of saved) {
+    if (saved.size <= MAX_SAVED && bytes <= MAX_SAVED_BYTES) return
+    saved.delete(key)
+    bytes -= entry.bytes
+  }
+}
+
+/** `png`, given up after `DRAW_WAIT_MS`. The drawing itself can't be stopped. */
+async function inTime(png: Promise<ArrayBuffer>): Promise<ArrayBuffer> {
   let timer: NodeJS.Timeout | undefined
   const late = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error('Drawing the card took too long')), DRAW_WAIT_MS)
+    timer = setTimeout(() => reject(new TooSlow('Drawing the card took too long')), DRAW_WAIT_MS)
   })
   try {
-    return await Promise.race([image.arrayBuffer(), late])
+    return await Promise.race([png, late])
   } finally {
     clearTimeout(timer)
   }
 }
 
-/** `draw`, and if that fails, once more with only the title's Latin text. */
-async function drawCard(props: Parameters<typeof LinkCard>[0], shape: LinkCardShape) {
-  try {
-    return await draw(props, shape)
-  } catch (error) {
-    const title = props.title.replace(NOT_LATIN, '')
-    if (title === props.title) throw error
-    return draw({ ...props, title }, shape)
-  }
-}
-
-export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const shape = request.nextUrl.searchParams.get('shape') === 'wide' ? 'wide' : 'square'
-  const { id } = await params
-  const card = await getLinkCard(id)
-  if (card === 'general') return generalCard(FAILED_SECONDS)
-  if (drawing >= MAX_DRAWS) return generalCard(FAILED_SECONDS)
-
+/**
+ * Downloads the card's pictures and draws it, once more with only the title's Latin text if
+ * drawing fails. `degraded` means something it should show is missing. It holds a place in
+ * `drawing` until the image library is done, however long that takes.
+ */
+async function drawCard(card: Card, shape: LinkCardShape) {
   drawing++
+  let work: Promise<unknown> = Promise.resolve()
+  function draw(props: Parameters<typeof LinkCard>[0]) {
+    // `ImageResponse` draws as it is read, so reading it here catches a failure.
+    const png = new ImageResponse(<LinkCard {...props} />, {
+      ...LINK_CARD_SIZES[shape],
+      fonts: [{ name: 'Reddit Sans', data: font, weight: 700, style: 'normal' }],
+    }).arrayBuffer()
+    work = png
+    return inTime(png)
+  }
   try {
     const [picture, communityIcon] = await Promise.all([
       downloadCardPicture(card.picture?.src ?? null, PICTURE_MAX_BYTES),
       downloadCardPicture(card.communityIcon, ICON_MAX_BYTES),
     ])
-    const png = await drawCard({ ...card, communityIcon, logo, picture, shape }, shape)
-    // A card missing a picture it should have is drawn again soon.
-    const missing = (card.picture && !picture) || (card.communityIcon && !communityIcon)
-    return new Response(png, {
-      headers: {
-        'Content-Type': 'image/png',
-        ...cacheFor(missing ? FAILED_SECONDS : CARD_SECONDS),
-      },
-    })
-  } catch (error) {
-    logger.warn('[card] drawing failed', { error: String(error).slice(0, 200) })
-    return generalCard(FAILED_SECONDS)
+    const missing = Boolean((card.picture && !picture) || (card.communityIcon && !communityIcon))
+    const props = { ...card, communityIcon, logo, picture, shape }
+    try {
+      return { png: await draw(props), degraded: missing }
+    } catch (error) {
+      const title = card.title.replace(NOT_LATIN, '')
+      const nothingToShow = !picture && !title.trim()
+      if (error instanceof TooSlow || title === card.title || nothingToShow) throw error
+      return { png: await draw({ ...props, title }), degraded: true }
+    }
   } finally {
-    drawing--
+    const free = () => {
+      drawing--
+    }
+    void work.then(free, free)
   }
+}
+
+/** A new drawing of `card`, shared by everyone who asks while it is saved. */
+function savePicture(card: Card, shape: LinkCardShape): SavedPicture {
+  // No end while it is being drawn.
+  const entry: SavedPicture = { card, png: Promise.resolve(null), bytes: 0, expiresAt: Infinity }
+  entry.png = drawCard(card, shape).then(
+    ({ png, degraded }) => {
+      entry.bytes = png.byteLength
+      entry.expiresAt = Date.now() + (degraded ? FAILED_MS : CARD_MS)
+      trimPictures()
+      return png
+    },
+    (error: unknown) => {
+      logger.warn('[card] drawing failed', { error: String(error).slice(0, 200) })
+      entry.expiresAt = Date.now() + FAILED_MS
+      return null
+    },
+  )
+  return entry
+}
+
+export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const shape = request.nextUrl.searchParams.get('shape') === 'wide' ? 'wide' : 'square'
+  const { id } = await params
+  // Asked first every time, so a saved picture never outlives what the card may show.
+  const card = await getLinkCard(id)
+  if (card === 'general') return generalCard()
+
+  const key = `${id}:${shape}`
+  let entry = saved.get(key)
+  if (!entry || entry.card !== card || entry.expiresAt <= Date.now()) {
+    if (drawing >= MAX_DRAWS) return generalCard()
+    entry = savePicture(card, shape)
+  }
+  // Re-inserted, so the Map stays ordered by last request.
+  saved.delete(key)
+  saved.set(key, entry)
+  sweepEvery('card-pictures', sweepPictures)
+  trimPictures()
+
+  const png = await entry.png
+  const seconds = Math.max(0, Math.floor((entry.expiresAt - Date.now()) / 1000))
+  if (!png) return generalCard(seconds)
+  return new Response(png, { headers: { 'Content-Type': 'image/png', ...cacheFor(seconds) } })
 }

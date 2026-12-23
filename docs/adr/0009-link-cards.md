@@ -17,6 +17,8 @@ A signed-out visitor to a post still goes to `/?next=<post>`. For a post, the pr
 
 `/api/card/<id>` draws the picture with `ImageResponse`: square by default, 1200x630 with `?shape=wide`. It downloads the post's picture and the community's icon from Reddit's media hosts with its own `fetch`.
 
+The server saves each drawn picture, by post and shape, for 30 minutes, or 1 minute when it is missing something or failed, and holds at most 200 pictures or 64 MiB. Every request still reads the card first, and a saved picture is served only for the card it was drawn from.
+
 A card holds public fields only and is shared by everyone for 30 minutes. A failed read is kept for 1 minute. The page and the picture share one read, and at most 60 posts that aren't saved are read a minute.
 
 ## Consequences
@@ -29,4 +31,4 @@ A card holds public fields only and is shared by everyone for 30 minutes. A fail
 - A post removed or marked NSFW after its card was saved can show for 30 more minutes here, and longer in apps that keep their own copy.
 - Saved cards, the limit and the token live in one server's memory.
 - `robots.txt` lets named preview bots read post links. Posts stay `noindex`.
-- Titles are drawn in Reddit Sans, from `assets/fonts/`. For characters it lacks, the image library fetches emoji from `cdn.jsdelivr.net` and other scripts from Google Fonts, which receives those characters of the public title. No reader data is sent. If the drawing fails, the card is drawn again with Latin text only.
+- Titles are drawn in Reddit Sans, from `assets/fonts/`. For characters it lacks, the image library fetches emoji from `cdn.jsdelivr.net` and other scripts from Google Fonts, which receives those characters of the public title. No reader data is sent. If the drawing fails, the card is drawn again with Latin text only. The image library keeps each downloaded font in memory until a restart, so memory grows with new non-Latin titles. When a download fails, it writes the characters to the console itself, outside `lib/logger.ts`.

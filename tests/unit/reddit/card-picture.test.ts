@@ -44,6 +44,14 @@ describe('a card picture', () => {
     expect(await downloadCardPicture(URL, 100)).toBeNull()
   })
 
+  it('closes the body of a refused download', async () => {
+    const cancel = vi.fn()
+    const body = new ReadableStream({ cancel })
+    vi.stubGlobal('fetch', async () => new Response(body, { status: 404 }))
+    expect(await downloadCardPicture(URL, 100)).toBeNull()
+    expect(cancel).toHaveBeenCalledOnce()
+  })
+
   it('is left out when the download fails', async () => {
     vi.stubGlobal('fetch', async () => {
       throw new TypeError('fetch failed')

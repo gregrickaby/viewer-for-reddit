@@ -29,7 +29,10 @@ export async function downloadCardPicture(
       redirect: 'error',
       signal: AbortSignal.timeout(WAIT_MS),
     })
-    if (!response.ok || !response.body) return null
+    if (!response.ok || !response.body) {
+      await response.body?.cancel()
+      return null
+    }
     const chunks: Uint8Array[] = []
     let size = 0
     // Returning early cancels the rest of the download.
