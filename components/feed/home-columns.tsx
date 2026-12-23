@@ -11,7 +11,7 @@ import { RecentSidebar } from './recent-sidebar'
  */
 export function HomeColumns({ children }: { children: ReactNode }) {
   return (
-    <PageColumns sidebar={<RecentSidebar />}>
+    <PageColumns sidebar={<RecentSidebar />} sidebarScrolls>
       <div className={styles.home}>{children}</div>
     </PageColumns>
   )
