@@ -11,15 +11,4 @@
       display: none;
     }
   }
-
-  /* reddit.com's rail stays under the header and scrolls on its own. */
-  @media (width >= 768px) {
-    [data-page-columns]:has(> * > .home) > :last-child {
-      position: sticky;
-      inset-block-start: var(--header-height);
-      max-block-size: calc(100dvh - var(--header-height));
-      overflow-y: auto;
-      overscroll-behavior: contain;
-    }
-  }
 }
