@@ -6,7 +6,7 @@ import { FORCED_STATES } from '@/components/design/story/pseudo-states'
 import { StateTable } from '@/components/design/story/state-table'
 import { Action } from '@/components/design/ui/action'
 
-/** Its props are a union, which react-docgen can't read, so the docs table takes its rows here. */
+/** Its props are a union, so the docs table takes its descriptions and types here. */
 const argTypes = {
   place: {
     description:
