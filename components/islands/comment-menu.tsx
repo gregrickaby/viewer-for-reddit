@@ -1,10 +1,11 @@
 'use client'
 
-import { startTransition, useOptimistic, useState, type FormEvent } from 'react'
+import { startTransition, useOptimistic, type FormEvent } from 'react'
 
 import { setSaved } from '@/app/actions/things'
 import { CommentMenu as CommentMenuView } from '@/components/design/comments/comment-menu'
 import { unreachable } from '@/components/islands/hooks/use-enhanced-form'
+import { keep, useKept } from '@/components/islands/kept'
 import { formAction } from '@/lib/actions/form-action'
 import { toast } from '@/lib/browser/toasts'
 
@@ -51,7 +52,7 @@ export function CommentMenu({
   editPanelId,
 }: CommentMenuProps) {
   const markDeleted = useMarkDeleted()
-  const [confirmed, setConfirmed] = useState(saved)
+  const confirmed = useKept('saved', fullname) ?? saved
   const [view, setView] = useOptimistic(confirmed)
   const menuId = `comment-menu-${id}`
   const deleteId = `delete-${id}`
@@ -70,7 +71,7 @@ export function CommentMenu({
       const result = await trackWrite(setSaved(formData)).catch(unreachable<{ saved: boolean }>)
       startTransition(() => {
         if (result.ok) {
-          setConfirmed(result.data.saved)
+          keep('saved', fullname, result.data.saved)
           toast({ tone: 'success', message: result.data.saved ? 'Saved' : 'Removed from saved' })
         } else toast({ tone: 'error', message: result.error.message })
       })

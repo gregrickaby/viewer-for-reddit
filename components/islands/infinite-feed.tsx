@@ -3,7 +3,6 @@
 import type { Route } from 'next'
 import Link from 'next/link'
 import {
-  Fragment,
   startTransition,
   useEffect,
   useLayoutEffect,
@@ -21,6 +20,7 @@ import styles from '@/components/feed/feed.module.css'
 import home from '@/components/feed/home-posts.module.css'
 import { useCountdown } from '@/components/islands/hooks/use-countdown'
 import { useFeedSpot } from '@/components/islands/hooks/use-feed-spot'
+import { Rendered } from '@/components/islands/kept'
 import { LinkPendingHint } from '@/components/islands/link-pending-hint'
 import { usePullCount } from '@/components/islands/pulled'
 import type { ActionError } from '@/lib/actions/result'
@@ -95,7 +95,11 @@ export function InfiniteFeed({ request, base, defaultSort, extra }: Props) {
   // Posts are tall and get flicked past fast. Shorter rows keep the smaller margin, so a
   // short first page doesn't load the second before anyone scrolls.
   const ahead = kind === 'posts' ? 2000 : 1000
-  const appended = pages.map((items, index) => <Fragment key={index}>{items}</Fragment>)
+  const appended = pages.map((items, index) => (
+    <Rendered from={items} key={index}>
+      {items}
+    </Rendered>
+  ))
   const restoring = useFeedSpot({
     list,
     enabled: kind === 'posts',

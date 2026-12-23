@@ -12,6 +12,7 @@ const toast = vi.fn()
 vi.mock('@/lib/browser/toasts', () => ({ toast }))
 
 const { Vote } = await import('@/components/islands/vote')
+const { forgetKept } = await import('@/components/islands/kept')
 
 const failure = {
   ok: false as const,
@@ -21,6 +22,8 @@ const accepted = (likes: Vote): Result => ({ ok: true, data: { likes } })
 
 let settle: (result: Result) => void
 beforeEach(() => {
+  // These tests share fullnames, and what Reddit confirmed is kept for the life of the tab.
+  forgetKept()
   vote.mockImplementation(() => new Promise<Result>((resolve) => (settle = resolve)))
   toast.mockClear()
   vote.mockClear()

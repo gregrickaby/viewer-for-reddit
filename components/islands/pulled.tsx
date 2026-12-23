@@ -4,13 +4,37 @@ import { unstable_rethrow } from 'next/navigation'
 import { createContext, use, useEffect, useEffectEvent, useState, type ReactNode } from 'react'
 
 import type { PullRequest } from '@/app/actions/pull'
+import { noteRendered, now, Rendered, renderedAt, savedSince } from '@/components/islands/kept'
 import { InPost } from '@/components/islands/post-open'
+import type { ActionResult } from '@/lib/actions/result'
 import { registerPullRead } from '@/lib/browser/pull-refresh'
 import { holdsUnsentText } from '@/lib/browser/unsent-text'
 
 const PullCount = createContext(0)
 
 const UNSENT = 'Send or clear your comment first.'
+
+interface Read {
+  /** When it was asked for. */
+  asked: number
+  result: Promise<ActionResult<ReactNode> | null>
+}
+
+/*
+ * Reads of the saved items, by the server render they were made over, for when its page is
+ * mounted again: the ones still on their way, and what the newest one drew.
+ */
+const reading = new WeakMap<object, Read>()
+const redrawn = new WeakMap<object, { asked: number; node: ReactNode }>()
+
+/** The requests that list the reader's saved items: `/saved` and their profile's Saved tab. */
+function listsSaved(request: PullRequest) {
+  return request.type === 'saved' || (request.type === 'profile' && request.section === 'saved')
+}
+
+function keptDraw(children: ReactNode) {
+  return typeof children === 'object' && children !== null ? redrawn.get(children)?.node : undefined
+}
 
 /** A new post and comments could drop a reply box, with what was typed in it. */
 function holdsDraft(inPost: boolean) {
@@ -46,6 +70,9 @@ interface Props {
  * a refused read leaves the screen as it was. A later server render, such as after a new
  * comment, replaces what the pull drew.
  *
+ * A list of saved items is also read on arrival when something was saved or unsaved since it was
+ * drawn.
+ *
  * To make a section pullable: wrap it in `Pulled`, draw it with a `draw*` function the page
  * shares, and add its request to `loadPulled`.
  *
@@ -55,30 +82,58 @@ export function Pulled({ request, children }: Props) {
   const inPost = use(InPost)
   const [drawn, setDrawn] = useState<{ from: ReactNode; node?: ReactNode; pulls: number }>({
     from: children,
+    node: keptDraw(children),
     pulls: 0,
   })
-  if (drawn.from !== children) setDrawn({ from: children, pulls: drawn.pulls })
+  if (drawn.from !== children) {
+    setDrawn({ from: children, node: keptDraw(children), pulls: drawn.pulls })
+  }
+  const shown = drawn.from === children && drawn.node !== undefined ? drawn.node : children
 
-  const read = useEffectEvent(async () => {
+  /** `join` settles for a read already on its way, unless something was saved since. */
+  const read = useEffectEvent(async (join = false) => {
     const from = children
     const unsent = () => request.type === 'thread' && holdsDraft(inPost)
     const refused = { error: UNSENT, apply: () => {} }
     if (unsent()) return refused
-    // Imported here: the action imports every section it can draw, and they import this file.
-    // A server error rejects.
-    const result = await import('@/app/actions/pull')
-      .then(({ loadPulled }) => loadPulled(request))
-      .catch((error: unknown) => {
-        // A redirect, such as signing out, is already on its way.
-        unstable_rethrow(error)
-        return null
-      })
+    const list = listsSaved(request) && typeof from === 'object' ? from : null
+    let pending = join && list ? reading.get(list) : undefined
+    if (!pending || savedSince(pending.asked)) {
+      // What is read is as old as the asking: a change made while it was on its way is newer.
+      const asked = now()
+      // Imported here: the action imports every section it can draw, and they import this file.
+      // A server error rejects.
+      const result = import('@/app/actions/pull')
+        .then(({ loadPulled }) => loadPulled(request))
+        .catch((error: unknown) => {
+          // A redirect, such as signing out, is already on its way.
+          unstable_rethrow(error)
+          return null
+        })
+      const started = { asked, result }
+      pending = started
+      if (list) {
+        reading.set(list, started)
+        const done = () => {
+          if (reading.get(list) === started) reading.delete(list)
+        }
+        result.then(done, done)
+      }
+    }
+    const { asked } = pending
+    const result = await pending.result
     // Typed while the read was on its way.
     if (unsent()) return refused
     return {
       error: result?.ok ? null : (result?.error.message ?? "Couldn't reach the server. Try again."),
       apply: () => {
         if (!result?.ok) return
+        if (list) {
+          // A read asked for later may have answered first.
+          if ((redrawn.get(list)?.asked ?? 0) > asked) return
+          redrawn.set(list, { asked, node: result.data })
+        }
+        noteRendered(result.data, asked)
         setDrawn((now) =>
           now.from === from ? { from, node: result.data, pulls: now.pulls + 1 } : now,
         )
@@ -88,9 +143,20 @@ export function Pulled({ request, children }: Props) {
   // A hidden route's effects are cleaned up, so only what is on screen is registered.
   useEffect(() => registerPullRead(() => read(), inPost), [inPost])
 
+  // Only on arrival, so a press on the list itself doesn't redraw it under the reader's finger.
+  const arrive = useEffectEvent(() => {
+    if (!listsSaved(request) || !savedSince(renderedAt(shown))) return
+    read(true).then(
+      (result) => result.apply(),
+      // A redirect, such as signing out, is already on its way.
+      () => {},
+    )
+  })
+  useEffect(() => arrive(), [])
+
   return (
     <PullCount value={drawn.pulls}>
-      {drawn.from === children && drawn.node !== undefined ? drawn.node : children}
+      <Rendered from={shown}>{shown}</Rendered>
     </PullCount>
   )
 }

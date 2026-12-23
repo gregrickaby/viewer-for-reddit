@@ -16,6 +16,7 @@ vi.mock('@/components/islands/write-markdown', () => ({ writeMarkdown }))
 
 const { ThreadMeProvider } = await import('@/components/islands/thread-me')
 const { CommentMenu } = await import('@/components/islands/comment-menu')
+const { forgetKept } = await import('@/components/islands/kept')
 
 const base = {
   id: 'c1',
@@ -30,6 +31,8 @@ const base = {
 }
 
 beforeEach(() => {
+  // These tests share fullnames, and what Reddit confirmed is kept for the life of the tab.
+  forgetKept()
   setSaved.mockReset()
   toast.mockReset()
   writeMarkdown.mockReset()

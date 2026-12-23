@@ -16,6 +16,8 @@ interface Options {
   onSettled: (confirmed: boolean) => void
   /** A request started or the queue emptied. */
   onBusy: (busy: boolean) => void
+  /** What Reddit has now, when something outside the queue may have changed it. */
+  known?: () => boolean
 }
 
 /**
@@ -54,6 +56,7 @@ export function useToggleQueue(initial: boolean, options: Options) {
   return {
     /** Asks for `target`. Does nothing if Reddit already has it and nothing is waiting. */
     request(target: boolean) {
+      if (!running.current && options.known) confirmed.current = options.known()
       wanted.current = target
       startTransition(run)
     },
