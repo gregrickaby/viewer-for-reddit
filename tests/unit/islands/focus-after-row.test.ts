@@ -18,4 +18,22 @@ describe('focusAfterRow', () => {
     focusAfterRow(document.getElementById('row'))
     expect(focus).toHaveBeenCalledWith({ preventScroll: true })
   })
+
+  it.each([
+    [
+      'on into the later list, past lists nested in the row',
+      '<ol><li><a href="#first">first</a></li><li id="row"><ul><li><a href="#nested">nested</a></li></ul></li></ol>' +
+        '<ol><li><a href="#next">next</a></li></ol>',
+      '#next',
+    ],
+    [
+      'back into the first list',
+      '<ol><li><a href="#previous">previous</a></li></ol><ol><li id="row"></li></ol>',
+      '#previous',
+    ],
+  ])('moves %s of one section', (_, lists, href) => {
+    document.body.innerHTML = `<section>${lists}</section>`
+    focusAfterRow(document.getElementById('row'))
+    expect(document.activeElement?.getAttribute('href')).toBe(href)
+  })
 })
