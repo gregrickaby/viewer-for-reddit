@@ -67,6 +67,38 @@ describe('SiteSearch', () => {
     expect(suggestCommunities).toHaveBeenCalledExactlyOnceWith('cat')
   })
 
+  it('drops the suggestions for older text when a search is sent', async () => {
+    render(<SiteSearch />)
+    await act(async () => fireEvent.click(field()))
+    await type('cat')
+    await wait(300)
+    expect(listed()).toContain('pics')
+
+    await type('cats')
+    await act(async () => {
+      fireEvent.submit(field().closest('form')!)
+    })
+    await act(async () => fireEvent.click(field()))
+    expect(listed()).not.toContain('pics')
+
+    await type('cat')
+    await wait(300)
+    expect(suggestCommunities).toHaveBeenLastCalledWith('cat')
+    expect(suggestCommunities).toHaveBeenCalledTimes(2)
+  })
+
+  it('keeps the suggestions for the text that was sent', async () => {
+    render(<SiteSearch />)
+    await act(async () => fireEvent.click(field()))
+    await type('cat')
+    await wait(300)
+    await act(async () => {
+      fireEvent.submit(field().closest('form')!)
+    })
+    await act(async () => fireEvent.click(field()))
+    expect(listed()).toContain('pics')
+  })
+
   it('is the search box, posting to /search', () => {
     const { container } = render(<SiteSearch />)
     expect(container.querySelector('form')?.getAttribute('action')).toBe('/search')

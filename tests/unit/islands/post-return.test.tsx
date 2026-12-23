@@ -5,11 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const setHidden = vi.fn()
 const report = vi.fn()
+const setSaved = vi.fn()
 vi.mock('@/app/actions/things', () => ({
   report,
   setHidden,
   setFollowed: vi.fn(),
-  setSaved: vi.fn(),
+  setSaved,
   vote: vi.fn(),
   copyMarkdown: vi.fn(),
 }))
@@ -25,11 +26,14 @@ const { PostCardHost } = await import('@/components/islands/post-card-host')
 const { PostMenu } = await import('@/components/islands/post-menu')
 const { InPost, useMarkPostOpen } = await import('@/components/islands/post-open')
 const { Pulled } = await import('@/components/islands/pulled')
+const { CommentMenu } = await import('@/components/islands/comment-menu')
+const { Save } = await import('@/components/islands/save')
 
 beforeEach(() => {
   forgetKept()
   setHidden.mockReset().mockResolvedValue({ ok: true, data: {} })
   report.mockReset().mockResolvedValue({ ok: true, data: {} })
+  setSaved.mockReset().mockResolvedValue({ ok: true, data: { saved: false } })
   loadPulled.mockReset().mockResolvedValue({ ok: true, data: <h2>Read again</h2> })
   HTMLElement.prototype.showPopover = vi.fn()
   HTMLElement.prototype.hidePopover = vi.fn()
@@ -258,5 +262,102 @@ describe('coming back to a saved list from a post opened over it', () => {
     act(() => keep('saved', 't3_a', false))
     await settle()
     expect(loadPulled).not.toHaveBeenCalled()
+  })
+})
+
+describe('an unsave in the opened post that Reddit answers after it closed', () => {
+  const query = { sort: 'new', t: 'all', after: null, before: null, count: 0 } as const
+  // A new element each time: what a read drew is kept for the element it drew over.
+  const saved = () => (
+    <Pulled request={{ type: 'saved', filter: 'links', query }}>
+      <h2>Old</h2>
+      <Save fullname="t3_other" saved />
+    </Pulled>
+  )
+  const controls = {
+    'post button': <Save fullname="t3_a" saved />,
+    'comment menu': (
+      <CommentMenu
+        editPanelId={null}
+        fullname="t1_a"
+        gone={false}
+        id="a"
+        mine={false}
+        permalink="/r/a/comments/abc/t/a"
+        post="t3_abc"
+        postId="abc"
+        saved
+      />
+    ),
+  }
+
+  /** Unsaves in the opened post, closes it, and returns how Reddit answers. */
+  async function unsaveAndClose(control: ReactNode) {
+    let answer!: (value: unknown) => void
+    setSaved.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+    const view = over(saved(), control)
+    await view.open()
+    await press(post().getByRole('button', { hidden: true, name: /^(Saved|Remove from saved)$/ }))
+    await view.close()
+    expect(loadPulled).not.toHaveBeenCalled()
+    return {
+      ...view,
+      answer: async (ok: boolean) => {
+        await act(async () =>
+          answer(
+            ok
+              ? { ok: true, data: { saved: false } }
+              : { ok: false, error: { code: 'REDDIT', message: 'No.' } },
+          ),
+        )
+        await settle()
+      },
+    }
+  }
+
+  const pressOnList = () => press(list().getByRole('button', { name: /^Saved?$/ }))
+
+  it.each(Object.entries(controls))(
+    'rereads the list once, from the %s',
+    async (_name, control) => {
+      const view = await unsaveAndClose(control)
+      await view.answer(true)
+      expect(loadPulled).toHaveBeenCalledOnce()
+    },
+  )
+
+  it('leaves a press on the list after the return alone', async () => {
+    const view = await unsaveAndClose(controls['post button'])
+    await view.answer(true)
+    loadPulled.mockClear()
+    // The list was read again, so what is pressed now is on what it drew.
+    act(() => keep('saved', 't3_other', false))
+    await settle()
+    expect(loadPulled).not.toHaveBeenCalled()
+  })
+
+  it('rereads nothing for a press on the list once the post closed with nothing waiting', async () => {
+    const view = over(saved(), null)
+    await view.open()
+    await view.close()
+    await pressOnList()
+    expect(setSaved).toHaveBeenCalledOnce()
+    expect(loadPulled).not.toHaveBeenCalled()
+  })
+
+  it('rereads nothing after a refused write', async () => {
+    const view = await unsaveAndClose(controls['post button'])
+    await view.answer(false)
+    expect(loadPulled).not.toHaveBeenCalled()
+  })
+
+  it('leaves the list alone under another post, until that one closes', async () => {
+    const view = await unsaveAndClose(controls['post button'])
+    await view.open()
+    await view.answer(true)
+    expect(loadPulled).not.toHaveBeenCalled()
+
+    await view.close()
+    expect(loadPulled).toHaveBeenCalledOnce()
   })
 })

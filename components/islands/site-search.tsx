@@ -99,10 +99,13 @@ export function SiteSearch({ blurNsfw = false }: { blurNsfw?: boolean }) {
     )
   }
 
-  /** A sent search closes the list, so what was waiting to be asked is dropped. */
+  /** A sent search closes the list: what was waiting to be asked, and an older list, are dropped. */
   function stopAsking() {
     clearTimeout(timer.current)
     waiting.current = null
+    if (answered.current === newest.current) return
+    answered.current = null
+    setSuggestions(null)
   }
 
   function change(value: string) {

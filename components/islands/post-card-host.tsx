@@ -91,10 +91,9 @@ function isOpen(id: string): boolean {
  * "Follow post" again.
  *
  * A post hidden or reported since this page was rendered is left out when the reader comes back
- * to a list, the way a deleted one is, from a post opened over the list too, or later if Reddit
- * confirms it then. A list's own
- * "Post hidden" row stays until the list is mounted again. On the post page, coming back shows
- * the post.
+ * to a list, the way a deleted one is. That includes coming back from a post opened over the list,
+ * even if Reddit confirms the change after that. A list's own "Post hidden" row stays until the
+ * list is mounted again. On the post page, coming back shows the post.
  *
  * A deleted post draws nothing but the post page's back link, wherever its card is.
  *

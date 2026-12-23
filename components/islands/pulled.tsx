@@ -13,8 +13,15 @@ import {
 
 import type { PullRequest } from '@/app/actions/pull'
 import { useReturnFromPost } from '@/components/islands/hooks/use-return-from-post'
-import { noteRendered, now, Rendered, renderedAt, savedSince } from '@/components/islands/kept'
-import { InPost } from '@/components/islands/post-open'
+import {
+  noteRendered,
+  now,
+  Rendered,
+  renderedAt,
+  savedSince,
+  savesInFlight,
+} from '@/components/islands/kept'
+import { InPost, isPostOpen, watchPostOpen } from '@/components/islands/post-open'
 import type { ActionResult } from '@/lib/actions/result'
 import { registerPullRead } from '@/lib/browser/pull-refresh'
 import { holdsUnsentText } from '@/lib/browser/unsent-text'
@@ -93,8 +100,8 @@ interface Props {
  * comment, replaces what the pull drew.
  *
  * A list of saved items is also read on arrival, and on return from a post opened over it, when
- * something was saved or unsaved since it was drawn. On return, a list with pages appended to it
- * is left as it is, since reading it would drop them and lose the reader's place.
+ * something was saved or unsaved since it was drawn. A save still on its way at the return is
+ * waited for. On return, a list with pages appended to it is left as it is, since reading it would drop them and lose the reader's place.
  *
  * To make a section pullable: wrap it in `Pulled`, draw it with a `draw*` function the page
  * shares, and add its request to `loadPulled`.
@@ -185,7 +192,23 @@ export function Pulled({ request, children }: Props) {
   useReturnFromPost(() => {
     if (!laterPages.current) setReturns((count) => count + 1)
   })
-  useEffect(() => arrive(), [returns])
+  useEffect(() => {
+    arrive()
+    const sent = returns ? savesInFlight() : []
+    if (!sent.length) return
+    // Another post, or leaving, before the answer: the next return or arrival looks instead.
+    let away = false
+    const stop = watchPostOpen(() => {
+      away ||= isPostOpen()
+    })
+    Promise.all(sent).then((accepted) => {
+      if (!away && !laterPages.current && accepted.includes(true)) arrive()
+    })
+    return () => {
+      away = true
+      stop()
+    }
+  }, [returns])
 
   return (
     <NoteLaterPages value={noteLaterPages}>

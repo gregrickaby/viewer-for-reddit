@@ -74,6 +74,24 @@ export function savedSince(since: number): boolean {
   return lastSave > since
 }
 
+/** The saves and unsaves Reddit has yet to answer: true once it accepts one. */
+const saving = new Set<Promise<boolean>>()
+
+/** Counts a save or unsave as sent. Call what it returns with the answer, after `keep`. */
+export function saveSent(): (accepted: boolean) => void {
+  let answer!: (accepted: boolean) => void
+  const sent = new Promise<boolean>((resolve) => (answer = resolve))
+  saving.add(sent)
+  return (accepted) => {
+    saving.delete(sent)
+    answer(accepted)
+  }
+}
+
+export function savesInFlight(): Promise<boolean>[] {
+  return [...saving]
+}
+
 /** Empties what is kept, for tests that reuse a fullname. */
 export function forgetKept() {
   changes.clear()

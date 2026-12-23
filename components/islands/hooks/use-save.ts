@@ -1,9 +1,9 @@
 'use client'
 
-import { useOptimistic } from 'react'
+import { useOptimistic, useState } from 'react'
 
 import { setSaved } from '@/app/actions/things'
-import { keep, useKept } from '@/components/islands/kept'
+import { keep, saveSent, useKept } from '@/components/islands/kept'
 
 import { useEnhancedForm } from './use-enhanced-form'
 
@@ -14,12 +14,17 @@ import { useEnhancedForm } from './use-enhanced-form'
 export function useSave(fullname: string, saved: boolean) {
   const confirmed = useKept('saved', fullname) ?? saved
   const [view, setView] = useOptimistic(confirmed)
+  const [sent] = useState(() => new WeakMap<FormData, (accepted: boolean) => void>())
 
   const { formProps } = useEnhancedForm(setSaved, {
-    optimistic: (formData) => setView(formData.get('saved') === 'true'),
+    optimistic: (formData) => {
+      sent.set(formData, saveSent())
+      setView(formData.get('saved') === 'true')
+    },
     success: (result) => (result.data.saved ? 'Saved' : 'Removed from saved'),
-    settled: (result) => {
+    settled: (result, formData) => {
       if (result.ok) keep('saved', fullname, result.data.saved)
+      sent.get(formData)?.(result.ok)
     },
   })
 
