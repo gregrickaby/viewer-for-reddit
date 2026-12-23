@@ -711,6 +711,37 @@ describe('TranslateButton', () => {
     expect(detect).toHaveBeenCalledTimes(1)
   })
 
+  it('keeps Show original after going Back to a translated item', async () => {
+    // The translation reads as the reader's language, as it would to the real detector.
+    const detect = vi.fn(async (text: string) =>
+      text.includes('biblioteca') ? detected : [{ detectedLanguage: 'en', confidence: 0.99 }],
+    )
+    vi.stubGlobal('LanguageDetector', {
+      availability: async () => 'available',
+      create: async () => ({ detect }),
+    })
+    const page = (mode: 'visible' | 'hidden') => (
+      <Activity mode={mode}>
+        <Comment />
+      </Activity>
+    )
+    const view = render(page('visible'))
+    await nearViewport()
+    await tap('Translate')
+    await act(async () => view.rerender(page('hidden')))
+    await act(async () => view.rerender(page('visible')))
+    await nearViewport()
+    expect(screen.getByRole('button', { name: 'Show original' })).toBeTruthy()
+  })
+
+  it('does not watch for added text when there is enough to check at the start', async () => {
+    const watch = vi.spyOn(MutationObserver.prototype, 'observe')
+    render(<Comment />)
+    await nearViewport()
+    expect(screen.getByRole('button', { name: 'Translate' })).toBeTruthy()
+    expect(watch).not.toHaveBeenCalled()
+  })
+
   it('falls back to the language code when the browser cannot name it', async () => {
     detected = [{ detectedLanguage: 'xx-invalid-tag-!!', confidence: 0.99 }]
     render(<Comment />)
