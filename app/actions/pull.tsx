@@ -98,7 +98,11 @@ const Request = z.discriminatedUnion('type', [
   z.object({ type: z.literal('multis') }),
 ])
 
-export type PullRequest = z.input<typeof Request>
+type Input = z.input<typeof Request>
+type Subscriptions = Extract<Input, { type: 'subreddits' }>
+
+/** The tab and filter have defaults when the request is read, but a caller names both. */
+export type PullRequest = Exclude<Input, Subscriptions> | Required<Subscriptions>
 
 /** Reads one section and draws it the way its page did. */
 async function draw(request: z.output<typeof Request>): Promise<ReactNode> {

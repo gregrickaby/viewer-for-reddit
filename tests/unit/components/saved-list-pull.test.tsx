@@ -103,3 +103,40 @@ describe('pulling the Custom feeds list', () => {
     expect(loadPulled).toHaveBeenCalledExactlyOnceWith({ type: 'multis' })
   })
 })
+
+describe('what a pull of a list draws', () => {
+  const link = (name: RegExp) => screen.queryByRole('link', { name })
+
+  it('draws the custom feeds', async () => {
+    fakeReddit({
+      reply: () =>
+        Response.json([
+          {
+            kind: 'LabeledMulti',
+            data: {
+              name: 'ferns',
+              display_name: 'Fern feed',
+              owner: 'alice',
+              path: '/user/alice/m/ferns',
+              visibility: 'private',
+              can_edit: true,
+              created_utc: 1,
+              subreddits: [],
+            },
+          },
+        ]),
+    })
+    const result = await loadPulled({ type: 'multis' })
+    render(result.ok ? result.data : null)
+    expect(link(/Fern feed/)).not.toBeNull()
+  })
+
+  it('draws the Subscriptions tab and filter it was asked for', async () => {
+    fakeReddit({ joined: () => ['pics', 'u_fern', 'u_moss'] })
+    const result = await loadPulled({ type: 'subreddits', tab: 'people', q: 'fer' })
+    render(result.ok ? result.data : null)
+    expect(link(/^u\/fern/)).not.toBeNull()
+    expect(link(/^u\/moss/)).toBeNull()
+    expect(link(/^r\/pics/)).toBeNull()
+  })
+})
