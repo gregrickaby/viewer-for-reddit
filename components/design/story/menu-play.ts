@@ -56,7 +56,6 @@ export async function openMenu(root: HTMLElement, index = 0) {
 
 const RGB = {
   panel: 'rgb(255, 255, 255)',
-  scrim: 'rgba(0, 0, 0, 0.6)',
 } as const
 
 /**

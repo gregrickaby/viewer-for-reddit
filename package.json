@@ -75,7 +75,7 @@
     "happy-dom": "^21.0.4",
     "oxfmt": "^0.84.0",
     "oxlint": "^1.99.0",
-    "quicktype": "^26.1.0",
+    "quicktype": "^26.0.0",
     "storybook": "^11.1.0",
     "storybook-addon-pseudo-states": "^11.1.0",
     "stylelint": "^18.2.0",

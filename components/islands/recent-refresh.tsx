@@ -9,6 +9,62 @@ import { recentCookie, rememberedIds } from '@/lib/recent-posts'
 /** Frames the feed is on screen before the box changes, so its scroll has been put back. */
 const SETTLE_FRAMES = 2
 const WAIT_MS = 2000
+/** As long as the browser keeps a visited page (`staleTimes` in next.config.ts). */
+const KEPT_MS = 30 * 60_000
+
+interface Box {
+  ids: string
+  box: ReactNode
+}
+
+interface Kept {
+  drawn?: Box
+  asked?: { ids: string; answer: Promise<Box | null> }
+}
+
+/*
+ * What was fetched over each server render, by its stamp (the render's time), for when its Home is
+ * drawn again: the newest box, and the request still on its way. A request that fails, or finds no
+ * box while posts are remembered (Reddit's budget is low, or every one of them was removed), keeps
+ * nothing, so it is asked for again.
+ */
+const kept = new Map<number, Kept>()
+
+/** Empties what is kept, for tests that reuse a stamp. */
+export function forgetRecentBox() {
+  kept.clear()
+}
+
+/** The box for `ids`: the kept one, the one on its way, or a new one from the server. */
+function boxFor(stamp: number, ids: string): Promise<Box | null> {
+  let entry = kept.get(stamp)
+  if (!entry) {
+    for (const other of kept.keys()) if (stamp - other > KEPT_MS) kept.delete(other)
+    entry = {}
+    kept.set(stamp, entry)
+  }
+  if (entry.asked?.ids === ids) return entry.asked.answer
+  if (entry.drawn?.ids === ids) {
+    // An answer still on its way is for other ids, and now out of date.
+    entry.asked = undefined
+    return Promise.resolve(entry.drawn)
+  }
+  const answer = ids
+    ? loadRecentPosts().then(
+        (result) => (result.ok ? { ids, box: result.data } : null),
+        // A dropped connection leaves what was there.
+        () => null,
+      )
+    : Promise.resolve({ ids, box: null })
+  const asked = { ids, answer }
+  entry.asked = asked
+  answer.then((box) => {
+    if (entry.asked !== asked) return
+    entry.asked = undefined
+    if (box && (box.box || !ids)) entry.drawn = box
+  })
+  return answer
+}
 
 interface Anchor {
   post: Element
@@ -45,7 +101,8 @@ function onceSettled(marker: Element | null, run: () => void) {
 /**
  * Keeps Home's recent posts box true without reloading the feed. Home stays rendered while a
  * post is open, and Back shows it as it was, so on the way back this compares the cookie with
- * what the box was drawn from and asks the server for a new box only when they differ.
+ * what the box was drawn from and asks the server for a new box only when they differ. A fetched
+ * box is kept, so a Home drawn again shows it without asking.
  * A box appearing or leaving changes the feed's width, so the post being read is held in place.
  */
 export function RecentRefresh({
@@ -62,9 +119,12 @@ export function RecentRefresh({
 }) {
   const pathname = usePathname()
   const marker = useRef<HTMLSpanElement>(null)
-  const [fetched, setFetched] = useState<{ stamp: number; box: ReactNode } | null>(null)
+  const [fetched, setFetched] = useState<(Box & { stamp: number }) | null>(() => {
+    const drawn = kept.get(stamp)?.drawn
+    return drawn ? { stamp, ...drawn } : null
+  })
   /** The ids last drawn or asked for, so one change asks once, whether or not it works. */
-  const known = useRef({ stamp, ids: seen })
+  const known = useRef({ stamp, ids: fetched?.ids ?? seen })
   const turn = useRef(0)
   const anchor = useRef<Anchor | null>(null)
   /** The box focus is in, if any. */
@@ -75,11 +135,11 @@ export function RecentRefresh({
     // A post over Home has its own path: wait until the reader is back.
     if (pathname !== '/home') return
 
-    function show(box: ReactNode, asked: number) {
+    function show(box: Box, asked: number) {
       onceSettled(marker.current, () => {
         if (asked !== turn.current) return
         anchor.current = readingAnchor(marker.current)
-        setFetched({ stamp, box })
+        setFetched({ stamp, ...box })
       })
     }
 
@@ -88,14 +148,9 @@ export function RecentRefresh({
       if (ids === known.current.ids) return
       known.current = { stamp, ids }
       const asked = ++turn.current
-      if (!ids) return show(null, asked)
-      loadRecentPosts().then(
-        (result) => {
-          if (result.ok) show(result.data, asked)
-        },
-        // A dropped connection leaves what was there.
-        () => {},
-      )
+      boxFor(stamp, ids).then((box) => {
+        if (box) show(box, asked)
+      })
     }
 
     // The browser can bring the whole page back without rendering it again.
