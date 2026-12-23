@@ -35,6 +35,7 @@ const { LiveThread } = await import('@/components/islands/live-thread')
 const { Pulled } = await import('@/components/islands/pulled')
 const { ContentReveal } = await import('@/components/motion/transitions')
 const { CommentTree } = await import('@/components/thread/comment-tree')
+const { pullRead } = await import('@/lib/browser/pull-refresh')
 
 const NOW = 1_700_003_600_000
 
@@ -142,8 +143,16 @@ const press = (name: string) =>
 const button = (name: string) => screen.queryByRole('button', { hidden: true, name })
 
 /** The server renders the page again, as after an action that calls `refresh()`. */
-async function refresh(rerender: (ui: ReactNode) => void, page: typeof postPage, read = {}) {
-  await act(async () => rerender(page({ text: 'Read again', ...read })))
+async function refresh(rerender: (ui: ReactNode) => void, page: typeof postPage) {
+  await act(async () => rerender(page({ text: 'Read again' })))
+  expect(screen.getByText('Read again')).toBeTruthy()
+}
+
+/** A pull, or the menu's Refresh, reads the section again. */
+async function pull(_rerender: (ui: ReactNode) => void, page: typeof postPage) {
+  loadPulled.mockResolvedValue({ ok: true, data: page({ text: 'Read again' }).props.children })
+  const read = await pullRead(false)!()
+  act(() => read.apply())
   expect(screen.getByText('Read again')).toBeTruthy()
 }
 
@@ -152,6 +161,10 @@ function expectVote(score: 10 | 11) {
   expect(arrow?.getAttribute('aria-pressed')).toBe(String(score === 11))
   expect(screen.getByText(String(score))).toBeTruthy()
 }
+
+// Answer the action a test left waiting.
+let answerVote: ((result: ActionResult<{ likes: number }>) => void) | undefined
+let answerSave: ((result: ActionResult<{ saved: boolean }>) => void) | undefined
 
 beforeEach(() => {
   forgetKept()
@@ -162,49 +175,59 @@ beforeEach(() => {
   HTMLElement.prototype.showPopover = vi.fn()
   HTMLElement.prototype.hidePopover = vi.fn()
 })
-afterEach(cleanup)
+// An action nobody answered would hold up every later transition in the file.
+afterEach(async () => {
+  await act(async () => {
+    answerVote?.({ ok: true, data: { likes: 1 } })
+    answerSave?.({ ok: true, data: { saved: true } })
+  })
+  cleanup()
+})
 
 describe.each([
   ['a comment on the post page', postPage],
   ['a comment row in a list', savedList],
-])('%s, when the server renders again', (_, page) => {
-  it("shows the server's vote and score", async () => {
-    const { rerender } = render(page())
-    await press('Upvote comment, score 10')
-    expectVote(11)
+])('%s, when the server reads it again', (_, page) => {
+  describe.each([
+    ['as new children', refresh],
+    ['through a pull', pull],
+  ])('read again %s', (_way, readAgain) => {
+    it("shows the server's vote and score", async () => {
+      const { rerender } = render(page())
+      await press('Upvote comment, score 10')
+      expectVote(11)
 
-    await refresh(rerender, page)
+      await readAgain(rerender, page)
 
-    expectVote(10)
-  })
+      expectVote(10)
+    })
 
-  it("shows the server's saved state in the menu", async () => {
-    const { rerender } = render(page())
-    await press('Save')
-    expect(button('Remove from saved')).toBeTruthy()
+    it("shows the server's saved state in the menu", async () => {
+      const { rerender } = render(page())
+      await press('Save')
+      expect(button('Remove from saved')).toBeTruthy()
 
-    await refresh(rerender, page)
+      await readAgain(rerender, page)
 
-    expect(button('Save')).toBeTruthy()
-    expect(button('Remove from saved')).toBeNull()
+      expect(button('Save')).toBeTruthy()
+      expect(button('Remove from saved')).toBeNull()
+    })
   })
 
   it('keeps a vote that is still being sent', async () => {
-    let answer!: (result: ActionResult<{ likes: number }>) => void
-    vote.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    vote.mockReturnValue(new Promise((resolve) => (answerVote = resolve)))
     const { rerender } = render(page())
     await press('Upvote comment, score 10')
 
     await refresh(rerender, page)
     expectVote(11)
 
-    // Answered at the end: React holds every later transition behind a pending one.
-    await act(async () => answer({ ok: true, data: { likes: 1 } }))
+    await act(async () => answerVote!({ ok: true, data: { likes: 1 } }))
+    expectVote(11)
   })
 
   it('keeps a save that is still being sent', async () => {
-    let answer!: (result: ActionResult<{ saved: boolean }>) => void
-    setSaved.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    setSaved.mockReturnValue(new Promise((resolve) => (answerSave = resolve)))
     // A saved list reads itself again once Reddit accepts the save.
     loadPulled.mockResolvedValue({ ok: true, data: page({ saved: true }).props.children })
     const { rerender } = render(page())
@@ -213,6 +236,7 @@ describe.each([
     await refresh(rerender, page)
     expect(button('Remove from saved')).toBeTruthy()
 
-    await act(async () => answer({ ok: true, data: { saved: true } }))
+    await act(async () => answerSave!({ ok: true, data: { saved: true } }))
+    expect(button('Remove from saved')).toBeTruthy()
   })
 })
