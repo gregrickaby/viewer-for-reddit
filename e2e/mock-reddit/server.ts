@@ -4,6 +4,7 @@
  * in memory so later reads reflect them. Test controls:
  *   POST /__mock/control  {"delayMs": 1500, "failNext": 1}  slow down or fail writes
  *   POST /__mock/control  {"readDelayMs": 2000}              slow the sidebar's community and feed reads
+ *   POST /__mock/control  {"failRead": "/saved"}             fail reads of paths ending so, until the next call
  *   POST /__mock/control  {"feedCopies": 4}                 a longer front page, for deep scrolls
  *   POST /__mock/control  {"ownPost": true}                 the front page's first post is yours
  *   POST /__mock/control  {"freshVideo": true}              a video still processing, at /comments/e2efresh
@@ -268,6 +269,8 @@ interface State {
   delayMs: number
   readDelayMs: number
   failNext: number
+  /** Reads of a path ending with this fail (control `failRead`). */
+  failRead: string
   /** The front page repeats the samples this many times (control `feedCopies`). */
   frontPage: Json[]
   writes: Array<{ path: string; form: Json }>
@@ -307,6 +310,7 @@ function freshState(): State {
     delayMs: 0,
     readDelayMs: 0,
     failNext: 0,
+    failRead: '',
     frontPage: LINKS,
     writes: [],
   }
@@ -751,6 +755,7 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     state.delayMs = Number(form.delayMs ?? 0)
     state.readDelayMs = Number(form.readDelayMs ?? 0)
     state.failNext = Number(form.failNext ?? 0)
+    state.failRead = String(form.failRead ?? '')
     if (form.feedCopies !== undefined) state.frontPage = links(Number(form.feedCopies))
     if (form.ownPost) {
       const [first, ...rest] = state.frontPage
@@ -820,6 +825,10 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
   }
   if (p === '/r/chipfern/api/flairselector') return send(response, 200, { choices: USER_FLAIRS })
   if (p.endsWith('/api/flairselector')) return send(response, 200, { choices: [] })
+
+  if (method === 'GET' && state.failRead && p.endsWith(state.failRead)) {
+    return send(response, 500, { message: 'Injected failure' })
+  }
 
   // Writes: optionally slow or failing.
   const isWrite = method !== 'GET'
