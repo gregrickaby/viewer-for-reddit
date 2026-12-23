@@ -13,6 +13,7 @@ interface Props {
 const mocks = vi.hoisted(() => ({
   getLinkCard: vi.fn(),
   download: vi.fn(),
+  emoji: vi.fn(),
   render: vi.fn(),
   warn: vi.fn(),
 }))
@@ -29,7 +30,10 @@ vi.mock('next/og', () => ({
   },
 }))
 vi.mock('@/lib/reddit/link-card', () => ({ getLinkCard: mocks.getLinkCard }))
-vi.mock('@/lib/reddit/card-picture', () => ({ downloadCardPicture: mocks.download }))
+vi.mock('@/lib/reddit/card-picture', () => ({
+  downloadCardPicture: mocks.download,
+  downloadBytes: mocks.emoji,
+}))
 vi.mock('@/lib/logger', () => ({ logger: { warn: mocks.warn } }))
 
 const view = {
@@ -71,6 +75,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
   clearProcessMaps('card-pictures')
   mocks.getLinkCard.mockResolvedValue(view)
+  mocks.emoji.mockResolvedValue({ status: 200, bytes: Buffer.from('<svg />') })
   mocks.download.mockImplementation(async (url) => (url ? 'data:image/png;base64,cGlj' : null))
   mocks.render.mockImplementation(async () => new TextEncoder().encode('png').buffer)
 })
@@ -159,7 +164,7 @@ describe('GET /api/card/[id]', () => {
     },
   )
 
-  it("keeps a card drawn without the title's other scripts for a minute", async () => {
+  it('keeps a card drawn without the emoji it could not download for a minute', async () => {
     mocks.render.mockRejectedValueOnce(new TypeError('fetch failed'))
     expect(maxAge(await get())).toBe(60)
     vi.setSystemTime(Date.now() + 61_000)

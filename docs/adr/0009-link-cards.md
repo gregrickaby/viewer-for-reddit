@@ -17,7 +17,7 @@ A signed-out visitor to a post still goes to `/?next=<post>`. For a post, the pr
 
 `/api/card/<id>` draws the picture with `ImageResponse`: square by default, 1200x630 with `?shape=wide`. It downloads the post's picture and the community's icon from Reddit's media hosts with its own `fetch`.
 
-The server saves each drawn picture, by post and shape, for 30 minutes, or 1 minute when it is missing something or failed, and holds at most 200 pictures or 64 MiB. Every request still reads the card first, and a saved picture is served only for the card it was drawn from.
+The server saves each drawn picture, by post and shape, for 30 minutes, or 1 minute when a picture, font or emoji didn't download or the drawing failed, and holds at most 200 pictures or 64 MiB. Every request still reads the card first, and a saved picture is served only for the card it was drawn from.
 
 A card holds public fields only and is shared by everyone for 30 minutes. A failed read is kept for 1 minute. The page and the picture share one read, and at most 60 posts that aren't saved are read a minute.
 
@@ -31,4 +31,6 @@ A card holds public fields only and is shared by everyone for 30 minutes. A fail
 - A post removed or marked NSFW after its card was saved can show for 30 more minutes here, and longer in apps that keep their own copy.
 - Saved cards, the limit and the token live in one server's memory.
 - `robots.txt` lets named preview bots read post links. Posts stay `noindex`.
-- Titles are drawn in Reddit Sans, from `assets/fonts/`. For characters it lacks, the image library fetches emoji from `cdn.jsdelivr.net` and other scripts from Google Fonts, which receives those characters of the public title. No reader data is sent. If the drawing fails, the card is drawn again with Latin text only. The image library keeps each downloaded font in memory until a restart, so memory grows with new non-Latin titles. When a download fails, it writes the characters to the console itself, outside `lib/logger.ts`.
+- Titles are drawn in Reddit Sans, from `assets/fonts/`. The image library draws boxes for a character it has no font for, so `lib/reddit/card-fonts.ts` proves a glyph for each one first, and downloads Noto fonts from Google Fonts for the rest, within 3 seconds for the whole title. Google receives those characters of the public title. No reader data is sent, and the fonts aren't kept.
+- Latin, Cyrillic, Greek, Chinese, Japanese, Korean, Georgian and Armenian titles are drawn. The library reorders, joins and stacks no letters, so a title with any other script is cut to its Latin text, as is one with a character no font has. When nothing is left, the card is the general one.
+- The library fetches emoji from `cdn.jsdelivr.net`, keeps each in memory until a restart, and takes an error page for the picture. So up to 20 emoji are checked before drawing, within the same 3 seconds, and the rest, and any that can't be fetched, are left out. If the drawing fails, the card is drawn again without emoji, then with Latin text only.

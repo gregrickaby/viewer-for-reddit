@@ -5,6 +5,13 @@ import type { NextRequest } from 'next/server'
 
 import { LINK_CARD_SIZES, LinkCard, type LinkCardShape } from '@/components/design/post/link-card'
 import { logger } from '@/lib/logger'
+import {
+  fontCoverage,
+  latinOnly,
+  loadTitleFonts,
+  withoutEmoji,
+  type TitleFont,
+} from '@/lib/reddit/card-fonts'
 import { downloadCardPicture } from '@/lib/reddit/card-picture'
 import { getLinkCard } from '@/lib/reddit/link-card'
 import { processMap, sweepEvery } from '@/lib/reddit/process-map'
@@ -16,6 +23,7 @@ import { SHARE_IMAGE } from '@/lib/site'
  */
 
 const font = await readFile(join(process.cwd(), 'assets/fonts/RedditSans-Bold.ttf'))
+const covers = fontCoverage(font)
 const logo = `data:image/png;base64,${await readFile(join(process.cwd(), 'app/icon.png'), 'base64')}`
 
 const PICTURE_MAX_BYTES = 5 * 1024 * 1024
@@ -28,9 +36,6 @@ const FAILED_MS = 60_000
 /** Pictures saved at once, and their total size. One can reach 2 MB. */
 const MAX_SAVED = 200
 const MAX_SAVED_BYTES = 64 * 1024 * 1024
-
-/** All but Latin text: emoji and other scripts need a download, and Arabic fails to draw. */
-const NOT_LATIN = /[^\p{Script=Latin}\x20-\x7e\u2018-\u201f\u2026]/gu
 
 type Card = Exclude<Awaited<ReturnType<typeof getLinkCard>>, 'general'>
 
@@ -89,36 +94,59 @@ async function inTime(png: Promise<ArrayBuffer>): Promise<ArrayBuffer> {
 }
 
 /**
- * Downloads the card's pictures and draws it, once more with only the title's Latin text if
- * drawing fails. `degraded` means something it should show is missing. It holds a place in
- * `drawing` until the image library is done, however long that takes.
+ * Downloads what the card shows and draws it. If drawing fails, it is tried without the title's
+ * emoji, then with only its Latin text. `png` is null when there is nothing to show. `degraded` means something
+ * it should show didn't download. It holds a place in `drawing` until the image library is done,
+ * however long that takes.
  */
 async function drawCard(card: Card, shape: LinkCardShape) {
   drawing++
   let work: Promise<unknown> = Promise.resolve()
-  function draw(props: Parameters<typeof LinkCard>[0]) {
+  function draw(props: Parameters<typeof LinkCard>[0], fonts: TitleFont[]) {
     // `ImageResponse` draws as it is read, so reading it here catches a failure.
     const png = new ImageResponse(<LinkCard {...props} />, {
       ...LINK_CARD_SIZES[shape],
-      fonts: [{ name: 'Reddit Sans', data: font, weight: 700, style: 'normal' }],
+      fonts: [{ name: 'Reddit Sans', data: font, weight: 700, style: 'normal' }, ...fonts],
     }).arrayBuffer()
     work = png
     return inTime(png)
   }
   try {
-    const [picture, communityIcon] = await Promise.all([
+    // Only a card without a picture shows its title.
+    const loadText = () => loadTitleFonts(card.title, covers)
+    const [picture, communityIcon, early] = await Promise.all([
       downloadCardPicture(card.picture?.src ?? null, PICTURE_MAX_BYTES),
       downloadCardPicture(card.communityIcon, ICON_MAX_BYTES),
+      card.picture ? null : loadText(),
     ])
-    const missing = Boolean((card.picture && !picture) || (card.communityIcon && !communityIcon))
-    const props = { ...card, communityIcon, logo, picture, shape }
+    const text = picture
+      ? { title: card.title, fonts: [], failed: false }
+      : (early ?? (await loadText()))
+    const degraded = Boolean(
+      text.failed || (card.picture && !picture) || (card.communityIcon && !communityIcon),
+    )
+    if (!picture && !text.title) return { png: null, degraded }
+    const props = { ...card, communityIcon, logo, picture, shape, title: text.title }
     try {
-      return { png: await draw(props), degraded: missing }
+      return { png: await draw(props, text.fonts), degraded }
     } catch (error) {
-      const title = card.title.replace(NOT_LATIN, '')
-      const nothingToShow = !picture && !title.trim()
-      if (error instanceof TooSlow || title === card.title || nothingToShow) throw error
-      return { png: await draw({ ...props, title }), degraded: true }
+      let failure = error
+      let tried = text.title
+      const retries: Array<[title: string, fonts: TitleFont[]]> = [
+        [withoutEmoji(text.title), text.fonts],
+        [latinOnly(text.title, covers), []],
+      ]
+      for (const [title, fonts] of retries) {
+        if (failure instanceof TooSlow) break
+        if (title === tried || (!picture && !title)) continue
+        tried = title
+        try {
+          return { png: await draw({ ...props, title }, fonts), degraded: true }
+        } catch (next) {
+          failure = next
+        }
+      }
+      throw failure
     }
   } finally {
     const free = () => {
@@ -134,7 +162,7 @@ function savePicture(card: Card, shape: LinkCardShape): SavedPicture {
   const entry: SavedPicture = { card, png: Promise.resolve(null), bytes: 0, expiresAt: Infinity }
   entry.png = drawCard(card, shape).then(
     ({ png, degraded }) => {
-      entry.bytes = png.byteLength
+      entry.bytes = png?.byteLength ?? 0
       entry.expiresAt = Date.now() + (degraded ? FAILED_MS : CARD_MS)
       trimPictures()
       return png
