@@ -101,7 +101,8 @@ interface Props {
  *
  * A list of saved items is also read on arrival, and on return from a post opened over it, when
  * something was saved or unsaved since it was drawn. A save still on its way at the return is
- * waited for. On return, a list with pages appended to it is left as it is, since reading it would drop them and lose the reader's place.
+ * waited for. On return, a list with pages appended to it is left as it is, since reading it would
+ * drop them and lose the reader's place.
  *
  * To make a section pullable: wrap it in `Pulled`, draw it with a `draw*` function the page
  * shares, and add its request to `loadPulled`.
