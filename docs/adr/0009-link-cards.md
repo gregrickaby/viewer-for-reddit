@@ -29,3 +29,4 @@ A card holds public fields only and is shared by everyone for 30 minutes. A fail
 - A post removed or marked NSFW after its card was saved can show for 30 more minutes here, and longer in apps that keep their own copy.
 - Saved cards, the limit and the token live in one server's memory.
 - `robots.txt` lets named preview bots read post links. Posts stay `noindex`.
+- Titles are drawn in Reddit Sans, from `assets/fonts/`. For characters it lacks, the image library fetches emoji from `cdn.jsdelivr.net` and other scripts from Google Fonts, which receives those characters of the public title. No reader data is sent. If the drawing fails, the card is drawn again with Latin text only.

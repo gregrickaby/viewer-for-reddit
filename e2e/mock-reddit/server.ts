@@ -1,7 +1,8 @@
 /*
  * A small stand-in for oauth.reddit.com and www.reddit.com,
  * built from the committed samples in tests/fixtures/reddit/things. Writes are kept
- * in memory so later reads reflect them. Test controls:
+ * in memory so later reads reflect them. Posts for link previews are at /comments/e2eshared
+ * and, marked NSFW, /comments/e2enude. Test controls:
  *   POST /__mock/control  {"delayMs": 1500, "failNext": 1}  slow down or fail writes
  *   POST /__mock/control  {"readDelayMs": 2000}              slow thread, community list and feed list reads
  *   POST /__mock/control  {"failRead": "/saved"}             fail reads of paths ending so, until the next call
@@ -238,6 +239,9 @@ const PICTURE_ID = 'e2epic'
 const PICTURE_URL = 'https://i.redd.it/e2epic.jpg'
 /** An old thread with a comment that has one reply, and two more behind "load more". */
 const REPLIES_ID = 'e2ereplies'
+/** Public posts for link previews, one of them NSFW. They have no pictures to download. */
+const SHARED_ID = 'e2eshared'
+const NSFW_ID = 'e2enude'
 const SELF_POST = LINKS.find((link) => link.is_self === true && !link.removed_by_category)!
 
 const isoNow = () => Math.floor(Date.now() / 1000)
@@ -589,6 +593,27 @@ function richThread(): Json {
   return [listing('t3', [link]), listing('t1', [comment])] as unknown as Json
 }
 
+/** A post as the app's own token reads it, with what a link card needs to know it is public. */
+function sharedThread(id: string, title: string, nsfw: boolean): Json {
+  const link = liveLink({
+    id,
+    name: `t3_${id}`,
+    permalink: `/r/pics/comments/${id}/shared_post/`,
+    title,
+    over_18: nsfw,
+    spoiler: false,
+    removed_by_category: null,
+    sr_detail: { over_18: false },
+    suggested_sort: null,
+    post_hint: undefined,
+    preview: undefined,
+    thumbnail: 'self',
+    created_utc: isoNow() - 86_400,
+    num_comments: 0,
+  })
+  return [listing('t3', [link]), listing('t1', [])] as unknown as Json
+}
+
 /** A comment on the replies thread, under the post or under another comment. */
 function threadReply(id: string, parent: string, depth: number): Json {
   return {
@@ -801,6 +826,17 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     return response.end()
   }
   if (p === '/api/v1/access_token') {
+    // The app's own token, with no reader behind it and so no refresh token.
+    if (form.grant_type === 'client_credentials') {
+      const accessToken = `mock-app-${Date.now()}`
+      issued.add(accessToken)
+      return send(response, 200, {
+        access_token: accessToken,
+        token_type: 'bearer',
+        expires_in: 3600,
+        scope: '*',
+      })
+    }
     if (state.revoked && form.grant_type === 'refresh_token') {
       return send(response, 400, { error: 'invalid_grant' })
     }
@@ -894,6 +930,10 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
   if (p === `/comments/${RICH_ID}`) return send(response, 200, richThread())
   if (p === `/comments/${PICTURE_ID}`) return send(response, 200, pictureThread())
   if (p === `/comments/${REPLIES_ID}`) return send(response, 200, repliesThread())
+  if (p === `/comments/${SHARED_ID}`)
+    return send(response, 200, sharedThread(SHARED_ID, 'A post worth sharing', false))
+  if (p === `/comments/${NSFW_ID}`)
+    return send(response, 200, sharedThread(NSFW_ID, 'A post for adults', true))
   if (p === `/live/${LIVE_EVENT_ID}/about`)
     return send(response, 200, {
       kind: 'LiveUpdateEvent',
