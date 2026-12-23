@@ -38,6 +38,8 @@ export const LIST_STALE_MS = 30 * 60_000
 export const ABOUT_MS = 2 * 60_000
 /** How long after a write Reddit may still answer as before. */
 export const SETTLE_MS = 2 * 60_000
+/** Held after a join or leave whose outcome isn't known, such as one that timed out. */
+export const UNSURE_JOIN = 'unsure-join'
 /** Entries kept at once, for every reader together. The least recently used goes first. */
 export const MAX_ENTRIES = 2000
 
@@ -67,7 +69,7 @@ const entries = processMap<Slot>('reader-cache')
 
 const fresh = new AsyncLocalStorage<boolean>()
 
-/** Runs `read` with nothing answered from what is kept: for a check a write depends on. */
+/** Runs `read` with nothing answered from what is kept: for a check a write depends on, or a pull. */
 export function uncached<T>(read: () => Promise<T>): Promise<T> {
   return fresh.run(true, read)
 }
@@ -126,14 +128,35 @@ export function forget(username: string | null | undefined, ...sections: string[
   }
 }
 
+/** Whether a write to this section is recent enough that Reddit may still answer as before. */
+export function isSettling(username: string | null | undefined, section: string): boolean {
+  const name = readerKey(username)
+  return name !== null && (entries.get(holdKey(name, section))?.holdUntil ?? 0) > Date.now()
+}
+
 /** A community's section. */
 export function communitySection(name: string): string {
   return `about:${name.toLowerCase()}`
 }
 
-/** Drops one community's details for one reader: call it after any write that changes them. */
-export function forgetCommunity(username: string | null | undefined, name: string): void {
-  forget(username, communitySection(name))
+/**
+ * Runs a write, then drops the sections it may have changed, whether or not it succeeded. One
+ * the rate limit stopped changed nothing, and what is kept is all there is to show until then.
+ */
+export async function forgetAfter<T>(
+  username: string | null | undefined,
+  sections: string[],
+  write: () => Promise<T>,
+): Promise<T> {
+  let limited = false
+  try {
+    return await write()
+  } catch (error) {
+    limited = error instanceof RedditRateLimitError
+    throw error
+  } finally {
+    if (!limited) forget(username, ...sections)
+  }
 }
 
 /** Drops everything of one reader's: at sign-out, sign-in, and when Reddit refuses the token. */

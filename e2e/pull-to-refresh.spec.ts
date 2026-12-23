@@ -75,6 +75,25 @@ for (const path of ['/r/pics', '/search?q=cats', '/saved', '/u/e2e_user', '/acti
   })
 }
 
+// The reader's lists, which have rows where a feed has posts.
+for (const [path, rows] of [
+  ['/subreddits', 'main section[aria-label="Communities"] li'],
+  ['/multis', 'main li a[href*="/m/"]'],
+] as const) {
+  test(`a pull reads ${path}`, async ({ signedIn: page }) => {
+    await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }))
+    await page.goto(path)
+    const row = page.locator(rows).first()
+    await expect(row).toBeVisible()
+    // The first pull can beat hydration.
+    await expect(async () => {
+      await pull(page)
+      await expect(updated(page)).toHaveCount(1, { timeout: 2000 })
+    }).toPass()
+    await expect(row).toBeVisible()
+  })
+}
+
 test('Refresh in the account menu reads the page, where there is something to read', async ({
   signedIn: page,
 }) => {

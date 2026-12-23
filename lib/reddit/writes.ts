@@ -5,12 +5,12 @@ import type { PostValues } from '@/lib/post-form'
 import type { SafeHtml, Vote } from '@/lib/view-models'
 
 import { redditFetch } from './client'
-import { RedditApiError, RedditScopeError } from './errors'
+import { RedditApiError, RedditError, RedditScopeError } from './errors'
 import { parseItems, parseResponse } from './listing'
 import { mapComment } from './mappers/comment'
 import { requireReader } from './reader'
-import { communitySection, forget, ownerKey } from './reader-cache'
-import { recordSubscription } from './recent-subscriptions'
+import { communitySection, forget, forgetAfter, ownerKey, UNSURE_JOIN } from './reader-cache'
+import { dropSubscription, recordSubscription } from './recent-subscriptions'
 import { CommentThing } from './schemas/comment'
 import {
   EmptyResponse,
@@ -106,18 +106,25 @@ export async function deleteThing(fullname: string): Promise<void> {
  */
 export async function setSubscription(srName: string, subscribe: boolean): Promise<void> {
   const { accessToken, username } = await requireReader()
-  try {
-    const json = await redditFetch('/api/subscribe', {
-      token: accessToken,
-      method: 'POST',
-      form: { action: subscribe ? 'sub' : 'unsub', sr_name: srName, skip_initial_defaults: true },
-    })
-    parseResponse(json, EmptyResponse, '/api/subscribe')
-    recordSubscription(ownerKey(username, accessToken) ?? '', srName, subscribe)
-  } finally {
-    // Reddit may have taken a write that failed here, so it is read again either way.
-    forget(username, 'subscriptions', communitySection(srName))
-  }
+  await forgetAfter(username, ['subscriptions', communitySection(srName)], async () => {
+    try {
+      const json = await redditFetch('/api/subscribe', {
+        token: accessToken,
+        method: 'POST',
+        form: { action: subscribe ? 'sub' : 'unsub', sr_name: srName, skip_initial_defaults: true },
+      })
+      parseResponse(json, EmptyResponse, '/api/subscribe')
+      recordSubscription(ownerKey(username, accessToken) ?? '', srName, subscribe)
+    } catch (error) {
+      // A 4xx means Reddit took nothing. After anything else it may have, so its answer stands
+      // over an earlier change to this one.
+      if (!(error instanceof RedditError && error.status >= 400 && error.status < 500)) {
+        dropSubscription(ownerKey(username, accessToken) ?? '', srName)
+        forget(username, UNSURE_JOIN)
+      }
+      throw error
+    }
+  })
 }
 
 /** Throws when the sign-in is known to lack `scope`. Unknown scopes pass: Reddit's refusal is the check then. */

@@ -13,8 +13,14 @@ vi.mock('next/cache', () => ({ cacheLife: vi.fn() }))
 
 const { getMySubscriptions } = await import('@/lib/reddit/reads')
 const { setSubscription } = await import('@/lib/reddit/writes')
-const { MAX_READERS, RECENT_MS, recordSubscription, withRecentSubscriptions } =
-  await import('@/lib/reddit/recent-subscriptions')
+const {
+  carrySubscriptions,
+  dropSubscription,
+  MAX_READERS,
+  RECENT_MS,
+  recordSubscription,
+  withRecentSubscriptions,
+} = await import('@/lib/reddit/recent-subscriptions')
 
 const community = (name: string) => ({
   ...sample('Subreddit'),
@@ -106,5 +112,25 @@ describe('subscriptions Reddit has not listed yet', () => {
     }
     expect(withRecentSubscriptions('first', [])).toEqual([])
     expect(withRecentSubscriptions('reader-0', [])).toHaveLength(1)
+  })
+})
+
+describe('dropping a remembered change', () => {
+  const shown = (owner: string) => withRecentSubscriptions(owner, []).map((entry) => entry.name)
+
+  it('drops it under the old token and the refreshed one', () => {
+    recordSubscription('dora\nold', 'movies', true)
+    carrySubscriptions('dora\nold', 'dora\nnew')
+    dropSubscription('dora\nnew', 'Movies')
+    expect(shown('dora\nold')).toEqual([])
+    expect(shown('dora\nnew')).toEqual([])
+  })
+
+  it('keeps another reader’s change to the same community', () => {
+    recordSubscription('erin\ntok', 'movies', true)
+    recordSubscription('finn\ntok', 'movies', true)
+    dropSubscription('erin\ntok', 'movies')
+    expect(shown('erin\ntok')).toEqual([])
+    expect(shown('finn\ntok')).toEqual(['movies'])
   })
 })

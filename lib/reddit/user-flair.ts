@@ -7,7 +7,7 @@ import { RedditApiError } from './errors'
 import { parseResponse } from './listing'
 import { mapFlairChoices } from './mappers/shared'
 import { requireReader } from './reader'
-import { forgetCommunity } from './reader-cache'
+import { communitySection, forgetAfter } from './reader-cache'
 import { FlairSelector, FormResponse } from './schemas/responses'
 
 /*
@@ -45,7 +45,8 @@ export async function selectUserFlair(
 ): Promise<void> {
   const { accessToken, username } = await requireReader()
   const path = `/r/${name}/api/selectflair`
-  try {
+  // The community's details hold the reader's flair.
+  await forgetAfter(username, [communitySection(name)], async () => {
     const json = await redditFetch(path, {
       token: accessToken,
       method: 'POST',
@@ -58,8 +59,5 @@ export async function selectUserFlair(
     })
     const [first] = parseResponse(json, FormResponse, path).json.errors
     if (first) throw new RedditApiError(first[1], 200, first[0], first[2] ?? null)
-  } finally {
-    // The community's details hold the reader's flair, and Reddit may have taken the write.
-    forgetCommunity(username, name)
-  }
+  })
 }

@@ -463,6 +463,179 @@ describe('writes', () => {
     expect(count(paths, LIST)).toBe(2)
   })
 
+  it('asks on the custom feed pages while Reddit may still answer as before', async () => {
+    let answer = ['old']
+    const paths = fakeReddit({
+      reply: (path) =>
+        path === '/api/multi/mine'
+          ? Response.json(
+              answer.map((name) => ({
+                kind: 'LabeledMulti',
+                data: {
+                  name,
+                  display_name: name,
+                  owner: 'alice',
+                  path: `/user/alice/m/${name}`,
+                  visibility: 'private',
+                  can_edit: true,
+                  created_utc: 1,
+                  subreddits: [],
+                },
+              })),
+            )
+          : undefined,
+    })
+    const feeds = async () => (await getMyMultis()).map((entry) => entry.name)
+    await deleteMulti('old')
+    // The hold is the reader's, so a refreshed token is held to it too.
+    signIn('alice', 'token-refreshed')
+    expect(await feeds()).toEqual(['old'])
+    answer = ['new']
+    session.path = '/multis'
+    expect(await feeds()).toEqual(['new'])
+    advance(cache.SETTLE_MS)
+    await feeds()
+    const asked = count(paths, '/api/multi/mine')
+    await feeds()
+    expect(count(paths, '/api/multi/mine')).toBe(asked)
+  })
+
+  it('asks on /subreddits after a leave that timed out, until Reddit has caught up', async () => {
+    let joined = ['pics']
+    const paths = fakeReddit({
+      joined: () => joined,
+      reply: (path) => {
+        if (path === '/api/subscribe') throw new DOMException('timed out', 'TimeoutError')
+        return undefined
+      },
+    })
+    session.path = '/subreddits'
+    await expect(setSubscription('pics', false)).rejects.toThrow()
+    // The hold is the reader's, so a refreshed token is held to it too.
+    signIn('alice', 'token-refreshed')
+    expect(await names()).toEqual(['pics'])
+    joined = []
+    expect(await names()).toEqual([])
+    expect(count(paths, LIST)).toBe(2)
+    advance(cache.SETTLE_MS)
+    await names()
+    await names()
+    expect(count(paths, LIST)).toBe(3)
+  })
+
+  it.each([
+    ['leave', true],
+    ['join', false],
+  ])('takes Reddit’s word for a community after a %s of it timed out', async (_, first) => {
+    let timedOut = false
+    // The list trails: it has what it had before the first change.
+    fakeReddit({
+      joined: () => (first ? ['pics'] : ['movies', 'pics']),
+      reply: (path) => {
+        if (path === '/api/subscribe' && timedOut) {
+          throw new DOMException('timed out', 'TimeoutError')
+        }
+        return undefined
+      },
+    })
+    session.path = '/subreddits'
+    await setSubscription('aww', true)
+    await setSubscription('movies', first)
+    timedOut = true
+    await expect(setSubscription('Movies', !first)).rejects.toThrow()
+    expect(await names()).toEqual(first ? ['aww', 'pics'] : ['aww', 'movies', 'pics'])
+  })
+
+  /** A join Reddit takes, then a leave of it answered with `answer`, on a list that trails both. */
+  async function leaveAnswered(answer: () => Response) {
+    let answering = false
+    const paths = fakeReddit({
+      reply: (path) => (path === '/api/subscribe' && answering ? answer() : undefined),
+    })
+    session.path = '/subreddits'
+    await setSubscription('movies', true)
+    answering = true
+    await expect(setSubscription('movies', false)).rejects.toThrow()
+    // A 429 holds this token back, which would stop the list read too.
+    resetRateLimit()
+    return paths
+  }
+
+  it.each([403, 429])('keeps an accepted join after a leave refused with %i', async (status) => {
+    const paths = await leaveAnswered(() => new Response('{}', { status }))
+    expect(await names()).toEqual(['movies', 'pics'])
+    expect(await names()).toEqual(['movies', 'pics'])
+    expect(count(paths, LIST)).toBe(1)
+  })
+
+  it.each([
+    ['a 500', () => new Response('{}', { status: 500 })],
+    ['an unreadable 200', () => new Response('<html>')],
+  ])('is unsure of a leave answered with %s', async (_, answer) => {
+    const paths = await leaveAnswered(answer)
+    expect(await names()).toEqual(['pics'])
+    await names()
+    expect(count(paths, LIST)).toBe(2)
+  })
+
+  const refusing = (path: string, status: number) =>
+    fakeReddit({
+      reply: (asked) => (asked.startsWith(path) ? new Response('{}', { status }) : undefined),
+    })
+  const leave = () => setSubscription('pics', false)
+  const drop = () => deleteMulti('news')
+
+  it.each([
+    ['/subreddits', '/api/subscribe', leave, getMySubscriptions, LIST],
+    ['/multis', '/api/multi/user/', drop, getMyMultis, '/api/multi/mine'],
+  ])('keeps the copy on %s after a write answered 429', async (page, at, write, read, list) => {
+    const paths = refusing(at, 429)
+    session.path = page
+    const saved = await read()
+    await expect(write()).rejects.toBeInstanceOf(RedditRateLimitError)
+    expect(await read()).toEqual(saved)
+    expect(count(paths, list)).toBe(1)
+  })
+
+  it('keeps the list when a leave is over budget before it is sent', async () => {
+    const paths = fakeReddit()
+    session.path = '/subreddits'
+    await names()
+    recordRefusal(session.token, 600)
+    await expect(leave()).rejects.toBeInstanceOf(RedditRateLimitError)
+    expect(await names()).toEqual(['pics'])
+    expect(paths).toEqual([LIST])
+  })
+
+  it('keeps a community’s details after a flair answered 429', async () => {
+    const paths = refusing('/r/pics/api/selectflair', 429)
+    await getSubreddit('pics')
+    await expect(selectUserFlair('pics', null)).rejects.toBeInstanceOf(RedditRateLimitError)
+    await getSubreddit('pics')
+    expect(count(paths, '/r/pics/about')).toBe(1)
+  })
+
+  it.each([
+    ['/subreddits', '/api/subscribe', leave, getMySubscriptions, LIST],
+    ['/multis', '/api/multi/user/', drop, getMyMultis, '/api/multi/mine'],
+  ])('reads %s again after a write answered 403', async (page, at, write, read, list) => {
+    const paths = refusing(at, 403)
+    session.path = page
+    await read()
+    await expect(write()).rejects.toBeInstanceOf(RedditForbiddenError)
+    await read()
+    expect(count(paths, list)).toBe(2)
+  })
+
+  it('answers a second visit to /subreddits from the copy after a join', async () => {
+    const paths = fakeReddit()
+    session.path = '/subreddits'
+    await setSubscription('movies', true)
+    await names()
+    await names()
+    expect(count(paths, LIST)).toBe(1)
+  })
+
   it.each([
     ['creating', () => createMulti({ displayName: 'News', description: '' })],
     [
@@ -502,7 +675,7 @@ describe('writes', () => {
     await getSubreddit('aww')
     signIn('bob')
     await getSubreddit('pics')
-    cache.forgetCommunity('Alice', 'PICS')
+    cache.forget('Alice', cache.communitySection('PICS'))
     await getSubreddit('pics')
     signIn('alice')
     await getSubreddit('aww')
@@ -736,12 +909,12 @@ describe('lifetimes', () => {
     ['/subreddits?tab=people', getMySubscriptions, LIST],
     ['/multis', getMyMultis, '/api/multi/mine'],
     ['/multis/news', getMyMultis, '/api/multi/mine'],
-  ])('always asks Reddit on %s', async (path, read, endpoint) => {
+  ])('answers from the saved copy on %s', async (path, read, endpoint) => {
     const paths = fakeReddit()
     await read()
     session.path = path
     await read()
-    expect(count(paths, endpoint)).toBe(2)
+    expect(count(paths, endpoint)).toBe(1)
   })
 
   it('keeps a bounded number of entries, the least recently used going first', async () => {
