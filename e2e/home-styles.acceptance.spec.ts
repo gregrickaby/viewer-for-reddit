@@ -3,7 +3,8 @@ import type { Locator } from '@playwright/test'
 import { expect, signIn, test } from './fixtures'
 
 /*
- * Everything Home shows, at first or later, is styled (#894).
+ * Home's posts, posts added by scrolling, a post opened from Home, and Home without JavaScript
+ * are styled.
  */
 
 const PROPERTIES = [
@@ -85,7 +86,7 @@ async function expectModuleStyles(target: Locator) {
       }
       const used = [element, ...element.querySelectorAll('*')]
         .flatMap((node) => [...node.classList])
-        .filter((name) => /^[\w-]{6}_[A-Za-z][\w-]*$/.test(name))
+        .filter((name) => /^_?[\w-]{6}_[A-Za-z][\w-]*$/.test(name))
       return { used: used.length, missing: [...new Set(used.filter((name) => !ruled.has(name)))] }
     })
     expect(used).toBeGreaterThan(0)
@@ -115,6 +116,7 @@ test('Posts added by scrolling have their styles', async ({ signedIn: page, mock
 
   await expectModuleStyles(before)
   await expectModuleStyles(after)
+  await expectModuleStyles(page.locator('main ol[data-later-page]').first())
   await page.mouse.move(0, 0)
   await expect(async () => {
     await after.scrollIntoViewIfNeeded()
@@ -145,6 +147,7 @@ test('A post opened from Home has its styles', async ({ signedIn: page }) => {
   const opened = await parts(page.locator('[data-post-stack]'))
   await expectModuleStyles(opened.comment)
   await expectModuleStyles(opened.box)
+  await expectModuleStyles(page.locator('[data-post-stack]'))
   let over: Awaited<ReturnType<typeof read>> | undefined
   // Read once two reads in a row agree, so a transition or late hydration has finished.
   await expect(async () => {
