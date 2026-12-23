@@ -116,7 +116,7 @@ Local reviews and the GitHub review both follow [docs/review.md](docs/review.md)
 
 `commit` reads this section.
 
-- Ships by PR: work on a branch (`issue-<n>` for an issue), open a PR with `gh pr create`, and never commit or push to `main`. CI runs on each PR. Turn on auto-merge with `gh pr merge --auto --merge` once the first review is in and each finding is fixed or answered: `main` needs the checks and an approval, and the Claude review approves with suggestions still open. Never merge directly or with `--admin`.
+- Ships by PR: work on a branch (`issue-<n>` for an issue), open a PR with `gh pr create`, and never commit or push to `main`. CI runs on each PR. Turn on auto-merge with `gh pr merge --auto --merge` once the review of the last push is in and each finding is fixed or answered: `main` needs the checks and an approval, and the Claude review approves with suggestions still open. Never merge directly or with `--admin`.
 - On a long branch, push at least daily and comment `@claude review` after each finished screen: a draft gets no automatic review.
 - Types: `feat`, `fix`, `perf`, `refactor`, `test`, `docs`, `chore`. A plain dependency bump uses the subject `dependency bump`.
 - Tests go with their code, including e2e specs and `e2e/mock-reddit`. `lib/reddit/schemas/generated.ts` and its `tests/fixtures/reddit/things` inputs go with the code needing them.

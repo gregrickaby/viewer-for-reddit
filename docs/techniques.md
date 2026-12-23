@@ -83,14 +83,20 @@ Settled cases are in [docs/archive/techniques-phase-0.md](archive/techniques-pha
 
 Median largest paint over HTTP/2 with slowed network, 5 runs, 10.0.0 / before / after: Home 1896/2056/1924 ms, post page 1860/2072/1932 ms, landing page 1560/1520/1432 ms. Over HTTP/1.1 the results jumped in steps and misled, so measure over HTTP/2, as the live site serves. Measure signed-out pages too: a value that helps Home can slow them.
 
-- **Adopted**: `cssChunking: { type: 'graph', requestCost: 60_000 }`, and no Reddit Mono font.
-  - Result: Home loads 16 style files instead of 32. Signed-in pages paint 132 to 152 ms sooner, signed-out pages 56 to 88 ms. Home is still 28 ms behind 10.0.0.
+- **Adopted**: no Reddit Mono font.
+  - Result: with `requestCost` still at 5,000, Home went from 2056 to 2004 ms and About from 1452 to 1364 ms.
+  - Where: #917. Judged by: Claude, scripted.
+- **Adopted**: `cssChunking: { type: 'graph', requestCost: 60_000 }`, up from 5,000.
+  - Result: without the font, Home went from 2004 to 1924 ms, but About went from 1364 to 1396 ms. With both changes, Home loads 16 style files instead of 32, signed-in pages paint 132 to 152 ms sooner and signed-out pages 56 to 88 ms. Home is still 28 ms behind 10.0.0.
   - Where: #917, `next.config.ts`. Judged by: Claude, scripted.
 - **Rejected**: `requestCost` 1,000,000.
   - Result: the same as 60,000 on Home, but signed-out pages load 31.5 KB of styles instead of 16.4 KB. About and Donate got slower than before the change.
   - Where: #917, replaced in review. Judged by: Claude, scripted.
-- **Rejected**: `requestCost` 200,000, and `weightDistribution` 1.
-  - Result: no gain over the values above.
+- **Rejected**: `requestCost` 200,000.
+  - Result: no gain over 60,000. Home 1936 ms against 1924, About 1396 ms at both, and signed-out pages load 17.8 KB of styles instead of 16.4 KB.
+  - Where: #917, not committed. Judged by: Claude, scripted.
+- **Rejected**: `weightDistribution` 1, tried with `requestCost` 1,000,000 and 200,000. 3 runs each.
+  - Result: no gain. Home 1944 and 1948 ms, custom feeds 1600 and 1608 ms. `requestCost` 1,000,000 alone gave 1932 and 1588 ms. Not tried with 60,000.
   - Where: not committed. Judged by: Claude, scripted.
 - **Rejected**: `inlineCss`.
   - Result: custom feeds painted at 988 ms, but Home took 4172 ms because its HTML grew to 256 KB compressed.
