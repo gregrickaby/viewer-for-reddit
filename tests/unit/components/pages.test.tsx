@@ -5,7 +5,6 @@ import { FAQ, SAMPLE_POSTS } from '@/lib/site'
 import { renderServer } from '@/tests/helpers/render-server'
 
 vi.mock('next/font/google', () => ({
-  Reddit_Mono: () => ({ variable: 'font-mono-var' }),
   Reddit_Sans: () => ({ variable: 'font-sans-var' }),
 }))
 // The landing page asks who is reading, to tell the reader's other tabs.
@@ -301,15 +300,13 @@ describe('public page structure', () => {
 })
 
 describe('root layout', () => {
-  it('ships the no-flash theme script and font variables on a static <html>', async () => {
+  it('ships the no-flash theme script on a static <html>', async () => {
     const html = await renderServer(
       <RootLayout params={Promise.resolve({})} post={null}>
         <p>x</p>
       </RootLayout>,
     )
-    expect(html).toMatch(
-      /^<!DOCTYPE html><html class="font-mono-var" data-theme="system" lang="en">/,
-    )
+    expect(html).toMatch(/^<!DOCTYPE html><html data-theme="system" lang="en">/)
     expect(html).toContain('rv_theme=(system|light|dark)')
     expect(html).toContain('<body><p>x</p></body>')
   })

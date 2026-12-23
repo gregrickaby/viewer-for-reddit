@@ -17,7 +17,6 @@ Object.assign(process.env, {
 
 // `next/font` is compiled away by Next, so a test that renders the signed-out shell needs a stand-in.
 vi.mock('next/font/google', () => ({
-  Reddit_Mono: () => ({ variable: 'font-mono-var' }),
   Reddit_Sans: () => ({ variable: 'font-sans-var' }),
 }))
 
