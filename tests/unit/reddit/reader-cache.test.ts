@@ -546,6 +546,38 @@ describe('writes', () => {
     expect(await names()).toEqual(first ? ['aww', 'pics'] : ['aww', 'movies', 'pics'])
   })
 
+  /** A join Reddit takes, then a leave of it answered with `answer`, on a list that trails both. */
+  async function leaveAnswered(answer: () => Response) {
+    let answering = false
+    const paths = fakeReddit({
+      reply: (path) => (path === '/api/subscribe' && answering ? answer() : undefined),
+    })
+    session.path = '/subreddits'
+    await setSubscription('movies', true)
+    answering = true
+    await expect(setSubscription('movies', false)).rejects.toThrow()
+    // A 429 holds this token back, which would stop the list read too.
+    resetRateLimit()
+    return paths
+  }
+
+  it.each([403, 429])('keeps an accepted join after a leave refused with %i', async (status) => {
+    const paths = await leaveAnswered(() => new Response('{}', { status }))
+    expect(await names()).toEqual(['movies', 'pics'])
+    expect(await names()).toEqual(['movies', 'pics'])
+    expect(count(paths, LIST)).toBe(1)
+  })
+
+  it.each([
+    ['a 500', () => new Response('{}', { status: 500 })],
+    ['an unreadable 200', () => new Response('<html>')],
+  ])('is unsure of a leave answered with %s', async (_, answer) => {
+    const paths = await leaveAnswered(answer)
+    expect(await names()).toEqual(['pics'])
+    await names()
+    expect(count(paths, LIST)).toBe(2)
+  })
+
   it('answers a second visit to /subreddits from the copy after a join', async () => {
     const paths = fakeReddit()
     session.path = '/subreddits'

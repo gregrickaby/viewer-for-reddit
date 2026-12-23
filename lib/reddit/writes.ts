@@ -5,11 +5,11 @@ import type { PostValues } from '@/lib/post-form'
 import type { SafeHtml, Vote } from '@/lib/view-models'
 
 import { redditFetch } from './client'
-import { RedditApiError, RedditScopeError } from './errors'
+import { RedditApiError, RedditError, RedditScopeError } from './errors'
 import { parseItems, parseResponse } from './listing'
 import { mapComment } from './mappers/comment'
 import { requireReader } from './reader'
-import { communitySection, FAILED_JOIN, forget, ownerKey } from './reader-cache'
+import { communitySection, forget, ownerKey, UNSURE_JOIN } from './reader-cache'
 import { dropSubscription, recordSubscription } from './recent-subscriptions'
 import { CommentThing } from './schemas/comment'
 import {
@@ -115,12 +115,15 @@ export async function setSubscription(srName: string, subscribe: boolean): Promi
     parseResponse(json, EmptyResponse, '/api/subscribe')
     recordSubscription(ownerKey(username, accessToken) ?? '', srName, subscribe)
   } catch (error) {
-    // Reddit's answer stands over an earlier change to this one.
-    dropSubscription(ownerKey(username, accessToken) ?? '', srName)
-    forget(username, FAILED_JOIN)
+    // A 4xx means Reddit took nothing. After anything else it may have, so its answer stands
+    // over an earlier change to this one.
+    if (!(error instanceof RedditError && error.status >= 400 && error.status < 500)) {
+      dropSubscription(ownerKey(username, accessToken) ?? '', srName)
+      forget(username, UNSURE_JOIN)
+    }
     throw error
   } finally {
-    // Reddit may have taken a write that failed here, so it is read again either way.
+    // Read again after any attempt, a refused one included.
     forget(username, 'subscriptions', communitySection(srName))
   }
 }

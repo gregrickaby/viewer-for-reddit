@@ -38,8 +38,8 @@ export const LIST_STALE_MS = 30 * 60_000
 export const ABOUT_MS = 2 * 60_000
 /** How long after a write Reddit may still answer as before. */
 export const SETTLE_MS = 2 * 60_000
-/** Held after a join or leave that failed, which Reddit may have taken all the same. */
-export const FAILED_JOIN = 'failed-join'
+/** Held after a join or leave whose outcome isn't known, such as one that timed out. */
+export const UNSURE_JOIN = 'unsure-join'
 /** Entries kept at once, for every reader together. The least recently used goes first. */
 export const MAX_ENTRIES = 2000
 

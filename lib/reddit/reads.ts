@@ -26,13 +26,13 @@ import { requireReader } from './reader'
 import {
   ABOUT_MS,
   communitySection,
-  FAILED_JOIN,
   isSettling,
   LIST_FRESH_MS,
   LIST_STALE_MS,
   ownerKey,
   readerKey,
   readThrough,
+  UNSURE_JOIN,
 } from './reader-cache'
 import { withRecentSubscriptions } from './recent-subscriptions'
 import { Me } from './schemas/account'
@@ -180,8 +180,9 @@ async function readSubscriptions(token: string) {
 
 /**
  * Every subscription, communities and followed users alike. Kept for the reader for
- * `LIST_FRESH_MS`. The reader's own recent changes are laid over it. A join or leave that
- * failed has none to lay, so for a while after one the Subscriptions page asks Reddit.
+ * `LIST_FRESH_MS`. The reader's own recent changes are laid over it. A join or leave whose
+ * outcome isn't known (a timeout, for example) has none to lay, so for a while after one the
+ * Subscriptions page asks Reddit.
  */
 export const getMySubscriptions = cache(async (): Promise<SubredditView[]> => {
   const auth = await requireReader()
@@ -196,7 +197,7 @@ export const getMySubscriptions = cache(async (): Promise<SubredditView[]> => {
     {
       freshMs: LIST_FRESH_MS,
       staleMs: LIST_STALE_MS,
-      force: (own && isSettling(auth.username, FAILED_JOIN)) || undefined,
+      force: (own && isSettling(auth.username, UNSURE_JOIN)) || undefined,
       wait: main
         ? undefined
         : () => secondsUntilAllowed(auth.accessToken, Date.now(), LIST_RESERVE),
