@@ -284,13 +284,28 @@ describe('RecentRefresh', () => {
     loadRecentPosts.mockResolvedValue(answer('New box'))
     ;(await drawHome()).unmount()
 
-    const newer = render(tree('Newer server box', 'abc', 2))
+    render(tree('Newer server box', 'abc', 2))
     await frames()
     expect(screen.getByText('Newer server box')).toBeTruthy()
-    newer.unmount()
+    expect(screen.queryByText('New box')).toBeNull()
+  })
 
-    // Nothing is kept for the old render any more.
-    await drawHome()
+  it('keeps a box for each server render, such as Home and its top sort', async () => {
+    cookie = 'rv_recent=tag.abc'
+    loadRecentPosts
+      .mockResolvedValueOnce(answer('Home box'))
+      .mockResolvedValueOnce(answer('Top box'))
+    ;(await drawHome(1)).unmount()
+    ;(await drawHome(2)).unmount()
+
+    for (const [stamp, box] of [
+      [1, 'Home box'],
+      [2, 'Top box'],
+    ] as const) {
+      const view = await drawHome(stamp)
+      expect(screen.getByText(box)).toBeTruthy()
+      view.unmount()
+    }
     expect(loadRecentPosts).toHaveBeenCalledTimes(2)
   })
 })

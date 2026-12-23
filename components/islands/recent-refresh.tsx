@@ -15,25 +15,27 @@ interface Box {
   box: ReactNode
 }
 
-/*
- * What was fetched over one server render, for when its Home is drawn again: the newest box, and
- * the request still on its way. A request that fails leaves nothing, so it is asked for again.
- */
-let kept: {
-  stamp: number
+interface Kept {
   drawn?: Box
   asked?: { ids: string; answer: Promise<Box | null> }
-} | null = null
+}
+
+/*
+ * What was fetched over each server render, by its stamp, for when its Home is drawn again: the
+ * newest box, and the request still on its way. A request that fails leaves nothing, so it is asked
+ * for again.
+ */
+const kept = new Map<number, Kept>()
 
 /** Empties what is kept, for tests that reuse a stamp. */
 export function forgetRecentBox() {
-  kept = null
+  kept.clear()
 }
 
 /** The box for `ids`: the kept one, the one on its way, or a new one from the server. */
 function boxFor(stamp: number, ids: string): Promise<Box | null> {
-  if (kept?.stamp !== stamp) kept = { stamp }
-  const entry = kept
+  const entry = kept.get(stamp) ?? {}
+  kept.set(stamp, entry)
   if (entry.asked?.ids === ids) return entry.asked.answer
   if (entry.drawn?.ids === ids) {
     // An answer still on its way is for other ids, and now out of date.
@@ -110,9 +112,10 @@ export function RecentRefresh({
 }) {
   const pathname = usePathname()
   const marker = useRef<HTMLSpanElement>(null)
-  const [fetched, setFetched] = useState<(Box & { stamp: number }) | null>(() =>
-    kept?.stamp === stamp && kept.drawn ? { stamp, ...kept.drawn } : null,
-  )
+  const [fetched, setFetched] = useState<(Box & { stamp: number }) | null>(() => {
+    const drawn = kept.get(stamp)?.drawn
+    return drawn ? { stamp, ...drawn } : null
+  })
   /** The ids last drawn or asked for, so one change asks once, whether or not it works. */
   const known = useRef({ stamp, ids: fetched?.ids ?? seen })
   const turn = useRef(0)
@@ -122,8 +125,6 @@ export function RecentRefresh({
 
   useEffect(() => {
     if (known.current.stamp !== stamp) known.current = { stamp, ids: seen }
-    // A newer render's box wins, and the old one is let go.
-    if (kept && kept.stamp !== stamp) kept = null
     // A post over Home has its own path: wait until the reader is back.
     if (pathname !== '/home') return
 
