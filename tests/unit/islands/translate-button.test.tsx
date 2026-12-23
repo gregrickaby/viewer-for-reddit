@@ -441,20 +441,19 @@ describe('TranslateButton', () => {
     expect(heading().textContent).toBe('Una pregunta sobre libros')
   })
 
-  it('matches its words to the text after its page is hidden and shown again', async () => {
-    const page = (mode: 'visible' | 'hidden') => (
-      <Activity mode={mode}>
-        <Post />
-      </Activity>
-    )
-    const view = render(page('visible'))
+  const hide = (view: ReturnType<typeof render>) => act(async () => view.rerender(inPage('hidden')))
+  const show = (view: ReturnType<typeof render>) =>
+    act(async () => view.rerender(inPage('visible')))
+
+  it('keeps a translation while its page is hidden and shown again', async () => {
+    const view = render(inPage('visible'))
     await nearViewport()
     await tap('Translate')
-    await act(async () => view.rerender(page('hidden')))
-    await act(async () => view.rerender(page('visible')))
-    expect(heading().textContent).toBe('Una pregunta sobre libros')
-    await tap('Translate')
+    await hide(view)
+    await show(view)
     expect(heading().textContent).toBe('A question about books')
+    await tap('Show original')
+    expect(heading().textContent).toBe('Una pregunta sobre libros')
   })
 
   it('writes nothing once it is gone while still translating', async () => {
@@ -477,26 +476,37 @@ describe('TranslateButton', () => {
     expect(heading().textContent).toBe('Una pregunta sobre libros')
   })
 
-  it('offers Translate after its page was hidden while still translating', async () => {
+  it('finishes a translation that was running when its page was hidden', async () => {
     let finish: () => void = () => {}
     translate.mockImplementationOnce(async (text: string) => {
       await new Promise<void>((resolve) => (finish = resolve))
       return SPANISH[text]!
     })
-    const page = (mode: 'visible' | 'hidden') => (
-      <Activity mode={mode}>
-        <Post />
-      </Activity>
-    )
-    const view = render(page('visible'))
+    const view = render(inPage('visible'))
     await nearViewport()
     await tap('Translate')
-    await act(async () => view.rerender(page('hidden')))
+    await hide(view)
     await act(async () => finish())
-    await act(async () => view.rerender(page('visible')))
-    expect(heading().textContent).toBe('Una pregunta sobre libros')
-    await tap('Translate')
+    await show(view)
     expect(heading().textContent).toBe('A question about books')
+    expect(screen.getByRole('button', { name: 'Show original' })).toBeTruthy()
+  })
+
+  it('looks again when a title read as the reader language gains a body', async () => {
+    const detect = vi.fn(async (text: string) =>
+      text.includes('biblioteca') ? detected : [{ detectedLanguage: 'en', confidence: 0.99 }],
+    )
+    vi.stubGlobal('LanguageDetector', {
+      availability: async () => 'available',
+      create: async () => ({ detect }),
+    })
+    const title = 'A long enough English title'
+    const view = render(<Post title={title} />)
+    await nearViewport()
+    expect(screen.queryByRole('button')).toBeNull()
+    view.rerender(<Post body="¿Dónde está la biblioteca? Mira" title={title} />)
+    await nearViewport()
+    expect(screen.getByRole('button', { name: 'Translate' })).toBeTruthy()
   })
 
   it('looks again when a title too short to check gains a long body', async () => {
@@ -547,60 +557,63 @@ describe('TranslateButton', () => {
     expect(warnLog).not.toHaveBeenCalled()
   })
 
-  it('stays busy when a translation from before the page was hidden fails late', async () => {
-    const failFirst = holdTranslation()
+  it('says nothing when a translation fails after its hidden page is gone', async () => {
+    const fail = holdTranslation()
     const view = render(inPage('visible'))
     await nearViewport()
     await tap('Translate')
-    await act(async () => view.rerender(inPage('hidden')))
-    await act(async () => view.rerender(inPage('visible')))
-    holdTranslation()
-    await tap('Translate')
-    await act(async () => failFirst())
-    expect(screen.getByRole('button').getAttribute('aria-busy')).toBe('true')
+    await hide(view)
+    view.unmount()
+    await act(async () => fail())
     expect(toast).not.toHaveBeenCalled()
+    expect(warnLog).not.toHaveBeenCalled()
   })
 
-  it('ignores download progress from before the page was hidden', async () => {
-    holdTranslator()
+  it('finishes a download that was running when its page was hidden', async () => {
+    const finish = holdTranslator()
     const view = render(inPage('visible'))
     await nearViewport()
     await tap('Translate')
-    await act(async () => view.rerender(inPage('hidden')))
-    await act(async () => view.rerender(inPage('visible')))
+    await hide(view)
     await act(async () => {
       progress!(Object.assign(new Event('downloadprogress'), { loaded: 0.42 }))
     })
-    expect(screen.getByRole('button', { name: 'Translate' })).toBeTruthy()
+    await show(view)
+    expect(screen.getByRole('button').textContent).toContain('Downloading 42%')
+    await act(async () => finish())
+    expect(heading().textContent).toBe('A question about books')
+    expect(screen.getByRole('button', { name: 'Show original' })).toBeTruthy()
   })
 
   it('shows the percent on a press that joins a download already running', async () => {
     const finish = holdTranslator()
-    const view = render(inPage('visible'))
+    render(
+      <>
+        <Comment id="t1_first" />
+        <Comment id="t1_second" />
+      </>,
+    )
     await nearViewport()
-    await tap('Translate')
-    await act(async () => view.rerender(inPage('hidden')))
-    await act(async () => view.rerender(inPage('visible')))
-    await tap('Translate')
+    const [first, second] = screen.getAllByRole('button')
+    await act(async () => fireEvent.click(first!))
+    await act(async () => fireEvent.click(second!))
     await act(async () => {
       progress!(Object.assign(new Event('downloadprogress'), { loaded: 0.42 }))
     })
-    expect(screen.getByRole('button').textContent).toContain('Downloading 42%')
+    expect(second!.textContent).toContain('Downloading 42%')
     expect(create).toHaveBeenCalledTimes(1)
     await act(async () => finish())
-    expect(screen.getByRole('button', { name: 'Show original' })).toBeTruthy()
+    expect(screen.getAllByRole('button', { name: 'Show original' })).toHaveLength(2)
   })
 
-  it('starts nothing when the page is hidden while the translator loads', async () => {
+  it('starts nothing when the button goes away while the translator loads', async () => {
     const finish = holdTranslator()
-    const view = render(inPage('visible'))
+    const view = render(<Post />)
     await nearViewport()
     await tap('Translate')
-    await act(async () => view.rerender(inPage('hidden')))
+    view.unmount()
     await act(async () => finish())
-    await act(async () => view.rerender(inPage('visible')))
     expect(translate).not.toHaveBeenCalled()
-    expect(screen.getByRole('button', { name: 'Translate' })).toBeTruthy()
   })
 
   it('offers Translate again once an edit has replaced all the translated text', async () => {
