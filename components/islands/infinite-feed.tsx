@@ -22,7 +22,7 @@ import { useCountdown } from '@/components/islands/hooks/use-countdown'
 import { useFeedSpot } from '@/components/islands/hooks/use-feed-spot'
 import { Rendered } from '@/components/islands/kept'
 import { LinkPendingHint } from '@/components/islands/link-pending-hint'
-import { usePullCount } from '@/components/islands/pulled'
+import { useNoteLaterPages, usePullCount } from '@/components/islands/pulled'
 import type { ActionError } from '@/lib/actions/result'
 import { listKind, MAX_SHOWN, type MoreFeedRequest } from '@/lib/feed/feed-more'
 import { countdownTime } from '@/lib/format'
@@ -89,6 +89,7 @@ export function InfiniteFeed({ request, base, defaultSort, extra }: Props) {
   }, [pulls])
   const sentinel = useRef<HTMLDivElement>(null)
   const list = useRef<HTMLOListElement>(null)
+  useNoteLaterPages(pages.length > 0)
   const seen = request.count + pages.length * PAGE_SIZE
   const full = pages.length >= MAX_PAGES
   const kind = listKind(request.source)

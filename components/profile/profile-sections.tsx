@@ -11,7 +11,7 @@ import { SuspendedProfile } from '@/components/errors/suspended-profile'
 import { ActivityList } from '@/components/feed/activity-list'
 import { ForbiddenPanel } from '@/components/feed/forbidden-panel'
 import { ListingBackLink } from '@/components/feed/listing-heading'
-import { rateLimited } from '@/components/feed/read-failure'
+import { rateLimited, refused } from '@/components/feed/read-failure'
 import { FeedError } from '@/components/islands/feed-error'
 import { FeedOptionsMenu, type FeedOption } from '@/components/islands/feed-options-menu'
 import { InfiniteFeed } from '@/components/islands/infinite-feed'
@@ -282,11 +282,15 @@ async function ProfileActivity({
       return rateLimited(error)
     }
     const reason = handleReadError(error)
-    if (saved) return <ForbiddenPanel reason={reason} />
-    return (
-      <EmptyState title="Reddit won't show this profile's activity">
-        Reddit refused access to this page.
-      </EmptyState>
+    return refused(
+      reason,
+      saved ? (
+        <ForbiddenPanel reason={reason} />
+      ) : (
+        <EmptyState title="Reddit won't show this profile's activity">
+          Reddit refused access to this page.
+        </EmptyState>
+      ),
     )
   }
   const request = { type: 'profile', username, section, query } as const

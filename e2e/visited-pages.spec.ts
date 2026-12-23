@@ -162,6 +162,39 @@ test('a vote and a save still show after leaving and coming back', async ({
   await expect(saved(name)).toHaveCount(0)
 })
 
+test('a post unsaved in the post opened over Saved is gone from the list on return', async ({
+  signedIn: page,
+  mock,
+}) => {
+  const post = card(page)
+  await expect(post).toBeVisible()
+  const name = (await post.locator('h2').innerText()).trim()
+  const fullname = (await page
+    .locator('main li[data-fullname]')
+    .first()
+    .getAttribute('data-fullname'))!
+  await post.getByRole('button', { name: /^Save/ }).click()
+  await expect.poll(async () => (await mock.state()).saved).toContain(fullname)
+
+  const saved = page.getByRole('heading', { level: 2, name, exact: true })
+  await sidebar(page, 'Saved').click()
+  await expect(title(page, 'Saved')).toBeVisible()
+  await expect(saved).toBeVisible()
+  await card(page).locator('h2 a').click()
+  await expect(page).toHaveURL(/\/comments\//)
+
+  const opened = page.locator('[data-post-stack] article').first()
+  await opened.getByRole('button', { name: /^Save/ }).click()
+  // The mock lists an unsaved post with a minus before its name.
+  await expect.poll(async () => (await mock.state()).saved).toContain(`-${fullname}`)
+  await expect(page.getByRole('status').getByText('Removed from saved')).toBeVisible()
+
+  await page.goBack()
+  await expect(page).toHaveURL(/\/saved$/)
+  await expect(title(page, 'Saved')).toBeVisible()
+  await expect(saved).toHaveCount(0)
+})
+
 test('a join shows on the next visit to Communities', async ({ signedIn: page }) => {
   await sidebar(page, 'Manage communities').click()
   await expect(title(page, 'Subscriptions')).toBeVisible()

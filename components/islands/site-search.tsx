@@ -99,6 +99,12 @@ export function SiteSearch({ blurNsfw = false }: { blurNsfw?: boolean }) {
     )
   }
 
+  /** A sent search closes the list, so what was waiting to be asked is dropped. */
+  function stopAsking() {
+    clearTimeout(timer.current)
+    waiting.current = null
+  }
+
   function change(value: string) {
     const text = value.trim()
     newest.current = text
@@ -117,7 +123,7 @@ export function SiteSearch({ blurNsfw = false }: { blurNsfw?: boolean }) {
   }
 
   return (
-    <div className={styles.root} ref={root}>
+    <div className={styles.root} onSubmit={stopAsking} ref={root}>
       <SearchBox
         action={name ? `/r/${name}/search` : '/search'}
         defaultValue={q}

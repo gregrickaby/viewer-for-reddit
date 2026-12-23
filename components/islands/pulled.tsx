@@ -1,9 +1,18 @@
 'use client'
 
 import { unstable_rethrow } from 'next/navigation'
-import { createContext, use, useEffect, useEffectEvent, useState, type ReactNode } from 'react'
+import {
+  createContext,
+  use,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 
 import type { PullRequest } from '@/app/actions/pull'
+import { useReturnFromPost } from '@/components/islands/hooks/use-return-from-post'
 import { noteRendered, now, Rendered, renderedAt, savedSince } from '@/components/islands/kept'
 import { InPost } from '@/components/islands/post-open'
 import type { ActionResult } from '@/lib/actions/result'
@@ -11,6 +20,9 @@ import { registerPullRead } from '@/lib/browser/pull-refresh'
 import { holdsUnsentText } from '@/lib/browser/unsent-text'
 
 const PullCount = createContext(0)
+
+/** How the appended pages of the section around a component say whether there are any. */
+const NoteLaterPages = createContext<(appended: boolean) => void>(() => {})
 
 const UNSENT = 'Send or clear your comment first.'
 
@@ -60,6 +72,15 @@ export function usePullCount() {
   return use(PullCount)
 }
 
+/** Says whether pages were appended under the section around the calling component. */
+export function useNoteLaterPages(appended: boolean) {
+  const note = use(NoteLaterPages)
+  useEffect(() => {
+    note(appended)
+    return () => note(false)
+  }, [appended, note])
+}
+
 interface Props {
   request: PullRequest
   children: ReactNode
@@ -71,8 +92,9 @@ interface Props {
  * a refused read leaves the screen as it was. A later server render, such as after a new
  * comment, replaces what the pull drew.
  *
- * A list of saved items is also read on arrival when something was saved or unsaved since it was
- * drawn.
+ * A list of saved items is also read on arrival, and on return from a post opened over it, when
+ * something was saved or unsaved since it was drawn. On return, a list with pages appended to it
+ * is left as it is, since reading it would drop them and lose the reader's place.
  *
  * To make a section pullable: wrap it in `Pulled`, draw it with a `draw*` function the page
  * shares, and add its request to `loadPulled`.
@@ -145,7 +167,8 @@ export function Pulled({ request, children }: Props) {
   // A hidden route's effects are cleaned up, so only what is on screen is registered.
   useEffect(() => registerPullRead(() => read(), inPost), [inPost])
 
-  // Only on arrival, so a press on the list itself doesn't redraw it under the reader's finger.
+  // Only on arrival and return, so a press on the list itself doesn't redraw it under the
+  // reader's finger.
   const arrive = useEffectEvent(() => {
     if (!listsSaved(request) || !savedSince(renderedAt(shown))) return
     read(true).then(
@@ -154,11 +177,21 @@ export function Pulled({ request, children }: Props) {
       () => {},
     )
   })
-  useEffect(() => arrive(), [])
+  const laterPages = useRef(false)
+  function noteLaterPages(appended: boolean) {
+    laterPages.current = appended
+  }
+  const [returns, setReturns] = useState(0)
+  useReturnFromPost(() => {
+    if (!laterPages.current) setReturns((count) => count + 1)
+  })
+  useEffect(() => arrive(), [returns])
 
   return (
-    <PullCount value={drawn.pulls}>
-      <Rendered from={shown}>{shown}</Rendered>
-    </PullCount>
+    <NoteLaterPages value={noteLaterPages}>
+      <PullCount value={drawn.pulls}>
+        <Rendered from={shown}>{shown}</Rendered>
+      </PullCount>
+    </NoteLaterPages>
   )
 }

@@ -27,6 +27,7 @@ import {
   useKept,
   useRenderedAt,
 } from '@/components/islands/kept'
+import { useUnderPost } from '@/components/islands/post-open'
 import { toast } from '@/lib/browser/toasts'
 import { SITE_REPORT_REASONS } from '@/lib/report-reasons'
 
@@ -90,7 +91,10 @@ function isOpen(id: string): boolean {
  * "Follow post" again.
  *
  * A post hidden or reported since this page was rendered is left out when the reader comes back
- * to a list, the way a deleted one is. On the post page, coming back shows the post.
+ * to a list, the way a deleted one is, from a post opened over the list too, or later if Reddit
+ * confirms it then. A list's own
+ * "Post hidden" row stays until the list is mounted again. On the post page, coming back shows
+ * the post.
  *
  * A deleted post draws nothing but the post page's back link, wherever its card is.
  *
@@ -293,6 +297,21 @@ export function PostCardHost({
     setLeftOut(!back && hiddenNow())
   })
   useLayoutEffect(() => arrive(), [])
+
+  /*
+   * A list stays mounted under an opened post, so it looks again when the post closes, and when
+   * Reddit confirms a hide or report after that. This card's own hide or report keeps its row:
+   * it sets the view in the same tick as it records the change.
+   */
+  const under = useUnderPost()
+  const recorded = useKept('hidden', fullname, since)
+  const look = useEffectEvent(() => {
+    if (hiding.current || viewNow.current === 'hidden') return
+    setLeftOut(!back && hiddenNow())
+  })
+  useEffect(() => {
+    if (!under) look()
+  }, [under, recorded])
 
   // Focus follows a press of Hide or Undo: Undo when the card goes, the "..." button when it returns.
   useEffect(() => {

@@ -52,6 +52,21 @@ afterEach(() => {
 })
 
 describe('SiteSearch', () => {
+  it('asks for no suggestions once the search is sent, until the next typing', async () => {
+    render(<SiteSearch />)
+    await type('cats')
+    await wait(100)
+    await act(async () => {
+      fireEvent.submit(field().closest('form')!)
+    })
+    await wait(1000)
+    expect(suggestCommunities).not.toHaveBeenCalled()
+
+    await type('cat')
+    await wait(300)
+    expect(suggestCommunities).toHaveBeenCalledExactlyOnceWith('cat')
+  })
+
   it('is the search box, posting to /search', () => {
     const { container } = render(<SiteSearch />)
     expect(container.querySelector('form')?.getAttribute('action')).toBe('/search')

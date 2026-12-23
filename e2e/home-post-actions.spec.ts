@@ -13,6 +13,22 @@ async function openMenu(card: Locator) {
   await card.getByRole('button', { name: /^More\b/ }).click()
 }
 
+/** Opens the feed's first post over the feed, and returns its fullname and its card there. */
+async function openFirstPost(page: Page) {
+  const card = firstCard(page)
+  const fullname = (await card.getAttribute('data-fullname'))!
+  await card.locator('h2 a').click()
+  await expect(page).toHaveURL(/\/comments\//)
+  return { fullname, post: page.locator('[data-post-stack] article').first() }
+}
+
+/** Goes back to the feed, which stayed under the post, and expects it without that post. */
+async function backToFeedWithout(page: Page, fullname: string) {
+  await page.goBack()
+  await expect(page).toHaveURL(/\/home$/)
+  await expect(page.locator(`li[data-fullname="${fullname}"] article`)).toHaveCount(0)
+}
+
 test.describe('hide', () => {
   test('hiding a post gives way to a row with Undo, and Undo brings the card back', async ({
     signedIn: page,
@@ -36,6 +52,22 @@ test.describe('hide', () => {
     await expect
       .poll(async () => (await mock.state()).writes.filter(({ path }) => path === '/api/unhide'))
       .toEqual([{ path: '/api/unhide', form: { id: fullname } }])
+  })
+
+  test('from the post opened over the feed, goes back to the feed without it', async ({
+    signedIn: page,
+    mock,
+  }) => {
+    const { fullname, post } = await openFirstPost(page)
+
+    await openMenu(post)
+    await post.getByRole('button', { name: 'Hide', exact: true }).click()
+    await expect(page.locator('[data-post-stack]').getByText('Post hidden')).toBeVisible()
+    await expect
+      .poll(async () => (await mock.state()).writes.map(({ path }) => path))
+      .toContain('/api/hide')
+
+    await backToFeedWithout(page, fullname)
   })
 })
 
@@ -119,6 +151,22 @@ test.describe('report', () => {
     await dialog.getByRole('button', { name: 'Done' }).click()
     await expect(dialog).toBeHidden()
     await expect(card.getByText('Post hidden')).toBeVisible()
+  })
+
+  test('from the post opened over the feed, goes back to the feed without it', async ({
+    signedIn: page,
+  }) => {
+    const { fullname, post } = await openFirstPost(page)
+
+    await openMenu(post)
+    await post.getByRole('button', { name: 'Report', exact: true }).click()
+    const dialog = page.getByRole('dialog', { name: 'Report post' })
+    await dialog.locator('label', { hasText: /^Spam$/ }).click()
+    await dialog.getByRole('button', { name: 'Report', exact: true }).click()
+    await dialog.getByRole('button', { name: 'Done' }).click()
+    await expect(dialog).toBeHidden()
+
+    await backToFeedWithout(page, fullname)
   })
 })
 

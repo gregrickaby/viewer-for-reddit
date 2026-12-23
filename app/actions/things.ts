@@ -16,8 +16,8 @@ import {
 import type { Vote } from '@/lib/view-models'
 
 /*
- * Votes and saves: no re-render. The island commits its own
- * confirmed state, and the next navigation shows Reddit's truth.
+ * Votes, saves, hides, follows and reports: no re-render. The island records what Reddit confirmed
+ * in `components/islands/kept.tsx`, which visited pages are drawn with.
  */
 
 const VOTES = new Map<string, Vote>([

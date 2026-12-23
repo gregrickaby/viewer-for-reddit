@@ -1,4 +1,5 @@
 import type * as Navigation from 'next/navigation'
+import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { renderServer } from '@/tests/helpers/render-server'
@@ -17,6 +18,11 @@ vi.mock('@/lib/reddit/reads', () => ({ getMySubscriptions }))
 vi.mock('next/navigation', async (importOriginal) => ({
   ...(await importOriginal<typeof Navigation>()),
   useRouter: () => ({ refresh: vi.fn() }),
+}))
+vi.mock('@/components/islands/reload-on-return', () => ({
+  ReloadOnReturn: ({ children }: { children: ReactNode }) => (
+    <div data-asks-again="">{children}</div>
+  ),
 }))
 vi.mock('@/app/actions/submit', () => ({ createPost: vi.fn() }))
 vi.mock('@/lib/auth/session', () => ({ getUsername: async () => 'me' }))
@@ -61,6 +67,17 @@ describe('the create-post pages', () => {
     const html = await renderServer(await SubmitTo({ name: 'pics' }))
     expect(html).toContain('Reddit is asking us to slow down')
     expect(html).not.toContain("You can't post in")
+  })
+
+  it.each([
+    ['quarantined', true],
+    ['unknown', true],
+    ['private', false],
+  ] as const)('asks again on return after a %s refusal: %s', async (reason, asks) => {
+    getPostingCommunity.mockRejectedValue(new RedditForbiddenError(reason))
+    const html = await renderServer(await SubmitTo({ name: 'pics' }))
+    expect(html).toContain('t post in r/pics')
+    expect(html.includes('data-asks-again')).toBe(asks)
   })
 
   it('shows the form and the rules for a community', async () => {
