@@ -528,3 +528,28 @@ describe('proxy: a session Reddit no longer refreshes', () => {
     expect([...processMap('reader-cache').keys()]).toEqual(['other\nhash\nme'])
   })
 })
+
+describe('proxy: card pictures', () => {
+  it('lets a signed-out reader load one, with the security headers', async () => {
+    const response = await proxy(request('/api/card/abc123?shape=wide'))
+    expect(response.headers.get('location')).toBeNull()
+    expect(response.headers.get('x-content-type-options')).toBe('nosniff')
+  })
+
+  it('reads no session for one, so it stays the same for everyone', async () => {
+    const fetchMock = mockTokenResponse({})
+    const cookie = await cookieHeader({ access: 'stale', refresh: true })
+    const response = await proxy(request('/api/card/abc123', cookie))
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(response.headers.get('cache-control')).toBeNull()
+    expect(response.headers.get('set-cookie')).toBeNull()
+  })
+
+  it.each(['/api/card', '/api/cards/abc', '/api/dev/capture'])(
+    'still sends a signed-out reader of %s to sign in',
+    async (path) => {
+      const response = await proxy(request(path))
+      expect(new URL(response.headers.get('location')!).pathname).toBe('/')
+    },
+  )
+})

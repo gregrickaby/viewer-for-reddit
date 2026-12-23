@@ -71,6 +71,8 @@ export async function proxy(request: NextRequest) {
   if (pathname.startsWith('/shared-post/')) {
     return finish(request, NextResponse.redirect(new URL('/', request.url)), false)
   }
+  // Card pictures are the same for everyone, so no session is read or refreshed for them.
+  if (pathname.startsWith('/api/card/')) return withSecurityHeaders(NextResponse.next())
   const search = pageSearch(request)
   const refresh = await unsealRefresh(request.cookies.get(REFRESH_COOKIE)?.value)
   const access = await unsealAccess(request.cookies.get(ACCESS_COOKIE)?.value)

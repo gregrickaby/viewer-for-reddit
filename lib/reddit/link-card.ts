@@ -133,7 +133,8 @@ function toCard(link: RedditLink): LinkCard {
   const parent = crosspostParent(link)
   if (link.crosspost_parent && !parent) return 'general'
   if (!isKnown(link) || !isPublic(link) || isHidden(link)) return 'general'
-  if (parent && (!isPublic(parent) || isHidden(parent))) return 'general'
+  if (parent && (!isPublic(parent) || parent.removed_by_category === undefined || isHidden(parent)))
+    return 'general'
 
   const post = mapPost(link)
   const spoiler = link.spoiler || parent?.spoiler

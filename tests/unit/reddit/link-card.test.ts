@@ -123,6 +123,7 @@ describe('a link card', () => {
     ['private', { subreddit_type: 'private' }],
     ['missing its community type', { subreddit_type: undefined }],
     ['missing its quarantine value', { quarantine: undefined }],
+    ['silent about removal', { removed_by_category: undefined }],
   ])('is the general card for a crosspost of a post that is %s', async (_, changes) => {
     mockReddit(crosspost(link(changes)))
     expect(await getLinkCard('abc')).toBe('general')
