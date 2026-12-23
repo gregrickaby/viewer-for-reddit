@@ -62,9 +62,14 @@ export async function createMultiForm(_: FormState, formData: FormData): Promise
     return invalid('Use at least two letters or numbers in the name.')
   }
 
-  const result = await runAction(() => createRedditMulti(details), {
-    write: true,
-  })
+  const result = await runAction(
+    async () => {
+      const multi = await createRedditMulti(details)
+      refresh()
+      return multi
+    },
+    { write: true },
+  )
   if (!result.ok) return result
   redirect(`/multis/${result.data.name}`)
 }
@@ -92,7 +97,13 @@ export async function deleteMulti(formData: FormData): Promise<ActionResult> {
   if (!(formData instanceof FormData)) return invalid()
   const name = text(formData, 'name')
   if (!isMultiName(name)) return invalid()
-  const result = await runAction(() => deleteRedditMulti(name), { write: true })
+  const result = await runAction(
+    async () => {
+      await deleteRedditMulti(name)
+      refresh()
+    },
+    { write: true },
+  )
   if (!result.ok) return result
   redirect('/multis')
 }
