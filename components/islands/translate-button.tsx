@@ -187,8 +187,6 @@ function getSource(apis: Apis, fullname: string, article: Element): Promise<stri
   if (saved?.found) return saved.source
   const text = readText(article)
   if (saved?.length === text.length) return saved.source
-  // Not kept: a refresh can bring the item enough text to check.
-  if (text.length < MIN_CHARS) return Promise.resolve(null)
   // A failed detection isn't kept, so the item tries again when it next mounts.
   const source = detectSource(apis, text).catch(() => {
     detections.delete(fullname)
@@ -285,7 +283,7 @@ export function TranslateButton({ fullname }: { fullname: string }) {
       if (!detections.get(fullname)?.found && readText(article).length < MIN_CHARS) {
         if (!growth) {
           growth = new MutationObserver(check)
-          // Added nodes only, so a translation, which rewrites text in place, doesn't count.
+          // `childList` only: an edit brings new nodes. Ticking times rewrite theirs in place.
           growth.observe(article, { childList: true, subtree: true })
         }
         return
