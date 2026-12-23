@@ -21,6 +21,8 @@ interface Fixtures {
   mock: {
     control(options: {
       delayMs?: number
+      /** Slow thread, community list and feed list reads, until the next call. */
+      readDelayMs?: number
       failNext?: number
       /** Fail reads of paths ending with this, such as `/saved`, until the next call. */
       failRead?: string

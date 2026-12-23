@@ -1,9 +1,9 @@
 import { expect, test } from './fixtures'
 
 /*
- * The Settings page's controls stream in, so script-less readers see its skeleton. Before
- * hydration its Display mode rows are plain form submits: inline scripts reveal them, while the
- * app's script files never arrive.
+ * The Settings page's controls stream in: an inline script moves them into place, and with
+ * scripts off `app/styles/base.css` shows them. Before hydration its Display mode rows are plain
+ * form submits: inline scripts run, while the app's script files never arrive.
  */
 test.describe('display mode without hydration', () => {
   test('choosing Dark sets the rv_theme cookie and data-theme', async ({

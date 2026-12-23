@@ -3,7 +3,7 @@
  * built from the committed samples in tests/fixtures/reddit/things. Writes are kept
  * in memory so later reads reflect them. Test controls:
  *   POST /__mock/control  {"delayMs": 1500, "failNext": 1}  slow down or fail writes
- *   POST /__mock/control  {"readDelayMs": 2000}              slow the sidebar's community and feed reads
+ *   POST /__mock/control  {"readDelayMs": 2000}              slow thread, community list and feed list reads
  *   POST /__mock/control  {"failRead": "/saved"}             fail reads of paths ending so, until the next call
  *   POST /__mock/control  {"feedCopies": 4}                 a longer front page, for deep scrolls
  *   POST /__mock/control  {"ownPost": true}                 the front page's first post is yours
@@ -829,6 +829,9 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
   if (method === 'GET' && state.failRead && p.endsWith(state.failRead)) {
     return send(response, 500, { message: 'Injected failure' })
   }
+
+  // Every thread, the fixed samples below included.
+  if (state.readDelayMs && p.startsWith('/comments/')) await sleep(state.readDelayMs)
 
   // Writes: optionally slow or failing.
   const isWrite = method !== 'GET'

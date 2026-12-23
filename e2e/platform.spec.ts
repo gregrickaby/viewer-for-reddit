@@ -39,18 +39,29 @@ test.describe('without JavaScript @nojs', () => {
     await expect(page.locator('.skeleton').filter({ visible: true })).toHaveCount(0)
     await expect(page.getByText('Loading comments…').filter({ visible: true })).toHaveCount(0)
   })
+
+  test('a suspended profile says so, with no skeletons @nojs', async ({ page, mock }) => {
+    void mock
+    await signIn(page)
+    await page.goto('/user/suspendedfern')
+    await expect(page.getByText('This account has been suspended by Reddit.')).toBeVisible()
+    await expect(page.locator('[aria-busy="true"]').filter({ visible: true })).toHaveCount(0)
+    await expect(page.locator('.skeleton').filter({ visible: true })).toHaveCount(0)
+  })
 })
 
 test.describe('a post page with JavaScript', () => {
   test('loading shows the skeletons before the post and its comments', async ({
     signedIn: page,
+    mock,
   }) => {
-    await instant(page, async () => {
-      await page.goto('/r/pics/comments/e2ereplies/replies_thread')
-      await expect(page.locator('main [aria-busy="true"]')).toBeVisible()
-      await expect(page.locator('#comments')).toHaveCount(0)
-    })
-    await expect(page.locator('#comments article').first()).toBeVisible()
+    // Long enough for a slow runner to see the skeletons while the thread is still being read.
+    await mock.control({ readDelayMs: 5000 })
+    await page.goto('/r/pics/comments/e2ereplies/replies_thread', { waitUntil: 'commit' })
+    await expect(page.locator('main [aria-busy="true"]')).toBeVisible()
+    await expect(page.locator('#comments')).toHaveCount(0)
+    await expect(page.locator('#comments article').first()).toBeVisible({ timeout: 20_000 })
+    await mock.control({ readDelayMs: 0 })
 
     // The `scripting: none` rules must not show a segment React has yet to move.
     await page.evaluate(() => {

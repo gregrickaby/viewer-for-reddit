@@ -239,12 +239,17 @@
 /*
  * Without JavaScript, React can't move streamed content into its skeletons: it stays in hidden
  * `S:` elements after the app's frame. This shows the ones holding posts, a message with a
- * heading or a profile's header, under the app's header, and leaves the side panel's and dialogs' hidden. A read that throws
- * sends no message, so its skeleton stays. In `utilities`, to win over the frame's modules.
+ * heading or a profile's or live thread's header, under the app's header. A profile's About is
+ * such a section, so it shows too; one whose content is an `aside` or a `dialog` stays hidden.
+ * The submit pages keep their form hidden behind `FilesNote`. A read that throws sends no
+ * message, so its skeleton stays. In `utilities`, to win over the frame's modules.
  */
 @layer utilities {
   @media (scripting: none) {
-    body:has(> [hidden][id^='S:'] > :not(aside, dialog) :is(article, h2)) {
+    body:has(
+        > [hidden][id^='S:'] > :not(aside, dialog) :is(article, h2),
+        > [hidden][id^='S:'] > header h1
+      ):not(:has([data-needs-script])) {
       /* The skeletons left in the frame, one of them with no `aria-busy` around its shapes. */
       [aria-busy='true'],
       [aria-hidden='true']:is(.skeleton, :has(.skeleton)) {
@@ -264,7 +269,7 @@
         position: absolute;
       }
 
-      /* And the profile's header, whose only heading is an `h1`. */
+      /* And a profile's or live thread's header, whose only heading is an `h1`. */
       > [hidden][id^='S:']:has(> :not(aside, dialog) :is(article, h2), > header h1) {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
