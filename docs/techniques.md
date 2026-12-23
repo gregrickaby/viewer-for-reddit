@@ -101,5 +101,9 @@ Median largest paint over HTTP/2 with slowed network, 5 runs, 10.0.0 / before / 
 - **Rejected**: `inlineCss`.
   - Result: custom feeds painted at 988 ms, but Home took 4172 ms because its HTML grew to 256 KB compressed.
   - Where: not committed. Judged by: Claude, scripted.
-- **Not tried**: one shared icon file, and keeping other pages' styles out of Home.
-  - Result: rough estimates only, about 50 ms and up to 130 ms.
+- **Not tried**: send each icon once per page instead of every time it appears.
+  - Result: estimate only, up to 50 ms on Home.
+  - Where: #894.
+- **Not tried**: keep other pages' styles out of Home.
+  - Result: estimate only, up to 130 ms on Home.
+  - Where: #894.
