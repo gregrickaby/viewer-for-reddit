@@ -28,11 +28,12 @@ import {
   unsealAccess,
   unsealRefresh,
 } from '@/lib/auth/cookies'
-import { PATH_HEADER } from '@/lib/auth/next-param'
+import { PATH_HEADER, safeNext } from '@/lib/auth/next-param'
 import { refreshAccessToken } from '@/lib/auth/oauth'
 import { postIdOf } from '@/lib/back-label'
 import { env } from '@/lib/env'
 import { logger } from '@/lib/logger'
+import { isThingId } from '@/lib/reddit/names'
 import { forgetReader, ownerKey } from '@/lib/reddit/reader-cache'
 import { carrySubscriptions } from '@/lib/reddit/recent-subscriptions'
 import { securityHeaders } from '@/lib/security/headers'
@@ -66,6 +67,10 @@ interface OutgoingCookie {
  */
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
+  // Only the rewrite below shows these pages.
+  if (pathname.startsWith('/shared-post/')) {
+    return finish(request, NextResponse.redirect(new URL('/', request.url)), false)
+  }
   const search = pageSearch(request)
   const refresh = await unsealRefresh(request.cookies.get(REFRESH_COOKIE)?.value)
   const access = await unsealAccess(request.cookies.get(ACCESS_COOKIE)?.value)
@@ -135,6 +140,7 @@ export async function proxy(request: NextRequest) {
   }
 
   const signedIn = refresh !== null
+  const sharedPost = !signedIn && pathname === '/' ? postToSignInFor(request) : null
   let response: NextResponse
 
   // Only signed-in routes send a signed-out reader to sign in. An address the site
@@ -153,6 +159,11 @@ export async function proxy(request: NextRequest) {
     !SIGN_IN_ERRORS.has(request.nextUrl.searchParams.get('error') ?? '')
   ) {
     response = NextResponse.redirect(new URL('/home', request.url))
+  } else if (sharedPost) {
+    // The address stays. The page there is the sign-in screen with the post's card.
+    const url = new URL(request.url)
+    url.pathname = `/shared-post/${sharedPost}`
+    response = NextResponse.rewrite(url, { request: { headers: request.headers } })
   } else if (isSamePost(request)) {
     response = await stayOnPost(request)
   } else {
@@ -165,6 +176,13 @@ export async function proxy(request: NextRequest) {
   // Signed in again. After `cookies.set`, which would drop a header added by hand.
   if (signedIn && request.cookies.has(ENDED_COOKIE)) clearEnded(response)
   return finish(request, response, outgoing.length > 0 || (signedIn && isPrivatePath(pathname)))
+}
+
+/** The id of the post that signing in leads to, or null when it leads elsewhere. */
+function postToSignInFor(request: NextRequest): string | null {
+  const next = safeNext(request.nextUrl.searchParams.get('next'))
+  const id = postIdOf(new URL(next, request.url).pathname)
+  return id !== null && isThingId(id) ? id : null
 }
 
 /**

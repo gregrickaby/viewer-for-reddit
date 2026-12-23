@@ -101,6 +101,15 @@ describe('proxy: auth gating', () => {
     expect(response.headers.get('location')).toBeNull()
   })
 
+  it.each([false, true])(
+    'sends a direct request for a shared post page to / (signed in: %s)',
+    async (signedIn) => {
+      const cookie = signedIn ? await cookieHeader({ access: 'fresh', refresh: true }) : ''
+      const response = await proxy(request('/shared-post/abc123?next=/r/pics', cookie))
+      expect(response.headers.get('location')).toBe(`${ORIGIN}/`)
+    },
+  )
+
   it('redirects signed-in visitors from / to /home', async () => {
     const response = await proxy(
       request('/', await cookieHeader({ access: 'fresh', refresh: true })),
