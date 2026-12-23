@@ -5,7 +5,6 @@ import './styles/base.css'
 import './styles/utilities.css'
 
 import type { Metadata, Viewport } from 'next'
-import { Reddit_Mono } from 'next/font/google'
 import { Suspense } from 'react'
 import { DatadogAppRouter } from '@datadog/browser-rum-nextjs'
 
@@ -14,12 +13,6 @@ import { LAUNCH_SCREENS, PAGE_COLORS } from '@/lib/launch-screens'
 import { NAV_SCRIPT } from '@/lib/nav-cookie'
 import { OPEN_GRAPH, SITE, TWITTER } from '@/lib/site'
 import { THEME_COOKIE } from '@/lib/theme-cookie'
-
-const redditMono = Reddit_Mono({
-  subsets: ['latin'],
-  variable: '--font-reddit-mono',
-  display: 'swap',
-})
 
 /*
  * Applies the saved theme before first paint without reading cookies on the
@@ -67,7 +60,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html className={redditMono.variable} data-theme="system" lang="en" suppressHydrationWarning>
+    <html data-theme="system" lang="en" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: `${THEME_SCRIPT};${NAV_SCRIPT}` }} />
       </head>

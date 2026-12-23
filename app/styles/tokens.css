@@ -26,7 +26,7 @@
     /* Text on a light-colored surface we don't control (Reddit flair colors) */
 
     /* Type */
-    --font-mono: var(--font-reddit-mono), ui-monospace, sfmono-regular, menlo, monospace;
+    --font-mono: ui-monospace, sfmono-regular, menlo, monospace;
     --step-minus-2: clamp(0.72rem, 0.7rem + 0.1vw, 0.78rem);
     --step-minus-1: clamp(0.83rem, 0.8rem + 0.15vw, 0.9rem);
     --step-0: clamp(0.95rem, 0.92rem + 0.2vw, 1.05rem);
