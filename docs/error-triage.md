@@ -45,10 +45,14 @@ Browser logs:
 Server logs:
 
 - `[action] unexpected failure`: a Server Action threw something it has no message for. The reader saw "Something went wrong. Try again."
-- `[auth] ...`: sign-in, sign-out and token refresh.
+- `[auth] ...`: sign-in, sign-out and token refresh. `app token request failed` is the app's own token, so shared posts show the general card.
+- `[card] drawing failed`: a shared post's card picture couldn't be drawn, so it shows the general one.
+- `[card] font download failed`: Google Fonts didn't give a font for a shared post's title, so the title may be cut to its Latin text for a minute. `family` is the font.
+- `[card] emoji download failed`: jsDelivr didn't give an emoji in a shared post's title, so the card leaves it out for a minute.
 - `[reddit:schema]`: Reddit sent a shape the schema refused. The item or replies are dropped.
 - `[reddit:rate-limit] read drawn as rate limited`: a reader saw the rate-limit panel. `resetSeconds` is the wait.
 - `[reddit:reply-targets] lookup failed`: comment cards show without who they reply to.
+- `[reddit:link-card] read failed`: a shared post couldn't be read, so its link shows the general card. `error` is the error's name. A missing or private post isn't logged.
 - `[reddit:avatars] read failed`: comments show without commenters' pictures.
 - `[reddit:reader-cache] refresh failed`: a background refresh of one reader's cached copy failed.
 - `[reddit:<label>] read failed`: an optional read, such as a sidebar part, failed. The page shows without it. `error` is the error's name.
