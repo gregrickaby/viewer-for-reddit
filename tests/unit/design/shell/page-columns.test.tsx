@@ -28,4 +28,14 @@ describe('PageColumns', () => {
     // A sidebar brings its own landmark, so the slot adds none around it.
     expect(screen.queryByRole('complementary')).toBeNull()
   })
+
+  it('gives a scrolling sidebar the scrollbar of a box that scrolls on its own', () => {
+    const { container } = render(
+      <PageColumns sidebar={<h2>About</h2>} sidebarScrolls>
+        <p>Post</p>
+      </PageColumns>,
+    )
+    const slot = container.querySelector('[data-page-columns]')!.lastElementChild!
+    expect(slot.classList.contains('scroller')).toBe(true)
+  })
 })

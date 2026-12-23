@@ -28,5 +28,14 @@
       display: block;
       min-inline-size: 0;
     }
+
+    /* reddit.com's rail stays under the header and scrolls on its own. */
+    .scrolls {
+      position: sticky;
+      inset-block-start: var(--header-height, 0);
+      max-block-size: calc(100dvh - var(--header-height, 0px));
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
   }
 }
