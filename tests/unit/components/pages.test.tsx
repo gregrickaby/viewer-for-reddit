@@ -542,9 +542,9 @@ describe('SEO', () => {
   })
 
   it('lets crawlers see only the public pages, and lists them in the sitemap', () => {
-    const rules = robots().rules
+    const rules = [robots().rules].flat().find((rule) => rule.userAgent === '*')
     expect(rules).toMatchObject({ allow: ['/', '/about', '/donate'] })
-    expect(!Array.isArray(rules) && rules.disallow).toContain('/r/')
+    expect(rules?.disallow).toContain('/r/')
     expect(robots().sitemap).toBe('https://localhost:3000/sitemap.xml')
     expect(sitemap().map((entry) => entry.url)).toEqual([
       'https://localhost:3000/',
