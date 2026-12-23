@@ -81,9 +81,9 @@ describe('createPost', () => {
     expect(redirect).toHaveBeenCalledWith('/r/pics/comments/new1')
   })
 
-  it('leaves a ready scripted post to the page load the form makes', async () => {
+  it('refreshes visited pages after a scripted success', async () => {
     await createPost(null, post())
-    expect(refresh).not.toHaveBeenCalled()
+    expect(refresh).toHaveBeenCalledOnce()
   })
 
   it('refreshes visited pages while a media post is still processing', async () => {

@@ -270,8 +270,7 @@ export async function createPost(_: PostFormState, formData: FormData): Promise<
     return fail(reason ? { ...result.error, message: sentence(reason) } : result.error, refusal)
   }
 
-  // A ready scripted post opens with a page load, which drops the visited pages by itself.
-  if (!scripted || result.data.processing) refresh()
+  refresh()
   if (!scripted) redirect(result.data.href as Route)
   return { ok: true, ...result.data }
 }
