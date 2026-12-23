@@ -36,6 +36,9 @@ jobs:
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
 
+          # Leaves comments from anyone else out of the prompt.
+          include_comments_by_actor: 'gregrickaby,claude[bot],github-actions[bot],github-advanced-security[bot]'
+
           # This is an optional setting that allows Claude to read CI results on PRs
           additional_permissions: |
             actions: read

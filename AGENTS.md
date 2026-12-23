@@ -88,7 +88,7 @@ Read `docs/design-components.md` before you add or change a design component or 
 
 ## Definition of done
 
-Work on a branch up to date with `main`; `npm run format:check`, `npm run check` and `npm run typecheck:clean` pass. CI runs on each PR and each push to `main`, and owns the full E2E and Storybook runs. It skips either one when the files that can affect it already passed (`.github/scripts/inputs-hash.sh`).
+Work on a branch up to date with `main`; `npm run format:check`, `npm run check` and `npm run typecheck:clean` pass. Before a push, run the E2E specs and stories the change touches; CI runs them all, on each PR and each push to `main`. It skips either one when the files that can affect it already passed (`.github/scripts/inputs-hash.sh`).
 
 ## Deploy
 
