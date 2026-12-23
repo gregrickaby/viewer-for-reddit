@@ -51,7 +51,7 @@ Read the linked ADR before changing what it covers.
 - **Live updates** ([ADR 0002](docs/adr/0002-live-updates-and-reddit-budget.md)). Poll with `usePolling`. A page imports any client component or CSS module a Server Action renders first. An action that changes a page calls `refresh()` or records it in `components/islands/kept.tsx`.
 - **Posts open over the page** ([ADR 0004](docs/adr/0004-posts-open-over-the-page.md)). Window-scroll code uses `scrollRoot()`. Style the page under a post through `<main>`'s other children, never `<main>`. A link to the post it's shown on sets `prefetch={false}`.
 - **Install and self-update** ([ADR 0005](docs/adr/0005-install-and-self-update.md)). The service worker stores nothing. Deploy `SERVICE_WORKER=off` BEFORE a rollback to a version without the worker.
-- **Pull to refresh** ([ADR 0006](docs/adr/0006-pull-to-refresh.md)). A page's own requests run in `runInPlace`. Press and hold is for feed posts only.
+- **Pull to refresh** ([ADR 0006](docs/adr/0006-pull-to-refresh.md)). A request a page makes by itself runs in `runInPlace`, so an ended session keeps the page. Press and hold is for feed posts only.
 - **Uploads** ([ADR 0008](docs/adr/0008-uploads-go-through-this-server.md)). Posts name only sealed upload references.
 - **Link cards** ([ADR 0009](docs/adr/0009-link-cards.md)). The app-only token only reads posts for cards.
 - **URL state.** Sorts, cursors, tabs, and expanded comments live in the URL (`lib/url-state.ts`).
@@ -59,7 +59,7 @@ Read the linked ADR before changing what it covers.
 
 ## Rules
 
-Read `docs/code-standards.md` before writing or reviewing code.
+Read `docs/code-standards.md` before writing or reviewing code, UI copy, docs or commits.
 
 Never:
 
@@ -115,7 +115,7 @@ Local and GitHub reviews follow [docs/review.md](docs/review.md), the rules abov
 - Ships by PR: work on a branch (`issue-<n>` for an issue), open a PR with `gh pr create`, and never commit or push to `main`. Turn on auto-merge with `gh pr merge --auto --merge` once the review of the last push is in and each finding is fixed or answered: the Claude review approves with suggestions open. Before another push, run `gh pr merge --disable-auto`. Never merge directly or with `--admin`.
 - On a long branch, push at least daily and comment `@claude review` after each finished screen: a draft gets no automatic review.
 - Types: `feat`, `fix`, `perf`, `refactor`, `test`, `docs`, `chore`. A plain dependency bump uses the subject `dependency bump`.
-- Before committing, read "Grouping commits" in `docs/shipping.md`: what goes together, splitting a file, and tags.
+- Before committing, read "Grouping commits", "Split a file with two changes" and "Tags" in `docs/shipping.md`.
 - Commits and tags are signed and must show Verified. Don't rewrite history to sign old commits unless asked.
 - Cite an outside reason if there is one: a Dependabot alert, a Node security release, a Reddit API change.
 

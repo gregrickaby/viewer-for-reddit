@@ -1,6 +1,6 @@
 # Shipping notes
 
-The rules are under Review and Commits in `AGENTS.md`. This page holds the steps you need now and then.
+The short rules are under Review and Commits in `AGENTS.md`. This page holds the rules for grouping commits, and the steps you need now and then.
 
 ## The GitHub review
 
