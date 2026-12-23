@@ -10,9 +10,9 @@ import { expect, signIn, test } from './fixtures'
 
 /*
  * Without JavaScript (as amended): forms work before hydration, and
- * sign-in needs no scripts. Streamed Reddit data does: Partial Prerendering
- * sends it in hidden segments that an inline script moves into place, even
- * for crawlers, so script-less readers see the prerendered shell and skeletons.
+ * sign-in needs no scripts. Partial Prerendering sends Reddit data in hidden
+ * segments that an inline script moves into place, so without it the
+ * `scripting: none` rules in `app/styles/base.css` show them instead.
  */
 test.describe('without JavaScript @nojs', () => {
   test('signing in needs no scripts and lands on the server-rendered shell @nojs', async ({
@@ -24,6 +24,33 @@ test.describe('without JavaScript @nojs', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible()
     await expect(page.locator('#app-sidebar').getByRole('link', { name: 'Popular' })).toBeVisible()
     await expect(page.getByRole('search')).toBeVisible()
+  })
+
+  test('the post page shows the post and its comments, with no skeletons @nojs', async ({
+    page,
+    mock,
+  }) => {
+    void mock
+    await signIn(page)
+    await page.goto('/r/pics/comments/e2ereplies/replies_thread')
+    await expect(page.getByRole('heading', { name: 'A thread with replies' })).toBeVisible()
+    await expect(page.locator('#comments article').first()).toBeVisible()
+    await expect(page.locator('[aria-busy="true"]').filter({ visible: true })).toHaveCount(0)
+    await expect(page.locator('.skeleton').filter({ visible: true })).toHaveCount(0)
+    await expect(page.getByText('Loading comments…').filter({ visible: true })).toHaveCount(0)
+  })
+})
+
+test.describe('a post page with JavaScript', () => {
+  test('loading shows the skeletons before the post and its comments', async ({
+    signedIn: page,
+  }) => {
+    await instant(page, async () => {
+      await page.goto('/r/pics/comments/e2ereplies/replies_thread')
+      await expect(page.locator('main [aria-busy="true"]')).toBeVisible()
+      await expect(page.locator('#comments')).toHaveCount(0)
+    })
+    await expect(page.locator('#comments article').first()).toBeVisible()
   })
 })
 

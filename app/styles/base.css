@@ -235,3 +235,53 @@
     }
   }
 }
+
+/*
+ * Without JavaScript, React can't move streamed content into its skeletons: it stays in hidden
+ * `S:` elements after the app's frame. This shows the ones holding posts or a message with a
+ * heading, under the header, and leaves the side panel's and dialogs' hidden. A read that throws
+ * sends no message, so its skeleton stays. In `utilities`, to win over the frame's modules.
+ */
+@layer utilities {
+  @media (scripting: none) {
+    body:has(> [hidden][id^='S:'] > :not(aside, dialog) :is(article, h2)) {
+      /* The skeletons left in the frame, one of them with no `aria-busy` around its shapes. */
+      [aria-busy='true'],
+      [aria-hidden='true']:has(.skeleton) {
+        display: none;
+      }
+
+      /* The frame ends at its header, so the content starts there, not a screen down. */
+      > div:has(> div > main) {
+        min-block-size: 0;
+      }
+
+      main {
+        padding-block: 0;
+      }
+
+      #app-sidebar {
+        position: absolute;
+      }
+
+      > [hidden][id^='S:']:has(> :not(aside, dialog) :is(article, h2)) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-4);
+        max-inline-size: 48rem;
+        margin-inline: auto;
+        padding: var(--space-4) var(--space-3) var(--space-7);
+
+        @media (width >= 1200px) {
+          margin-inline: 272px auto;
+          padding-inline: var(--space-5);
+        }
+      }
+
+      /* A rate limit fails the sidebar's read too: say it once. */
+      > [hidden][id^='S:']:has([role='alert']) ~ [hidden][id^='S:']:has([role='alert']) {
+        display: none;
+      }
+    }
+  }
+}
