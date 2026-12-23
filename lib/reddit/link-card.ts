@@ -1,10 +1,12 @@
 import 'server-only'
 
+import { logger } from '@/lib/logger'
+import { safeMediaUrl } from '@/lib/media/url'
 import type { ImageSet, PostMedia } from '@/lib/view-models'
 
 import { withAppToken } from './app-token'
 import { redditFetch } from './client'
-import { RedditNotFoundError } from './errors'
+import { RedditForbiddenError, RedditNotFoundError } from './errors'
 import { parseListing, parseResponse } from './listing'
 import { mapPost } from './mappers/post'
 import { isThingId } from './names'
@@ -75,7 +77,13 @@ export function getLinkCard(id: string): Promise<LinkCard> {
       entry.expiresAt = Date.now() + CARD_MS
       return card
     },
-    () => {
+    (error: unknown) => {
+      // A missing or private post is an answer. Anything else means cards are failing.
+      if (!(error instanceof RedditNotFoundError || error instanceof RedditForbiddenError)) {
+        logger.warn('[reddit:link-card] read failed', {
+          error: error instanceof Error ? error.name : 'unknown',
+        })
+      }
       entry.expiresAt = Date.now() + FAILED_MS
       return 'general'
     },
@@ -173,7 +181,10 @@ function stillOf(media: PostMedia): ImageSet | null {
   }
 }
 
-/** The widest rendition a card needs that stays under `MAX_PICTURE_PIXELS`. */
+/**
+ * The widest rendition a card needs that stays under `MAX_PICTURE_PIXELS`. Cards download from
+ * Reddit's hosts only, and some embeds' stills are elsewhere.
+ */
 function pictureOf(image: ImageSet | null): LinkCardView['picture'] {
   if (!image) return null
   const renditions = image.cardSrcSet.split(', ').map((rendition) => {
@@ -181,5 +192,9 @@ function pictureOf(image: ImageSet | null): LinkCardView['picture'] {
     const width = Number.parseInt(descriptor!, 10)
     return { src: src!, width, height: Math.round((width * image.height) / image.width) }
   })
-  return renditions.findLast(({ width, height }) => width * height <= MAX_PICTURE_PIXELS) ?? null
+  return (
+    renditions.findLast(
+      ({ src, width, height }) => safeMediaUrl(src) && width * height <= MAX_PICTURE_PIXELS,
+    ) ?? null
+  )
 }

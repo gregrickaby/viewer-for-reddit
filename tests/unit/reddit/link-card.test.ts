@@ -1,5 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 
+import { logger } from '@/lib/logger'
 import { getLinkCard, MAX_CARDS } from '@/lib/reddit/link-card'
 import { clearProcessMaps } from '@/lib/reddit/process-map'
 import { sample, type Sample } from '@/tests/helpers/fixtures'
@@ -55,7 +56,10 @@ function mockReddit(post: Sample | null = link()) {
 const reads = (fetchMock: ReturnType<typeof mockReddit>) =>
   fetchMock.mock.calls.filter(([url]) => url.hostname === 'oauth.reddit.test').length
 
+let warn: MockInstance
+
 beforeEach(() => {
+  warn = vi.spyOn(logger, 'warn').mockImplementation(async () => {})
   clearProcessMaps('app-token', 'app-token-request', 'link-cards', 'link-card-reads', 'budgets')
 })
 
@@ -103,6 +107,61 @@ describe('a link card', () => {
   it('has no picture when every rendition is over 8 megapixels', async () => {
     mockReddit(link(tall([])))
     expect(await getLinkCard('abc')).toMatchObject({ picture: null })
+  })
+
+  it.each<[string, Sample, boolean]>([
+    [
+      'YouTube',
+      {
+        post_hint: 'rich:video',
+        url: 'https://youtu.be/dQw4w9WgXcQ',
+        url_overridden_by_dest: 'https://youtu.be/dQw4w9WgXcQ',
+        domain: 'youtu.be',
+      },
+      true,
+    ],
+    [
+      'Giphy',
+      {
+        post_hint: 'link',
+        url: 'https://giphy.com/gifs/abc123',
+        url_overridden_by_dest: 'https://giphy.com/gifs/abc123',
+        domain: 'giphy.com',
+      },
+      false,
+    ],
+  ])(
+    'has no picture when a %s post has only a still the card cannot download',
+    async (_, post, isVideo) => {
+      mockReddit(link({ is_self: false, preview: undefined, ...post }))
+      expect(await getLinkCard('abc')).toMatchObject({ picture: null, isVideo })
+    },
+  )
+
+  it('logs a failed read by the name of its error only', async () => {
+    vi.stubGlobal('fetch', async (input: URL) =>
+      input.pathname === '/api/v1/access_token'
+        ? new Response(
+            '{"access_token":"app","token_type":"bearer","expires_in":86400,"scope":"*"}',
+          )
+        : new Response('[{"nope":1}]'),
+    )
+    expect(await getLinkCard('abc')).toBe('general')
+    expect(warn).toHaveBeenCalledExactlyOnceWith('[reddit:link-card] read failed', {
+      error: 'RedditSchemaError',
+    })
+  })
+
+  it.each([403, 404])('does not log a %s, which is an answer', async (status) => {
+    vi.stubGlobal('fetch', async (input: URL) =>
+      input.pathname === '/api/v1/access_token'
+        ? new Response(
+            '{"access_token":"app","token_type":"bearer","expires_in":86400,"scope":"*"}',
+          )
+        : new Response('{}', { status }),
+    )
+    expect(await getLinkCard('abc')).toBe('general')
+    expect(warn).not.toHaveBeenCalled()
   })
 
   it('leaves out votes the community hides', async () => {
