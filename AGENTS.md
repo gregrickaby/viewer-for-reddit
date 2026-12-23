@@ -53,7 +53,7 @@ npm run build
 - **Uploads** ([ADR 0008](docs/adr/0008-uploads-go-through-this-server.md)). Posts name only sealed upload references.
 - **Link cards** ([ADR 0009](docs/adr/0009-link-cards.md)). The app-only token only reads posts for cards.
 - **URL state.** Sorts, cursors, tabs, and expanded comments live in the URL (`lib/url-state.ts`).
-- **SEO.** Only `PUBLIC_PAGES` (`/`, `/about`, `/donate`) are indexable; the signed-in shell is `noindex`.
+- **SEO.** Only `PUBLIC_PAGES` (`/`, `/about`, `/donate`, `/subreddit-viewer`, `/reddit-image-viewer`) are indexable; the signed-in shell is `noindex`.
 
 ## Rules
 

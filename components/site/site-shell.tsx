@@ -15,9 +15,10 @@ import { SiteLinks } from './site-links'
 import styles from './site.module.css'
 
 /**
- * The frame for every page a signed-out reader can open (landing, About,
- * Donate, 404): the site name and page links on top, the site links and Reddit
- * disclaimer below. Nothing here reads the session, so these pages prerender.
+ * The frame for every page a signed-out reader can open (landing, the viewer
+ * pages, About, Donate, 404): the site name and page links on top, the site
+ * links and Reddit disclaimer below. Nothing here reads the session, so these
+ * pages prerender.
  */
 export function SiteShell({
   children,

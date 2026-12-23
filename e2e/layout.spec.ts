@@ -354,6 +354,9 @@ test.describe('public page cards', () => {
     { path: '/donate', region: 'Ways to give' },
     { path: '/donate', region: 'Not ready to donate?' },
     { path: '/about', region: 'What you can do' },
+    { path: '/subreddit-viewer', region: 'Open a subreddit' },
+    { path: '/subreddit-viewer', region: 'What you can do in a subreddit' },
+    { path: '/reddit-image-viewer', region: 'What you can view' },
   ]
 
   for (const width of [768, 1280]) {
@@ -418,6 +421,29 @@ for (const width of [768, 1280]) {
       client: document.documentElement.clientWidth,
     }))
     expect(scroll).toBeLessThanOrEqual(client)
+  })
+}
+
+for (const path of ['/subreddit-viewer', '/reddit-image-viewer']) {
+  test(`${path} fits a phone, footer links included`, async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 })
+    await page.goto(path)
+    await expect(
+      page.getByRole('contentinfo').getByRole('link', { name: 'Image viewer' }),
+    ).toBeVisible()
+    const { scroll, client } = await page.evaluate(() => ({
+      scroll: document.documentElement.scrollWidth,
+      client: document.documentElement.clientWidth,
+    }))
+    expect(scroll).toBeLessThanOrEqual(client)
+  })
+
+  test(`${path} shows its heading and the sign-in button without JavaScript @nojs`, async ({
+    page,
+  }) => {
+    await page.goto(path)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Sign in with Reddit' }).first()).toBeVisible()
   })
 }
 
