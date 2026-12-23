@@ -1,16 +1,22 @@
 // @vitest-environment happy-dom
+import type * as Navigation from 'next/navigation'
 import { Activity, StrictMode, type ReactNode } from 'react'
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const router = { refresh: vi.fn() }
-vi.mock('next/navigation', () => ({ useRouter: () => router }))
+vi.mock('next/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof Navigation>()),
+  useRouter: () => router,
+}))
 vi.mock('@datadog/browser-rum-nextjs', () => ({ addNextjsError: vi.fn() }))
 vi.mock('@/lib/logger', () => ({ logger: { warn: vi.fn() } }))
 
 const { FeedError } = await import('@/components/islands/feed-error')
 const { ReloadOnReturn } = await import('@/components/islands/reload-on-return')
 const { useReloadOnReturn } = await import('@/components/islands/hooks/use-reload-on-return')
+const { readFailure } = await import('@/components/feed/read-failure')
+const { RedditForbiddenError } = await import('@/lib/reddit/errors')
 
 beforeEach(() => router.refresh.mockClear())
 afterEach(() => {
@@ -19,6 +25,21 @@ afterEach(() => {
 })
 
 const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)))
+
+describe('coming back to a refused community', () => {
+  it.each(['private', 'banned', 'quarantined', 'gold_only'] as const)(
+    'keeps the pages when Reddit answered %s',
+    async (reason) => {
+      const ui = readFailure(new RedditForbiddenError(reason), 'pics')
+      const first = render(ui)
+      await settle()
+      first.unmount()
+      render(ui)
+      await settle()
+      expect(router.refresh).not.toHaveBeenCalled()
+    },
+  )
+})
 
 describe('coming back to a failed section', () => {
   it('waits for a rate limit to end before asking for the page again', async () => {

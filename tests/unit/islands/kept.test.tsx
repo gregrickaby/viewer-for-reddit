@@ -18,11 +18,12 @@ vi.mock('@/app/actions/things', () => ({
 const loadPulled = vi.fn()
 vi.mock('@/app/actions/pull', () => ({ loadPulled }))
 
-const { forgetKept, keep } = await import('@/components/islands/kept')
+const { forgetKept, keep, Rendered } = await import('@/components/islands/kept')
 const { PostCardHost } = await import('@/components/islands/post-card-host')
 const { PostMenu } = await import('@/components/islands/post-menu')
 const { Pulled } = await import('@/components/islands/pulled')
 const { Vote } = await import('@/components/islands/vote')
+const { pullRead } = await import('@/lib/browser/pull-refresh')
 
 beforeEach(() => {
   forgetKept()
@@ -168,6 +169,88 @@ describe('a hidden post', () => {
     await press(screen.getByText('Hide'))
     expect(setHidden).toHaveBeenCalledOnce()
     expect(screen.getByRole('button', { name: 'Undo' })).toBeTruthy()
+  })
+})
+
+describe('Undo after a newer server render', () => {
+  const page = () => card('new', { back: <a href="#back">Back</a> })
+
+  it('still asks Reddit to unhide', async () => {
+    const view = render(page())
+    await press(screen.getByText('Hide'))
+
+    view.rerender(page())
+    await press(screen.getByRole('button', { name: 'Undo' }))
+    expect(setHidden).toHaveBeenCalledTimes(2)
+    expect(setHidden.mock.calls[1]![0].get('hidden')).toBe('false')
+    expect(screen.getByText('Card new')).toBeTruthy()
+  })
+
+  it('lets Hide ask again for a post unhidden elsewhere', async () => {
+    const first = page()
+    const view = render(first)
+    await press(screen.getByText('Hide'))
+    cleanup()
+    const again = render(first)
+    await settle()
+
+    again.rerender(page())
+    await press(screen.getByText('Hide'))
+    expect(setHidden).toHaveBeenCalledTimes(2)
+    expect(setHidden.mock.calls[1]![0].get('hidden')).toBe('true')
+    view.unmount()
+  })
+})
+
+describe('a change made while a pull is on its way', () => {
+  const pulled = (children: ReactNode) => <Pulled request={{ type: 'active' }}>{children}</Pulled>
+
+  /** Starts a pull and returns how to answer it and draw what it read. */
+  async function pull() {
+    let answer!: (value: unknown) => void
+    loadPulled.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    const reading = pullRead(false)!()
+    await settle()
+    return async (node: ReactNode) => {
+      await act(async () => {
+        answer({ ok: true, data: node })
+        ;(await reading).apply()
+      })
+    }
+  }
+
+  it('stays on a card inside a host', async () => {
+    render(pulled(<div>{voted(10)}</div>))
+    const answer = await pull()
+    await press(upvote())
+
+    await answer(
+      <div>
+        {voted(10)}
+        <p>Read</p>
+      </div>,
+    )
+    expect(screen.getByText('Read')).toBeTruthy()
+    expect(screen.getByText('11')).toBeTruthy()
+    expect(upvote().getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('gives way to an appended page and a server render that come later', async () => {
+    const view = render(pulled(<div>{voted(10)}</div>))
+    const answer = await pull()
+    await press(upvote())
+    await answer(<div>{voted(10)}</div>)
+
+    const appended = voted(30)
+    view.rerender(
+      <>
+        {pulled(<div>{voted(20)}</div>)}
+        <Rendered from={appended}>{appended}</Rendered>
+      </>,
+    )
+    await settle()
+    expect(screen.getByText('20')).toBeTruthy()
+    expect(screen.getByText('30')).toBeTruthy()
   })
 })
 

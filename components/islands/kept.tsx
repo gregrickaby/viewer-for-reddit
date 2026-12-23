@@ -88,6 +88,18 @@ export function Rendered({ children, from }: { children: ReactNode; from: ReactN
   return <RenderedContext value={renderedAt(from)}>{children}</RenderedContext>
 }
 
+/**
+ * `renderedAt` for content inside a `Rendered`: unless already seen, it is as old as what is
+ * around it, so content a pull read is as old as the asking.
+ */
+export function useRenderedAt(content: ReactNode): number {
+  const around = useContext(RenderedContext)
+  if (around && typeof content === 'object' && content !== null && !renders.has(content)) {
+    renders.set(content, around)
+  }
+  return renderedAt(content)
+}
+
 function onServer() {
   return undefined
 }

@@ -19,7 +19,14 @@ import { SignInAgainPanel } from '@/components/design/shell/sign-in-again-panel'
 import { ReportPanel } from '@/components/design/ui/report-panel'
 import { unreachable } from '@/components/islands/hooks/use-enhanced-form'
 import { useToggleQueue } from '@/components/islands/hooks/use-toggle-queue'
-import { forget, keep, keptSince, Rendered, renderedAt, useKept } from '@/components/islands/kept'
+import {
+  forget,
+  keep,
+  keptSince,
+  Rendered,
+  useKept,
+  useRenderedAt,
+} from '@/components/islands/kept'
 import { toast } from '@/lib/browser/toasts'
 import { SITE_REPORT_REASONS } from '@/lib/report-reasons'
 
@@ -103,7 +110,7 @@ export function PostCardHost({
   /** The post's id, which the panels' ids are built from. */
   id: string
 }) {
-  const since = renderedAt(children)
+  const since = useRenderedAt(children)
   const hiddenNow = () => keptSince('hidden', fullname, since) ?? false
   const [view, setView] = useState<'card' | 'hidden'>('card')
   const [leftOut, setLeftOut] = useState(() => !back && hiddenNow())
@@ -192,7 +199,8 @@ export function PostCardHost({
     moveFocus.current = true
     setUndoError(null)
     setUndoing(true)
-    hideQueue.request(false)
+    // The row is only there while Reddit has the post hidden, whatever this render knows.
+    hideQueue.request(false, true)
   }
 
   function toggleFollow() {

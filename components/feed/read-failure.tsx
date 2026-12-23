@@ -27,9 +27,8 @@ export function rateLimited(error: RedditRateLimitError) {
  */
 export function readFailure(error: unknown, community?: string) {
   if (error instanceof RedditRateLimitError) return rateLimited(error)
-  return (
-    <ReloadOnReturn>
-      <ForbiddenPanel community={community} reason={handleReadError(error)} />
-    </ReloadOnReturn>
-  )
+  const reason = handleReadError(error)
+  const panel = <ForbiddenPanel community={community} reason={reason} />
+  // A known reason is Reddit's answer, and asking again would drop every kept page.
+  return reason === 'unknown' ? <ReloadOnReturn>{panel}</ReloadOnReturn> : panel
 }
