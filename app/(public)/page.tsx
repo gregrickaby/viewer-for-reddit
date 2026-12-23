@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 
+import { LandingReader } from '@/components/shell/current-reader'
 import { JsonLd } from '@/components/site/json-ld'
 import { LandingScreen } from '@/components/site/landing-screen'
 import { LandingPreview, SignInForm, SignInPanel } from '@/components/site/landing-sign-in'
@@ -46,6 +47,9 @@ export default function LandingPage({ searchParams }: PageProps<'/'>) {
       }
     >
       <JsonLd data={structuredData(env.BASE_URL)} />
+      <Suspense fallback={null}>
+        <LandingReader />
+      </Suspense>
     </LandingScreen>
   )
 }
