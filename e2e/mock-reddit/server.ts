@@ -1102,6 +1102,9 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     return send(response, 200, { kind: 't2', data: { name: match[1], is_suspended: true } })
   if ((match = /^\/user\/([^/]+)\/about$/.exec(p)))
     return send(response, 200, { kind: 't2', data: { ...ACCOUNT, name: match[1] } })
+  // An account that has posted nothing.
+  if (/^\/user\/emptyfern\/(overview|submitted|comments)$/.test(p))
+    return send(response, 200, page([], q))
   if (/^\/user\/privatefern\/(overview|submitted|comments)$/.test(p))
     return send(response, 403, { reason: 'private' })
   if ((match = /^\/user\/[^/]+\/(overview|submitted|comments)$/.exec(p)))

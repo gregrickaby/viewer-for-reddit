@@ -304,6 +304,12 @@
         }
       }
 
+      /* A custom feed's header that arrives after its posts would land under them. */
+      > [hidden][id^='S:']:has(> :not(aside, dialog) article)
+        ~ [hidden][id^='S:']:has(> header h1) {
+        display: none;
+      }
+
       /* A rate limit fails the sidebar's read too: say it once. */
       > [hidden][id^='S:']:has([role='alert']) ~ [hidden][id^='S:']:has([role='alert']) {
         display: none;
