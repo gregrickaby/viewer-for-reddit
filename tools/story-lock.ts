@@ -6,7 +6,7 @@
  */
 import { spawn } from 'node:child_process'
 
-import { acquire, LOCK_HELD_ENV } from '@/tools/lib/steps'
+import { acquire } from '@/tools/lib/steps'
 
 const [command, ...args] = process.argv.slice(2)
 if (!command) {
@@ -14,19 +14,17 @@ if (!command) {
   process.exit(1)
 }
 
-const release = process.env[LOCK_HELD_ENV]
-  ? undefined
-  : await acquire(`${command} ${args[0] ?? ''}`)
+const release = await acquire(`${command} ${args[0] ?? ''}`)
 const child = spawn(command, args, { stdio: 'inherit' })
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
   process.on(signal, () => child.kill(signal))
 }
 child.on('error', (error) => {
-  release?.()
+  release()
   console.log(String(error))
   process.exit(1)
 })
 child.on('close', (code, signal) => {
-  release?.()
+  release()
   process.exit(code ?? (signal ? 128 : 1))
 })

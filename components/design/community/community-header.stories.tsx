@@ -499,6 +499,8 @@ export const Refused = meta.story({
   play: expectRefused,
 })
 
+/** 21 characters, the longest a community's name can be, in the widest letter. */
+const LONG_NAME = 'W'.repeat(21)
 const TAGLINE = 'The library for web and native user interfaces'
 const LONG_TAGLINE = `${'Components, hooks, routing and everything else about React. '.repeat(3)}${'unbroken'.repeat(12)}`
 
@@ -526,15 +528,15 @@ export const TaglineRepeatsName = meta.story({
 })
 
 /**
- * A very long title wraps inside a 320px screen. Under it, a 21-character name wraps under
- * itself in two lines at most and never pushes the actions off the edge. On a phone that header
- * sits in a 320px box too. The story viewports are 390px and up, so 320px is the one width they
- * can't show on its own.
+ * A very long title wraps inside a 320px screen. Under it, a 21-character name takes two lines on
+ * a phone and at most two from 768px, and never pushes the actions off the edge. The 320px box is
+ * there because the smallest story viewport is 375px.
  *
  * @summary headers with a very long tagline and a long community name
  */
 export const LongTagline = meta.story({
   name: 'Long name and tagline',
+  tags: ['webkit'],
   args: { actions: joined, tagline: LONG_TAGLINE },
   // Each header sits in a section, so the two aren't both page banners.
   render: (args) => (
@@ -543,7 +545,7 @@ export const LongTagline = meta.story({
         <CommunityHeader {...args} />
       </section>
       <section data-case="name" style={{ marginTop: 16 }}>
-        <CommunityHeader {...args} name="AskReallyLongSubredd" tagline={undefined} />
+        <CommunityHeader {...args} name={LONG_NAME} tagline={undefined} />
       </section>
     </>
   ),
@@ -553,14 +555,20 @@ export const LongTagline = meta.story({
 
     const named = caseOf(canvasElement, 'name')
     await expect(
-      within(named).getByRole('heading', { level: 1, name: 'r/AskReallyLongSubredd' }),
+      within(named).getByRole('heading', { level: 1, name: `r/${LONG_NAME}` }),
     ).toBeVisible()
     const { header, h1, actions, rel } = partsOf(named)
     // The name wraps under itself in two lines at most, never a character to a line.
     const lineHeight = parseFloat(getComputedStyle(h1!).lineHeight)
     await expect(Math.round(rel(h1).height / lineHeight)).toBeLessThanOrEqual(2)
-    // The name stays left of the actions when they share a row.
-    await expect(rel(h1).right).toBeLessThanOrEqual(rel(actions).left)
+    if (window.innerWidth < 768) {
+      await expect(Math.round(rel(h1).height / lineHeight)).toBe(2)
+      // The actions have their own row under the name.
+      await expect(rel(actions).top).toBeGreaterThanOrEqual(rel(h1).bottom)
+    } else {
+      // The name stays left of the actions when they share a row.
+      await expect(rel(h1).right).toBeLessThanOrEqual(rel(actions).left)
+    }
     await expectNoOverflow(header)
   },
 })

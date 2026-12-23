@@ -25,8 +25,7 @@ async function expectFill(shape: HTMLElement) {
   )
   await expect(match).not.toBeNull()
   const [, red, green, blue, alpha] = match!
-  const channel = '0'
-  await expect([red, green, blue]).toEqual([channel, channel, channel])
+  await expect([red, green, blue]).toEqual(['0', '0', '0'])
   await expect(Math.abs(Number(alpha) - 8 / 255)).toBeLessThan(0.005)
 }
 

@@ -13,8 +13,6 @@ interface LockOptions {
 }
 
 const LOCK_PORT = 47613
-/** Set for a child that already runs under the lock, so a nested run doesn't wait for its parent. */
-export const LOCK_HELD_ENV = 'STORY_LOCK_HELD'
 
 /** The checkout this file lives in, so scripts work from any worktree. */
 export const repoRoot = fileURLToPath(new URL('../../', import.meta.url))
