@@ -185,7 +185,7 @@ export function ActivityList({
   if (props.items.length === 0) {
     return (
       <div className={feed.notice}>
-        <p className={feed.noticeTitle}>{empty.title}</p>
+        <h2 className={feed.noticeTitle}>{empty.title}</h2>
         <p>{empty.detail}</p>
       </div>
     )

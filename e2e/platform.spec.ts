@@ -58,6 +58,29 @@ test.describe('without JavaScript @nojs', () => {
     }
   })
 
+  test('an empty profile tab says it is empty @nojs', async ({ page, mock }) => {
+    void mock
+    await signIn(page)
+    await page.goto('/user/emptyfern')
+    await expect(page.getByRole('heading', { level: 2, name: 'Nothing here yet' })).toBeVisible()
+  })
+
+  test("a custom feed's header never lands under its posts @nojs", async ({ page, mock }) => {
+    // Signs in without opening Home, which would read and keep the list of custom feeds.
+    const login = await page.request.get('/api/auth/login', { maxRedirects: 0 })
+    const authorize = await page.request.get(login.headers().location!, { maxRedirects: 0 })
+    await page.request.get(authorize.headers().location!, { maxRedirects: 0 })
+    // Holds the list of custom feeds, which the header waits for, so it arrives after the posts.
+    await mock.control({ readDelayMs: 2000 })
+    await page.goto('/m/one')
+    const post = page.getByRole('article').first()
+    await expect(post).toBeVisible()
+    const top = (await post.boundingBox())!.y
+    for (const heading of await page.locator('h1').filter({ visible: true }).all()) {
+      expect((await heading.boundingBox())!.y).toBeLessThan(top)
+    }
+  })
+
   test('a suspended profile says so, with no skeletons @nojs', async ({ page, mock }) => {
     void mock
     await signIn(page)

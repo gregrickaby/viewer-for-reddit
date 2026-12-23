@@ -34,6 +34,12 @@
     color: var(--text-plain);
   }
 
+  .scriptOnly {
+    @media (scripting: none) {
+      display: none;
+    }
+  }
+
   .action:active {
     background: var(--action-fill-hover);
   }

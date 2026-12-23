@@ -21,6 +21,8 @@ interface ActionBaseProps {
    * bare count.
    */
   'aria-label'?: string
+  /** Hides it without JavaScript, for an action that only a script can carry out, such as Share. */
+  scriptOnly?: boolean
 }
 
 type ButtonActionProps = ActionBaseProps &
@@ -53,8 +55,8 @@ type ActionProps = (ButtonActionProps | LinkActionProps) &
  * @summary a small icon button or link with an optional label for post and comment actions
  */
 export function Action(props: ActionProps) {
-  const { icon, label, place, ...rest } = props
-  const className = `${styles.action} ${styles[place]}`
+  const { icon, label, place, scriptOnly, ...rest } = props
+  const className = `${styles.action} ${styles[place]}${scriptOnly ? ` ${styles.scriptOnly}` : ''}`
   const content = (
     <>
       {icon ? <Icon name={icon} size={place === 'header' ? 20 : 16} /> : null}

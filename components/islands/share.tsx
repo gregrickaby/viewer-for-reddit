@@ -33,8 +33,8 @@ export function Share({
   }
 
   return place === 'comment' ? (
-    <Action icon="share" label="Share" onClick={share} place="comment" />
+    <Action icon="share" label="Share" onClick={share} place="comment" scriptOnly />
   ) : (
-    <Action aria-label="Share" icon="share" label="Share" onClick={share} place="post" />
+    <Action aria-label="Share" icon="share" label="Share" onClick={share} place="post" scriptOnly />
   )
 }
