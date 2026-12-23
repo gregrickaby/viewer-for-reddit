@@ -87,7 +87,7 @@ Median largest paint over HTTP/2 with slowed network, 5 runs, 10.0.0 / before / 
   - Result: with `requestCost` still at 5,000, Home went from 2056 to 2004 ms and About from 1452 to 1364 ms.
   - Where: #917. Judged by: Claude, scripted.
 - **Adopted**: `cssChunking: { type: 'graph', requestCost: 60_000 }`, up from 5,000.
-  - Result: without the font, Home went from 2004 to 1924 ms, but About went from 1364 to 1396 ms. With both changes, Home loads 16 style files instead of 32, signed-in pages paint 132 to 152 ms sooner and signed-out pages 56 to 88 ms. Home is still 28 ms behind 10.0.0.
+  - Result: without the font, Home went from 2004 to 1924 ms, but About went from 1364 to 1396 ms. With both changes, Home loads 16 style files instead of 32, signed-in pages paint 132 to 152 ms sooner and signed-out pages 56 to 88 ms. Home was 28 ms behind 10.0.0 in these 5 runs; 10 later runs put them level (below).
   - Where: #917, `next.config.ts`. Judged by: Claude, scripted.
 - **Rejected**: `requestCost` 1,000,000.
   - Result: the same as 60,000 on Home, but signed-out pages load 31.5 KB of styles instead of 16.4 KB. About and Donate got slower than before the change.
@@ -101,9 +101,14 @@ Median largest paint over HTTP/2 with slowed network, 5 runs, 10.0.0 / before / 
 - **Rejected**: `inlineCss`.
   - Result: custom feeds painted at 988 ms, but Home took 4172 ms because its HTML grew to 256 KB compressed.
   - Where: not committed. Judged by: Claude, scripted.
-- **Not tried**: send each icon once per page instead of every time it appears.
+- **Rejected**: load the search and activity rows with `import()` inside `renderPage` (`app/actions/feed.tsx`), to keep their styles out of Home.
+  - Result: Home still loads the styles, now in 17 style files (10 blocking) instead of 16 (8 blocking). No gain: 1956 ms against 1952, median of 10 runs.
+  - Where: #894, not committed. Judged by: Claude, scripted.
+- **Rejected**: the same change, plus importing four small shared style files first in `app/(app)/layout.tsx`: `filter-box`, `scroll-top-button`, `tooltip` and `scroll-to-top`. They are merged into one file with the comment styles, and every signed-in page loads it.
+  - Result: the merged file didn't change from the first try. No gain: 1968 ms against 1952, median of 10 runs.
+  - Where: #894, not committed. Judged by: Claude, scripted.
+- **Not tried**: send each icon once per page instead of every time it appears. Home's largest paint already matches 10.0.0, but its first paint is 80 ms slower.
   - Result: estimate only, up to 50 ms on Home.
   - Where: #894.
-- **Not tried**: keep other pages' styles out of Home.
-  - Result: estimate only, up to 130 ms on Home.
-  - Where: #894.
+
+After #917, Home's largest paint is level with 10.0.0: 1952 ms against 1964, median of 10 runs. The first paint is 1576 ms against 1496. Other work was running on the machine for part of that test. The median of 5 runs for 10.0.0 moved by up to 100 ms from one test to the next, so use 10 runs or more to judge a smaller gap, with nothing else running.
