@@ -9,6 +9,8 @@ import { PUBLIC_PAGES } from '@/lib/site'
  */
 const UPDATED = {
   '/': '2026-12-21',
+  '/subreddit-viewer': '2026-12-23',
+  '/reddit-image-viewer': '2026-12-23',
   '/about': '2026-12-21',
   '/donate': '2026-12-21',
 } as const satisfies Record<(typeof PUBLIC_PAGES)[number], string>

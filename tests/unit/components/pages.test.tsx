@@ -16,6 +16,10 @@ const { default: RootLayout, metadata: rootMetadata } = await import('@/app/layo
 
 const { default: AboutPage, metadata: aboutMetadata } = await import('@/app/(public)/about/page')
 const { default: DonatePage, metadata: donateMetadata } = await import('@/app/(public)/donate/page')
+const { default: SubredditPage, metadata: subredditMetadata } =
+  await import('@/app/(public)/subreddit-viewer/page')
+const { default: ImagePage, metadata: imageMetadata } =
+  await import('@/app/(public)/reddit-image-viewer/page')
 const { default: robots } = await import('@/app/robots')
 const { default: sitemap } = await import('@/app/sitemap')
 const { default: manifest } = await import('@/app/manifest')
@@ -227,6 +231,8 @@ describe('public page structure', () => {
       await landing(),
       await renderServer(<AboutPage />),
       await renderServer(<DonatePage />),
+      await renderServer(<SubredditPage />),
+      await renderServer(<ImagePage />),
     ]) {
       const levels = headings(html).map((heading) => heading.level)
       expect(levels[0]).toBe(1)
@@ -496,6 +502,8 @@ describe('site pages', () => {
     for (const [meta, path] of [
       [aboutMetadata, '/about'],
       [donateMetadata, '/donate'],
+      [subredditMetadata, '/subreddit-viewer'],
+      [imageMetadata, '/reddit-image-viewer'],
     ] as const) {
       expect(meta.alternates?.canonical).toBe(path)
       expect(meta.openGraph).toMatchObject({
@@ -507,7 +515,7 @@ describe('site pages', () => {
   })
 
   it('gives each public page its own Twitter card text, not the site default', () => {
-    for (const meta of [aboutMetadata, donateMetadata]) {
+    for (const meta of [aboutMetadata, donateMetadata, subredditMetadata, imageMetadata]) {
       expect(meta.twitter).toMatchObject({
         card: 'summary_large_image',
         title: (meta.openGraph as { title: string }).title,
@@ -516,6 +524,24 @@ describe('site pages', () => {
       })
     }
     expect(rootMetadata.twitter).toMatchObject({ title: 'Reddit Viewer' })
+  })
+})
+
+describe('viewer pages', () => {
+  it('lists the keyboard shortcuts as a list of keys', async () => {
+    const html = await renderServer(<ImagePage />)
+    const list = new new Window().DOMParser()
+      .parseFromString(html, 'text/html')
+      .querySelector('h2 + div ul')
+    expect([...list!.querySelectorAll('kbd')].map((key) => key.textContent)).toEqual([
+      'Left',
+      'Right',
+      'Escape',
+      'Space',
+      'K',
+      'M',
+      'F',
+    ])
   })
 })
 
@@ -543,11 +569,15 @@ describe('SEO', () => {
 
   it('lets crawlers see only the public pages, and lists them in the sitemap', () => {
     const rules = [robots().rules].flat().find((rule) => rule.userAgent === '*')
-    expect(rules).toMatchObject({ allow: ['/', '/about', '/donate'] })
+    expect(rules).toMatchObject({
+      allow: ['/', '/subreddit-viewer', '/reddit-image-viewer', '/about', '/donate'],
+    })
     expect(rules?.disallow).toContain('/r/')
     expect(robots().sitemap).toBe('https://localhost:3000/sitemap.xml')
     expect(sitemap().map((entry) => entry.url)).toEqual([
       'https://localhost:3000/',
+      'https://localhost:3000/subreddit-viewer',
+      'https://localhost:3000/reddit-image-viewer',
       'https://localhost:3000/about',
       'https://localhost:3000/donate',
     ])

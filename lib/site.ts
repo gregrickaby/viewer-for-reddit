@@ -265,7 +265,13 @@ export const TWITTER = {
 } satisfies Metadata['twitter']
 
 /** Pages anyone can open without signing in: the only ones search engines see. */
-export const PUBLIC_PAGES = ['/', '/about', '/donate'] as const
+export const PUBLIC_PAGES = [
+  '/',
+  '/subreddit-viewer',
+  '/reddit-image-viewer',
+  '/about',
+  '/donate',
+] as const
 
 /**
  * Prefixes that need a Reddit session: the signed-in shell and the API routes.
