@@ -51,6 +51,15 @@ test.describe('a post page with JavaScript', () => {
       await expect(page.locator('#comments')).toHaveCount(0)
     })
     await expect(page.locator('#comments article').first()).toBeVisible()
+
+    // The `scripting: none` rules must not show a segment React has yet to move.
+    await page.evaluate(() => {
+      document.body.insertAdjacentHTML(
+        'beforeend',
+        '<div hidden id="S:test"><div><article>leak</article></div></div>',
+      )
+    })
+    await expect(page.getByText('leak', { exact: true })).toBeHidden()
   })
 })
 

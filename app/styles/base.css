@@ -238,8 +238,8 @@
 
 /*
  * Without JavaScript, React can't move streamed content into its skeletons: it stays in hidden
- * `S:` elements after the app's frame. This shows the ones holding posts or a message with a
- * heading, under the header, and leaves the side panel's and dialogs' hidden. A read that throws
+ * `S:` elements after the app's frame. This shows the ones holding posts, a message with a
+ * heading or a profile's header, under the app's header, and leaves the side panel's and dialogs' hidden. A read that throws
  * sends no message, so its skeleton stays. In `utilities`, to win over the frame's modules.
  */
 @layer utilities {
@@ -247,7 +247,7 @@
     body:has(> [hidden][id^='S:'] > :not(aside, dialog) :is(article, h2)) {
       /* The skeletons left in the frame, one of them with no `aria-busy` around its shapes. */
       [aria-busy='true'],
-      [aria-hidden='true']:has(.skeleton) {
+      [aria-hidden='true']:is(.skeleton, :has(.skeleton)) {
         display: none;
       }
 
@@ -264,7 +264,8 @@
         position: absolute;
       }
 
-      > [hidden][id^='S:']:has(> :not(aside, dialog) :is(article, h2)) {
+      /* And the profile's header, whose only heading is an `h1`. */
+      > [hidden][id^='S:']:has(> :not(aside, dialog) :is(article, h2), > header h1) {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
         gap: var(--space-4);
@@ -275,6 +276,21 @@
         @media (width >= 1200px) {
           margin-inline: 272px auto;
           padding-inline: var(--space-5);
+        }
+      }
+
+      /* Under a title that stayed in the frame (settings, saved), take the listing's 620px column. */
+      &:has(main h1:not(.visually-hidden)) > [hidden][id^='S:'] {
+        max-inline-size: 620px;
+        padding-inline: 0;
+
+        @media (width >= 1200px) {
+          margin-inline: max(272px, calc(50% + 136px - 310px)) auto;
+        }
+
+        /* The settings' sections, whose wrapper stayed behind with its padding. */
+        > section[aria-labelledby] {
+          padding-inline: var(--space-4);
         }
       }
 
