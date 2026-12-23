@@ -285,7 +285,12 @@ describe('public page structure', () => {
   })
 
   it('shows the sign-in message above the form', async () => {
-    const page = parse(await landing({ error: 'denied' }))
+    const html = await renderServer(
+      <LandingPage params={Promise.resolve({})} searchParams={params({ error: 'denied' })} />,
+      // The message and the form settle apart, so each has to stay in its place.
+      { progressiveChunkSize: Infinity },
+    )
+    const page = parse(html)
     const alert = page.querySelector('[role="alert"]')
     expect(alert?.textContent).toContain('Sign-in was cancelled')
     // The hero's own form, not the one in the closing section.

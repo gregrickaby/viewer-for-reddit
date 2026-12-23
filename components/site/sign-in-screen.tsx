@@ -1,8 +1,9 @@
 import { Suspense, type ReactNode } from 'react'
 
+import { NextInput } from '@/components/islands/next-input'
 import { LandingReader } from '@/components/shell/current-reader'
 import { LandingScreen } from '@/components/site/landing-screen'
-import { LandingPreview, SignInForm, SignInPanel } from '@/components/site/landing-sign-in'
+import { LandingPreview, SignInError, SignInForm } from '@/components/site/landing-sign-in'
 import { safeNext } from '@/lib/auth/next-param'
 
 interface SignInScreenProps {
@@ -10,6 +11,9 @@ interface SignInScreenProps {
   /** What the page adds for search engines. */
   children?: ReactNode
 }
+
+const TOP_FORM = 'sign-in'
+const CLOSING_FORM = 'closing-sign-in'
 
 type SearchParams = Awaited<SignInScreenProps['searchParams']>
 
@@ -21,24 +25,46 @@ async function PreviewLink({ searchParams }: Pick<SignInScreenProps, 'searchPara
   return <LandingPreview next={nextFrom(await searchParams)} />
 }
 
-async function SignIn({ searchParams }: Pick<SignInScreenProps, 'searchParams'>) {
-  const params = await searchParams
-  return <SignInPanel error={params.error} next={nextFrom(params)} />
+async function ErrorNotice({ searchParams }: Pick<SignInScreenProps, 'searchParams'>) {
+  return <SignInError error={(await searchParams).error} />
+}
+
+async function Next({
+  form,
+  searchParams,
+}: Pick<SignInScreenProps, 'searchParams'> & { form: string }) {
+  const next = nextFrom(await searchParams)
+  return next ? <NextInput form={form} value={next} /> : null
+}
+
+/** A sign-in form that is there at once, with `next` streamed into it. */
+function SignIn({ id, searchParams }: Pick<SignInScreenProps, 'searchParams'> & { id: string }) {
+  return (
+    <SignInForm id={id}>
+      <Suspense fallback={null}>
+        <Next form={id} searchParams={searchParams} />
+      </Suspense>
+    </SignInForm>
+  )
 }
 
 /** The landing screen, signing in to wherever the address says. */
 export function SignInScreen({ searchParams, children }: SignInScreenProps) {
   return (
     <LandingScreen
+      closingSignIn={<SignIn id={CLOSING_FORM} searchParams={searchParams} />}
       preview={
         <Suspense fallback={<LandingPreview />}>
           <PreviewLink searchParams={searchParams} />
         </Suspense>
       }
       signIn={
-        <Suspense fallback={<SignInForm />}>
-          <SignIn searchParams={searchParams} />
-        </Suspense>
+        <>
+          <Suspense fallback={null}>
+            <ErrorNotice searchParams={searchParams} />
+          </Suspense>
+          <SignIn id={TOP_FORM} searchParams={searchParams} />
+        </>
       }
     >
       {children}

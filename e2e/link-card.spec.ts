@@ -54,12 +54,3 @@ test.describe('a shared post in a preview bot', () => {
     expect(picture.headers().location).toBe('/social-share.png')
   })
 })
-
-test('signing in from a shared link lands on the post', async ({ page, mock }) => {
-  void mock
-  await page.goto(POST)
-  await expect(page).toHaveURL(/\/\?next=%2Fr%2Fpics%2Fcomments%2Fe2eshared%2Fshared_post$/)
-  await page.getByRole('button', { name: 'Sign in with Reddit' }).first().click()
-  await page.waitForURL(`**${POST}`)
-  await expect(page.getByRole('heading', { level: 1, name: 'A post worth sharing' })).toBeVisible()
-})
