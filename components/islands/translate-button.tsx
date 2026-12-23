@@ -51,8 +51,16 @@ const NEAR_VIEWPORT = '400px 0px'
 const FAILED = "Couldn't translate this."
 
 let detector: ReturnType<LanguageDetectorApi['create']> | null = null
-const detections = new Map<string, Promise<string | null>>()
-const translators = new Map<string, Promise<TranslatorInstance>>()
+const detections = new Map<
+  string,
+  { source: Promise<string | null>; length: number; found: boolean }
+>()
+interface SharedTranslator {
+  ready: Promise<TranslatorInstance>
+  /** Who hears of the download, or null once it is over. */
+  listeners: Set<(loaded: number) => void> | null
+}
+const translators = new Map<string, SharedTranslator>()
 
 /** One observer for every button: a long thread can hold hundreds. */
 let observer: IntersectionObserver | null = null
@@ -127,6 +135,19 @@ function getTextNodes(regions: Element[]): Text[] {
   return nodes
 }
 
+/** Whether the item's text is still the text that was translated, with none added or gone. */
+function isSameText(originals: Map<Text, string>, article: Element): boolean {
+  return (
+    [...originals.keys()].every((node) => node.isConnected) &&
+    getTextNodes(getRegions(article)).every((node) => originals.has(node))
+  )
+}
+
+/** Writes each text into its node, if the node is still on the page. */
+function writeText(texts: Map<Text, string>): void {
+  for (const [node, text] of texts) if (node.isConnected) node.nodeValue = text
+}
+
 function getLanguageName(tag: string): string {
   try {
     return new Intl.DisplayNames([navigator.language], { type: 'language' }).of(tag) ?? tag
@@ -136,7 +157,6 @@ function getLanguageName(tag: string): string {
 }
 
 async function detectSource(apis: Apis, text: string): Promise<string | null> {
-  if (text.length < MIN_CHARS) return null
   // Detection starts on scroll, without a tap, so it can't start a model download.
   if ((await apis.detector.availability()) !== 'available') return null
   if (!detector) {
@@ -150,20 +170,28 @@ async function detectSource(apis: Apis, text: string): Promise<string | null> {
   return (await apis.translator.availability(pair)) === 'unavailable' ? null : top.detectedLanguage
 }
 
-/** Detects once per item, so remounts (live polls, sort changes) reuse the answer. */
+/**
+ * Detects once per item, so remounts (live polls, sort changes) reuse the answer. A found
+ * language holds whatever the text now reads, which may be a translation. "None" holds only
+ * for text of the length it was read from.
+ */
 function getSource(apis: Apis, fullname: string, article: Element): Promise<string | null> {
-  let source = detections.get(fullname)
-  if (!source) {
-    const text = getTextNodes(getRegions(article))
-      .map((node) => node.nodeValue!.trim())
-      .join(' ')
-    // A failed detection isn't kept, so the item tries again when it next mounts.
-    source = detectSource(apis, text).catch(() => {
-      detections.delete(fullname)
-      return null
-    })
-    detections.set(fullname, source)
-  }
+  const saved = detections.get(fullname)
+  if (saved?.found) return saved.source
+  const text = getTextNodes(getRegions(article))
+    .map((node) => node.nodeValue!.trim())
+    .join(' ')
+  if (saved?.length === text.length) return saved.source
+  // Not kept: a refresh can bring the item enough text to check.
+  if (text.length < MIN_CHARS) return Promise.resolve(null)
+  // A failed detection isn't kept, so the item tries again when it next mounts.
+  const source = detectSource(apis, text).catch(() => {
+    detections.delete(fullname)
+    return null
+  })
+  const detection = { source, length: text.length, found: false }
+  detections.set(fullname, detection)
+  void source.then((language) => (detection.found = language !== null))
   return source
 }
 
@@ -173,19 +201,31 @@ function getTranslator(
   onProgress: (loaded: number) => void,
 ): Promise<TranslatorInstance> {
   const key = `${pair.sourceLanguage}>${pair.targetLanguage}`
-  let translator = translators.get(key)
-  if (!translator) {
-    translator = apis.translator.create({
+  let shared = translators.get(key)
+  if (!shared) {
+    const listeners = new Set<(loaded: number) => void>()
+    const ready = apis.translator.create({
       ...pair,
       monitor: (monitor) =>
-        monitor.addEventListener('downloadprogress', (event) =>
-          onProgress((event as Event & { loaded: number }).loaded),
-        ),
+        monitor.addEventListener('downloadprogress', (event) => {
+          const { loaded } = event as Event & { loaded: number }
+          for (const listener of listeners) listener(loaded)
+        }),
     })
-    translators.set(key, translator)
-    translator.catch(() => translators.delete(key))
+    const created: SharedTranslator = { ready, listeners }
+    translators.set(key, created)
+    const release = () => {
+      listeners.clear()
+      created.listeners = null
+    }
+    ready.then(release, () => {
+      release()
+      translators.delete(key)
+    })
+    shared = created
   }
-  return translator
+  shared.listeners?.add(onProgress)
+  return shared.ready
 }
 
 async function translateNode(translator: TranslatorInstance, text: string): Promise<string> {
@@ -216,6 +256,16 @@ export function TranslateButton({ fullname }: { fullname: string }) {
   const swap = useRef<{ originals: Map<Text, string>; translations: Map<Text, string> } | null>(
     null,
   )
+  // A removed or moved button puts the text back. React also cleans up when it hides a kept
+  // page, where the button stays in the document and the translation stays with it.
+  useEffect(() => {
+    const place = ref.current
+    return () => {
+      if (place?.isConnected) return
+      if (swap.current) writeText(swap.current.originals)
+      swap.current = null
+    }
+  }, [])
 
   useEffect(() => {
     const apis = getApis()
@@ -235,23 +285,23 @@ export function TranslateButton({ fullname }: { fullname: string }) {
 
   async function onClick() {
     const apis = getApis()
-    const article = ref.current?.closest('article')
+    // Kept here: React lets go of the ref while the page is hidden.
+    const place = ref.current
+    const article = place?.closest('article')
     // Marked busy, not disabled, so it can still be pressed.
-    if (!apis || !article || !source || busy) return
+    if (!apis || !place || !article || !source || busy) return
 
     const done = swap.current
-    if (done && [...done.originals.keys()].every((node) => node.isConnected)) {
+    if (done && isSameText(done.originals, article)) {
       const showOriginal = phase === 'translated'
-      for (const [node, text] of showOriginal ? done.originals : done.translations) {
-        node.nodeValue = text
-      }
+      writeText(showOriginal ? done.originals : done.translations)
       setPhase(showOriginal ? 'original' : 'translated')
       return
     }
     if (done) {
-      // A live update replaced part of the text (the post body, say). Put the rest back
-      // first, so the translation below starts from the original everywhere.
-      for (const [node, text] of done.originals) if (node.isConnected) node.nodeValue = text
+      // A live update changed the text (a new post body, say). Put the rest back first, so
+      // the translation below starts from the original everywhere.
+      writeText(done.originals)
       swap.current = null
     }
 
@@ -267,6 +317,7 @@ export function TranslateButton({ fullname }: { fullname: string }) {
     setPhase('translating')
     try {
       const translator = await pending
+      if (!place.isConnected) return
       setPhase('translating')
       const nodes = getTextNodes(getRegions(article))
       const originals = new Map(nodes.map((node) => [node, node.nodeValue!]))
@@ -275,10 +326,19 @@ export function TranslateButton({ fullname }: { fullname: string }) {
       for (const [node, text] of originals) {
         translations.set(node, await translateNode(translator, text))
       }
-      for (const [node, text] of translations) node.nodeValue = text
+      if (!place.isConnected) return
+      // Nothing watches the text while it translates. Nothing is written yet, so if it changed,
+      // the originals are still in place.
+      if (!isSameText(originals, article)) {
+        setPhase('idle')
+        return
+      }
+      writeText(translations)
       swap.current = { originals, translations }
       setPhase('translated')
     } catch (caught) {
+      // The button is gone, and the reader may be somewhere else.
+      if (!place.isConnected) return
       setPhase('idle')
       toast({ tone: 'error', message: FAILED })
       datadogLogs.logger.warn('[translate:failed]', {
@@ -288,15 +348,16 @@ export function TranslateButton({ fullname }: { fullname: string }) {
     }
   }
 
-  // An edit or a live update can replace the translated text under the button.
+  // An edit or a live update can change the text under the button.
   const swapped = phase === 'translated' || phase === 'original'
   useEffect(() => {
     const article = ref.current?.closest('article')
     if (!swapped || !article) return
     const observer = new MutationObserver(() => {
       const done = swap.current
-      // With some translated text still showing, the button's words still hold.
-      if (!done || [...done.originals.keys()].some((node) => node.isConnected)) return
+      if (!done || isSameText(done.originals, article)) return
+      // The new text isn't translated, so the rest goes back to the original to match it.
+      writeText(done.originals)
       swap.current = null
       setPhase('idle')
     })

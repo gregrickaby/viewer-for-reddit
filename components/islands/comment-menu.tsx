@@ -25,7 +25,7 @@ interface CommentMenuProps {
   postId: string
   permalink: string
   saved: boolean
-  /** The comment is deleted or removed: no Save or Copy as Markdown. */
+  /** The comment is deleted or removed: no Copy as Markdown, and Save only while it is saved. */
   gone: boolean
   /** The reader wrote it: Delete. */
   mine: boolean
@@ -63,6 +63,8 @@ export function CommentMenu({
     if (!(form instanceof HTMLFormElement) || !form.elements.namedItem('saved')) return
     event.preventDefault()
     const formData = new FormData(form)
+    // The row of a gone comment leaves with the save, so focus goes back to the menu's button.
+    if (gone) document.getElementById(menuId)?.hidePopover()
     startTransition(async () => {
       setView(formData.get('saved') === 'true')
       const result = await trackWrite(setSaved(formData)).catch(unreachable<{ saved: boolean }>)
@@ -112,7 +114,7 @@ export function CommentMenu({
           edit={editPanelId ? { onClick: edit } : undefined}
           openOnReddit={`https://www.reddit.com${permalink}`}
           save={
-            gone
+            gone && !view
               ? undefined
               : {
                   action: formAction(setSaved),

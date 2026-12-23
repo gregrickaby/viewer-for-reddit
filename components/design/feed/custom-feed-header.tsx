@@ -4,7 +4,6 @@ import Link from 'next/link'
 import { Fragment, type ReactNode } from 'react'
 
 import { Icon } from '@/components/design/ui/icon'
-import { compactNumber } from '@/lib/format'
 
 import styles from './custom-feed-header.module.css'
 
@@ -17,32 +16,28 @@ interface CustomFeedHeaderProps {
   blurred?: boolean
   /** Who made the feed and where their profile is, or null when it isn't known. */
   owner: { name: string; href: string } | null
-  /** How many communities the feed holds, or null when it isn't known. */
-  communityCount: number | null
+  /** How many members the feed holds, as read: "3 people". Null when it isn't known. */
+  memberCount: string | null
   /** The buttons at the end of the row, such as Edit. Leave empty on someone else's feed. */
   actions?: ReactNode
-}
-
-function countLabel(count: number) {
-  return `${compactNumber(count)} ${count === 1 ? 'community' : 'communities'}`
 }
 
 /**
  * The top of a custom feed's page: a square picture with 12px corners (48px on a phone, 56px from
  * 768px, 88px from 960px), the feed's name as the one `h1`, a "Created by" line with the owner's
- * link and the community count under it, and the actions at the end of the row. Either detail
+ * link and the member count under it, and the actions at the end of the row. Either detail
  * under the name can be missing. The line stays one line: a long owner name is cut with an
  * ellipsis, and the count is out of sight when it doesn't fit (screen readers still read it).
  * From 960px the picture, text and actions share a bottom edge.
  * The space below the header belongs to the page.
  *
- * @summary the picture, name, owner, community count and actions of a custom feed page
+ * @summary the picture, name, owner, member count and actions of a custom feed page
  */
 export function CustomFeedHeader({
   actions,
   blurred = false,
-  communityCount,
   icon,
+  memberCount,
   name,
   owner,
 }: CustomFeedHeaderProps) {
@@ -57,7 +52,7 @@ export function CustomFeedHeader({
       </span>
       <div className={styles.info}>
         <h1 className={styles.name}>{name}</h1>
-        {owner || communityCount !== null ? (
+        {owner || memberCount !== null ? (
           <p className={styles.meta}>
             {owner ? (
               <span className={styles.byline}>
@@ -67,10 +62,8 @@ export function CustomFeedHeader({
                 </Link>
               </span>
             ) : null}
-            {owner && communityCount !== null ? <span className="visually-hidden">, </span> : null}
-            {communityCount !== null ? (
-              <span className={styles.count}>{countLabel(communityCount)}</span>
-            ) : null}
+            {owner && memberCount !== null ? <span className="visually-hidden">, </span> : null}
+            {memberCount !== null ? <span className={styles.count}>{memberCount}</span> : null}
           </p>
         ) : null}
       </div>

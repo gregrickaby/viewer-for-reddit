@@ -13,7 +13,6 @@ import {
   base,
   expectShape,
   moreFor,
-  join,
   mergedStory,
   playCases,
   recordClicks,
@@ -31,7 +30,7 @@ import {
 } from '@/components/design/story/sample-media'
 
 /**
- * Checks the crowded header: community, dot, time, mark, status icons, Join and "..." sit in one
+ * Checks the crowded header: community, dot, time, mark, status icons and "..." sit in one
  * row, left to right, with no box over another, and nothing but the "..." passes the card's
  * 16px padding.
  */
@@ -49,7 +48,6 @@ async function expectCrowdedHeaderFits(canvas: Canvas, canvasElement: HTMLElemen
     ...['Stickied post', 'Locked post', 'Archived post'].map((name) =>
       canvas.getByRole('img', { name }),
     ),
-    canvas.getByRole('button', { name: 'Join' }),
     canvas.getByRole('button', { name: 'More' }).querySelector('svg')!,
   ].map((el) => el.getBoundingClientRect())
   const cardRect = card.getBoundingClientRect()
@@ -166,12 +164,12 @@ const narrowCases: Case[] = [
     },
   })),
   {
-    title: 'Marks and Join at 360px',
+    title: 'Marks at 360px',
     width: 'narrow',
-    props: { ...text, archived: true, distinguished: 'admin', join, locked: true, pinned: true },
+    props: { ...text, archived: true, distinguished: 'admin', locked: true, pinned: true },
     check: async ({ canvas, canvasElement }) => {
       await expectCrowdedHeaderFits(canvas, canvasElement, 360)
-      // Next to Join and the icons, the mark is its icon alone, and keeps its name.
+      // Next to the icons, the mark is its icon alone, and keeps its name.
       const mark = canvas.getByRole('img', { name: 'Post distinguished by admin' })
       await expect(mark.getBoundingClientRect().width).toBe(12)
       await expect(canvas.getByRole('link', { name: /^r\/PugLife/ }).clientWidth).toBeGreaterThan(
@@ -180,9 +178,9 @@ const narrowCases: Case[] = [
     },
   },
   {
-    title: 'Marks and Join at 320px',
+    title: 'Marks at 320px',
     width: 'narrowest',
-    props: { ...text, archived: true, distinguished: 'admin', join, locked: true, pinned: true },
+    props: { ...text, archived: true, distinguished: 'admin', locked: true, pinned: true },
     check: async ({ canvas, canvasElement }) => {
       await expectCrowdedHeaderFits(canvas, canvasElement, 320)
     },
@@ -211,7 +209,6 @@ const longCases: Case[] = [
         name: 'PugsAndOtherSnortyDogBreedsForBeginnersAndExpertsWhoLoveBlankets',
         src: sampleAvatar(1),
       },
-      join,
     },
     check: async ({ canvas, canvasElement }) => {
       const card = canvasElement.querySelector('article')!
@@ -224,7 +221,7 @@ const longCases: Case[] = [
         time.getBoundingClientRect().left,
       )
       await expect(time.getBoundingClientRect().right).toBeLessThanOrEqual(
-        canvas.getByRole('button', { name: 'Join' }).getBoundingClientRect().left,
+        more.getBoundingClientRect().left,
       )
       await expect(more.getBoundingClientRect().right).toBeLessThanOrEqual(
         card.getBoundingClientRect().right,
@@ -234,7 +231,7 @@ const longCases: Case[] = [
     },
   },
   {
-    title: 'Long name, mod mark, status icon and Join at 320px',
+    title: 'Long name, mod mark and status icon at 320px',
     width: 'narrowest',
     props: {
       ...text,
@@ -244,14 +241,12 @@ const longCases: Case[] = [
         src: sampleAvatar(1),
       },
       distinguished: 'moderator',
-      join,
       pinned: true,
     },
     check: async ({ canvas, canvasElement }) => {
       const card = canvasElement.querySelector('article')!
       const cardRect = card.getBoundingClientRect()
       const link = canvas.getByRole('link', { name: /^r\/PugsAndOther/ })
-      const button = canvas.getByRole('button', { name: 'Join' })
       const more = canvas.getByRole('button', { name: 'More' })
       await expect(boxOf(card).width).toBe(320)
       await expect(card.scrollWidth).toBeLessThanOrEqual(card.clientWidth)
@@ -266,7 +261,6 @@ const longCases: Case[] = [
         canvasElement.querySelector('time')!,
         canvas.getByRole('img', { name: 'Post distinguished by moderator' }),
         pinned,
-        button,
         more,
       ].map((el) => el.getBoundingClientRect())
       await expect(link.getBoundingClientRect().right).toBeLessThanOrEqual(after[0]!.left)
@@ -383,7 +377,6 @@ export const Feed = meta.story({
           {...menuOf('ghi789')}
           community={COMMUNITIES.DogTraining}
           href="/r/DogTraining/comments/ghi789/crate_training_schedules"
-          join={join}
           kind="link"
           postId="ghi789"
           thumbnail={sampleThumbnail(1)}
@@ -488,8 +481,8 @@ export const Feed = meta.story({
 /**
  * Wide counts: 4 characters in the vote pill and the comments pill, in a 360px-wide screen (328px
  * of content). The row never wraps or scrolls, and Save drops its label to fit. Its name stays
- * "Save". The same row with room to spare keeps the label. All three marks and Join on a 360px
- * screen run in the order pinned, locked, archived, left of Join and "...", and nothing overlaps
+ * "Save". The same row with room to spare keeps the label. All three marks on a 360px
+ * screen run in the order pinned, locked, archived, left of "...", and nothing overlaps
  * or overflows: the community name gives up room first. At 320px, the narrowest screen, the name
  * gives up room down to an ellipsis or the avatar alone, and nothing passes the card's padding.
  *

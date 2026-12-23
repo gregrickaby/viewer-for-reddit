@@ -24,7 +24,9 @@ import {
   sampleThumbnail,
   sampleThumbnailBlurred,
 } from '@/components/design/story/sample-media'
+import { Action } from '@/components/design/ui/action'
 import { BackLink } from '@/components/design/ui/back-link'
+import thread from '@/components/thread/thread.module.css'
 
 const HIDDEN = ['!dev', '!autodocs', '!manifest']
 const meta = preview.meta({
@@ -119,6 +121,37 @@ export const Body = meta.story({
     ).toBeTruthy()
     await expect(
       body.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+  },
+})
+
+/**
+ * A post with no text takes its Translate control in the `translate` slot: under the content and
+ * above the action row. A spoiler with no text has no cover to open first.
+ *
+ * @summary Translate on a post page with no text
+ */
+export const TranslateNoText = meta.story({
+  name: 'Translate, no text',
+  args: {
+    ...post,
+    gate: true,
+    kind: 'text',
+    spoiler: true,
+    translate: (
+      <div className={thread.translate}>
+        <Action label="Translate" place="comment" />
+      </div>
+    ),
+  },
+  decorators: [inColumn],
+  play: async ({ canvas, canvasElement }) => {
+    const button = canvas.getByRole('button', { name: 'Translate' })
+    await expect(button).toBeVisible()
+    await expect(canvasElement.querySelector('details')).toBeNull()
+    const footer = canvasElement.querySelector('article footer')!
+    await expect(
+      button.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
   },
 })

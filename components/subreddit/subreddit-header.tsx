@@ -4,7 +4,7 @@ import {
 } from '@/components/design/community/community-header'
 import { FormattedText } from '@/components/design/ui/formatted-text'
 import { REFUSALS } from '@/components/errors/refusals'
-import { ListingTitle } from '@/components/feed/listing-feed'
+import { ListingTitle } from '@/components/feed/listing-heading'
 import { SubscribeButton } from '@/components/islands/subscribe-button'
 import { AddToMultiMenu } from '@/components/multi/add-to-multi-menu'
 import { RedditHtml } from '@/components/reddit-html'

@@ -625,6 +625,25 @@ export const BrokenPicture = meta.story({
 })
 
 /**
+ * Full screen, where the slides are transparent: a picture that can't load keeps its dark box, so
+ * its alt text is readable.
+ *
+ * @summary a picture that fails to load full screen
+ */
+export const BrokenPictureFullScreen = meta.story({
+  name: 'Broken picture full screen',
+  tags: HIDDEN,
+  args: { ...BrokenPicture.input.args, fill: true },
+  play: async ({ canvas, canvasElement }) => {
+    const { slides } = parts(canvasElement)
+    const alt = await canvas.findByText('A heron standing in the shallows at dawn')
+    const background = getComputedStyle(slides[0]!).backgroundColor
+    await expect(background).not.toBe('rgba(0, 0, 0, 0)')
+    await expect(background).not.toBe(getComputedStyle(alt).color)
+  },
+})
+
+/**
  * The keyboard: Right and Left on the strip move one picture and stop at the ends. Only the
  * picture in view is in the tab order.
  *

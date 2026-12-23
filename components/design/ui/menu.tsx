@@ -130,8 +130,6 @@ interface MenuItemBaseProps {
    * Following. While it is `on`, the menu opens with focus on it.
    */
   choice?: boolean
-  /** Shows the row only under 768px, such as Share on a comment's menu. */
-  phoneOnly?: boolean
 }
 
 interface MenuItemLinkProps extends MenuItemBaseProps {
@@ -213,15 +211,7 @@ type MenuItemProps = MenuItemLinkProps | MenuItemActionProps | MenuItemClickProp
  * @summary a row of icon and label for a menu
  */
 export function MenuItem(props: MenuItemProps) {
-  const {
-    children,
-    choice = false,
-    description,
-    icon,
-    media,
-    on = false,
-    phoneOnly = false,
-  } = props
+  const { children, choice = false, description, icon, media, on = false } = props
   const lead = media ? (
     <span className={styles.media}>{media}</span>
   ) : (
@@ -241,12 +231,11 @@ export function MenuItem(props: MenuItemProps) {
     </>
   )
   const className = `${styles.item}${on ? ` ${styles.on}` : ''}`
-  const rowClass = phoneOnly ? `${styles.row} ${styles.phoneOnly}` : styles.row
 
   if (props.href !== undefined) {
     const { href, hint, prefetch, scroll } = props
     return (
-      <li className={rowClass}>
+      <li className={styles.row}>
         {/^https?:\/\//.test(href) ? (
           <a
             aria-current={on ? 'true' : undefined}
@@ -289,7 +278,7 @@ export function MenuItem(props: MenuItemProps) {
     </button>
   )
   return (
-    <li className={rowClass}>
+    <li className={styles.row}>
       {action === undefined ? (
         button
       ) : (

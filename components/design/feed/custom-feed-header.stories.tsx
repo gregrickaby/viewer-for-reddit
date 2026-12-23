@@ -24,7 +24,7 @@ const meta = preview.meta({
     name: 'Weekend reads',
     icon: sampleAvatar(3),
     owner: { name: 'fernfan', href: '/user/fernfan' },
-    communityCount: 12,
+    memberCount: '12 communities',
     actions: null,
   },
 })
@@ -181,16 +181,15 @@ export const NoIcon = meta.story({
 })
 
 /**
- * A feed with one community: the count reads in the singular.
+ * A feed of people: the line shows the label it is given.
  *
- * @summary a custom feed's header with one community
+ * @summary a custom feed's header for a feed of people
  */
-export const OneCommunity = meta.story({
-  name: 'One community',
+export const People = meta.story({
   tags: HIDDEN,
-  args: { communityCount: 1 },
+  args: { memberCount: '3 people' },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText('1 community')).toBeVisible()
+    await expect(canvas.getByText('3 people')).toBeVisible()
   },
 })
 
@@ -201,7 +200,7 @@ export const OneCommunity = meta.story({
  */
 export const NameOnly = meta.story({
   name: 'Name only',
-  args: { owner: null, communityCount: null, icon: null },
+  args: { owner: null, memberCount: null, icon: null },
   play: async ({ canvasElement }) => {
     const { header, h1, rel } = partsOf(canvasElement)
     await expect(rel(h1).height).toBe(sizes().name)
@@ -268,7 +267,11 @@ export const LongOwner = meta.story({
 export const NoRoomForCount = meta.story({
   name: 'No room for the count',
   tags: HIDDEN,
-  args: { owner: { name: 'fern', href: '/user/fern' }, communityCount: 100_000, actions: edit },
+  args: {
+    owner: { name: 'fern', href: '/user/fern' },
+    memberCount: '100K communities',
+    actions: edit,
+  },
   render: (args) => (
     <div style={{ maxWidth: 340 }}>
       <CustomFeedHeader {...args} />

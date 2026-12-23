@@ -13,6 +13,8 @@ interface PickerCommunity {
   name: string
   /** The community's picture. */
   icon: string | null
+  /** Blurs the picture, for an NSFW community under the reader's blur setting. */
+  blurred?: boolean
 }
 
 interface CommunityPickerProps {
@@ -24,9 +26,9 @@ interface CommunityPickerProps {
   communities: PickerCommunity[]
 }
 
-function Picture({ icon, name }: { icon: string | null; name: string }) {
+function Picture({ blurred, icon, name }: PickerCommunity) {
   return icon || isProfileCommunity(name) ? (
-    <Avatar size={24} src={icon} />
+    <Avatar blurred={blurred} size={24} src={icon} />
   ) : (
     <Icon name="community-fill" size={24} />
   )
@@ -42,7 +44,7 @@ export function CommunityPicker({ communities, id, selected }: CommunityPickerPr
   return (
     <div>
       <button className={styles.trigger} popoverTarget={id} type="button">
-        {selected ? <Picture icon={selected.icon} name={selected.name} /> : null}
+        {selected ? <Picture {...selected} /> : null}
         {selected ? communityName(selected.name) : 'Select Community'}
         <Icon name="chevron-down" size={16} />
       </button>
@@ -60,7 +62,7 @@ export function CommunityPicker({ communities, id, selected }: CommunityPickerPr
               <MenuItem
                 href={`/r/${community.name}/submit`}
                 key={community.name}
-                media={<Picture icon={community.icon} name={community.name} />}
+                media={<Picture {...community} />}
                 on={community.name === selected?.name}
               >
                 {communityParts(community.name)}

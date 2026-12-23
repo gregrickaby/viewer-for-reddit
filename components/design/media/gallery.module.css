@@ -418,6 +418,10 @@
       background: transparent;
     }
 
+    & .broken {
+      background: var(--video-fill);
+    }
+
     & .hit {
       display: flex;
       align-items: center;

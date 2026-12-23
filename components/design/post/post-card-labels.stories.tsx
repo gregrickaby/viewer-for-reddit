@@ -9,14 +9,12 @@ import {
   QUESTION,
   base,
   gap,
-  join,
   mediaProps,
   mergedStory,
   text,
   textFlair,
   type Canvas,
   type Case,
-  type Check,
 } from '@/components/design/story/post-card-kit'
 import {
   sampleImage,
@@ -24,7 +22,6 @@ import {
   sampleThumbnailBlurred,
   sampleVideo,
 } from '@/components/design/story/sample-media'
-import { Button } from '@/components/design/ui/button'
 
 /** A flat stand-in for a community emoji: plain shapes on whole pixels, so it renders the same every run. */
 const PUG_EMOJI =
@@ -384,36 +381,13 @@ const flairCases: Case[] = [
   },
 ]
 
-const checkJoin: Check = async ({ canvas, canvasElement }) => {
-  const button = canvas.getByRole('button', { name: 'Join' })
-  const more = canvas.getByRole('button', { name: 'More' })
-  const card = canvasElement.querySelector('article')!
-  const style = getComputedStyle(button)
-  await expect(canvas.getAllByText('Join')).toHaveLength(1)
-  await expect(boxOf(button).height).toBe(24)
-  await expect(boxOf(canvasElement.querySelector('header')!).height).toBe(32)
-  await expect(boxOf(more)).toEqual({ width: 32, height: 32 })
-  await expect(button.getBoundingClientRect().right).toBeLessThanOrEqual(
-    more.getBoundingClientRect().left,
-  )
-  // The icon, not the 32px button, sits on the content edge (16px in from the card's edge).
-  const icon = more.querySelector('svg')!.getBoundingClientRect()
-  await expect(Math.round(card.getBoundingClientRect().right - icon.right)).toBe(16)
-
-  await expect(style.paddingLeft).toBe('11px')
-  await expect(style.paddingRight).toBe('11px')
-  await expect(Math.abs(button.getBoundingClientRect().width - 49.5)).toBeLessThanOrEqual(2)
-  await expect(style.backgroundColor).toBe('rgb(0, 0, 0)')
-  await expect(style.color).toBe('rgb(255, 255, 255)')
-}
-
 /**
  * Add `pinned` for the stickied icon: 12px, in moderator green, in the header's right group left of
  * "...". It is named "Stickied post" for screen readers, and a click on it opens the post. `locked`
  * adds the lock icon in gold (the notice that comments are closed belongs on the post page, so the
  * card doesn't draw it), and `archived` the archive icon in the same gold.
  * `distinguished="moderator"` adds a shield and MOD after the time: 12px, semibold, uppercase, in
- * moderator green, shrinking to the icon next to Join or a status icon on a narrow card, and
+ * moderator green, shrinking to the icon next to a status icon on a narrow card, and
  * `distinguished="admin"` the admin mark and ADMIN, in orange-red. `nsfw` adds the NSFW mark: its
  * own 24px row between the header and the title. `spoiler` adds the Spoiler tag in the same row; on
  * its own it is the tag only, and with `gate` the post's media or text is covered. With both, the
@@ -440,45 +414,6 @@ export const Marks = meta.story({
 export const Flair = meta.story({
   name: 'Flair',
   ...mergedStory(flairCases),
-})
-
-const checkJoined: Check = async ({ canvas }) => {
-  const button = canvas.getByRole('button', { name: 'Joined' })
-  const style = getComputedStyle(button)
-  await expect(canvas.getAllByText('Joined')).toHaveLength(1)
-  await expect(boxOf(button).height).toBe(24)
-
-  await expect(style.backgroundColor).toBe('rgb(229, 235, 238)')
-  await expect(style.color).toBe('rgb(0, 0, 0)')
-}
-
-const joinCases: Case[] = [
-  { title: 'Join', props: { ...text, join }, check: checkJoin },
-  {
-    title: 'Joined',
-    props: {
-      ...text,
-      join: (
-        <Button size="xs" variant="secondary">
-          Joined
-        </Button>
-      ),
-    },
-    check: checkJoined,
-  },
-]
-
-/**
- * The Join button shows only for a community the reader hasn't joined. It sits left of "...". The
- * two sit at the right of the header, and the "..." icon lines up with the content's right edge.
- * A joined community, if the card shows it, has the same box, in the gray button on 768px and up.
- * Under 768px both are plain blue text after the time and a dot.
- *
- * @summary the Join and Joined buttons in the header
- */
-export const Join = meta.story({
-  name: 'Join and joined',
-  ...mergedStory(joinCases),
 })
 
 /**

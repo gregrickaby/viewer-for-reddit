@@ -33,6 +33,26 @@ export const Picked = meta.story({
   },
 })
 
+/** @summary an NSFW community's picture blurred, on the button and in the list */
+export const Blurred = meta.story({
+  args: {
+    id: 'story-blurred',
+    selected: { name: 'Photography', icon: sampleAvatar(4), blurred: true },
+    communities: [
+      { name: 'DogTraining', icon: sampleAvatar(2) },
+      { name: 'Photography', icon: sampleAvatar(4), blurred: true },
+    ],
+  },
+  play: async ({ canvas, userEvent }) => {
+    const button = canvas.getByRole('button', { name: 'r/Photography' })
+    await expect(getComputedStyle(button.querySelector('img')!).filter).toBe('blur(8px)')
+    await userEvent.click(button)
+    const picture = (name: string) => canvas.getByRole('link', { name }).querySelector('img')!
+    await expect(getComputedStyle(picture('r/Photography')).filter).toBe('blur(8px)')
+    await expect(getComputedStyle(picture('r/DogTraining')).filter).toBe('none')
+  },
+})
+
 /** @summary with no community to offer, a way to find one */
 export const Nothing = meta.story({
   name: 'No communities',

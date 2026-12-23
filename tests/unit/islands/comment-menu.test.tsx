@@ -93,6 +93,17 @@ describe('CommentMenu', () => {
     expect(screen.queryByRole('button', { hidden: true, name: 'Copy as Markdown' })).toBeNull()
   })
 
+  it('takes a gone comment off the saved list, then drops the row and closes the menu', async () => {
+    setSaved.mockResolvedValue({ ok: true, data: { saved: false } })
+    render(<CommentMenu {...base} gone saved />)
+    await act(async () =>
+      fireEvent.click(screen.getByRole('button', { hidden: true, name: 'Remove from saved' })),
+    )
+    expect(setSaved).toHaveBeenCalledOnce()
+    expect(HTMLElement.prototype.hidePopover).toHaveBeenCalled()
+    expect(screen.queryByRole('button', { hidden: true, name: /Save|saved/ })).toBeNull()
+  })
+
   it('opens the edit form and the delete confirm for your own comment', () => {
     const { container } = render(
       <>

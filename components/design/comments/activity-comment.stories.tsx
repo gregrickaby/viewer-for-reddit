@@ -2,7 +2,7 @@ import type { ComponentType } from 'react'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
-import { ActivityComment } from '@/components/design/comments/activity-comment'
+import { ActivityComment, ReplyLine } from '@/components/design/comments/activity-comment'
 import { CommentMenu } from '@/components/design/comments/comment-menu'
 import { VoteComment } from '@/components/design/post/vote'
 import { noop } from '@/components/design/story/menu-play'
@@ -150,7 +150,7 @@ export const Commented = meta.story({
  */
 export const RepliedTo = meta.story({
   name: 'Replied to',
-  args: { op: true, reply: true, replyTo: 'ivydan' },
+  args: { op: true, reply: true, replyLine: <ReplyLine name="ivydan" /> },
   play: async ({ canvas, canvasElement }) => {
     for (const picture of canvasElement.querySelectorAll('img')) {
       await waitFor(() => expect(picture.complete && picture.naturalWidth > 0).toBe(true))
@@ -242,7 +242,7 @@ export const LongTitleNarrow = meta.story({
     postTitle:
       'Why does my fern keep dropping its fronds every single winter even though I water it, mist it and keep it by the window',
     reply: true,
-    replyTo: 'another_extremely_long_account_name_for_the_person_answered',
+    replyLine: <ReplyLine name="another_extremely_long_account_name_for_the_person_answered" />,
   },
   play: async ({ canvasElement }) => {
     await expect(canvasElement.querySelector('article')!.getBoundingClientRect().width).toBe(320)
@@ -315,7 +315,7 @@ export const Marked = meta.story({
  */
 export const Removed = meta.story({
   name: 'Removed',
-  args: { removal: 'removed' },
+  args: { more: undefined, removal: 'removed' },
   play: async ({ canvas, canvasElement }) => {
     for (const picture of canvasElement.querySelectorAll('img')) {
       await waitFor(() => expect(picture.complete && picture.naturalWidth > 0).toBe(true))
@@ -323,6 +323,33 @@ export const Removed = meta.story({
     await expect(canvas.getByText('Comment removed')).toBeVisible()
     await expect(canvas.queryByRole('group', { name: 'Comment actions' })).toBeNull()
     await expect(canvas.queryByText(/same thing happen/)).toBeNull()
+  },
+})
+
+/**
+ * A saved comment that was deleted or removed keeps its "..." menu, to take it off the list.
+ * The vote, Reply and Share are left out.
+ *
+ * @summary a removed comment that is still saved
+ */
+export const RemovedSaved = meta.story({
+  name: 'Removed, saved',
+  args: {
+    more: (
+      <CommentMenu
+        commentId="k3x9a"
+        openOnReddit="https://www.reddit.com/r/PlantClinic/comments/abc123/x/k3x9a/"
+        save={{ saved: true, onClick: noop }}
+      />
+    ),
+    removal: 'deleted',
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('Comment deleted by user')).toBeVisible()
+    await expect(canvas.getByRole('button', { name: 'More' })).toBeVisible()
+    await expect(canvas.queryByRole('button', { name: 'Reply' })).toBeNull()
+    await expect(canvas.queryByRole('button', { name: 'Share' })).toBeNull()
+    await expect(canvas.queryByRole('button', { name: /^Upvote/ })).toBeNull()
   },
 })
 
@@ -335,7 +362,7 @@ export const Phone = meta.story({
   name: 'Phone width',
   tags: HIDDEN,
   decorators: [inNarrowest],
-  args: { op: true, reply: true, replyTo: 'ivydan' },
+  args: { op: true, reply: true, replyLine: <ReplyLine name="ivydan" /> },
   play: async ({ canvas, canvasElement }) => {
     await expect(canvas.getByRole('button', { name: 'Reply' })).toBeVisible()
     await expectNoOverflow(canvasElement)

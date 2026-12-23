@@ -28,20 +28,17 @@ export function MenuRow({
   children,
   icon,
   on = false,
-  phoneOnly,
   row,
 }: {
   children: string
   icon: IconName
   /** Marks the row as the current choice, as for Following. */
   on?: boolean
-  /** Shows the row only under 768px, such as Share on a comment's menu. */
-  phoneOnly?: boolean
   row: MenuRowAction
 }) {
   if ('href' in row) {
     return (
-      <MenuItem href={row.href} icon={icon} on={on} phoneOnly={phoneOnly}>
+      <MenuItem href={row.href} icon={icon} on={on}>
         {children}
       </MenuItem>
     )
@@ -55,7 +52,6 @@ export function MenuRow({
         icon={icon}
         on={on}
         pending={row.pending}
-        phoneOnly={phoneOnly}
       >
         {children}
       </MenuItem>
@@ -68,7 +64,6 @@ export function MenuRow({
       on={on}
       onClick={row.onClick}
       pending={row.pending}
-      phoneOnly={phoneOnly}
     >
       {children}
     </MenuItem>

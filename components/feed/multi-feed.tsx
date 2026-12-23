@@ -8,13 +8,15 @@ import { FeedSkeleton } from '@/components/design/feed/feed-skeleton'
 import { ButtonLink } from '@/components/design/ui/button'
 import { PageTransition, Reveal, SkeletonExit } from '@/components/motion/transitions'
 import { getUsername } from '@/lib/auth/session'
+import { memberCountLabel } from '@/lib/reddit/member-count'
 import { optionalRead } from '@/lib/reddit/optional-read'
 import { getMyMultis } from '@/lib/reddit/reads'
 import { getSettings } from '@/lib/settings'
 import { LISTING_SORTS } from '@/lib/url-state'
 
-import { ListingFeed, ListingTitle } from './listing-feed'
+import { ListingFeed } from './listing-feed'
 import styles from './listing-feed.module.css'
+import { ListingTitle } from './listing-heading'
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>
 
@@ -60,8 +62,8 @@ async function MultiHeader({
         ) : undefined
       }
       blurred={blurred}
-      communityCount={found.subreddits.length}
       icon={found.icon}
+      memberCount={memberCountLabel(found.subreddits)}
       name={found.displayName}
       owner={{ name: found.owner, href: `/user/${found.owner}` }}
     />

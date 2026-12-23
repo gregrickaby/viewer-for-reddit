@@ -25,7 +25,9 @@ The community rules saved for the sidebar also serve the create-post page, with 
 
 The catch: a community joined or left on reddit.com can take 5 minutes to appear here, and after an idle spell the first page still shows the old list while the new one is read. Opening Subscriptions shows it at once. What is kept lives in the server's memory, so it assumes one server: a second instance would not hear of a write made on the first. Each hourly token refresh starts the copies empty, so the next page waits for them to be read again, and shows no list it has no budget to read. A join or leave is carried to the refreshed token, but another device, with its own token, can miss it for up to 2 minutes.
 
-`tests/unit/reddit/page-requests.test.ts` fails when a repeat visit to a main page asks Reddit for more than its target.
+Added 2026-12-22: on a phone, the server still reads for panels hidden under 768px: people on search, Recent on Home and the community sidebar on a post. The cost is accepted. Loading them in the browser would need JavaScript, could shift the page and would add code.
+
+`tests/unit/reddit/page-requests.test.ts` fails when a repeat visit to a main page makes more or fewer requests to Reddit than its target.
 
 ## Consequences
 

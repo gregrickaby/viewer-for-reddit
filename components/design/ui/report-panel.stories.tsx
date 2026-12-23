@@ -3,11 +3,9 @@ import { expect } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
 import { openMenu } from '@/components/design/story/menu-play'
-import { MenuStage } from '@/components/design/story/menu-stage'
 import { expectReportPanel, partsOf } from '@/components/design/story/report-play'
-import { COMMUNITY_RULES, MANY_RULES, SITE_RULES } from '@/components/design/story/report-samples'
+import { MANY_RULES, SITE_RULES } from '@/components/design/story/report-samples'
 import { ReportStage } from '@/components/design/story/report-stage'
-import { Action } from '@/components/design/ui/action'
 import { ReportPanel, type ReportPanelFormProps } from '@/components/design/ui/report-panel'
 
 const HIDDEN = ['!dev', '!autodocs', '!manifest']
@@ -16,9 +14,6 @@ const meta = preview.meta({
   component: ReportPanel as (props: ReportPanelFormProps) => ReactNode,
   parameters: { layout: 'fullscreen' },
   args: {
-    action: '/report',
-    communityName: 'r/PugLife',
-    communityRules: COMMUNITY_RULES,
     id: 'report-story',
     siteRules: SITE_RULES,
   },
@@ -33,40 +28,21 @@ const meta = preview.meta({
       description: "The panel's id, which the trigger points at, such as `report-abc123`.",
       table: { type: { summary: 'string' } },
     },
-    subject: {
-      description: 'What is being reported, which picks the wording. It defaults to `post`.',
-      table: { type: { summary: "'post' | 'comment'" } },
-    },
     state: {
       description:
         'The form as it opens, the work running, the thank-you line, the form with a message, or a prompt to sign in again.',
       table: { type: { summary: "'choosing' | 'sending' | 'sent' | 'failed' | 'sign-in'" } },
     },
-    communityName: {
-      description:
-        "The community's name with its prefix, such as `r/PugLife`, for the heading of its rules.",
-      table: { type: { summary: 'string' } },
-    },
-    communityRules: {
-      description:
-        "The community's rules, offered first. Leave it empty for a community with none.",
-      table: { type: { summary: 'ReportReason[]' } },
-    },
     siteRules: {
-      description:
-        "Reddit's own rules, offered after the community's. Required except with `sign-in`.",
+      description: "Reddit's own rules. Required except with `sign-in`.",
       table: { type: { summary: 'ReportReason[]' } },
     },
     chosen: {
       description: 'The value of the reason picked so far. It stays picked after a failure.',
       table: { type: { summary: 'string' } },
     },
-    action: {
-      description: 'A Server Action or an address for the form, so it works without script.',
-      table: { type: { summary: 'string | ((formData: FormData) => void | Promise<void>)' } },
-    },
     fields: {
-      description: "Hidden inputs for the form, such as the post's or comment's name.",
+      description: "Hidden inputs for the form, such as the post's name.",
       table: { type: { summary: 'ReactNode' } },
     },
     error: {
@@ -85,11 +61,11 @@ const meta = preview.meta({
  * The panel as it opens after Report is pressed in the Options menu. Under 768px it is a sheet on
  * the bottom edge over a dimmed page, titled Report post, with the same round close button and
  * line as the Options sheet. From 768px it is a 480px panel in the middle of the screen over the
- * dimmed page. One required group of native radios asks why, with the community's rules first
- * and Reddit's after, then Cancel and Report. Nothing is picked: sending now would stop at the
+ * dimmed page. One required group of native radios asks why, with Reddit's rules, then Cancel and
+ * Report. Nothing is picked: sending now would stop at the
  * browser's own "select one of these options" message.
  *
- * @summary choosing a reason: the community's rules, then Reddit's
+ * @summary choosing one of Reddit's rules
  */
 export const Choosing = meta.story({
   name: 'Choosing',
@@ -107,10 +83,10 @@ export const Choosing = meta.story({
  */
 export const Sending = meta.story({
   name: 'Sending',
-  args: { chosen: 'rule:Be kind', state: 'sending' },
+  args: { chosen: 'site:Harassment', state: 'sending' },
   play: async ({ canvas, canvasElement }) => {
     await expectReportPanel(canvasElement)
-    await expect(canvas.getByRole('radio', { name: 'Be kind to each other' })).toBeChecked()
+    await expect(canvas.getByRole('radio', { name: 'Harassment' })).toBeChecked()
   },
 })
 
@@ -168,22 +144,7 @@ export const SignInAgain = meta.story({
 })
 
 /**
- * A community with no rules of its own offers only Reddit's, under one heading.
- *
- * @summary no community rules: Reddit's rules only
- */
-export const NoCommunityRules = meta.story({
-  name: 'No community rules',
-  tags: HIDDEN,
-  args: { communityRules: [] },
-  play: async ({ canvas, canvasElement }) => {
-    await expectReportPanel(canvasElement)
-    await expect(canvas.getByText('Reddit rules')).toBeVisible()
-  },
-})
-
-/**
- * Sixteen community rules, one of them long, and Reddit's eight. The long name wraps inside its
+ * Sixteen rules, one of them long. The long name wraps inside its
  * row. The reasons scroll inside the panel, under the title and above the buttons, which stay in
  * reach. The page behind doesn't scroll (`app/styles/base.css`); a drag on the rows was checked on
  * an iOS simulator.
@@ -193,7 +154,7 @@ export const NoCommunityRules = meta.story({
 export const ManyRules = meta.story({
   name: 'Many rules',
   tags: HIDDEN,
-  args: { communityRules: MANY_RULES },
+  args: { siteRules: MANY_RULES },
   play: async ({ canvasElement }) => {
     const { panel } = await openMenu(canvasElement)
     const { scroll, footer, sheet } = partsOf(panel)
@@ -204,62 +165,5 @@ export const ManyRules = meta.story({
     await expect(footer!.getBoundingClientRect().bottom).toBeGreaterThanOrEqual(
       sheet.getBoundingClientRect().bottom - 1,
     )
-  },
-})
-
-/** Opens the panel from a Report action on a comment, as a comment's row will. */
-const commentStage = {
-  render: (args: ReportPanelFormProps) => (
-    <MenuStage>
-      <Action
-        aria-label="Report this comment"
-        icon="report"
-        place="comment"
-        popoverTarget={args.id}
-      />
-      <ReportPanel {...args} />
-    </MenuStage>
-  ),
-}
-
-/**
- * The panel opened on a comment: titled Report comment, it asks why the reader is reporting
- * this comment, with the community's rules first and Reddit's after, then Cancel and Report.
- * Nothing is picked, so sending now would stop at the browser's own "select one of these
- * options" message.
- *
- * @summary reporting a comment: the comment wording and the same rules
- */
-export const Comment = meta.story({
-  ...commentStage,
-  name: 'Comment',
-  tags: HIDDEN,
-  args: { subject: 'comment' },
-  play: async ({ canvas, canvasElement }) => {
-    const { panel } = await openMenu(canvasElement)
-    await expect(panel.querySelector('[id$="-title"]')).toHaveTextContent('Report comment')
-    await expect(canvas.getByText('Why are you reporting this comment?')).toBeVisible()
-    await expect(canvas.queryByText('Why are you reporting this post?')).toBeNull()
-    await expect(canvas.getByRole('button', { name: 'Report' })).toHaveAttribute('type', 'submit')
-  },
-})
-
-/**
- * Reddit took the report on a comment. The status line says the report was sent, with no note
- * that a post is hidden, and Done replaces the form.
- *
- * @summary a comment report sent: thanks, without the post note
- */
-export const CommentSent = meta.story({
-  ...commentStage,
-  name: 'Comment sent',
-  tags: HIDDEN,
-  args: { state: 'sent', subject: 'comment' },
-  play: async ({ canvas, canvasElement }) => {
-    const { panel } = await openMenu(canvasElement)
-    await expect(panel.querySelector('[id$="-title"]')).toHaveTextContent('Report comment')
-    await expect(canvas.getByRole('status')).toHaveTextContent(/^Thanks\. We sent your report\.$/)
-    await expect(canvas.getByRole('button', { name: 'Done' })).toBeVisible()
-    await expect(canvas.queryByRole('radio')).toBeNull()
   },
 })

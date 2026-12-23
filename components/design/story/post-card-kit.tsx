@@ -23,7 +23,6 @@ import {
   sampleVideo,
 } from '@/components/design/story/sample-media'
 import { Action } from '@/components/design/ui/action'
-import { Button } from '@/components/design/ui/button'
 
 /** The queries a story's `canvas` offers. */
 export type Canvas = ReturnType<typeof within>
@@ -254,12 +253,6 @@ export const slots = {
   share: <Action aria-label="Share" icon="share" label="Share" place="post" />,
   vote: <VotePost count="1.2K" score={1204} vote="none" />,
 }
-
-export const join = (
-  <Button size="xs" variant="primary">
-    Join
-  </Button>
-)
 
 /** The sample communities, by name: the ones a card's media fits, and the originals a crosspost shares from. */
 export const COMMUNITIES = {

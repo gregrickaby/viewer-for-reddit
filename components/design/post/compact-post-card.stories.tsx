@@ -384,48 +384,6 @@ async function expectOpenImage(canvasElement: HTMLElement) {
   )
 }
 
-/**
- * An image row that opens on render: the button is an X, and the picture sits under the action
- * row in the text column.
- *
- * @summary a compact image post, expanded
- */
-export const ExpandedImage = meta.story({
-  name: 'Expanded image',
-  args: { ...imagePost('open'), expanded: true },
-  play: async ({ canvasElement }) => {
-    await expectRow(canvasElement, { box: 'picture', expand: 'open' })
-    await expectOpenImage(canvasElement)
-  },
-})
-
-/**
- * A video row that opens on render. The player shows its poster and waits: nothing plays until
- * the reader presses play.
- *
- * @summary a compact video post, expanded
- */
-export const ExpandedVideo = meta.story({
-  name: 'Expanded video',
-  args: { ...videoPost('open'), expanded: true },
-  beforeEach: clearRequests,
-  play: async ({ canvasElement }) => {
-    await expectRow(canvasElement, { box: 'picture', expand: 'open' })
-    const card = canvasElement.querySelector('article')!
-    await expect(card.querySelector('details')!.open).toBe(true)
-    const player = card.querySelector('video')!
-    await expect(player).toBeVisible()
-    await expect(player.paused).toBe(true)
-    await expect(player.autoplay).toBe(false)
-    // The opened player shows its picture, requested now and not while the row was closed.
-    await waitFor(() => expect(requested(/probe=open-poster/).length).toBeGreaterThan(0))
-    await expect(getComputedStyle(player).backgroundImage).toContain('probe=open-poster')
-    await expect(player.getBoundingClientRect().top).toBeGreaterThan(
-      card.querySelector('footer')!.getBoundingClientRect().bottom,
-    )
-  },
-})
-
 const GALLERY_ROW = {
   ...base,
   ...mediaProps('gallery'),
@@ -555,10 +513,38 @@ export const ImageOpens = ImagePost.extend({
     const summary = canvasElement.querySelector('summary')!
     await interact(async () => {
       await userEvent.click(summary)
+      await expectRow(canvasElement, { box: 'picture', expand: 'open' })
       await expectOpenImage(canvasElement)
       await userEvent.click(summary)
       await expect(canvasElement.querySelector('details')!.open).toBe(false)
       await expect(summary).toHaveTextContent('Expand post')
+    })
+  }),
+})
+
+/** An opened video shows its poster and waits: nothing plays until the reader presses play. */
+export const VideoOpens = meta.story({
+  name: 'Video opens',
+  tags: ['!dev', '!autodocs', '!manifest'],
+  args: videoPost('open'),
+  beforeEach: clearRequests,
+  play: withMoves(async ({ canvasElement, userEvent }) => {
+    await expectRow(canvasElement, { box: 'picture', expand: 'closed' })
+    const card = canvasElement.querySelector('article')!
+    await interact(async () => {
+      await userEvent.click(card.querySelector('summary')!)
+      await expectRow(canvasElement, { box: 'picture', expand: 'open' })
+      await expect(card.querySelector('details')!.open).toBe(true)
+      const player = card.querySelector('video')!
+      await expect(player).toBeVisible()
+      await expect(player.paused).toBe(true)
+      await expect(player.autoplay).toBe(false)
+      // The opened player shows its picture, requested now and not while the row was closed.
+      await waitFor(() => expect(requested(/probe=open-poster/).length).toBeGreaterThan(0))
+      await expect(getComputedStyle(player).backgroundImage).toContain('probe=open-poster')
+      await expect(player.getBoundingClientRect().top).toBeGreaterThan(
+        card.querySelector('footer')!.getBoundingClientRect().bottom,
+      )
     })
   }),
 })

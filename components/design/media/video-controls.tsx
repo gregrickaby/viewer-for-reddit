@@ -15,6 +15,7 @@ import {
   volumeKeyTarget,
 } from '@/components/design/media/video-volume'
 import { Icon, type IconName } from '@/components/design/ui/icon'
+import { duration as clock } from '@/lib/format'
 
 import playButton from './play-button.module.css'
 import styles from './video-controls.module.css'
@@ -26,11 +27,7 @@ const THUMB = 18
 
 /** A time as `m:ss`, or `h:mm:ss` from an hour up: 4 gives `0:04`, 77 gives `1:17`. */
 export function formatClock(seconds: number): string {
-  const whole = Number.isFinite(seconds) && seconds > 0 ? Math.floor(seconds) : 0
-  const hours = Math.floor(whole / 3600)
-  const minutes = Math.floor((whole % 3600) / 60)
-  const rest = String(whole % 60).padStart(2, '0')
-  return hours > 0 ? `${hours}:${String(minutes).padStart(2, '0')}:${rest}` : `${minutes}:${rest}`
+  return clock(Number.isFinite(seconds) && seconds > 0 ? seconds : 0)
 }
 
 function spoken(seconds: number): string {

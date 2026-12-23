@@ -145,7 +145,7 @@ export function UserFlairForm({
   }
 
   return (
-    <form className={styles.form} onSubmit={submit}>
+    <form aria-busy={pending || undefined} className={styles.form} onSubmit={submit}>
       <div className={styles.scroll}>
         {choices.length === 0 ? (
           <p className={styles.none}>This community has no flair you can pick.</p>

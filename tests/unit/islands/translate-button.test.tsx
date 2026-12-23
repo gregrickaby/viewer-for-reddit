@@ -1,4 +1,6 @@
 // @vitest-environment happy-dom
+
+import { Activity } from 'react'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -297,6 +299,321 @@ describe('TranslateButton', () => {
     expect(container.querySelector('p')!.textContent).toBe('[Una respuesta nueva con este mapa]')
     await tap('Show original')
     expect(heading.textContent).toBe('Una pregunta sobre libros')
+  })
+
+  it('puts the title back and offers Translate once an edit replaces only the body', async () => {
+    const { container } = render(<Comment />)
+    await nearViewport()
+    await tap('Translate')
+    const heading = container.querySelector('h1')!
+    await act(async () => {
+      container.querySelector('p')!.replaceChildren('Una respuesta nueva')
+    })
+    expect(heading.textContent).toBe('Una pregunta sobre libros')
+    await tap('Translate')
+    expect(heading.textContent).toBe('A question about books')
+    expect(container.querySelector('p')!.textContent).toBe('[Una respuesta nueva]')
+  })
+
+  /** A watched post with no text keeps an empty place for it. */
+  async function translateTitleOnly() {
+    const view = render(
+      <article>
+        <h1 data-translate="">Una pregunta sobre libros</h1>
+        <div data-testid="body" />
+        <TranslateButton fullname="t3_title" />
+      </article>,
+    )
+    await nearViewport()
+    return view
+  }
+
+  const bodyText = () => {
+    const region = document.createElement('div')
+    region.setAttribute('data-translate', '')
+    region.textContent = 'Un texto nuevo'
+    return region
+  }
+
+  it('offers Translate again when a post that had no text gains some', async () => {
+    const { container } = await translateTitleOnly()
+    await tap('Translate')
+    await act(async () => {
+      screen.getByTestId('body').append(bodyText())
+    })
+    const heading = container.querySelector('h1')!
+    expect(heading.textContent).toBe('Una pregunta sobre libros')
+    await tap('Translate')
+    expect(heading.textContent).toBe('A question about books')
+    expect(screen.getByTestId('body').textContent).toBe('[Un texto nuevo]')
+  })
+
+  it('translates text that arrived while translating, on the next press', async () => {
+    let finish: () => void = () => {}
+    translate = vi.fn(async (text: string) => {
+      await new Promise<void>((resolve) => (finish = resolve))
+      return SPANISH[text] ?? `[${text}]`
+    })
+    await translateTitleOnly()
+    await tap('Translate')
+    await act(async () => {
+      screen.getByTestId('body').append(bodyText())
+    })
+    await act(async () => finish())
+    const heading = screen.getByRole('heading')
+    expect(heading.textContent).toBe('Una pregunta sobre libros')
+    translate = vi.fn(async (text: string) => SPANISH[text] ?? `[${text}]`)
+    await tap('Translate')
+    expect(heading.textContent).toBe('A question about books')
+    expect(screen.getByTestId('body').textContent).toBe('[Un texto nuevo]')
+  })
+
+  it('offers Translate when the body is replaced while translating', async () => {
+    let finish: () => void = () => {}
+    translate.mockImplementationOnce(async (text: string) => {
+      await new Promise<void>((resolve) => (finish = resolve))
+      return SPANISH[text]!
+    })
+    const { container } = render(<Comment />)
+    await nearViewport()
+    await tap('Translate')
+    const paragraph = container.querySelector('p')!
+    await act(async () => {
+      paragraph.replaceChildren('Una respuesta nueva')
+    })
+    await act(async () => finish())
+    const heading = container.querySelector('h1')!
+    expect(heading.textContent).toBe('Una pregunta sobre libros')
+    expect(paragraph.textContent).toBe('Una respuesta nueva')
+    await tap('Translate')
+    expect(heading.textContent).toBe('A question about books')
+    expect(paragraph.textContent).toBe('[Una respuesta nueva]')
+  })
+
+  it('stays translated when what is added has no text of its own to translate', async () => {
+    translate = vi.fn(async (text: string) => (text === 'este mapa' ? '' : `[${text}]`))
+    const { container } = render(<Comment />)
+    await nearViewport()
+    await tap('Translate')
+    await act(async () => {
+      const reply = document.createElement('article')
+      reply.append(bodyText())
+      const code = document.createElement('code')
+      code.textContent = 'x = 1'
+      const region = container.querySelector('div[data-translate]')!
+      region.append(' ', code)
+      container.querySelector('article')!.append(reply, 'Editado hace un momento')
+    })
+    expect(screen.getByRole('button', { name: 'Show original' })).toBeTruthy()
+    expect(container.querySelector('h1')!.textContent).toBe('[Una pregunta sobre libros]')
+  })
+
+  /** The thread page's post: the button moves in with the body once there is one. */
+  function Post({ body, title = 'Una pregunta sobre libros' }: { body?: string; title?: string }) {
+    return (
+      <article>
+        <h1 data-translate="">{title}</h1>
+        {body ? (
+          <div>
+            <div data-translate="">{body}</div>
+            <TranslateButton fullname="t3_post" />
+          </div>
+        ) : (
+          <footer>
+            <TranslateButton fullname="t3_post" />
+          </footer>
+        )}
+      </article>
+    )
+  }
+
+  const heading = () => screen.getByRole('heading')
+
+  it('keeps the true original title when a refresh brings a body to a translated post', async () => {
+    const view = render(<Post />)
+    await nearViewport()
+    await tap('Translate')
+    view.rerender(<Post body="Un texto nuevo" />)
+    await nearViewport()
+    expect(heading().textContent).toBe('Una pregunta sobre libros')
+    await tap('Translate')
+    await tap('Show original')
+    expect(heading().textContent).toBe('Una pregunta sobre libros')
+  })
+
+  const hide = (view: ReturnType<typeof render>) => act(async () => view.rerender(inPage('hidden')))
+  const show = (view: ReturnType<typeof render>) =>
+    act(async () => view.rerender(inPage('visible')))
+
+  it('keeps a translation while its page is hidden and shown again', async () => {
+    const view = render(inPage('visible'))
+    await nearViewport()
+    await tap('Translate')
+    await hide(view)
+    await show(view)
+    expect(heading().textContent).toBe('A question about books')
+    await tap('Show original')
+    expect(heading().textContent).toBe('Una pregunta sobre libros')
+  })
+
+  it('writes nothing once it is gone while still translating', async () => {
+    let finish: () => void = () => {}
+    translate.mockImplementationOnce(async (text: string) => {
+      await new Promise<void>((resolve) => (finish = resolve))
+      return SPANISH[text]!
+    })
+    const page = (button: boolean) => (
+      <article>
+        <h1 data-translate="">Una pregunta sobre libros</h1>
+        {button ? <TranslateButton fullname="t3_gone" /> : null}
+      </article>
+    )
+    const view = render(page(true))
+    await nearViewport()
+    await tap('Translate')
+    view.rerender(page(false))
+    await act(async () => finish())
+    expect(heading().textContent).toBe('Una pregunta sobre libros')
+  })
+
+  it('finishes a translation that was running when its page was hidden', async () => {
+    let finish: () => void = () => {}
+    translate.mockImplementationOnce(async (text: string) => {
+      await new Promise<void>((resolve) => (finish = resolve))
+      return SPANISH[text]!
+    })
+    const view = render(inPage('visible'))
+    await nearViewport()
+    await tap('Translate')
+    await hide(view)
+    await act(async () => finish())
+    await show(view)
+    expect(heading().textContent).toBe('A question about books')
+    expect(screen.getByRole('button', { name: 'Show original' })).toBeTruthy()
+  })
+
+  it('looks again when a title read as the reader language gains a body', async () => {
+    const detect = vi.fn(async (text: string) =>
+      text.includes('biblioteca') ? detected : [{ detectedLanguage: 'en', confidence: 0.99 }],
+    )
+    vi.stubGlobal('LanguageDetector', {
+      availability: async () => 'available',
+      create: async () => ({ detect }),
+    })
+    const title = 'A long enough English title'
+    const view = render(<Post title={title} />)
+    await nearViewport()
+    expect(screen.queryByRole('button')).toBeNull()
+    view.rerender(<Post body="¿Dónde está la biblioteca? Mira" title={title} />)
+    await nearViewport()
+    expect(screen.getByRole('button', { name: 'Translate' })).toBeTruthy()
+  })
+
+  it('looks again when a title too short to check gains a long body', async () => {
+    const view = render(<Post title="Ayuda" />)
+    await nearViewport()
+    expect(screen.queryByRole('button')).toBeNull()
+    view.rerender(<Post body="¿Dónde está la biblioteca? Mira" title="Ayuda" />)
+    await nearViewport()
+    expect(screen.getByRole('button', { name: 'Translate' })).toBeTruthy()
+  })
+
+  const inPage = (mode: 'visible' | 'hidden') => (
+    <Activity mode={mode}>
+      <Post />
+    </Activity>
+  )
+
+  /** A translation of one node that stays running until it is made to fail. */
+  function holdTranslation(): () => void {
+    let fail: () => void = () => {}
+    translate.mockImplementationOnce(
+      () => new Promise<string>((_, reject) => (fail = () => reject(new Error('late')))),
+    )
+    return () => fail()
+  }
+
+  /** A translator that stays loading until it is let through. */
+  function holdTranslator(): () => void {
+    let finish: () => void = () => {}
+    create.mockImplementationOnce(async ({ monitor }) => {
+      const target = new EventTarget()
+      monitor?.(target)
+      progress = (event) => target.dispatchEvent(event)
+      await new Promise<void>((resolve) => (finish = resolve))
+      return { translate: (text: string) => translate(text) }
+    })
+    return () => finish()
+  }
+
+  it('says nothing when a translation fails after the button is gone', async () => {
+    const fail = holdTranslation()
+    const view = render(<Post />)
+    await nearViewport()
+    await tap('Translate')
+    view.unmount()
+    await act(async () => fail())
+    expect(toast).not.toHaveBeenCalled()
+    expect(warnLog).not.toHaveBeenCalled()
+  })
+
+  it('says nothing when a translation fails after its hidden page is gone', async () => {
+    const fail = holdTranslation()
+    const view = render(inPage('visible'))
+    await nearViewport()
+    await tap('Translate')
+    await hide(view)
+    view.unmount()
+    await act(async () => fail())
+    expect(toast).not.toHaveBeenCalled()
+    expect(warnLog).not.toHaveBeenCalled()
+  })
+
+  it('finishes a download that was running when its page was hidden', async () => {
+    const finish = holdTranslator()
+    const view = render(inPage('visible'))
+    await nearViewport()
+    await tap('Translate')
+    await hide(view)
+    await act(async () => {
+      progress!(Object.assign(new Event('downloadprogress'), { loaded: 0.42 }))
+    })
+    await show(view)
+    expect(screen.getByRole('button').textContent).toContain('Downloading 42%')
+    await act(async () => finish())
+    expect(heading().textContent).toBe('A question about books')
+    expect(screen.getByRole('button', { name: 'Show original' })).toBeTruthy()
+  })
+
+  it('shows the percent on a press that joins a download already running', async () => {
+    const finish = holdTranslator()
+    render(
+      <>
+        <Comment id="t1_first" />
+        <Comment id="t1_second" />
+      </>,
+    )
+    await nearViewport()
+    const [first, second] = screen.getAllByRole('button')
+    await act(async () => fireEvent.click(first!))
+    await act(async () => fireEvent.click(second!))
+    await act(async () => {
+      progress!(Object.assign(new Event('downloadprogress'), { loaded: 0.42 }))
+    })
+    expect(second!.textContent).toContain('Downloading 42%')
+    expect(create).toHaveBeenCalledTimes(1)
+    await act(async () => finish())
+    expect(screen.getAllByRole('button', { name: 'Show original' })).toHaveLength(2)
+  })
+
+  it('starts nothing when the button goes away while the translator loads', async () => {
+    const finish = holdTranslator()
+    const view = render(<Post />)
+    await nearViewport()
+    await tap('Translate')
+    view.unmount()
+    await act(async () => finish())
+    expect(translate).not.toHaveBeenCalled()
   })
 
   it('offers Translate again once an edit has replaced all the translated text', async () => {

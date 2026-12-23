@@ -3,7 +3,6 @@ import { describe, expect, it, vi } from 'vitest'
 import { renderServer } from '@/tests/helpers/render-server'
 
 vi.mock('@/components/feed/listing-feed', () => ({
-  ListingBackLink: () => null,
   ListingFeedSkeleton: () => null,
   ListingFeed: ({ header }: { header: React.ReactNode }) => <>{header}</>,
 }))

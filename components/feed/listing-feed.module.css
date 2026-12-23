@@ -31,13 +31,6 @@
     block-size: 36px;
   }
 
-  .ownerSkeleton {
-    display: block;
-    inline-size: 8rem;
-    max-inline-size: 100%;
-    block-size: 20px;
-  }
-
   .toolbarSkeleton {
     display: block;
     inline-size: 6rem;

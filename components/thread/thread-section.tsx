@@ -101,6 +101,11 @@ function PostPageCard({
   })
   const props = card.kind === 'text' ? { ...card, preview: undefined } : card
   const pending = pendingKind(post, now)
+  const translate = post.removal ? null : (
+    <div className={styles.translate}>
+      <TranslateButton fullname={post.fullname} />
+    </div>
+  )
   const back = (
     <nav aria-label="Breadcrumb">
       <ThreadBackLink postId={post.id} subreddit={post.subreddit} />
@@ -130,15 +135,13 @@ function PostPageCard({
               <LiveBody>
                 {post.body ? <PostBodyText html={post.body} reveal={reveal} /> : null}
               </LiveBody>
-              {post.body ? (
-                <div className={styles.translate}>
-                  <TranslateButton fullname={post.fullname} />
-                </div>
-              ) : null}
+              {post.body ? translate : null}
             </>
           )
         }
         layout="post"
+        // Outside `body`, which a spoiler's cover would hide with no text behind it.
+        translate={post.body ? undefined : translate}
       />
     </PostCardHost>
   )
