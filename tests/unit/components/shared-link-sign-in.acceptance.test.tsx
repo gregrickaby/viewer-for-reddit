@@ -15,7 +15,7 @@ const { default: LandingPage } = await import('@/app/(public)/page')
 async function signInForms(search: Record<string, string | string[]>) {
   const html = await renderServer(
     <LandingPage params={Promise.resolve({})} searchParams={Promise.resolve(search)} />,
-    // Settled boundaries stay in place, so no fallback form is counted beside its replacement.
+    // Settled boundaries stay in place, so each `next` is found inside its form.
     { progressiveChunkSize: Infinity },
   )
   const { document } = new Window()
@@ -47,11 +47,7 @@ describe('signing in from a shared link', () => {
   })
 
   it('carries an off-site `next` in neither form', async () => {
-    const forms = await signInForms({ next: 'https://example.com' })
-    const values = forms.flatMap((form) =>
-      [...form.querySelectorAll('input')].map((input) => input.getAttribute('value') ?? ''),
-    )
-    expect(values.filter((value) => value.includes('example.com'))).toEqual([])
+    expect(await nextOfEach({ next: 'https://example.com' })).toEqual(['/home', '/home'])
   })
 
   it('sends no `next` from either form when the address has two', async () => {
