@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { Suspense } from 'react'
 
 import { signOut } from '@/app/actions/auth'
+import { Wordmark } from '@/components/brand/wordmark'
 import { SearchBox } from '@/components/design/search/search-box'
 import { AccountMenu } from '@/components/design/shell/account-menu'
 import { CreateLink } from '@/components/design/shell/create-link'
@@ -16,7 +17,6 @@ import { SiteSearch } from '@/components/islands/site-search'
 import { ThemeSetting } from '@/components/islands/theme-setting'
 import { getUsername } from '@/lib/auth/session'
 import { getSettings } from '@/lib/settings'
-import { SITE } from '@/lib/site'
 
 import styles from './app-header.module.css'
 import { SIDEBAR_ID } from './app-sidebar'
@@ -44,7 +44,11 @@ export function AppHeader({
           <Account />
         </Suspense>
       }
-      brand={<Link href={brandHref}>{SITE.name}</Link>}
+      brand={
+        <Link href={brandHref}>
+          <Wordmark />
+        </Link>
+      }
       create={
         <Suspense fallback={<CreateLink href="/submit" />}>
           <CreatePostLink />

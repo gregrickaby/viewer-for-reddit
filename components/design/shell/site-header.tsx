@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import styles from './site-header.module.css'
 
 interface SiteHeaderProps {
-  /** A link home whose text is the site's name. The header styles it. */
+  /** A link home holding the site's name, as `Wordmark` draws it. The header styles the link. */
   brand: ReactNode
   /** The search box. */
   search: ReactNode

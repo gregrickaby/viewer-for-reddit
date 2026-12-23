@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
+import { Wordmark } from '@/components/brand/wordmark'
 import { SiteHeader } from '@/components/design/shell/site-header'
 import { ICON_NAMES } from '@/components/design/ui/icon'
 import { renderServer } from '@/tests/helpers/render-server'
@@ -14,7 +15,11 @@ function header(extra: { menu?: ReactNode; searchLink?: ReactNode } = {}) {
   return (
     <SiteHeader
       account={<button type="button">Account</button>}
-      brand={<Link href="/">Reddit Viewer</Link>}
+      brand={
+        <Link href="/">
+          <Wordmark />
+        </Link>
+      }
       search={<form role="search"></form>}
       settings={<button type="button">Gear</button>}
       {...extra}
