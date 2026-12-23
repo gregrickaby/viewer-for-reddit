@@ -31,11 +31,14 @@ describe('repository configuration', () => {
       .split(/\n(?= {2}\S)/)
       .find((text) => text.startsWith(`  ${name}:\n`)) ?? ''
 
+  it('reports each ci.yml job under its id, which the required checks match', () => {
+    expect(read('.github/workflows/ci.yml')).not.toMatch(/\n {4}name: /)
+  })
+
   it.each(['e2e', 'storybook'])(
     'passes the %s gate only after its tests passed, now or before',
     (gate) => {
       const text = job(gate)
-      expect(text).not.toContain('\n    name: ')
       expect(text).toContain(`\n    needs: [changes, ${gate}-tests]\n`)
       expect(text).toContain('\n    if: always()\n')
       expect(text).toContain(
