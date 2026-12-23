@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { expect, waitFor } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
+import { Wordmark } from '@/components/brand/wordmark'
 import { SearchBox } from '@/components/design/search/search-box'
 import { ThemeChoice } from '@/components/design/settings/theme-choice'
 import { AccountMenu } from '@/components/design/shell/account-menu'
@@ -85,7 +86,11 @@ function Header({ uid, menu, searchLink, avatar = true, community }: Options) {
           subscriptionsHref="/subscriptions"
         />
       }
-      brand={<Link href="/">Reddit Viewer</Link>}
+      brand={
+        <Link href="/">
+          <Wordmark />
+        </Link>
+      }
       menu={menu ? <Action aria-label="Open sidebar" icon="menu" place="header" /> : undefined}
       search={
         <SearchBox
@@ -200,10 +205,9 @@ async function expectHeader(
   // The name.
   const name = getComputedStyle(brand)
   await expect(name.color).toBe(BRAND)
-  await expect(name.fontWeight).toBe('700')
-  await expect(name.fontSize).toBe('20px')
-  await expect(name.textDecorationLine).toBe('none')
-  await expect(name.whiteSpace).toBe('nowrap')
+  const drawn = brand.querySelector('svg')!
+  await expect(boxOf(drawn)).toEqual({ width: 131, height: 24 })
+  await expect(getComputedStyle(drawn).fill).toBe(BRAND)
   await expect(boxOf(brand).height).toBeGreaterThanOrEqual(44)
 
   // Tap areas, on touch screens.

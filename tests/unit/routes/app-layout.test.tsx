@@ -92,7 +92,9 @@ describe('the signed-in layout', () => {
 
   it('puts the name, the search form, the gear and the account button in the header', async () => {
     const header = (await layout()).match(/<header[\s\S]*?<\/header>/)![0]
-    expect(header).toMatch(/<a [^>]*href="\/home"[^>]*>Reddit Viewer<\/a>/)
+    expect(header).toMatch(
+      /<a [^>]*href="\/home"[^>]*><svg[\s\S]*?<\/svg><span class="visually-hidden">Reddit Viewer<\/span><\/a>/,
+    )
     expect(header).toMatch(/<form [^>]*action="\/search"/)
     expect(header).toMatch(/<button[^>]*aria-label="Settings"/)
     expect(header).toMatch(/<button[^>]*aria-label="Open account menu"/)

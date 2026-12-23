@@ -7,6 +7,7 @@ import type { ReactNode } from 'react'
 import { expect } from 'storybook/test'
 
 import feedStyles from '@/app/(app)/layout.module.css'
+import { Wordmark } from '@/components/brand/wordmark'
 import { PostCard } from '@/components/design/post/post-card'
 import { SearchBox } from '@/components/design/search/search-box'
 import { AccountMenu } from '@/components/design/shell/account-menu'
@@ -94,7 +95,11 @@ export function AppFrame({
             subscriptionsHref="/subreddits"
           />
         }
-        brand={<Link href="/home">Reddit Viewer</Link>}
+        brand={
+          <Link href="/home">
+            <Wordmark />
+          </Link>
+        }
         create={<CreateLink href="/submit" />}
         menu={<SidebarButton id={SIDEBAR_ID} />}
         search={<SearchBox action="/search" />}

@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import preview from '@/.storybook/preview'
+import { Wordmark } from '@/components/brand/wordmark'
 import { SearchBox } from '@/components/design/search/search-box'
 import { NavList, type NavRow, type NavSection } from '@/components/design/shell/nav-list'
 import { Sidebar, SidebarButton, SidebarToggleButton } from '@/components/design/shell/sidebar'
@@ -237,7 +238,11 @@ function Stage({
     <div style={{ display: 'flex', flexDirection: 'column', minBlockSize: '100vh' }}>
       <SiteHeader
         account={<Action aria-label="Account" icon="you" place="header" />}
-        brand={<Link href="/">Reddit Viewer</Link>}
+        brand={
+          <Link href="/">
+            <Wordmark />
+          </Link>
+        }
         menu={menu ? <SidebarButton id={id} /> : undefined}
         search={<SearchBox action="/search" />}
         settings={<Action aria-label="Settings" icon="settings" place="header" />}
