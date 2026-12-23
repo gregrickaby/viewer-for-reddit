@@ -96,10 +96,12 @@ describe('GET /api/card/[id]', () => {
 
   it('draws without a picture that failed to download, and keeps that for a minute', async () => {
     mocks.download.mockResolvedValue(null)
+    // The title shown instead is checked like any other: this emoji has no picture.
+    mocks.emoji.mockResolvedValue({ status: 404, bytes: null })
     const response = await get('?shape=wide')
     expect(response.status).toBe(200)
     expect(response.headers.get('cache-control')).toBe('public, max-age=60')
-    expect(drawnProps()[0]!.picture).toBeNull()
+    expect(drawnProps()[0]).toMatchObject({ picture: null, title: 'Good dog ' })
   })
 
   it('draws again without the emoji when drawing fails', async () => {

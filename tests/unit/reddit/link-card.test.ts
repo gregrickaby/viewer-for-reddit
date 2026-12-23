@@ -190,7 +190,8 @@ describe('a link card', () => {
 
   it.each<[string, Sample]>([
     ['NSFW', { over_18: true }],
-    ['in an NSFW community', { sr_detail: { over18: true } }],
+    ['in an NSFW community', { sr_detail: { over_18: true } }],
+    ['in an NSFW community, spelled `over18`', { sr_detail: { over18: true } }],
     ['quarantined', { quarantine: true }],
     ['removed', { removed_by_category: 'moderator' }],
     ['in a private community', { subreddit_type: 'private' }],
@@ -232,6 +233,11 @@ describe('a link card', () => {
   ])('is the general card for a post %s', async (_, changes) => {
     mockReddit(link(changes))
     expect(await getLinkCard('abc')).toBe('general')
+  })
+
+  it('takes a community marked not NSFW as `over18`', async () => {
+    mockReddit(link({ sr_detail: { over18: false } }))
+    expect(await getLinkCard('abc')).not.toBe('general')
   })
 
   it('needs no community details on a crosspost original', async () => {
