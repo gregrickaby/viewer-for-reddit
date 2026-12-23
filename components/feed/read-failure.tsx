@@ -29,6 +29,11 @@ export function readFailure(error: unknown, community?: string) {
   if (error instanceof RedditRateLimitError) return rateLimited(error)
   const reason = handleReadError(error)
   const panel = <ForbiddenPanel community={community} reason={reason} />
-  // A known reason is Reddit's answer, and asking again would drop every kept page.
-  return reason === 'unknown' ? <ReloadOnReturn>{panel}</ReloadOnReturn> : panel
+  // The reader can opt in to a quarantined community on reddit.com, and an unknown reason can
+  // pass. The other reasons are Reddit's answer, and asking again would drop every kept page.
+  return reason === 'quarantined' || reason === 'unknown' ? (
+    <ReloadOnReturn>{panel}</ReloadOnReturn>
+  ) : (
+    panel
+  )
 }

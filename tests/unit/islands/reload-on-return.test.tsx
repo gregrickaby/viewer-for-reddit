@@ -27,7 +27,17 @@ afterEach(() => {
 const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)))
 
 describe('coming back to a refused community', () => {
-  it.each(['private', 'banned', 'quarantined', 'gold_only'] as const)(
+  it('asks again about a quarantined community, which the reader can opt in to', async () => {
+    const ui = readFailure(new RedditForbiddenError('quarantined'), 'pics')
+    const first = render(ui)
+    await settle()
+    first.unmount()
+    render(ui)
+    await settle()
+    expect(router.refresh).toHaveBeenCalledTimes(1)
+  })
+
+  it.each(['private', 'banned', 'gold_only'] as const)(
     'keeps the pages when Reddit answered %s',
     async (reason) => {
       const ui = readFailure(new RedditForbiddenError(reason), 'pics')
