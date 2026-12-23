@@ -78,3 +78,22 @@ Settled cases are in [docs/archive/techniques-phase-0.md](archive/techniques-pha
 - **Tried, left out**: `content-visibility: auto`, `contain-intrinsic-block-size: auto 40rem` (outside WebKit) and `contain: layout paint` on the post list items, as the old feed had ([docs/archive/techniques-phase-0.md](archive/techniques-phase-0.md)). The card's margins and hairline had to move into the item's padding so containment didn't clip them.
   - Result: no gain. `e2e/feed-scroll.ts perf` (Chromium at 4x, 200 posts), task time: 4437, 4645 and 4920ms without it, 6136 and 4555ms with it. Not measured on an iPhone, where the old feed's gain from `contain` was.
   - Where: the reddit.com redesign, not committed. Judged by: Claude, scripted.
+
+## The first paint waits for too many style files (#894)
+
+Median largest paint over HTTP/2 with slowed network, 5 runs, 10.0.0 / before / after: Home 1896/2056/1924 ms, post page 1860/2072/1932 ms, landing page 1560/1520/1432 ms. Over HTTP/1.1 the results jumped in steps and misled, so measure over HTTP/2, as the live site serves. Measure signed-out pages too: a value that helps Home can slow them.
+
+- **Adopted**: `cssChunking: { type: 'graph', requestCost: 60_000 }`, and no Reddit Mono font.
+  - Result: Home loads 16 style files instead of 32. Signed-in pages paint 132 to 152 ms sooner, signed-out pages 56 to 88 ms. Home is still 28 ms behind 10.0.0.
+  - Where: #917, `next.config.ts`. Judged by: Claude, scripted.
+- **Rejected**: `requestCost` 1,000,000.
+  - Result: the same as 60,000 on Home, but signed-out pages load 31.5 KB of styles instead of 16.4 KB. About and Donate got slower than before the change.
+  - Where: #917, replaced in review. Judged by: Claude, scripted.
+- **Rejected**: `requestCost` 200,000, and `weightDistribution` 1.
+  - Result: no gain over the values above.
+  - Where: not committed. Judged by: Claude, scripted.
+- **Rejected**: `inlineCss`.
+  - Result: custom feeds painted at 988 ms, but Home took 4172 ms because its HTML grew to 256 KB compressed.
+  - Where: not committed. Judged by: Claude, scripted.
+- **Not tried**: one shared icon file, and keeping other pages' styles out of Home.
+  - Result: rough estimates only, about 50 ms and up to 130 ms.
