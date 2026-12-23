@@ -19,6 +19,15 @@ function pageRequests(page: Page) {
   return paths
 }
 
+/** The paths of the pages that send a Server Action from here on. A page-data count misses these. */
+function actionRequests(page: Page) {
+  const paths: string[] = []
+  page.on('request', (request) => {
+    if (request.headers()['next-action']) paths.push(new URL(request.url()).pathname)
+  })
+  return paths
+}
+
 /** Marks this document, so a later check can tell that the site wasn't loaded again. */
 async function markDocument(page: Page) {
   await page.evaluate(() => Object.assign(window, { sameDocument: true }))
@@ -44,6 +53,7 @@ async function openProfile(page: Page) {
 
 test('a page opened a second time asks for nothing', async ({ signedIn: page }) => {
   const requests = pageRequests(page)
+  const actions = actionRequests(page)
   await expect(card(page)).toBeVisible()
   await markDocument(page)
   const postTitle = (await card(page).locator('h2').innerText()).trim()
@@ -113,11 +123,18 @@ test('a page opened a second time asks for nothing', async ({ signedIn: page }) 
   // The count sees the app's requests.
   expect(requests.length).toBeGreaterThan(0)
 
+  const sent = actions.length
   for (const [name, visit] of visits) {
     const before = requests.length
     await visit()
     expect(requests.slice(before), name).toEqual([])
+    // With a post opened since Home was drawn, Home reads its recent posts box.
+    if (name === 'Home')
+      await expect(page.getByRole('complementary', { name: 'Recent posts' })).toBeVisible()
   }
+  // Home drawn again shows the box it has.
+  for (const [, visit] of visits) await visit()
+  expect(actions.slice(sent)).toEqual(['/home'])
   expect(await sameDocument(page)).toBe(true)
 })
 

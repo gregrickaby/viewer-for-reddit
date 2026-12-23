@@ -102,7 +102,9 @@ interface Props {
  * A list of saved items is also read on arrival, and on return from a post opened over it, when
  * something was saved or unsaved since it was drawn. A save still on its way on arrival or return
  * is waited for. On return, a list with pages appended to it is left as it is, since reading it
- * would drop them and lose the reader's place.
+ * would drop them and lose the reader's place. On arrival, a list that already has pages appended
+ * is read anyway, which drops them. One that had none when the read began keeps a page appended
+ * during it, so the save doesn't show until a later arrival or a pull.
  *
  * To make a section pullable: wrap it in `Pulled`, draw it with a `draw*` function the page
  * shares, and add its request to `loadPulled`.
@@ -207,7 +209,7 @@ export function Pulled({ request, children }: Props) {
     if (!sent.length) return
     const before = laterPages.current
     // Another post, or leaving, before the answer: the next return or arrival looks instead.
-    let away = false
+    let away = isPostOpen()
     const stop = watchPostOpen(() => {
       away ||= isPostOpen()
     })
