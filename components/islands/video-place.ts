@@ -15,9 +15,9 @@ export interface VideoPlace {
   rate: number
 }
 
-/** A held place, and whether a post left it. */
+/** A held place, and when it was written: a later one has a higher stamp. */
 interface HeldPlace extends VideoPlace {
-  saved: boolean
+  stamp: number
 }
 
 /**
@@ -31,6 +31,16 @@ const readers = new Map<Reader, string>()
 /** Videos nobody has touched on the page this post opened over: they start at 0:00. */
 const untouched = new Set<string>()
 let wasOpen = isPostOpen()
+let stamp = 0
+
+/** The stamp of the latest write. */
+export function placeStamp() {
+  return stamp
+}
+
+function hold(key: string, place: VideoPlace) {
+  places.set(key, { ...place, stamp: ++stamp })
+}
 
 function keyOf(hls: string) {
   return hls.split('?')[0]!
@@ -62,7 +72,7 @@ watchPostOpen(() => {
   untouched.clear()
   // A video no player here shows keeps what is held.
   for (const [key, place] of found) {
-    if (place) places.set(key, { ...place, saved: false })
+    if (place) hold(key, place)
     else if (place === null) untouched.add(key)
   }
 })
@@ -75,27 +85,27 @@ export function addPlaceReader(hls: string, read: Reader): () => void {
     readers.delete(read)
     // A page being left holds where its video got to, for a post that opens before it is read.
     const place = read()
-    if (!place) {
-      // Untouched goes with the last page showing it that way.
-      if (![...readers].some(([other, k]) => k === key && other() === null)) untouched.delete(key)
-      return
-    }
+    if (!place) return
     untouched.delete(key)
-    // A feed still waiting to take what a post left takes this newer place instead.
-    places.set(key, { ...place, playing: false, saved: !!places.get(key)?.saved })
+    hold(key, { ...place, playing: false })
   }
 }
 
 /** Holds where a post's player left the video. */
 export function savePlace(hls: string, place: VideoPlace) {
   untouched.delete(keyOf(hls))
-  places.set(keyOf(hls), { ...place, saved: true })
+  hold(keyOf(hls), place)
 }
 
-/** The video's place. It says "playing" only the first time. */
-export function takePlace(hls: string): HeldPlace | undefined {
-  const place = places.get(keyOf(hls))
-  if (!place || untouched.has(keyOf(hls))) return
-  places.set(keyOf(hls), { ...place, playing: false })
+/**
+ * The video's place, which says "playing" only the first time. A post's player gets none where the
+ * page it opened over shows the video untouched. A feed player, covered at `since`, gets only one
+ * written after that: the earlier one is its own, or older than what it shows.
+ */
+export function takePlace(hls: string, since?: number): HeldPlace | undefined {
+  const key = keyOf(hls)
+  const place = places.get(key)
+  if (!place || (since === undefined ? untouched.has(key) : place.stamp <= since)) return
+  places.set(key, { ...place, playing: false })
   return place
 }

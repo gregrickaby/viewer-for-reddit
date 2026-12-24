@@ -8,7 +8,7 @@ import { startingVolumes } from '@/components/design/media/restored-volume'
 import type { Stream } from './hls-stream'
 import { claimAudio, registerPlayer } from './player-registry'
 import { InPost, isPostOpen, useUnderPost } from './post-open'
-import { addPlaceReader, savePlace, takePlace, type VideoPlace } from './video-place'
+import { addPlaceReader, placeStamp, savePlace, takePlace, type VideoPlace } from './video-place'
 
 const NATIVE_HLS = 'application/vnd.apple.mpegurl'
 
@@ -63,8 +63,8 @@ export function HlsEngine({
   const handed = useRef(false)
   /** A post's player took a place to start from. */
   const took = useRef(false)
-  /** A post has covered this page, and this video hasn't taken what the post left. */
-  const covered = useRef(false)
+  /** When a post covered this page, until this video has taken what was written since. */
+  const covered = useRef<number>(null)
   const inPost = use(InPost)
   const underPost = useUnderPost()
 
@@ -153,7 +153,7 @@ export function HlsEngine({
     if (inPost || !video) return
     return addPlaceReader(hls, () => {
       // Out of reach since a post covered it, so it can't have moved.
-      if (covered.current) return undefined
+      if (covered.current !== null) return undefined
       const place = placeOf(video)
       return isUntouched(video, place) ? null : place
     })
@@ -195,17 +195,17 @@ export function HlsEngine({
   // video moves to the spot reached in the post, paused.
   useEffect(() => {
     if (underPost) {
-      covered.current = true
+      covered.current ??= placeStamp()
       stop()
       return
     }
     // A page shown again can render once before its post counts itself.
-    if (!covered.current || isPostOpen()) return
-    covered.current = false
+    const since = covered.current
+    if (since === null || isPostOpen()) return
+    covered.current = null
     const video = videoRef.current
-    const place = takePlace(hls)
-    // Only what a post left: the reading taken as it opened is this video's own.
-    if (!video || !place?.saved) return
+    const place = takePlace(hls, since)
+    if (!video || !place) return
     setSound(video, place)
     resumeAt.current = place.time
     // A source not played yet has no data, and takes the place as where to start.

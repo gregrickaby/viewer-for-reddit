@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useMarkPostOpen } from '@/components/islands/post-open'
 import {
   addPlaceReader,
+  placeStamp,
   savePlace,
   takePlace,
   type VideoPlace,
@@ -37,14 +38,14 @@ describe('video places', () => {
     stops.push(addPlaceReader(`${HLS}?a=1`, value))
     expect(value).not.toHaveBeenCalled()
     openPost()
-    expect(takePlace(`${HLS}?a=2`)).toEqual({ ...place({ time: 10 }), saved: false })
+    expect(takePlace(`${HLS}?a=2`)).toMatchObject(place({ time: 10 }))
   })
 
   it('says "playing" once', () => {
     read(HLS, place({ time: 10, playing: true }))
     openPost()
     expect(takePlace(HLS)?.playing).toBe(true)
-    expect(takePlace(HLS)).toEqual({ ...place({ time: 10 }), saved: false })
+    expect(takePlace(HLS)).toMatchObject(place({ time: 10 }))
   })
 
   it('prefers the copy that is playing, then the one with a spot', () => {
@@ -90,12 +91,13 @@ describe('video places', () => {
     expect(takePlace(other)?.time).toBe(20)
   })
 
-  it('says whether a post saved the place', () => {
+  it('gives a covered feed player only what was written after it was covered', () => {
     savePlace(HLS, place({ time: 10 }))
-    expect(takePlace(HLS)?.saved).toBe(true)
+    const since = placeStamp()
+    expect(takePlace(HLS, since)).toBeUndefined()
     read(HLS, place({ time: 5 }))
     openPost()
-    expect(takePlace(HLS)).toEqual({ ...place({ time: 5 }), saved: false })
+    expect(takePlace(HLS, since)).toMatchObject(place({ time: 5 }))
   })
 
   it('does not read again for a second post on top of the first', () => {

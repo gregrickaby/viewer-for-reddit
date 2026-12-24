@@ -1143,11 +1143,11 @@ function Card({ at, hls = HLS }: { at: string; hls?: string }) {
 }
 
 /** As `PostStack` is: the component that counts the post holds `InPost`, and comes before the page. */
-function Stack({ hls }: { hls?: string }) {
+function Stack({ hls = HLS, refresh = '' }: { hls?: string; refresh?: string }) {
   useMarkPostOpen()
   return (
     <InPost value>
-      <Card at="post" hls={hls} />
+      <Card at="post" hls={`${hls}${refresh}`} key={refresh} />
     </InPost>
   )
 }
@@ -1245,24 +1245,27 @@ const T = 'https://v.redd.it/t/HLSPlaylist.m3u8'
 function Site({
   page = 'home',
   posts = [],
+  refresh = '',
 }: {
   /** `loading` is a page on its way: it arrives after the post before it has left. */
   page?: 'home' | 'loading' | 'community'
   posts?: string[]
+  /** As `refresh()` after a comment: the community page and the post draw their players anew. */
+  refresh?: string
 }) {
   const [visited, setVisited] = useState(page === 'community')
   if (page === 'community' && !visited) setVisited(true)
   return (
     <>
       {posts.map((hls) => (
-        <Stack hls={hls} key={hls} />
+        <Stack hls={hls} key={hls} refresh={refresh} />
       ))}
       <Activity mode={page === 'home' ? 'visible' : 'hidden'}>
         <Card at="feed" />
       </Activity>
       {visited ? (
         <Activity mode={page === 'community' ? 'visible' : 'hidden'}>
-          <Card at="community" />
+          <Card at="community" hls={`${HLS}${refresh}`} key={refresh} />
         </Activity>
       ) : null}
     </>
@@ -1462,7 +1465,7 @@ describe('a place across pages and posts', () => {
     post.currentTime = 120
     set(post, 'ended', true)
     view.rerender(<Site />)
-    expect(takePlace(HLS)).toMatchObject({ saved: true, time: 0 })
+    expect(takePlace(HLS)).toMatchObject({ time: 0 })
   })
 
   it.each([false, true])(
@@ -1506,6 +1509,51 @@ describe('a place across pages and posts', () => {
     view.rerender(<Site />)
     await stream(view.feed)
     expect(view.feed.currentTime).toBe(25)
+  })
+
+  /** The community page's untouched copy of the video, past the watched post. */
+  async function atUntouchedCopy() {
+    const view = await watched()
+    view.rerender(<Site page="loading" />)
+    view.rerender(<Site page="community" />)
+    await stream(videoAt(view.container, 'community'))
+    return view
+  }
+
+  it.each([false, true])(
+    'gives Home the spot reached on a community page since (post closed first: %s)',
+    async (closeFirst) => {
+      const view = await atUntouchedCopy()
+      videoAt(view.container, 'community').currentTime = 50
+      view.rerender(<Site page="community" posts={[T]} />)
+      if (closeFirst) view.rerender(<Site page="community" />)
+
+      play.mockClear()
+      view.rerender(<Site />)
+      await stream(view.feed)
+      expect(view.feed.currentTime).toBe(50)
+      expect(play).not.toHaveBeenCalled()
+    },
+  )
+
+  it('stays at 0:00 in a post of an untouched copy that is drawn anew', async () => {
+    const view = await atUntouchedCopy()
+    view.rerender(<Site page="community" posts={[HLS]} />)
+    await stream(videoAt(view.container, 'post'))
+    view.rerender(<Site page="community" posts={[HLS]} refresh="?c=1" />)
+    const post = videoAt(view.container, 'post')
+    await stream(post)
+    expect(post.currentTime).toBe(0)
+  })
+
+  it('leaves an untouched copy drawn anew under another post at 0:00 as it closes', async () => {
+    const view = await atUntouchedCopy()
+    view.rerender(<Site page="community" posts={[T]} />)
+    view.rerender(<Site page="community" posts={[T]} refresh="?c=1" />)
+    const untouched = videoAt(view.container, 'community')
+    await stream(untouched)
+    view.rerender(<Site page="community" refresh="?c=1" />)
+    expect(untouched.currentTime).toBe(0)
   })
 
   it('gives Home the post spot when the page between was drawn as the post left', async () => {
