@@ -93,20 +93,23 @@ async function journey(page: Page, { broken = false, feed: address, touch }: Jou
   await press(card.getByRole('button', { name: 'Play' }).first())
   await expect.poll(async () => (await stateOf(feed)).time).toBeGreaterThan(0.2)
 
-  // Sound, speed and spot, through the player's own controls, with the clip paused.
-  await press(feed)
+  // Spot, speed and volume, through the player's own controls, with the clip paused. Not by
+  // tapping the picture: so soon after the tap on Play, that is a double tap, for fullscreen.
+  await card.locator('[data-play]').press('Enter')
   await expect.poll(async () => (await stateOf(feed)).paused).toBe(true)
   await card.getByRole('slider', { name: 'Seek' }).fill('10')
   await press(card.getByRole('button', { name: 'Settings' }))
   await press(card.getByRole('menuitem', { name: /Playback speed/ }))
   await press(card.getByRole('menuitemradio', { name: '1.5x' }))
   await card.getByRole('button', { name: 'Mute' }).press('ArrowUp')
-  await press(card.getByRole('button', { name: 'Mute' }))
-  const sound = await stateOf(feed)
-  expect(sound).toMatchObject({ muted: true, rate: 1.5 })
-  expect(sound.volume).toBeGreaterThan(0.25)
   await press(card.locator('[data-play]'))
   await expect.poll(async () => (await stateOf(feed)).paused).toBe(false)
+  // Muted while it plays: Linux WebKit unmutes a video that was muted while paused, as it plays.
+  await card.getByRole('button', { name: 'Mute' }).press('Enter')
+  await expect(card.getByRole('button', { name: 'Unmute' })).toBeVisible()
+  const sound = await stateOf(feed)
+  expect(sound).toMatchObject({ muted: true, paused: false, rate: 1.5 })
+  expect(sound.volume).toBeGreaterThan(0.25)
 
   const left = (await stateOf(feed)).time
   await press(card.locator('h2 a'))
