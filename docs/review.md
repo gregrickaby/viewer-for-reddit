@@ -50,7 +50,7 @@ Comment only on lines the change added or edited, or on something the change bro
 
 Start each comment with its severity. When a Suggestion or Nit has a small, certain fix of at most 10 lines, include the replacement code. Explain a Blocker in words.
 
-On GitHub, the first review of a pull request raises any severity. Later reviews of the same pull request post only new Blockers.
+On GitHub, the first automatic review of a pull request that finishes raises any severity. It has finished once its summary, ending with a `Review run` line, is posted. Later automatic reviews post only new Blockers.
 
 ## Pushback
 
