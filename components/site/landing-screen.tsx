@@ -5,7 +5,7 @@ import { FactTiles } from '@/components/design/ui/fact-tiles'
 import { QuestionList } from '@/components/design/ui/question-list'
 import { FaqAnswer } from '@/components/site/faq-answer'
 import { FeatureIcon } from '@/components/site/landing-icons'
-import { REDDIT_APPS, SignInForm } from '@/components/site/landing-sign-in'
+import { REDDIT_APPS } from '@/components/site/landing-sign-in'
 import { SiteShell } from '@/components/site/site-shell'
 import site from '@/components/site/site.module.css'
 import { FAQ, FEATURES, SITE, STEPS } from '@/lib/site'
@@ -13,11 +13,13 @@ import { FAQ, FEATURES, SITE, STEPS } from '@/lib/site'
 /** The signed-out home page. The parts that read the address are slots. */
 export function LandingScreen({
   children,
+  closingSignIn,
   preview,
   signIn,
 }: {
   /** What the page adds for search engines. */
   children?: ReactNode
+  closingSignIn: ReactNode
   preview: ReactNode
   signIn: ReactNode
 }) {
@@ -86,7 +88,7 @@ export function LandingScreen({
         <section aria-labelledby="closing-title" className={site.closing}>
           <h2 id="closing-title">Read Reddit without ads</h2>
           <p className={site.lead}>Sign in with your Reddit account to start.</p>
-          <SignInForm />
+          {closingSignIn}
           <p className={site.note}>
             See <Link href="/about">what the site records</Link>, or{' '}
             <a href={SITE.links.github} rel="noopener noreferrer" target="_blank">

@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 import { SampleFeed } from '@/components/design/feed/sample-feed'
 import { Button } from '@/components/design/ui/button'
 import { Icon } from '@/components/design/ui/icon'
@@ -31,10 +33,10 @@ function isErrorCode(value: unknown): value is ErrorCode {
 }
 
 /** Plain GET form so sign-in works before hydration or without JavaScript. */
-export function SignInForm({ next }: { next?: string }) {
+export function SignInForm({ id, children }: { id?: string; children?: ReactNode }) {
   return (
-    <form action="/api/auth/login" className={site.signIn} method="get">
-      {next ? <input name="next" type="hidden" value={next} /> : null}
+    <form action="/api/auth/login" className={site.signIn} id={id} method="get">
+      {children}
       <Button size="lg" type="submit">
         Sign in with Reddit
       </Button>
@@ -42,22 +44,17 @@ export function SignInForm({ next }: { next?: string }) {
   )
 }
 
-/** Why the last try failed, when the address says, and the button. */
-export function SignInPanel({ error, next }: { error?: unknown; next?: string }) {
-  const code = isErrorCode(error) ? error : null
+/** Why the last try failed, when the address says. */
+export function SignInError({ error }: { error?: unknown }) {
+  if (!isErrorCode(error)) return null
 
   return (
-    <>
-      {code ? (
-        <div className={site.alert} role="alert">
-          <Notice>
-            <Icon name="spoiler" size={20} />
-            {ERROR_MESSAGES[code]}
-          </Notice>
-        </div>
-      ) : null}
-      <SignInForm next={next} />
-    </>
+    <div className={site.alert} role="alert">
+      <Notice>
+        <Icon name="spoiler" size={20} />
+        {ERROR_MESSAGES[error]}
+      </Notice>
+    </div>
   )
 }
 
