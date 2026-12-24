@@ -19,6 +19,19 @@ The slot goes first in `<main>`. `PostStack` (`components/islands/post-stack.tsx
 - On a phone (under 768px) the header scrolls away with the page. While a post is open on a touch screen it is held at the top (`position: sticky`), so the strip never leaves a gap or sits under it. From 768px the header is always sticky. `--header-height` is what sticks to the top of the window (0 on a phone), and `--header-pinned` is what the header covers when held. The post's padding and `<main>`'s clear the bottom tabs (`--bottom-tabs-space`), and the sidebar is a column from 1200px, where the strip starts beside it.
 - Anything else (a mouse, or no pointer at all) gets the post in place of the page in `<main>`, scrolling with the window.
 
+## A video's place
+
+The feed card and the post each have their own player. As a post opens, `components/islands/video-place.ts` reads each feed player's spot, volume, mute and speed, and whether it was playing, before those players pause. The post's player takes them up. As the post closes, the feed's player takes the post's values and stays paused. Videos are matched by the playlist address without its query string, which Reddit signs.
+
+- It is kept in memory only. It's for moving between a page and the post over it, so it needs nothing after a reload, and which videos a reader watched stays out of browser storage and off the server.
+- "Playing" is used once, by the first player that reads it, and only in the post it was read for. A player remounted in the post, a later visit to it, or another post over it doesn't start playing by itself.
+- A post reached by a shared link starts at 0:00, and its player counts as the page's when another post opens over it.
+- A spot a post left stays when one post replaces another, or the reader goes to another page and comes Back: a player already under a post has nothing new to say.
+- As a post closes, a page under it takes only a spot written after it was covered: one the post left, or one from a page visited since.
+- A post opened over a page whose copy of the video is untouched starts at 0:00. The spot is still held for a later post.
+- A post's player that took no spot, and that nobody touched, saves nothing as it closes.
+- A page being left holds where its video got to, so a post shown with Back before that page is read again opens there.
+
 ## Consequences
 
 - Code that scrolls the window to move the reader in a post uses `scrollRoot()` (`lib/browser/scroll-root.ts`), since on a touch screen the post scrolls on its own.

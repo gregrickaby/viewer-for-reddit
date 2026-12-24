@@ -1,11 +1,14 @@
 'use client'
 
-import { useEffect, useRef, useState, type RefObject } from 'react'
+import { use, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { datadogLogs } from '@datadog/browser-logs'
+
+import { startingVolumes } from '@/components/design/media/restored-volume'
 
 import type { Stream } from './hls-stream'
 import { claimAudio, registerPlayer } from './player-registry'
-import { useUnderPost } from './post-open'
+import { InPost, isPostOpen, useUnderPost } from './post-open'
+import { addPlaceReader, placeStamp, savePlace, takePlace, type VideoPlace } from './video-place'
 
 const NATIVE_HLS = 'application/vnd.apple.mpegurl'
 
@@ -57,6 +60,12 @@ export function HlsEngine({
   /** Where the clip is to start, until it moves on its own: the element forgets when unloaded. */
   const resumeAt = useRef(0)
   const logged = useRef(false)
+  const handed = useRef(false)
+  /** A post's player took a place to start from. */
+  const took = useRef(false)
+  /** When a post covered this page, until this video has taken what was written since. */
+  const covered = useRef<number>(null)
+  const inPost = use(InPost)
   const underPost = useUnderPost()
 
   /** Pauses, and cancels a play that is waiting for a source. */
@@ -77,8 +86,10 @@ export function HlsEngine({
       },
       // Unloaded to make room: it comes back where it was, paused.
       detach: () => {
-        if (streamRef.current && video.currentTime > 0) {
-          kept.current = { time: video.currentTime, playing: false }
+        if (streamRef.current) {
+          // An ended video comes back at the start. A position not applied yet still counts.
+          resumeAt.current = video.ended ? 0 : spot(video)
+          kept.current = { time: resumeAt.current, playing: false }
         }
         setAttached(false)
       },
@@ -86,13 +97,124 @@ export function HlsEngine({
       playing: () => !video.paused,
       yieldAudio: () => video.pause(),
     })
-    // `stop` reads refs only.
+    // `stop` and `spot` read refs only.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [gate])
 
-  // A post opened over the page leaves this video in place, out of reach.
+  /** Where the clip is, or is about to be. */
+  function spot(video: HTMLVideoElement) {
+    // A place still waiting to be put back counts first. A loaded source knows where it is.
+    return (
+      kept.current?.time ||
+      (video.readyState > 0 ? video.currentTime : video.currentTime || resumeAt.current)
+    )
+  }
+
+  /** Playing, or waiting for a source to play. */
+  function goingToPlay(video: HTMLVideoElement) {
+    // A rebuild that never started leaves the element paused.
+    return !!kept.current?.playing || !video.paused || wantPlay.current
+  }
+
+  function placeOf(video: HTMLVideoElement): VideoPlace {
+    return {
+      time: video.ended ? 0 : spot(video),
+      playing: !video.ended && goingToPlay(video),
+      volume: video.volume,
+      muted: video.muted,
+      rate: video.playbackRate,
+    }
+  }
+
+  function setSound(video: HTMLVideoElement, { muted, rate, volume }: VideoPlace) {
+    video.volume = volume
+    video.muted = muted
+    // The default too: loading a source puts the speed back to it.
+    video.defaultPlaybackRate = rate
+    video.playbackRate = rate
+  }
+
+  /** Nobody has played, moved or changed it: it has nothing to hand on. */
+  function isUntouched(video: HTMLVideoElement, place: VideoPlace) {
+    return (
+      !video.ended &&
+      !place.playing &&
+      place.time === 0 &&
+      place.volume === startingVolumes.get(video) &&
+      !place.muted &&
+      place.rate === 1
+    )
+  }
+
+  // A feed's player says where it stands as a post opens over its page. A layout effect, so a
+  // page being hidden stops answering before the page shown in its place counts its post.
+  useLayoutEffect(() => {
+    const video = videoRef.current
+    if (inPost || !video) return
+    return addPlaceReader(hls, () => {
+      // Out of reach since a post covered it, so it can't have moved.
+      if (covered.current !== null) return undefined
+      const place = placeOf(video)
+      return isUntouched(video, place) ? null : place
+    })
+    // `placeOf` reads refs only.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [hls, inPost])
+
+  // The post's player takes up where the feed's was. Before the effects that load a source.
   useEffect(() => {
-    if (underPost) stop()
+    const video = videoRef.current
+    if (!inPost || !video || handed.current) return
+    handed.current = true
+    const place = takePlace(hls)
+    if (!place) return
+    took.current = true
+    setSound(video, place)
+    resumeAt.current = place.time
+    kept.current = { time: place.time, playing: place.playing && !gate }
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [hls, inPost])
+
+  // And hands its place back as it goes. A layout effect, so the source is still there to read.
+  useLayoutEffect(() => {
+    const video = videoRef.current
+    if (!inPost || !video) return
+    return () => {
+      const place = placeOf(video)
+      // Saving an untouched start would take the spot another copy of this video left.
+      if (!took.current && isUntouched(video, place)) return
+      savePlace(hls, { ...place, playing: false })
+      // A page that is only hidden comes back to this player, its source unloaded.
+      resumeAt.current = place.time
+    }
+    // `placeOf` reads refs only.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [hls, inPost])
+
+  // A post opened over the page leaves this video in place, out of reach. Once it closes, the
+  // video moves to the spot reached in the post, paused.
+  useEffect(() => {
+    if (underPost) {
+      covered.current ??= placeStamp()
+      stop()
+      return
+    }
+    // A page shown again can render once before its post counts itself.
+    const since = covered.current
+    if (since === null || isPostOpen()) return
+    covered.current = null
+    const video = videoRef.current
+    const place = takePlace(hls, since)
+    if (!video || !place) return
+    setSound(video, place)
+    resumeAt.current = place.time
+    // A source not played yet has no data, and takes the place as where to start.
+    if (loaded.current) {
+      kept.current = null
+      video.currentTime = place.time
+    } else {
+      kept.current = { time: place.time, playing: false }
+    }
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [underPost])
 
@@ -132,12 +254,7 @@ export function HlsEngine({
   }
 
   function keep(video: HTMLVideoElement) {
-    // A place still waiting to be put back counts before the element's own.
-    kept.current = {
-      time: kept.current?.time || video.currentTime || resumeAt.current,
-      // A rebuild that never started leaves the element paused.
-      playing: !!kept.current?.playing || !video.paused || wantPlay.current,
-    }
+    kept.current = { time: spot(video), playing: goingToPlay(video) }
   }
 
   useEffect(() => {
