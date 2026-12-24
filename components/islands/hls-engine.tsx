@@ -13,6 +13,7 @@ import {
   heldStamp,
   placeStamp,
   savePlace,
+  startsUntouched,
   takePlace,
   type VideoPlace,
 } from './video-place'
@@ -72,8 +73,8 @@ export function HlsEngine({
   const took = useRef(false)
   /** When a post covered this page, until this video has taken what was written since. */
   const covered = useRef<number>(null)
-  /** Nobody had touched it as a post opened over its page, so it can say so while covered. */
-  const vouches = useRef(false)
+  /** Nobody had touched it as a post covered it, so it can say so while covered. */
+  const vouches = useRef<boolean>(null)
   const inPost = use(InPost)
   const underPost = useUnderPost()
 
@@ -160,12 +161,13 @@ export function HlsEngine({
   useLayoutEffect(() => {
     const video = videoRef.current
     if (inPost || !video) return
+    // First drawn under a post: it can say so where the video already counts as untouched there.
+    vouches.current ??= isPostOpen() && startsUntouched(hls)
     const read = (opening?: boolean) => {
       const place = placeOf(video)
       const untouched = isUntouched(video, place)
       // Out of reach since a post covered it, so it can't have moved. One untouched then still
-      // starts a post at 0:00, unless a spot was written after it was covered. One first drawn
-      // under a post can't tell.
+      // starts a post at 0:00, unless a spot was written after it was covered.
       if (covered.current !== null) {
         return vouches.current && untouched && heldStamp(hls) <= covered.current ? null : undefined
       }
@@ -264,17 +266,17 @@ export function HlsEngine({
   function resume(video: HTMLVideoElement) {
     const before = kept.current
     kept.current = null
-    if (before) {
-      resumeAt.current = before.time
-      if (before.time > 0) video.currentTime = before.time
-    }
+    if (before && before.time > 0) video.currentTime = resumeAt.current = before.time
     if (!wantPlay.current && !before?.playing) return
     wantPlay.current = false
     void Promise.resolve(video.play()).catch(() => {})
   }
 
   function keep(video: HTMLVideoElement) {
-    kept.current = { time: spot(video), playing: goingToPlay(video) }
+    // 0:00 too: a later `spot` reads an older `resumeAt` where the kept time is 0.
+    const time = spot(video)
+    resumeAt.current = time
+    kept.current = { time, playing: goingToPlay(video) }
   }
 
   useEffect(() => {

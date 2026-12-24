@@ -1626,4 +1626,64 @@ describe('a place across pages and posts', () => {
     await stream(post)
     expect(post.currentTime).toBe(10)
   })
+
+  /** The feed's video: lost at 25s, sent to 0:00 on the MP4, its stream then being rebuilt. */
+  async function rebuilding() {
+    const view = render(<Site />)
+    const feed = videoAt(view.container, 'feed')
+    await stream(feed)
+    // Its own volume, so that a post takes its place.
+    feed.volume = 0.6
+    feed.currentTime = 25
+    const lose = () =>
+      act(() =>
+        instances.at(-1)!.handlers.hlsError!(
+          'hlsError',
+          fatal('networkError', 'manifestLoadError'),
+        ),
+      )
+    lose()
+    expect(feed.currentTime).toBe(25)
+    set(feed, 'readyState', 4)
+    feed.currentTime = 0
+    await act(async () => {
+      window.dispatchEvent(new Event('online'))
+    })
+    await vi.waitFor(() => expect(instances).toHaveLength(2))
+    // A source just set has no data yet.
+    set(feed, 'readyState', 0)
+    return { ...view, feed, lose }
+  }
+
+  it('stays at 0:00 on the MP4 when the rebuilt playlist fails too', async () => {
+    const view = await rebuilding()
+    view.lose()
+    expect(view.feed.getAttribute('src')).toBe(MP4)
+    expect(view.feed.currentTime).toBe(0)
+  })
+
+  it('hands a post 0:00 before the rebuilt playlist is read', async () => {
+    const view = await rebuilding()
+    view.rerender(<Site posts={[HLS]} />)
+    const post = videoAt(view.container, 'post')
+    await stream(post)
+    expect(post.currentTime).toBe(0)
+  })
+
+  it('stays at 0:00 after a comment in the post of an untouched copy, another page and Back', async () => {
+    const view = await atUntouchedCopy()
+    view.rerender(<Site page="community" posts={[HLS]} />)
+    await stream(videoAt(view.container, 'post'))
+    view.rerender(<Site page="community" posts={[HLS]} refresh="?c=1" />)
+    await stream(videoAt(view.container, 'post'))
+    view.rerender(<Site page="loading" refresh="?c=1" />)
+    view.rerender(<Site page="community" posts={[HLS]} refresh="?c=1" />)
+    const post = videoAt(view.container, 'post')
+    await stream(post)
+    expect(post.currentTime).toBe(0)
+    view.rerender(<Site page="community" refresh="?c=1" />)
+    const copy = videoAt(view.container, 'community')
+    await stream(copy)
+    expect(copy.currentTime).toBe(0)
+  })
 })

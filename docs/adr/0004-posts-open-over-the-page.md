@@ -26,7 +26,7 @@ The feed card and the post each have their own player. As a post opens, `compone
 - It is kept in memory only. It's for moving between a page and the post over it, so it needs nothing after a reload, and which videos a reader watched stays out of browser storage and off the server.
 - "Playing" is used once, by the first player that reads it, and only in the post it was read for. A player remounted in the post, a later visit to it, or another post over it doesn't start playing by itself.
 - A post reached by a shared link starts at 0:00, and its player counts as the page's when another post opens over it.
-- A spot a post left stays when one post replaces another, or the reader goes to another page and comes Back: a player already under a post has nothing new to say, except that one nobody had touched as a post covered it still starts a post at 0:00, until a spot is written after that.
+- A spot a post left stays when one post replaces another, or the reader goes to another page and comes Back: a player already under a post has nothing new to say, except that one nobody had touched as a post covered it, or one drawn anew under a post while the video counts as untouched there, still starts a post at 0:00, until a spot is written after that.
 - As a post closes, a page under it takes only a spot written after it was covered: one the post left, or one from a page visited since.
 - A post opened over a page whose copy of the video is untouched starts at 0:00. The spot is still held for a later post.
 - A post's player that took no spot, and that nobody touched, saves nothing as it closes.

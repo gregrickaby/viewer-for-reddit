@@ -44,6 +44,11 @@ export function heldStamp(hls: string) {
   return places.get(keyOf(hls))?.stamp ?? 0
 }
 
+/** Whether a post's player would start `hls` at 0:00, its page showing it untouched. */
+export function startsUntouched(hls: string) {
+  return untouched.has(keyOf(hls))
+}
+
 function hold(key: string, place: VideoPlace) {
   places.set(key, { ...place, stamp: ++stamp })
 }
