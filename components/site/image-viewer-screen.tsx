@@ -111,7 +111,8 @@ export function ImageViewerScreen() {
         <h2 id="keys-title">Keyboard shortcuts</h2>
         <div className={site.keys}>
           <p className={site.note}>
-            To use the video keys, press Tab until you reach the play button, then press Enter.
+            To use the video keys, click the video or its play button first. Without a mouse, press
+            Tab until you reach the play button, then press Enter.
           </p>
           <ul>
             <li>

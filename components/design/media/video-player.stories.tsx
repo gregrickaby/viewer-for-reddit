@@ -7,7 +7,7 @@ import { VideoError } from '@/components/design/media/video-chrome'
 import { loadVideoControls, VideoPlayer } from '@/components/design/media/video-player'
 import { PostCard } from '@/components/design/post/post-card'
 import { VotePost } from '@/components/design/post/vote'
-import { pressKey, atRest } from '@/components/design/story/play'
+import { pressKey, pressKeys, atRest, clickAt } from '@/components/design/story/play'
 import { sampleAvatar, sampleVideo, type RatioKey } from '@/components/design/story/sample-media'
 import { Still, VideoFrame } from '@/components/design/story/video-frame'
 import { Action } from '@/components/design/ui/action'
@@ -829,6 +829,48 @@ export const KeyboardAfterPictureClick = Keyboard.extend({
     await waitFor(() => expect(video.paused).toBe(false))
     await userEvent.keyboard('k')
     await waitFor(() => expect(video.paused).toBe(true))
+  },
+})
+
+/**
+ * A real mouse click on the big button leaves focus on the player, with no ring, and Space, K and
+ * M work at once without scrolling the page.
+ *
+ * @summary the keys work right after a mouse click on Play
+ */
+export const KeyboardAfterPlayClick = meta.story({
+  name: 'Keyboard after a Play click',
+  tags: HIDDEN,
+  render: () => (
+    <>
+      <VideoFrame ratio="16-9" width={358}>
+        <Clip loop ratio="16-9" />
+      </VideoFrame>
+      {/* Room to scroll, which Space would do if the player let it through. */}
+      <div style={{ height: '200vh' }} />
+    </>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const { video } = parts(canvasElement)
+    await loaded(video)
+    const { left, top, width, height } = canvas
+      .getByRole('button', { name: 'Play' })
+      .getBoundingClientRect()
+    const scrolled = window.scrollY
+    // Only a real click and real keys show this, so the Storybook UI stops here.
+    if (!(await clickAt(left + width / 2, top + height / 2))) return
+    await waitFor(() => expect(video.paused).toBe(false), { timeout: 5000 })
+    const player = canvas.getByRole('group', { name: 'Sample clip' })
+    await waitFor(() => expect(player).toHaveFocus())
+    await expect(getComputedStyle(player).outlineStyle).toBe('none')
+
+    await pressKeys('k')
+    await waitFor(() => expect(video.paused).toBe(true))
+    await pressKeys('m')
+    await waitFor(() => expect(video.muted).toBe(false))
+    await pressKeys(' ')
+    await waitFor(() => expect(video.paused).toBe(false))
+    await expect(window.scrollY).toBe(scrolled)
   },
 })
 
