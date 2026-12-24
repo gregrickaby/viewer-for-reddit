@@ -28,6 +28,8 @@ interface StreamOptions {
 
 export interface Stream {
   destroy: () => void
+  /** Moves a load that has no data yet, which the element's own `currentTime` can't. */
+  restartAt: (seconds: number) => void
   setQuality: (label: string | null) => void
 }
 
@@ -110,6 +112,10 @@ export function attachStream(video: HTMLVideoElement, src: string, options: Stre
       cancelRetry?.()
       video.removeEventListener('play', start)
       instance.destroy()
+    },
+    restartAt(seconds: number) {
+      // 0 as it is: -1 would let hls.js go back to where it last was.
+      if (started && video.readyState === 0) instance.startLoad(seconds)
     },
     setQuality(label: string | null) {
       instance.nextLevel = label === null ? -1 : levelOf(label)

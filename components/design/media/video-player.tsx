@@ -37,7 +37,7 @@ interface VideoPlayerProps {
   noAudio?: boolean
   /** A player with the browser's own controls, which covers this one when JavaScript is off. */
   noScript?: ReactNode
-  /** Called when the viewer moves the clip with a key or the slider, at this time in seconds. */
+  /** Called when the viewer moves the clip with a key, the slider or a replay, to this time. */
   onMove?: (seconds: number) => void
   /** Called with a quality label such as `720p`, or `null` for Auto, when someone chooses one. */
   onQualityChange?: (quality: string | null) => void

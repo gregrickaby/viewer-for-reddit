@@ -92,11 +92,12 @@ export function HlsEngine({
     movedRef.current = (seconds) => {
       resumeAt.current = seconds
       if (kept.current) kept.current.time = seconds
+      streamRef.current?.restartAt(seconds)
     }
     return () => {
       movedRef.current = null
     }
-  }, [movedRef])
+  }, [movedRef, streamRef])
 
   // The design player's root is the element to watch: iOS stops reporting a playing <video>.
   useEffect(() => {

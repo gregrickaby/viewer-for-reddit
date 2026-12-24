@@ -229,6 +229,18 @@ describe('video player', () => {
     expect(media.paused).toBe(false)
   })
 
+  it('reports a replay of an ended clip as a move to the start', () => {
+    const onMove = vi.fn()
+    const { video } = setup({ onMove })
+    startPlaying(video)
+    media.currentTime = 17
+    media.paused = true
+    media.ended = true
+    emit(video, 'ended')
+    fireEvent.click(screen.getByRole('button', { name: 'Replay' }))
+    expect(onMove).toHaveBeenCalledExactlyOnceWith(0)
+  })
+
   it('shows the time from the video, and seeks from the bar', () => {
     const { video } = setup()
     startPlaying(video)
@@ -1678,8 +1690,8 @@ describe('a dropped connection', () => {
   }
 
   /** A clip playing at 9 seconds, in a page that was shown to a viewer. */
-  function playingAt9() {
-    const view = setup()
+  function playingAt9(props: Parameters<typeof setup>[0] = {}) {
+    const view = setup(props)
     startPlaying(view.video)
     media.paused = false
     media.currentTime = 9
@@ -2201,6 +2213,15 @@ describe('a dropped connection', () => {
       metadataArrives(video)
       expect(media.currentTime).toBe(0)
       expect(media.paused).toBe(false)
+    })
+
+    it('reports Play from there, while it reloads, as a move to the start', () => {
+      const onMove = vi.fn()
+      const { group, video } = playingAt9({ onMove })
+      dropAndReload(video)
+      fireEvent.keyDown(group, { key: 'l' })
+      fireEvent.click(screen.getByRole('button', { name: 'Play' }))
+      expect(onMove).toHaveBeenLastCalledWith(0)
     })
 
     it('comes back paused at the end', () => {

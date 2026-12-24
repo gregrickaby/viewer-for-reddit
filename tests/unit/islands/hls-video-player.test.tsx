@@ -1723,6 +1723,30 @@ describe('a place across pages and posts', () => {
     },
   )
 
+  /** Play pressed on the rebuilt stream, whose first segment is still on its way. */
+  async function loadingRebuild() {
+    const view = await pausedRebuild()
+    const rebuilt = instances.at(-1)!
+    act(() => rebuilt.handlers.hlsManifestParsed!('hlsManifestParsed'))
+    fireEvent.click(view.getByRole('button', { name: 'Play' }))
+    expect(rebuilt.startLoad).toHaveBeenLastCalledWith(25)
+    return { ...view, rebuilt }
+  }
+
+  it('restarts a load with no data yet at 0:00 after 0', async () => {
+    const view = await loadingRebuild()
+    fireEvent.keyDown(view.feed.closest<HTMLElement>('[role="group"]')!, { key: '0' })
+    expect(view.rebuilt.startLoad).toHaveBeenLastCalledWith(0)
+    expect(view.feed.currentTime).toBe(0)
+  })
+
+  it('leaves the load alone on a move once there is data', async () => {
+    const view = await loadingRebuild()
+    set(view.feed, 'readyState', 4)
+    fireEvent.change(view.getByRole('slider', { name: 'Seek' }), { target: { value: '10' } })
+    expect(view.rebuilt.startLoad).toHaveBeenCalledTimes(1)
+  })
+
   it('plays the MP4 from 0:00 after 0 during the rebuild', async () => {
     const view = await pausedRebuild()
     fireEvent.keyDown(view.feed.closest<HTMLElement>('[role="group"]')!, { key: '0' })
