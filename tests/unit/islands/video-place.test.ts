@@ -26,7 +26,8 @@ const place = (over: Partial<VideoPlace> = {}): VideoPlace => ({
   ...over,
 })
 
-const read = (hls: string, value: VideoPlace | null) => stops.push(addPlaceReader(hls, () => value))
+const read = (hls: string, value: VideoPlace | null | undefined, covered = false) =>
+  stops.push(addPlaceReader(hls, () => value, covered))
 
 const openPost = () => renderHook(() => useMarkPostOpen())
 
@@ -106,5 +107,51 @@ describe('video places', () => {
     openPost()
     openPost()
     expect(value).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps an untouched video at 0:00 on a second opening, with its reader still there', () => {
+    savePlace(HLS, place({ time: 25 }))
+    read(HLS, null)
+    const first = openPost()
+    expect(takePlace(HLS)).toBeUndefined()
+    first.unmount()
+    openPost()
+    expect(takePlace(HLS)).toBeUndefined()
+  })
+
+  it('marks a covered reader added again while a post is open untouched', () => {
+    savePlace(HLS, place({ time: 25 }))
+    openPost()
+    read(HLS, null, true)
+    expect(takePlace(HLS)).toBeUndefined()
+  })
+
+  it('leaves a new player added while a post is open unmarked', () => {
+    savePlace(HLS, place({ time: 25 }))
+    openPost()
+    read(HLS, null)
+    expect(takePlace(HLS)?.time).toBe(25)
+  })
+
+  it('lets a spot written after a reader was added again win', () => {
+    openPost()
+    read(HLS, null, true)
+    savePlace(HLS, place({ time: 40 }))
+    expect(takePlace(HLS)?.time).toBe(40)
+  })
+
+  it('keeps the held spot where another copy says otherwise', () => {
+    savePlace(HLS, place({ time: 25 }))
+    openPost()
+    read(HLS, undefined, true)
+    read(HLS, null, true)
+    expect(takePlace(HLS)?.time).toBe(25)
+  })
+
+  it('writes nothing from a reader added while a post is open', () => {
+    savePlace(HLS, place({ time: 25 }))
+    openPost()
+    read(HLS, place({ time: 10 }))
+    expect(takePlace(HLS)?.time).toBe(25)
   })
 })

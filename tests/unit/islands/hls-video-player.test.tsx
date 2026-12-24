@@ -1246,12 +1246,15 @@ function Site({
   page = 'home',
   posts = [],
   refresh = '',
+  drawn = '',
 }: {
   /** `loading` is a page on its way: it arrives after the post before it has left. */
   page?: 'home' | 'loading' | 'community'
   posts?: string[]
   /** As `refresh()` after a comment: the community page and the post draw their players anew. */
   refresh?: string
+  /** Home draws its player anew. */
+  drawn?: string
 }) {
   const [visited, setVisited] = useState(page === 'community')
   if (page === 'community' && !visited) setVisited(true)
@@ -1261,7 +1264,7 @@ function Site({
         <Stack hls={hls} key={hls} refresh={refresh} />
       ))}
       <Activity mode={page === 'home' ? 'visible' : 'hidden'}>
-        <Card at="feed" />
+        <Card at="feed" key={drawn} />
       </Activity>
       {visited ? (
         <Activity mode={page === 'community' ? 'visible' : 'hidden'}>
@@ -1584,6 +1587,18 @@ describe('a place across pages and posts', () => {
       view.rerender(<Site />)
       await stream(view.feed)
       expect(view.feed.currentTime).toBe(40)
+    },
+  )
+
+  it.each([false, true])(
+    'keeps the post spot after Back to the post over a Home drawn anew (Strict Mode: %s)',
+    async (strict) => {
+      const view = await watched(strict)
+      view.rerender(<Site page="loading" />)
+      view.rerender(<Site drawn="again" posts={[HLS]} />)
+      const post = videoAt(view.container, 'post')
+      await stream(post)
+      expect(post.currentTime).toBe(25)
     },
   )
 })

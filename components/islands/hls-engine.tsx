@@ -8,7 +8,14 @@ import { startingVolumes } from '@/components/design/media/restored-volume'
 import type { Stream } from './hls-stream'
 import { claimAudio, registerPlayer } from './player-registry'
 import { InPost, isPostOpen, useUnderPost } from './post-open'
-import { addPlaceReader, placeStamp, savePlace, takePlace, type VideoPlace } from './video-place'
+import {
+  addPlaceReader,
+  heldStamp,
+  placeStamp,
+  savePlace,
+  takePlace,
+  type VideoPlace,
+} from './video-place'
 
 const NATIVE_HLS = 'application/vnd.apple.mpegurl'
 
@@ -151,12 +158,17 @@ export function HlsEngine({
   useLayoutEffect(() => {
     const video = videoRef.current
     if (inPost || !video) return
-    return addPlaceReader(hls, () => {
-      // Out of reach since a post covered it, so it can't have moved.
-      if (covered.current !== null) return undefined
+    const read = () => {
       const place = placeOf(video)
-      return isUntouched(video, place) ? null : place
-    })
+      const untouched = isUntouched(video, place)
+      // Out of reach since a post covered it, so it can't have moved. An untouched copy still
+      // starts a post at 0:00, unless a spot was written after it was covered.
+      if (covered.current !== null) {
+        return untouched && heldStamp(hls) <= covered.current ? null : undefined
+      }
+      return untouched ? null : place
+    }
+    return addPlaceReader(hls, read, covered.current !== null)
     // `placeOf` reads refs only.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [hls, inPost])
@@ -247,7 +259,10 @@ export function HlsEngine({
   function resume(video: HTMLVideoElement) {
     const before = kept.current
     kept.current = null
-    if (before && before.time > 0) video.currentTime = resumeAt.current = before.time
+    if (before) {
+      resumeAt.current = before.time
+      if (before.time > 0) video.currentTime = before.time
+    }
     if (!wantPlay.current && !before?.playing) return
     wantPlay.current = false
     void Promise.resolve(video.play()).catch(() => {})
