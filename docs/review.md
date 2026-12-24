@@ -50,6 +50,8 @@ Comment only on lines the change added or edited, or on something the change bro
 
 Start each comment with its severity. When a Suggestion or Nit has a small, certain fix of at most 10 lines, include the replacement code. Explain a Blocker in words.
 
+On GitHub, the first review of a pull request raises any severity. Later reviews of the same pull request post only new Blockers.
+
 ## Pushback
 
 Hold your position until you get an argument. Check the claim against the code before you answer, in one to three sentences. If the author is right, say so and drop it.
