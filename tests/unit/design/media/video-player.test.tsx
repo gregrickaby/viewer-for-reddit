@@ -2355,6 +2355,12 @@ describe('a dropped connection', () => {
     })
 
     it('leaves the controls at rest, so they fade once the clip plays again', () => {
+      // The reader uses a mouse, so focus that returns to the box shows no ring and wakes nothing.
+      // happy-dom matches `:focus-visible` on any focus.
+      const matches = Element.prototype.matches
+      vi.spyOn(Element.prototype, 'matches').mockImplementation(function (this: Element, query) {
+        return query !== ':focus-visible' && matches.call(this, query)
+      })
       const { container, group, video } = playingAt9()
       failWith(video, 2)
       for (const wait of RETRY_WAITS) {
@@ -2808,6 +2814,89 @@ describe('loading spinner', () => {
   })
 })
 
+describe('focus after a click on the big button', () => {
+  const player = () => screen.getByRole('group', { name: 'Waterfall' })
+
+  /** A click that leaves focus on the box, as a browser that doesn't focus buttons does. */
+  function clickBigPlay() {
+    player().focus()
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }))
+  }
+
+  /** `play()` that settles as told, and leaves the element paused unless told otherwise. */
+  function nextPlay(result: Promise<void>) {
+    vi.mocked(HTMLMediaElement.prototype.play).mockImplementationOnce(() => result)
+  }
+
+  /** The clip starts with no click, once focus has left the player. */
+  function startByItself(video: HTMLVideoElement) {
+    act(() => {
+      ;(document.activeElement as HTMLElement | null)?.blur()
+    })
+    media.paused = false
+    emit(video, 'play')
+  }
+
+  it.each(['NotAllowedError', 'AbortError'])(
+    'takes no focus at a later start after play() rejects with %s',
+    async (name) => {
+      const { video } = setup()
+      nextPlay(Promise.reject(new DOMException('no', name)))
+      clickBigPlay()
+      await act(async () => {})
+      startByItself(video)
+      expect(document.activeElement).toBe(document.body)
+    },
+  )
+
+  it('keeps the click when an AbortError leaves a newer start under way', async () => {
+    const { video } = setup()
+    nextPlay(Promise.reject(new DOMException('interrupted', 'AbortError')))
+    clickBigPlay()
+    media.paused = false
+    await act(async () => {})
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    emit(video, 'play')
+    expect(document.activeElement).toBe(player())
+  })
+
+  it('takes no focus at a later start after a pause before the start', () => {
+    const { video } = setup()
+    nextPlay(new Promise(() => {}))
+    clickBigPlay()
+    emit(video, 'pause')
+    startByItself(video)
+    expect(document.activeElement).toBe(document.body)
+  })
+
+  it('takes no focus at a later start after the message covered the player', () => {
+    nextPlay(new Promise(() => {}))
+    const view = render(<VideoPlayer label="Waterfall" src="clip.webm" />)
+    clickBigPlay()
+    view.rerender(<VideoPlayer label="Waterfall" src="clip.webm" unavailable />)
+    view.rerender(<VideoPlayer label="Waterfall" src="clip.webm" />)
+    startByItself(view.container.querySelector('video')!)
+    expect(document.activeElement).toBe(document.body)
+  })
+
+  it('takes no focus at a later start after the page was hidden', async () => {
+    nextPlay(new Promise(() => {}))
+    const page = (mode: 'hidden' | 'visible') => (
+      <Activity mode={mode}>
+        <VideoPlayer label="Waterfall" src="clip.webm" />
+      </Activity>
+    )
+    const view = render(page('visible'))
+    await act(async () => {})
+    clickBigPlay()
+    view.rerender(page('hidden'))
+    view.rerender(page('visible'))
+    await act(async () => {})
+    startByItself(view.container.querySelector('video')!)
+    expect(document.activeElement).toBe(document.body)
+  })
+})
+
 describe('before the controls have loaded', () => {
   async function fresh() {
     vi.resetModules()
@@ -2826,6 +2915,16 @@ describe('before the controls have loaded', () => {
       await player.loadVideoControls()
     })
     expect(document.activeElement).toBe(view.getByRole('button', { name: 'Pause' }))
+  })
+
+  it('leaves focus on the page after a click that did not focus the button', async () => {
+    const player = await fresh()
+    const view = render(<player.VideoPlayer label="Waterfall" src="clip.webm" />)
+    fireEvent.click(view.getByRole('button', { name: 'Play' }))
+    await act(async () => {
+      await player.loadVideoControls()
+    })
+    expect(document.activeElement).toBe(document.body)
   })
 
   it('leaves focus where the reader moved it', async () => {

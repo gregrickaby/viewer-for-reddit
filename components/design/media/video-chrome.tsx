@@ -156,7 +156,7 @@ function useTouchOnly(): boolean {
   )
 }
 
-/** Focus inside the box that came from the keyboard, not from a click, which leaves none to keep. */
+/** Focus inside the box that came from the keyboard, not from a click. */
 function hasKeyboardFocus(box: HTMLElement | null): boolean {
   const active = document.activeElement
   return !!box && !!active && box.contains(active) && active.matches(':focus-visible')
@@ -271,6 +271,8 @@ export function VideoChrome({
   const errorBox = useRef<HTMLDivElement | null>(null)
   const refocus = useRef(false)
   const refocusRoot = useRef(false)
+  // The big button was clicked, and the start that takes it away is still to come.
+  const bigPlayClicked = useRef(false)
   const recovery = useVideoRecovery({
     onChange: sync,
     onFail: resetControls,
@@ -366,6 +368,7 @@ export function VideoChrome({
       adjusting.current = false
       menuOpen.current = false
       dismissPress.current = null
+      bigPlayClicked.current = false
       setIdle(true)
       setVolumeOpen(false)
       setSettingsOpen(false)
@@ -387,6 +390,7 @@ export function VideoChrome({
 
   // The message holds the focus the controls had, so the keys still work, and F can leave fullscreen.
   useEffect(() => {
+    if (failure) bigPlayClicked.current = false
     if (failure && refocus.current) {
       refocus.current = false
       errorBox.current?.focus({ preventScroll: true })
@@ -407,15 +411,23 @@ export function VideoChrome({
     [],
   )
 
-  // Focus follows the play control: from the shell's button, or the big one, to the one that
-  // replaces it, unless the reader has gone elsewhere.
+  // Focus follows the play control, unless the reader has gone elsewhere. Keyboard focus, and focus
+  // on the shell's button, go to the button that replaces it. A click on the big button goes to
+  // the box, which hears the keys and shows no ring.
   useEffect(() => {
-    if (!restoreFocus.current && !handoffRef.current) return
+    const toButton = restoreFocus.current || handoffRef.current
+    const toBox = started && bigPlayClicked.current
+    if (!toButton && !toBox) return
+    bigPlayClicked.current = false
     restoreFocus.current = false
     handoffRef.current = false
     const active = document.activeElement
     if (active && active !== document.body && !rootRef.current?.contains(active)) return
-    rootRef.current?.querySelector<HTMLElement>('[data-play], [aria-label="Play"]')?.focus()
+    if (toButton) {
+      rootRef.current?.querySelector<HTMLElement>('[data-play], [aria-label="Play"]')?.focus()
+    } else {
+      rootRef.current?.focus({ preventScroll: true })
+    }
   }, [started, handoffRef, rootRef])
 
   useEffect(() => {
@@ -576,6 +588,8 @@ export function VideoChrome({
       // A source that failed leaves `play()` waiting forever: load it again, so it fails again.
       if (!ownsReload && element.networkState === NETWORK_NO_SOURCE) element.load()
       Promise.resolve(element.play()).catch((error: unknown) => {
+        // A newer start leaves the element playing, and keeps its click.
+        if (element.paused) bigPlayClicked.current = false
         if (error instanceof DOMException && error.name === 'AbortError') return
         element.pause()
         sync()
@@ -753,6 +767,7 @@ export function VideoChrome({
           sync()
         },
         onPause: () => {
+          bigPlayClicked.current = false
           dataArrived()
           recovery.onPause()
           sync()
@@ -817,7 +832,12 @@ export function VideoChrome({
             }}
             onFullscreenToggle={toggleFullscreen}
             onMuteToggle={() => applySound(toggleSound(sound))}
-            onPlayToggle={togglePlay}
+            onPlayToggle={() => {
+              // Before the first play the only button is the big one. Set first: `play` can fire
+              // at once.
+              if (!started) bigPlayClicked.current = true
+              togglePlay()
+            }}
             onQualityChange={onQualityChange}
             onSeek={seek}
             onSeekDrag={(active) => {
