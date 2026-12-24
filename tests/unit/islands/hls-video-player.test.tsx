@@ -933,8 +933,11 @@ async function ready(videos: HTMLVideoElement[]) {
   return streams
 }
 
-const set = (video: HTMLVideoElement, name: 'ended' | 'paused' | 'readyState', value: unknown) =>
-  Object.defineProperty(video, name, { configurable: true, value })
+const set = (
+  video: HTMLVideoElement,
+  name: 'duration' | 'ended' | 'paused' | 'readyState',
+  value: unknown,
+) => Object.defineProperty(video, name, { configurable: true, value })
 
 describe('a video that moves between a feed and its post', () => {
   async function feedPage(props: Parameters<typeof FeedAndPost>[0] = {}) {
@@ -1668,6 +1671,65 @@ describe('a place across pages and posts', () => {
     const post = videoAt(view.container, 'post')
     await stream(post)
     expect(post.currentTime).toBe(0)
+  })
+
+  /** The feed's video at 25s, paused while its lost stream is rebuilt. */
+  async function pausedRebuild() {
+    const view = render(<Site />)
+    const feed = videoAt(view.container, 'feed')
+    await stream(feed)
+    act(() => {
+      set(feed, 'duration', 120)
+      feed.dispatchEvent(new Event('durationchange'))
+    })
+    fireEvent.click(view.getByRole('button', { name: 'Play' }))
+    act(() => {
+      set(feed, 'paused', true)
+      set(feed, 'readyState', 4)
+      feed.currentTime = 25
+    })
+    const lose = () =>
+      act(() =>
+        instances.at(-1)!.handlers.hlsError!(
+          'hlsError',
+          fatal('networkError', 'manifestLoadError'),
+        ),
+      )
+    lose()
+    await vi.waitFor(() => expect(feed.getAttribute('src')).toBe(MP4))
+    await act(async () => {
+      window.dispatchEvent(new Event('online'))
+    })
+    await vi.waitFor(() => expect(instances).toHaveLength(2))
+    set(feed, 'readyState', 0)
+    return { ...view, feed, lose }
+  }
+
+  it.each([false, true])(
+    'moves the rebuilt clip to 10 with the Seek slider (manifest parsed first: %s)',
+    async (parsedFirst) => {
+      const view = await pausedRebuild()
+      const rebuilt = () => instances.at(-1)!
+      if (parsedFirst) {
+        act(() => rebuilt().handlers.hlsManifestParsed!('hlsManifestParsed'))
+      }
+      fireEvent.change(view.getByRole('slider', { name: 'Seek' }), { target: { value: '10' } })
+      if (!parsedFirst) {
+        act(() => rebuilt().handlers.hlsManifestParsed!('hlsManifestParsed'))
+      }
+      fireEvent.click(view.getByRole('button', { name: 'Play' }))
+      expect(rebuilt().startLoad).toHaveBeenLastCalledWith(10)
+      expect(view.feed.currentTime).toBe(10)
+    },
+  )
+
+  it('plays the MP4 from 0:00 after 0 during the rebuild', async () => {
+    const view = await pausedRebuild()
+    fireEvent.keyDown(view.feed.closest<HTMLElement>('[role="group"]')!, { key: '0' })
+    view.lose()
+    await vi.waitFor(() => expect(view.feed.getAttribute('src')).toBe(MP4))
+    fireEvent.click(view.getByRole('button', { name: 'Play' }))
+    expect(view.feed.currentTime).toBe(0)
   })
 
   it('stays at 0:00 after a comment in the post of an untouched copy, another page and Back', async () => {

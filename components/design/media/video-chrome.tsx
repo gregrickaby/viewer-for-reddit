@@ -214,6 +214,8 @@ interface VideoChromeProps {
   handlersRef: RefObject<PlayerHandlers | null>
   initialMuted: boolean
   loop?: boolean
+  /** The viewer moved the video, with a key or the slider, to this time. */
+  onMove?: (seconds: number) => void
   onQualityChange?: (quality: string | null) => void
   onRetry?: () => void
   ownsReload: boolean
@@ -237,6 +239,7 @@ export function VideoChrome({
   handlersRef,
   initialMuted,
   loop,
+  onMove,
   onQualityChange,
   onRetry,
   ownsReload,
@@ -675,6 +678,7 @@ export function VideoChrome({
   function moveTo(seconds: number) {
     const element = videoRef.current
     if (!element) return
+    onMove?.(seconds)
     if (recovery.active()) {
       recovery.seek(seconds, !loop && duration > 0 && seconds >= duration)
       return

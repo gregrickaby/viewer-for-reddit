@@ -1495,6 +1495,17 @@ describe('keyboard', () => {
     expect(media.paused).toBe(false)
   })
 
+  it('reports a move with 0 and with the Seek slider', () => {
+    const onMove = vi.fn()
+    const { container, video } = setup({ onMove })
+    startPlaying(video)
+    const group = container.querySelector<HTMLElement>('[role="group"]')!
+    press(group, '0')
+    expect(onMove).toHaveBeenLastCalledWith(0)
+    fireEvent.change(screen.getByRole('slider', { name: 'Seek' }), { target: { value: '12' } })
+    expect(onMove).toHaveBeenLastCalledWith(12)
+  })
+
   it('changes the volume by a tenth of the slider, and keeps it between 0 and 1', () => {
     const { group } = playing()
     media.volume = 0.25
