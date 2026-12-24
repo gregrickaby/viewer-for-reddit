@@ -225,7 +225,9 @@ describe('a paused video sent back to 0:00 while its lost stream rebuilds', () =
   it('plays from 0:00 when the Seek slider is moved to 0 after ready', async () => {
     const { view, video, rebuilt } = await rebuilding()
     act(() => rebuilt.handlers.hlsManifestParsed!('hlsManifestParsed'))
-    fireEvent.change(view.getByRole('slider', { name: 'Seek' }), { target: { value: '0' } })
+    const slider = view.getByRole('slider', { name: 'Seek' })
+    fireEvent.change(slider, { target: { value: '10' } })
+    fireEvent.change(slider, { target: { value: '0' } })
     pressPlay(view)
     expect(rebuilt.startLoad).toHaveBeenLastCalledWith(-1)
     expect(rebuilt.startLoad).toHaveBeenCalledTimes(1)
