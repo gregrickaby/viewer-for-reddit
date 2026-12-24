@@ -24,8 +24,11 @@ The slot goes first in `<main>`. `PostStack` (`components/islands/post-stack.tsx
 The feed card and the post each have their own player. As a post opens, `components/islands/video-place.ts` reads each feed player's spot, volume, mute and speed, and whether it was playing, before those players pause. The post's player takes them up. As the post closes, the feed's player takes the post's values and stays paused. Videos are matched by the playlist address without its query string, which Reddit signs.
 
 - It is kept in memory only. It's for moving between a page and the post over it, so it needs nothing after a reload, and which videos a reader watched stays out of browser storage and off the server.
-- "Playing" is used once, by the first player that reads it. A player remounted in the post, or a later visit to it, doesn't start playing by itself.
-- A post reached by a shared link isn't over a page, so it neither reads nor saves.
+- "Playing" is used once, by the first player that reads it, and only in the post it was read for. A player remounted in the post, a later visit to it, or another post over it doesn't start playing by itself.
+- A post reached by a shared link starts at 0:00, and its player counts as the page's when another post opens over it.
+- A spot a post left stays when one post replaces another, or the reader goes to another page and comes Back: a player already under a post has nothing new to say.
+- A post opened over a page whose copy of the video is untouched starts at 0:00. The spot is still held, and applies again once that page is left.
+- A page being left holds where its video got to, so a post shown with Back before that page is read again opens there.
 
 ## Consequences
 

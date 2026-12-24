@@ -15,11 +15,21 @@ export interface VideoPlace {
   rate: number
 }
 
-/** Says where a feed player stands, or `null` when nobody has touched it. */
-type Reader = () => VideoPlace | null
+/** A held place, and whether a post left it. */
+interface HeldPlace extends VideoPlace {
+  saved: boolean
+}
 
-const places = new Map<string, VideoPlace>()
+/**
+ * Says where a feed player stands as a post opens: its place, `null` when nobody has touched it,
+ * or `undefined` when a post already covered it, so it has nothing new to say.
+ */
+type Reader = () => VideoPlace | null | undefined
+
+const places = new Map<string, HeldPlace>()
 const readers = new Map<Reader, string>()
+/** Videos nobody has touched on the page this post opened over: they start at 0:00. */
+const untouched = new Set<string>()
 let wasOpen = isPostOpen()
 
 function keyOf(hls: string) {
@@ -35,32 +45,57 @@ function rank({ playing, time }: VideoPlace) {
 watchPostOpen(() => {
   const opened = !wasOpen && isPostOpen()
   wasOpen = isPostOpen()
-  // With no player to read, such as on a page shown again, the post's own places stay.
-  if (!opened || readers.size === 0) return
-  places.clear()
+  if (!wasOpen) return
+  // "Playing" is only for the post it was read for, and another may open over or in place of it.
+  for (const place of places.values()) place.playing = false
+  if (!opened) return
+  const found = new Map<string, VideoPlace | null | undefined>()
   for (const [read, key] of readers) {
     const place = read()
-    const held = places.get(key)
-    if (place && (!held || rank(place) > rank(held))) places.set(key, place)
+    const held = found.get(key)
+    if (place) {
+      if (!held || rank(place) > rank(held)) found.set(key, place)
+    } else if (!held && (place === undefined || !found.has(key))) {
+      found.set(key, place)
+    }
+  }
+  untouched.clear()
+  // A video no player here shows keeps what is held.
+  for (const [key, place] of found) {
+    if (place) places.set(key, { ...place, saved: false })
+    else if (place === null) untouched.add(key)
   }
 })
 
 /** Adds a feed player to those read when a post opens. Returns the function that removes it. */
 export function addPlaceReader(hls: string, read: Reader): () => void {
-  readers.set(read, keyOf(hls))
+  const key = keyOf(hls)
+  readers.set(read, key)
   return () => {
     readers.delete(read)
+    // A page being left holds where its video got to, for a post that opens before it is read.
+    const place = read()
+    if (!place) {
+      // Untouched goes with the last page showing it that way.
+      if (![...readers].some(([other, k]) => k === key && other() === null)) untouched.delete(key)
+      return
+    }
+    untouched.delete(key)
+    // A feed still waiting to take what a post left takes this newer place instead.
+    places.set(key, { ...place, playing: false, saved: !!places.get(key)?.saved })
   }
 }
 
+/** Holds where a post's player left the video. */
 export function savePlace(hls: string, place: VideoPlace) {
-  places.set(keyOf(hls), place)
+  untouched.delete(keyOf(hls))
+  places.set(keyOf(hls), { ...place, saved: true })
 }
 
 /** The video's place. It says "playing" only the first time. */
-export function takePlace(hls: string): VideoPlace | undefined {
+export function takePlace(hls: string): HeldPlace | undefined {
   const place = places.get(keyOf(hls))
-  if (!place) return
+  if (!place || untouched.has(keyOf(hls))) return
   places.set(keyOf(hls), { ...place, playing: false })
   return place
 }

@@ -37,14 +37,14 @@ describe('video places', () => {
     stops.push(addPlaceReader(`${HLS}?a=1`, value))
     expect(value).not.toHaveBeenCalled()
     openPost()
-    expect(takePlace(`${HLS}?a=2`)).toEqual(place({ time: 10 }))
+    expect(takePlace(`${HLS}?a=2`)).toEqual({ ...place({ time: 10 }), saved: false })
   })
 
   it('says "playing" once', () => {
     read(HLS, place({ time: 10, playing: true }))
     openPost()
     expect(takePlace(HLS)?.playing).toBe(true)
-    expect(takePlace(HLS)).toEqual(place({ time: 10 }))
+    expect(takePlace(HLS)).toEqual({ ...place({ time: 10 }), saved: false })
   })
 
   it('prefers the copy that is playing, then the one with a spot', () => {
@@ -68,14 +68,34 @@ describe('video places', () => {
     expect(takePlace(HLS)).toBeUndefined()
   })
 
-  it('forgets an earlier post, unless no player is there to read', () => {
+  it('starts an untouched video at 0:00, and keeps the spot for a later opening', () => {
     savePlace(HLS, place({ time: 10 }))
+    const remove = addPlaceReader(HLS, () => null)
     const first = openPost()
-    expect(takePlace(HLS)?.time).toBe(10)
-    first.unmount()
-    read('https://v.redd.it/y/HLSPlaylist.m3u8', null)
-    openPost()
     expect(takePlace(HLS)).toBeUndefined()
+    first.unmount()
+    remove()
+    openPost()
+    expect(takePlace(HLS)?.time).toBe(10)
+  })
+
+  it('keeps what is held for a covered player, or a video no player shows', () => {
+    const other = 'https://v.redd.it/y/HLSPlaylist.m3u8'
+    savePlace(HLS, place({ time: 10 }))
+    savePlace(other, place({ time: 20 }))
+    stops.push(addPlaceReader(HLS, () => undefined))
+    read(HLS, null)
+    openPost()
+    expect(takePlace(HLS)?.time).toBe(10)
+    expect(takePlace(other)?.time).toBe(20)
+  })
+
+  it('says whether a post saved the place', () => {
+    savePlace(HLS, place({ time: 10 }))
+    expect(takePlace(HLS)?.saved).toBe(true)
+    read(HLS, place({ time: 5 }))
+    openPost()
+    expect(takePlace(HLS)).toEqual({ ...place({ time: 5 }), saved: false })
   })
 
   it('does not read again for a second post on top of the first', () => {

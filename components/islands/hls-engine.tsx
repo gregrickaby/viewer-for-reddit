@@ -3,11 +3,11 @@
 import { use, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { datadogLogs } from '@datadog/browser-logs'
 
-import { RESTORED_VOLUME } from '@/components/design/media/restored-volume'
+import { startingVolumes } from '@/components/design/media/restored-volume'
 
 import type { Stream } from './hls-stream'
 import { claimAudio, registerPlayer } from './player-registry'
-import { InPost, useUnderPost } from './post-open'
+import { InPost, isPostOpen, useUnderPost } from './post-open'
 import { addPlaceReader, savePlace, takePlace, type VideoPlace } from './video-place'
 
 const NATIVE_HLS = 'application/vnd.apple.mpegurl'
@@ -61,6 +61,8 @@ export function HlsEngine({
   const resumeAt = useRef(0)
   const logged = useRef(false)
   const handed = useRef(false)
+  /** A post has covered this page, and this video hasn't taken what the post left. */
+  const covered = useRef(false)
   const inPost = use(InPost)
   const underPost = useUnderPost()
 
@@ -130,17 +132,20 @@ export function HlsEngine({
     video.playbackRate = rate
   }
 
-  // A feed's player says where it stands as a post opens over its page.
-  useEffect(() => {
+  // A feed's player says where it stands as a post opens over its page. A layout effect, so a
+  // page being hidden stops answering before the page shown in its place counts its post.
+  useLayoutEffect(() => {
     const video = videoRef.current
     if (inPost || !video) return
     return addPlaceReader(hls, () => {
+      // Out of reach since a post covered it, so it can't have moved.
+      if (covered.current) return undefined
       const place = placeOf(video)
       const untouched =
         !video.ended &&
         !place.playing &&
         place.time === 0 &&
-        place.volume === RESTORED_VOLUME &&
+        place.volume === startingVolumes.get(video) &&
         !place.muted &&
         place.rate === 1
       return untouched ? null : place
@@ -178,14 +183,19 @@ export function HlsEngine({
 
   // A post opened over the page leaves this video in place, out of reach. Once it closes, the
   // video moves to the spot reached in the post, paused.
-  const wasUnder = useRef(underPost)
   useEffect(() => {
+    if (underPost) {
+      covered.current = true
+      stop()
+      return
+    }
+    // A page shown again can render once before its post counts itself.
+    if (!covered.current || isPostOpen()) return
+    covered.current = false
     const video = videoRef.current
-    const closed = wasUnder.current && !underPost
-    wasUnder.current = underPost
-    if (underPost) stop()
-    const place = closed ? takePlace(hls) : undefined
-    if (!video || !place) return
+    const place = takePlace(hls)
+    // Only what a post left: the reading taken as it opened is this video's own.
+    if (!video || !place?.saved) return
     setSound(video, place)
     resumeAt.current = place.time
     // A source not played yet has no data, and takes the place as where to start.

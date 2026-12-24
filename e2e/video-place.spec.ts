@@ -15,6 +15,9 @@ const PIXEL = Buffer.from(
   'base64',
 )
 
+// The service worker would fetch outside addresses itself, past the routes.
+test.use({ serviceWorkers: 'block' })
+
 /** A file of the clip, or the part of it a media element asks for. */
 function send(route: Route, file: string) {
   const body = readFileSync(path.join(process.cwd(), 'e2e/clip', file))
@@ -152,8 +155,7 @@ const inputs = {
 
 for (const [input, options] of Object.entries(inputs)) {
   test.describe(`a video's place with ${input}`, () => {
-    // The service worker would fetch outside addresses itself, past the routes.
-    test.use({ ...options, serviceWorkers: 'block' })
+    test.use(options)
 
     for (const [name, feed] of Object.entries(feeds)) {
       test(`carries between ${name} and its post @webkit`, async ({ signedIn: page }) => {
@@ -166,3 +168,37 @@ for (const [input, options] of Object.entries(inputs)) {
     })
   })
 }
+
+test('a spot reached in a post lasts through another page and Back @webkit', async ({
+  signedIn: page,
+}) => {
+  await serve(page, false)
+  await page.goto('/home')
+  const card = page.locator('main article', { hasText: TITLE }).first()
+  const feed = card.locator('video')
+  await card.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+  await card.getByRole('button', { name: 'Play' }).first().click()
+  await expect.poll(async () => (await stateOf(feed)).time).toBeGreaterThan(0.2)
+
+  await card.locator('h2 a').click()
+  const stack = page.locator('[data-post-stack]')
+  const post = stack.locator('video')
+  await expect.poll(async () => (await stateOf(post)).paused).toBe(false)
+  await stack.getByRole('slider', { name: 'Seek' }).fill('25')
+  await stack.getByRole('button', { name: 'Mute' }).press('Enter')
+
+  // The community page shows the same video, untouched.
+  await stack.getByRole('link', { name: 'r/interestingasfuck' }).first().click()
+  await page.waitForURL(/\/r\/interestingasfuck$/)
+  await expect(stack).toHaveCount(0)
+  await expect(page.locator('main article', { hasText: TITLE }).first()).toBeVisible()
+  await page.goBack()
+  await page.waitForURL(/\/comments\//)
+  await expect.poll(async () => (await stateOf(post)).time).toBeGreaterThanOrEqual(24.5)
+  expect((await stateOf(post)).muted).toBe(true)
+
+  await page.goBack()
+  await expect(stack).toHaveCount(0)
+  await expect.poll(async () => (await stateOf(feed)).time).toBeGreaterThanOrEqual(24.5)
+  expect(await stateOf(feed)).toMatchObject({ muted: true, paused: true })
+})

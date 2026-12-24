@@ -10,7 +10,7 @@ import {
 } from 'react'
 
 import { lazyPart, useLazyPart } from '@/components/design/media/lazy-part'
-import { RESTORED_VOLUME } from '@/components/design/media/restored-volume'
+import { RESTORED_VOLUME, startingVolumes } from '@/components/design/media/restored-volume'
 import type { PlayerHandlers } from '@/components/design/media/video-chrome'
 import { Icon } from '@/components/design/ui/icon'
 
@@ -105,6 +105,7 @@ export function VideoPlayer({
     if (!element || soundStarted.current) return
     soundStarted.current = true
     element.volume = RESTORED_VOLUME
+    startingVolumes.set(element, element.volume)
     element.muted = initialMuted
   }, [initialMuted])
 

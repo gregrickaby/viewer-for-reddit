@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { Activity } from 'react'
+import { Activity, useState } from 'react'
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import { renderToString } from 'react-dom/server'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -1131,4 +1131,294 @@ describe('a video that moves between a feed and its post', () => {
     view.rerender(tree(false))
     expect(feed!.currentTime).toBe(seconds)
   })
+})
+
+/** A player on a screen, marked so a test can find it. */
+function Card({ at, hls = HLS }: { at: string; hls?: string }) {
+  return (
+    <div data-at={at}>
+      <HlsVideoPlayer gate={false} hls={hls} label={at} mp4Fallback={MP4} preload="metadata" />
+    </div>
+  )
+}
+
+/** As `PostStack` is: the component that counts the post holds `InPost`, and comes before the page. */
+function Stack({ hls }: { hls?: string }) {
+  useMarkPostOpen()
+  return (
+    <InPost value>
+      <Card at="post" hls={hls} />
+    </InPost>
+  )
+}
+
+/** A feed with a post over it, and another page the reader can go to and come Back from. */
+function App({
+  away = false,
+  other,
+  path = 'a',
+  post,
+}: {
+  away?: boolean
+  other?: string
+  path?: string
+  post?: string | null
+}) {
+  return (
+    <>
+      <Activity mode={away ? 'hidden' : 'visible'}>
+        {/* The stack leaves as the path changes, hidden page or not. */}
+        {post !== null && !away ? <Stack hls={post} key={path} /> : null}
+        <Card at="feed" />
+      </Activity>
+      {other ? (
+        <Activity mode={away ? 'visible' : 'hidden'}>
+          <Card at="other" hls={other} />
+        </Activity>
+      ) : null}
+    </>
+  )
+}
+
+const videoAt = (container: HTMLElement, at: string) =>
+  container.querySelector<HTMLVideoElement>(`[data-at="${at}"] video`)!
+
+describe('a place that outlasts its post', () => {
+  /** The feed at 10s, and the post open over it at 25s with its own sound and speed. */
+  async function watched() {
+    const view = render(<App post={null} />)
+    const feed = videoAt(view.container, 'feed')
+    await ready([feed])
+    feed.currentTime = 10
+    view.rerender(<App />)
+    const post = videoAt(view.container, 'post')
+    await ready([post])
+    post.currentTime = 25
+    Object.assign(post, { volume: 0.6, muted: true, defaultPlaybackRate: 1.5, playbackRate: 1.5 })
+    return { ...view, feed }
+  }
+
+  it('carries on when one post replaces another at once', async () => {
+    const view = await watched()
+    view.rerender(<App path="b" />)
+    const post = videoAt(view.container, 'post')
+    await ready([post])
+    expect(post.currentTime).toBe(25)
+
+    view.rerender(<App path="b" post={null} />)
+    expect(view.feed.currentTime).toBe(25)
+  })
+
+  it.each([
+    ['another video', 'https://v.redd.it/y/HLSPlaylist.m3u8'],
+    ['the same video, untouched', HLS],
+  ])('carries on after Back from a page showing %s', async (_, other) => {
+    const view = await watched()
+    view.rerender(<App away other={other} />)
+    view.rerender(<App other={other} />)
+    const post = videoAt(view.container, 'post')
+    await ready([post])
+    expect(post.currentTime).toBe(25)
+    expect([post.volume, post.muted, post.playbackRate]).toEqual([0.6, true, 1.5])
+
+    view.rerender(<App other={other} post={null} />)
+    // Hidden, the feed's video lost its source: it takes the spot as the stream comes back.
+    await ready([view.feed])
+    expect(view.feed.currentTime).toBe(25)
+  })
+
+  it('leaves an ended video at its end as a post without it opens and closes', async () => {
+    const view = render(<App post={null} />)
+    const feed = videoAt(view.container, 'feed')
+    await ready([feed])
+    feed.currentTime = 120
+    set(feed, 'ended', true)
+    view.rerender(<App post="https://v.redd.it/y/HLSPlaylist.m3u8" />)
+    view.rerender(<App post={null} />)
+    expect(feed.currentTime).toBe(120)
+  })
+})
+
+const T = 'https://v.redd.it/t/HLSPlaylist.m3u8'
+
+/** Home and a community page listing the same video, each kept while hidden, under the posts. */
+function Site({
+  page = 'home',
+  posts = [],
+}: {
+  /** `loading` is a page on its way: it arrives after the post before it has left. */
+  page?: 'home' | 'loading' | 'community'
+  posts?: string[]
+}) {
+  const [visited, setVisited] = useState(page === 'community')
+  if (page === 'community' && !visited) setVisited(true)
+  return (
+    <>
+      {posts.map((hls) => (
+        <Stack hls={hls} key={hls} />
+      ))}
+      <Activity mode={page === 'home' ? 'visible' : 'hidden'}>
+        <Card at="feed" />
+      </Activity>
+      {visited ? (
+        <Activity mode={page === 'community' ? 'visible' : 'hidden'}>
+          <Card at="community" />
+        </Activity>
+      ) : null}
+    </>
+  )
+}
+
+describe('a place across pages and posts', () => {
+  /** Home's video at 10s, and its post open over it, watched to 25s. */
+  async function watched(strict = false) {
+    const view = render(<Site />, { reactStrictMode: strict })
+    const feed = videoAt(view.container, 'feed')
+    await stream(feed)
+    feed.currentTime = 10
+    view.rerender(<Site posts={[HLS]} />)
+    const post = videoAt(view.container, 'post')
+    await stream(post)
+    post.currentTime = 25
+    return { ...view, feed }
+  }
+
+  /** As `ready`, for a render where Strict Mode may make more than one instance. */
+  async function stream(video: HTMLVideoElement) {
+    const before = instances.length
+    approach(video.parentElement!)
+    await vi.waitFor(() => expect(instances.length).toBeGreaterThan(before))
+    act(() => instances.at(-1)!.handlers.hlsManifestParsed!('hlsManifestParsed'))
+  }
+
+  it('keeps a post spot past a community page where another post opens', async () => {
+    const view = await watched()
+    view.rerender(<Site page="loading" />)
+    view.rerender(<Site page="community" />)
+    const untouched = videoAt(view.container, 'community')
+    await stream(untouched)
+    view.rerender(<Site page="community" posts={[T]} />)
+    view.rerender(<Site page="community" />)
+    expect(untouched.currentTime).toBe(0)
+
+    view.rerender(<Site posts={[HLS]} />)
+    const post = videoAt(view.container, 'post')
+    await stream(post)
+    expect(post.currentTime).toBe(25)
+
+    view.rerender(<Site />)
+    await stream(view.feed)
+    expect(view.feed.currentTime).toBe(25)
+  })
+
+  it('starts at 0:00 in a post opened from an untouched copy', async () => {
+    const view = await watched()
+    view.rerender(<Site page="loading" />)
+    view.rerender(<Site page="community" />)
+    await stream(videoAt(view.container, 'community'))
+    view.rerender(<Site page="community" posts={[HLS]} />)
+    const post = videoAt(view.container, 'post')
+    await stream(post)
+    expect(post.currentTime).toBe(0)
+  })
+
+  it.each([
+    ['replaces it', [[HLS]]],
+    ['opens before it leaves', [[T, HLS], [HLS]]],
+  ])('does not start by itself in a post that %s', async (_, steps) => {
+    const view = render(<Site />)
+    const feed = videoAt(view.container, 'feed')
+    await stream(feed)
+    feed.currentTime = 10
+    set(feed, 'paused', false)
+    view.rerender(<Site posts={[T]} />)
+    set(feed, 'paused', true)
+    play.mockClear()
+    for (const posts of steps) view.rerender(<Site posts={posts} />)
+    const post = [...view.container.querySelectorAll<HTMLVideoElement>('[data-at="post"] video')]
+    await stream(post.at(-1)!)
+    expect(post.at(-1)!.currentTime).toBe(10)
+    expect(play).not.toHaveBeenCalled()
+  })
+
+  it('gives Home the post spot after another post opens over the untouched copy', async () => {
+    const view = await watched()
+    view.rerender(<Site page="loading" />)
+    view.rerender(<Site page="community" />)
+    await stream(videoAt(view.container, 'community'))
+    view.rerender(<Site page="community" posts={[T]} />)
+
+    play.mockClear()
+    view.rerender(<Site />)
+    await stream(view.feed)
+    expect(view.feed.currentTime).toBe(25)
+    expect(play).not.toHaveBeenCalled()
+  })
+
+  it('tells an untouched video from a touched one where the volume cannot be written', async () => {
+    // As iOS Safari: a write to `volume` is dropped, and it always reads 1.
+    const spies = [
+      vi.spyOn(HTMLMediaElement.prototype, 'volume', 'get').mockReturnValue(1),
+      vi.spyOn(HTMLMediaElement.prototype, 'volume', 'set').mockImplementation(() => {}),
+    ]
+    try {
+      const view = await watched()
+      view.rerender(<Site page="loading" />)
+      view.rerender(<Site page="community" />)
+      await stream(videoAt(view.container, 'community'))
+
+      view.rerender(<Site posts={[HLS]} />)
+      const post = videoAt(view.container, 'post')
+      await stream(post)
+      expect(post.currentTime).toBe(25)
+
+      play.mockClear()
+      view.rerender(<Site />)
+      await stream(view.feed)
+      expect(view.feed.currentTime).toBe(25)
+      expect(play).not.toHaveBeenCalled()
+    } finally {
+      spies.forEach((spy) => spy.mockRestore())
+    }
+  })
+
+  it('counts a volume the reader changed as touched', async () => {
+    const view = render(<Site />)
+    const feed = videoAt(view.container, 'feed')
+    await stream(feed)
+    feed.volume = 0.6
+    view.rerender(<Site posts={[HLS]} />)
+    expect(videoAt(view.container, 'post').volume).toBe(0.6)
+  })
+
+  it('gives Home the post spot when the page between was drawn as the post left', async () => {
+    const view = await watched()
+    view.rerender(<Site page="community" />)
+    view.rerender(<Site />)
+    await stream(view.feed)
+    expect(view.feed.currentTime).toBe(25)
+  })
+
+  it.each([false, true])(
+    'takes a newer spot from a page left before Back (Strict Mode: %s)',
+    async (strict) => {
+      const view = await watched(strict)
+      view.rerender(<Site page="loading" />)
+      view.rerender(<Site page="community" />)
+      view.rerender(<Site />)
+      await stream(view.feed)
+      expect(view.feed.currentTime).toBe(25)
+      view.feed.currentTime = 40
+      view.rerender(<Site page="community" />)
+
+      view.rerender(<Site posts={[HLS]} />)
+      const post = videoAt(view.container, 'post')
+      await stream(post)
+      expect(post.currentTime).toBe(40)
+
+      view.rerender(<Site />)
+      await stream(view.feed)
+      expect(view.feed.currentTime).toBe(40)
+    },
+  )
 })
