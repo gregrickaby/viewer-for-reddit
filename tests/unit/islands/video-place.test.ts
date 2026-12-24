@@ -148,6 +148,14 @@ describe('video places', () => {
     expect(takePlace(HLS)?.time).toBe(25)
   })
 
+  it('keeps the held spot where another copy says otherwise after an untouched one', () => {
+    savePlace(HLS, place({ time: 25 }))
+    openPost()
+    read(HLS, null, true)
+    read(HLS, undefined, true)
+    expect(takePlace(HLS)?.time).toBe(25)
+  })
+
   it('writes nothing from a reader added while a post is open', () => {
     savePlace(HLS, place({ time: 25 }))
     openPost()

@@ -1601,4 +1601,29 @@ describe('a place across pages and posts', () => {
       expect(post.currentTime).toBe(25)
     },
   )
+
+  it('keeps the post spot past a copy a comment draws anew under another post', async () => {
+    const view = await atUntouchedCopy()
+    view.rerender(<Site page="community" posts={[HLS]} />)
+    const post = videoAt(view.container, 'post')
+    await stream(post)
+    post.currentTime = 25
+    view.rerender(<Site page="community" posts={[T]} />)
+    view.rerender(<Site page="community" posts={[T]} refresh="?c=1" />)
+    view.rerender(<Site page="community" posts={[HLS]} refresh="?c=1" />)
+    const again = videoAt(view.container, 'post')
+    await stream(again)
+    expect(again.currentTime).toBe(25)
+  })
+
+  it('keeps a feed spot past a comment that draws its page anew under another post', async () => {
+    const view = await atUntouchedCopy()
+    videoAt(view.container, 'community').currentTime = 10
+    view.rerender(<Site page="community" posts={[T]} />)
+    view.rerender(<Site page="community" posts={[T]} refresh="?c=1" />)
+    view.rerender(<Site page="community" posts={[HLS]} refresh="?c=1" />)
+    const post = videoAt(view.container, 'post')
+    await stream(post)
+    expect(post.currentTime).toBe(10)
+  })
 })

@@ -22,9 +22,10 @@ interface HeldPlace extends VideoPlace {
 
 /**
  * Says where a feed player stands as a post opens: its place, `null` when nobody has touched it,
- * or `undefined` when a post already covered it and there is nothing new to say.
+ * or `undefined` when a post already covered it and there is nothing new to say. `opening` says a
+ * post is opening over its page.
  */
-type Reader = () => VideoPlace | null | undefined
+type Reader = (opening?: boolean) => VideoPlace | null | undefined
 
 const places = new Map<string, HeldPlace>()
 const readers = new Map<Reader, string>()
@@ -66,7 +67,7 @@ watchPostOpen(() => {
   if (!opened) return
   const found = new Map<string, VideoPlace | null | undefined>()
   for (const [read, key] of readers) {
-    const place = read()
+    const place = read(true)
     const held = found.get(key)
     if (place) {
       if (!held || rank(place) > rank(held)) found.set(key, place)
@@ -90,12 +91,10 @@ export function addPlaceReader(hls: string, read: Reader, covered = false): () =
   const key = keyOf(hls)
   readers.set(read, key)
   // A page shown again under a post was not asked as the post opened.
-  if (
-    covered &&
-    isPostOpen() &&
-    [...readers].every(([other, at]) => at !== key || other() === null)
-  ) {
-    untouched.add(key)
+  if (covered && isPostOpen()) {
+    // Whichever copy is added first, one with a newer spot to keep has the last word.
+    if ([...readers].every(([other, at]) => at !== key || other() === null)) untouched.add(key)
+    else untouched.delete(key)
   }
   return () => {
     readers.delete(read)

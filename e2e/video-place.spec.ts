@@ -205,3 +205,64 @@ test('a spot reached in a post lasts through another page and Back @webkit', asy
   await expect.poll(async () => (await stateOf(feed)).time).toBeGreaterThanOrEqual(24.5)
   expect(await stateOf(feed)).toMatchObject({ muted: true, paused: true })
 })
+
+test('an untouched copy stays at 0:00 in its post through a profile and Back @webkit', async ({
+  signedIn: page,
+}) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(`${message.text()} ${message.location().url}`)
+  })
+  await serve(page, false)
+  await page.goto('/home')
+  const card = page.locator('main article', { hasText: TITLE }).first()
+  const feed = card.locator('video')
+  await card.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+  await card.getByRole('button', { name: 'Play' }).first().click()
+  await expect.poll(async () => (await stateOf(feed)).time).toBeGreaterThan(0.2)
+  await card.getByRole('slider', { name: 'Seek' }).fill('10')
+
+  await card.locator('h2 a').click()
+  const stack = page.locator('[data-post-stack]')
+  const post = stack.locator('video')
+  await expect.poll(async () => (await stateOf(post)).paused).toBe(false)
+  await stack.getByRole('slider', { name: 'Seek' }).fill('25')
+  await stack.getByRole('button', { name: 'Mute' }).press('Enter')
+  await stack.getByRole('button', { name: 'Settings' }).press('Enter')
+  await stack.getByRole('menuitem', { name: /Playback speed/ }).press('Enter')
+  await stack.getByRole('menuitemradio', { name: '1.5x' }).press('Enter')
+  await expect.poll(async () => (await stateOf(post)).time).toBeGreaterThanOrEqual(25)
+  expect(await stateOf(post)).toMatchObject({ muted: true, rate: 1.5 })
+
+  /** The video once its stream is attached, and has had time to move to a held spot. */
+  const settled = async (video: Locator) => {
+    await video.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+    await expect.poll(() => video.getAttribute('src')).not.toBeNull()
+    await page.waitForTimeout(500)
+    return stateOf(video)
+  }
+  const untouched = { muted: false, paused: true, rate: 1, time: 0 }
+
+  // By links only: a load would forget every video's place.
+  await stack.getByRole('link', { name: 'r/interestingasfuck' }).first().click()
+  await page.waitForURL(/\/r\/interestingasfuck$/)
+  await expect(stack).toHaveCount(0)
+  expect(await settled(feed.last())).toMatchObject(untouched)
+  await card.locator('h2 a').click()
+  expect(await settled(post)).toMatchObject(untouched)
+
+  await stack.locator('a[href^="/user/"]').first().click()
+  await page.waitForURL(/\/user\//)
+  await expect(stack).toHaveCount(0)
+  await page.goBack()
+  await page.waitForURL(/\/comments\//)
+  expect(await settled(post)).toMatchObject(untouched)
+
+  await page.goBack()
+  await page.waitForURL(/\/r\/interestingasfuck$/)
+  await expect(stack).toHaveCount(0)
+  expect(await settled(card.locator('video'))).toMatchObject(untouched)
+
+  expect(errors).toEqual([])
+})

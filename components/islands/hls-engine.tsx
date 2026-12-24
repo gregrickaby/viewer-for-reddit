@@ -72,6 +72,8 @@ export function HlsEngine({
   const took = useRef(false)
   /** When a post covered this page, until this video has taken what was written since. */
   const covered = useRef<number>(null)
+  /** Nobody had touched it as a post opened over its page, so it can say so while covered. */
+  const vouches = useRef(false)
   const inPost = use(InPost)
   const underPost = useUnderPost()
 
@@ -158,14 +160,16 @@ export function HlsEngine({
   useLayoutEffect(() => {
     const video = videoRef.current
     if (inPost || !video) return
-    const read = () => {
+    const read = (opening?: boolean) => {
       const place = placeOf(video)
       const untouched = isUntouched(video, place)
-      // Out of reach since a post covered it, so it can't have moved. An untouched copy still
-      // starts a post at 0:00, unless a spot was written after it was covered.
+      // Out of reach since a post covered it, so it can't have moved. One untouched then still
+      // starts a post at 0:00, unless a spot was written after it was covered. One first drawn
+      // under a post can't tell.
       if (covered.current !== null) {
-        return untouched && heldStamp(hls) <= covered.current ? null : undefined
+        return vouches.current && untouched && heldStamp(hls) <= covered.current ? null : undefined
       }
+      if (opening) vouches.current = untouched
       return untouched ? null : place
     }
     return addPlaceReader(hls, read, covered.current !== null)
@@ -215,6 +219,7 @@ export function HlsEngine({
     const since = covered.current
     if (since === null || isPostOpen()) return
     covered.current = null
+    vouches.current = false
     const video = videoRef.current
     const place = takePlace(hls, since)
     if (!video || !place) return
