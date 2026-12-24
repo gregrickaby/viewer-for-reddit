@@ -1246,12 +1246,15 @@ function Site({
   page = 'home',
   posts = [],
   refresh = '',
+  drawn = '',
 }: {
   /** `loading` is a page on its way: it arrives after the post before it has left. */
   page?: 'home' | 'loading' | 'community'
   posts?: string[]
   /** As `refresh()` after a comment: the community page and the post draw their players anew. */
   refresh?: string
+  /** Home draws its player anew. */
+  drawn?: string
 }) {
   const [visited, setVisited] = useState(page === 'community')
   if (page === 'community' && !visited) setVisited(true)
@@ -1261,7 +1264,7 @@ function Site({
         <Stack hls={hls} key={hls} refresh={refresh} />
       ))}
       <Activity mode={page === 'home' ? 'visible' : 'hidden'}>
-        <Card at="feed" />
+        <Card at="feed" key={drawn} />
       </Activity>
       {visited ? (
         <Activity mode={page === 'community' ? 'visible' : 'hidden'}>
@@ -1586,4 +1589,141 @@ describe('a place across pages and posts', () => {
       expect(view.feed.currentTime).toBe(40)
     },
   )
+
+  it.each([false, true])(
+    'keeps the post spot after Back to the post over a Home drawn anew (Strict Mode: %s)',
+    async (strict) => {
+      const view = await watched(strict)
+      view.rerender(<Site page="loading" />)
+      view.rerender(<Site drawn="again" posts={[HLS]} />)
+      const post = videoAt(view.container, 'post')
+      await stream(post)
+      expect(post.currentTime).toBe(25)
+    },
+  )
+
+  it('keeps the post spot past a copy a comment draws anew under another post', async () => {
+    const view = await atUntouchedCopy()
+    view.rerender(<Site page="community" posts={[HLS]} />)
+    const post = videoAt(view.container, 'post')
+    await stream(post)
+    post.currentTime = 25
+    view.rerender(<Site page="community" posts={[T]} />)
+    view.rerender(<Site page="community" posts={[T]} refresh="?c=1" />)
+    view.rerender(<Site page="community" posts={[HLS]} refresh="?c=1" />)
+    const again = videoAt(view.container, 'post')
+    await stream(again)
+    expect(again.currentTime).toBe(25)
+  })
+
+  it('keeps a feed spot past a comment that draws its page anew under another post', async () => {
+    const view = await atUntouchedCopy()
+    videoAt(view.container, 'community').currentTime = 10
+    view.rerender(<Site page="community" posts={[T]} />)
+    view.rerender(<Site page="community" posts={[T]} refresh="?c=1" />)
+    view.rerender(<Site page="community" posts={[HLS]} refresh="?c=1" />)
+    const post = videoAt(view.container, 'post')
+    await stream(post)
+    expect(post.currentTime).toBe(10)
+  })
+
+  /** The feed's video: lost at 25s, sent to 0:00 on the MP4, its stream then being rebuilt. */
+  async function rebuilding() {
+    const view = render(<Site />)
+    const feed = videoAt(view.container, 'feed')
+    await stream(feed)
+    // Its own volume, so that a post takes its place.
+    feed.volume = 0.6
+    feed.currentTime = 25
+    const lose = () =>
+      act(() =>
+        instances.at(-1)!.handlers.hlsError!(
+          'hlsError',
+          fatal('networkError', 'manifestLoadError'),
+        ),
+      )
+    lose()
+    expect(feed.currentTime).toBe(25)
+    set(feed, 'readyState', 4)
+    feed.currentTime = 0
+    await act(async () => {
+      window.dispatchEvent(new Event('online'))
+    })
+    await vi.waitFor(() => expect(instances).toHaveLength(2))
+    // A source just set has no data yet.
+    set(feed, 'readyState', 0)
+    return { ...view, feed, lose }
+  }
+
+  it('stays at 0:00 on the MP4 when the rebuilt playlist fails too', async () => {
+    const view = await rebuilding()
+    view.lose()
+    expect(view.feed.getAttribute('src')).toBe(MP4)
+    expect(view.feed.currentTime).toBe(0)
+  })
+
+  it('hands a post 0:00 before the rebuilt playlist is read', async () => {
+    const view = await rebuilding()
+    view.rerender(<Site posts={[HLS]} />)
+    const post = videoAt(view.container, 'post')
+    await stream(post)
+    expect(post.currentTime).toBe(0)
+  })
+
+  it('stays at 0:00 after a comment in the post of an untouched copy, another page and Back', async () => {
+    const view = await atUntouchedCopy()
+    view.rerender(<Site page="community" posts={[HLS]} />)
+    await stream(videoAt(view.container, 'post'))
+    view.rerender(<Site page="community" posts={[HLS]} refresh="?c=1" />)
+    await stream(videoAt(view.container, 'post'))
+    view.rerender(<Site page="loading" refresh="?c=1" />)
+    view.rerender(<Site page="community" posts={[HLS]} refresh="?c=1" />)
+    const post = videoAt(view.container, 'post')
+    await stream(post)
+    expect(post.currentTime).toBe(0)
+    view.rerender(<Site page="community" refresh="?c=1" />)
+    const copy = videoAt(view.container, 'community')
+    await stream(copy)
+    expect(copy.currentTime).toBe(0)
+  })
+
+  it('keeps the page video at 0:00 once its stream is back, after a profile and Back', async () => {
+    const view = await atUntouchedCopy()
+    view.rerender(<Site page="community" posts={[HLS]} />)
+    await stream(videoAt(view.container, 'post'))
+    // A profile: the post and its page are both left.
+    view.rerender(<Site page="loading" />)
+    view.rerender(<Site page="community" posts={[HLS]} />)
+    await stream(videoAt(view.container, 'post'))
+    view.rerender(<Site page="community" />)
+    const copy = videoAt(view.container, 'community')
+    await stream(copy)
+    expect(copy.currentTime).toBe(0)
+  })
+
+  /** The untouched copy, covered once by another post, then left and shown again under it. */
+  async function shownAgainUnderAnotherPost(between?: (copy: HTMLVideoElement) => void) {
+    const view = await atUntouchedCopy()
+    view.rerender(<Site page="community" posts={[T]} />)
+    view.rerender(<Site page="community" />)
+    between?.(videoAt(view.container, 'community'))
+    view.rerender(<Site page="loading" />)
+    view.rerender(<Site page="community" posts={[T]} />)
+    view.rerender(<Site page="community" posts={[HLS]} />)
+    const post = videoAt(view.container, 'post')
+    await stream(post)
+    return post
+  }
+
+  it('starts at 0:00 from an untouched copy shown again under another post', async () => {
+    const post = await shownAgainUnderAnotherPost()
+    expect(post.currentTime).toBe(0)
+  })
+
+  it('gives a post the spot played on a copy between two other posts', async () => {
+    const post = await shownAgainUnderAnotherPost((copy) => {
+      copy.currentTime = 10
+    })
+    expect(post.currentTime).toBe(10)
+  })
 })

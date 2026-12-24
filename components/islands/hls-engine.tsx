@@ -8,7 +8,15 @@ import { startingVolumes } from '@/components/design/media/restored-volume'
 import type { Stream } from './hls-stream'
 import { claimAudio, registerPlayer } from './player-registry'
 import { InPost, isPostOpen, useUnderPost } from './post-open'
-import { addPlaceReader, placeStamp, savePlace, takePlace, type VideoPlace } from './video-place'
+import {
+  addPlaceReader,
+  heldStamp,
+  placeStamp,
+  savePlace,
+  startsUntouched,
+  takePlace,
+  type VideoPlace,
+} from './video-place'
 
 const NATIVE_HLS = 'application/vnd.apple.mpegurl'
 
@@ -65,6 +73,8 @@ export function HlsEngine({
   const took = useRef(false)
   /** When a post covered this page, until this video has taken what was written since. */
   const covered = useRef<number>(null)
+  /** Nobody had touched it as a post covered it, so it can say so while covered. */
+  const vouches = useRef<boolean>(null)
   const inPost = use(InPost)
   const underPost = useUnderPost()
 
@@ -151,12 +161,20 @@ export function HlsEngine({
   useLayoutEffect(() => {
     const video = videoRef.current
     if (inPost || !video) return
-    return addPlaceReader(hls, () => {
-      // Out of reach since a post covered it, so it can't have moved.
-      if (covered.current !== null) return undefined
+    // First drawn under a post: it can say so where the video already counts as untouched there.
+    vouches.current ??= isPostOpen() && startsUntouched(hls)
+    const read = (opening?: boolean) => {
       const place = placeOf(video)
-      return isUntouched(video, place) ? null : place
-    })
+      const untouched = isUntouched(video, place)
+      // Out of reach since a post covered it, so it can't have moved. One untouched then still
+      // starts a post at 0:00, unless a spot was written after it was covered.
+      if (covered.current !== null) {
+        return vouches.current && untouched && heldStamp(hls) <= covered.current ? null : undefined
+      }
+      if (opening) vouches.current = untouched
+      return untouched ? null : place
+    }
+    return addPlaceReader(hls, read, covered.current !== null)
     // `placeOf` reads refs only.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [hls, inPost])
@@ -254,7 +272,10 @@ export function HlsEngine({
   }
 
   function keep(video: HTMLVideoElement) {
-    kept.current = { time: spot(video), playing: goingToPlay(video) }
+    // 0:00 too: a later `spot` reads an older `resumeAt` where the kept time is 0.
+    const time = spot(video)
+    resumeAt.current = time
+    kept.current = { time, playing: goingToPlay(video) }
   }
 
   useEffect(() => {

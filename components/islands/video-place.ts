@@ -22,13 +22,14 @@ interface HeldPlace extends VideoPlace {
 
 /**
  * Says where a feed player stands as a post opens: its place, `null` when nobody has touched it,
- * or `undefined` when a post already covered it, so it has nothing new to say.
+ * or `undefined` when a post already covered it and there is nothing new to say. `opening` says a
+ * post is opening over its page.
  */
-type Reader = () => VideoPlace | null | undefined
+type Reader = (opening?: boolean) => VideoPlace | null | undefined
 
 const places = new Map<string, HeldPlace>()
 const readers = new Map<Reader, string>()
-/** Videos nobody has touched on the page this post opened over: they start at 0:00. */
+/** Videos nobody has touched on the page this post opened over, or shown again under a post: they start at 0:00. */
 const untouched = new Set<string>()
 let wasOpen = isPostOpen()
 let stamp = 0
@@ -36,6 +37,16 @@ let stamp = 0
 /** The stamp of the latest write. */
 export function placeStamp() {
   return stamp
+}
+
+/** The stamp of the place held for `hls`, or 0 where none is held. */
+export function heldStamp(hls: string) {
+  return places.get(keyOf(hls))?.stamp ?? 0
+}
+
+/** Whether a post's player would start `hls` at 0:00, its page showing it untouched. */
+export function startsUntouched(hls: string) {
+  return untouched.has(keyOf(hls))
 }
 
 function hold(key: string, place: VideoPlace) {
@@ -61,7 +72,7 @@ watchPostOpen(() => {
   if (!opened) return
   const found = new Map<string, VideoPlace | null | undefined>()
   for (const [read, key] of readers) {
-    const place = read()
+    const place = read(true)
     const held = found.get(key)
     if (place) {
       if (!held || rank(place) > rank(held)) found.set(key, place)
@@ -77,10 +88,19 @@ watchPostOpen(() => {
   }
 })
 
-/** Adds a feed player to those read when a post opens. Returns the function that removes it. */
-export function addPlaceReader(hls: string, read: Reader): () => void {
+/**
+ * Adds a feed player to those read when a post opens. Returns the function that removes it.
+ * `covered` says a post has covered its page before, so the page is now shown again.
+ */
+export function addPlaceReader(hls: string, read: Reader, covered = false): () => void {
   const key = keyOf(hls)
   readers.set(read, key)
+  // A page shown again under a post was not asked as the post opened.
+  if (covered && isPostOpen()) {
+    // Whichever copy is added first, one with a newer spot to keep has the last word.
+    if ([...readers].every(([other, at]) => at !== key || other() === null)) untouched.add(key)
+    else untouched.delete(key)
+  }
   return () => {
     readers.delete(read)
     // A page being left holds where its video got to, for a post that opens before it is read.
