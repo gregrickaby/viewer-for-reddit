@@ -214,6 +214,8 @@ interface VideoChromeProps {
   handlersRef: RefObject<PlayerHandlers | null>
   initialMuted: boolean
   loop?: boolean
+  /** The viewer moved the video, with a key, the slider or a replay, to this time. */
+  onMove?: (seconds: number) => void
   onQualityChange?: (quality: string | null) => void
   onRetry?: () => void
   ownsReload: boolean
@@ -237,6 +239,7 @@ export function VideoChrome({
   handlersRef,
   initialMuted,
   loop,
+  onMove,
   onQualityChange,
   onRetry,
   ownsReload,
@@ -578,13 +581,13 @@ export function VideoChrome({
     if (recovery.active()) {
       const playing = !recovery.intent.current.playing
       // Play on a clip that was sent to its end starts it over.
-      if (playing && duration > 0 && recovery.intent.current.time >= duration) recovery.seek(0)
+      if (playing && duration > 0 && recovery.intent.current.time >= duration) moveTo(0)
       recovery.setPlaying(playing)
       if (playing) played()
       return
     }
     if (element.paused || element.ended) {
-      if (element.ended) recovery.place(0)
+      if (element.ended) moveTo(0)
       // A source that failed leaves `play()` waiting forever: load it again, so it fails again.
       if (!ownsReload && element.networkState === NETWORK_NO_SOURCE) element.load()
       Promise.resolve(element.play()).catch((error: unknown) => {
@@ -675,6 +678,7 @@ export function VideoChrome({
   function moveTo(seconds: number) {
     const element = videoRef.current
     if (!element) return
+    onMove?.(seconds)
     if (recovery.active()) {
       recovery.seek(seconds, !loop && duration > 0 && seconds >= duration)
       return

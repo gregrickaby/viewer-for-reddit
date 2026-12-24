@@ -28,6 +28,7 @@ interface HlsEngineProps {
   fallback: string | undefined
   gate: boolean
   hls: string
+  movedRef: RefObject<((seconds: number) => void) | null>
   mp4Fallback: string | null
   onQualities: (labels: string[]) => void
   /** Takes a state updater: the retry to offer, or none. */
@@ -48,6 +49,7 @@ export function HlsEngine({
   fallback,
   gate,
   hls,
+  movedRef,
   mp4Fallback,
   onQualities,
   onRetryChange,
@@ -84,6 +86,18 @@ export function HlsEngine({
     if (kept.current) kept.current.playing = false
     videoRef.current?.pause()
   }
+
+  // The controls report moves the element cannot, such as one back to 0:00 when it has no data.
+  useEffect(() => {
+    movedRef.current = (seconds) => {
+      resumeAt.current = seconds
+      if (kept.current) kept.current.time = seconds
+      streamRef.current?.restartAt(seconds)
+    }
+    return () => {
+      movedRef.current = null
+    }
+  }, [movedRef, streamRef])
 
   // The design player's root is the element to watch: iOS stops reporting a playing <video>.
   useEffect(() => {

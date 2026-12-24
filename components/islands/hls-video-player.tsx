@@ -51,6 +51,7 @@ export function HlsVideoPlayer({
   const [qualities, setQualities] = useState<string[]>([])
   const [quality, setQuality] = useState<string | null>(null)
   const chosen = useRef<string | null>(null)
+  const moved = useRef<((seconds: number) => void) | null>(null)
   const stream = useRef<Stream>(null)
   const [Engine, failed] = useLazyPart(engine, videoRef)
   // Without the engine there is no stream: the MP4 plays, or the player says it can't. An engine
@@ -116,6 +117,7 @@ export function HlsVideoPlayer({
             {mp4Fallback ? <source src={mp4Fallback} type="video/mp4" /> : null}
           </video>
         }
+        onMove={(seconds) => moved.current?.(seconds)}
         onQualityChange={chooseQuality}
         onRetry={stranded && !mp4Fallback ? fetchAgain : retry}
         ownsReload={fallback === undefined}
@@ -134,6 +136,7 @@ export function HlsVideoPlayer({
           fallback={fallback}
           gate={gate}
           hls={hls}
+          movedRef={moved}
           mp4Fallback={mp4Fallback}
           onQualities={setQualities}
           onRetryChange={setRetry}
