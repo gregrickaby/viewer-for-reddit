@@ -1391,6 +1391,123 @@ describe('a place across pages and posts', () => {
     expect(videoAt(view.container, 'post').volume).toBe(0.6)
   })
 
+  /** A post of the same video opened from the community page, where nobody has touched it. */
+  async function untouchedPost() {
+    const view = await watched()
+    view.rerender(<Site page="loading" />)
+    view.rerender(<Site page="community" />)
+    await stream(videoAt(view.container, 'community'))
+    view.rerender(<Site page="community" posts={[HLS]} />)
+    const post = videoAt(view.container, 'post')
+    await stream(post)
+    expect(post.currentTime).toBe(0)
+    view.rerender(<Site page="community" />)
+    return view
+  }
+
+  it('keeps the spot after an untouched post closes, for Back to the post over Home', async () => {
+    const view = await untouchedPost()
+    view.rerender(<Site posts={[HLS]} />)
+    const post = videoAt(view.container, 'post')
+    await stream(post)
+    expect(post.currentTime).toBe(25)
+  })
+
+  it('keeps the spot after an untouched post closes, for Back to Home', async () => {
+    const view = await untouchedPost()
+    play.mockClear()
+    view.rerender(<Site />)
+    await stream(view.feed)
+    expect(view.feed.currentTime).toBe(25)
+    expect(play).not.toHaveBeenCalled()
+  })
+
+  it('takes a post sent back to 0:00 as its new spot', async () => {
+    const view = await watched()
+    const post = videoAt(view.container, 'post')
+    view.rerender(<Site />)
+    view.rerender(<Site posts={[HLS]} />)
+    const again = videoAt(view.container, 'post')
+    expect(again).not.toBe(post)
+    await stream(again)
+    set(again, 'readyState', 4)
+    again.currentTime = 0
+    view.rerender(<Site />)
+    expect(view.feed.currentTime).toBe(0)
+  })
+
+  it.each([
+    ['muted it', { muted: true }],
+    ['changed its volume', { volume: 0.6 }],
+    ['changed its speed', { playbackRate: 1.5 }],
+  ])('saves a post that took no spot where the reader only %s', async (_, choice) => {
+    const view = render(<Site />)
+    const feed = videoAt(view.container, 'feed')
+    await stream(feed)
+    view.rerender(<Site posts={[HLS]} />)
+    const post = videoAt(view.container, 'post')
+    await stream(post)
+    Object.assign(post, choice)
+    view.rerender(<Site />)
+    expect(feed).toMatchObject(choice)
+  })
+
+  it('saves a post that took no spot and played to its end', async () => {
+    const view = render(<Site />)
+    const feed = videoAt(view.container, 'feed')
+    await stream(feed)
+    view.rerender(<Site posts={[HLS]} />)
+    const post = videoAt(view.container, 'post')
+    await stream(post)
+    post.currentTime = 120
+    set(post, 'ended', true)
+    view.rerender(<Site />)
+    expect(takePlace(HLS)).toMatchObject({ saved: true, time: 0 })
+  })
+
+  it.each([false, true])(
+    'saves nothing from an untouched post, remounted or not (Strict Mode: %s)',
+    async (strict) => {
+      const view = render(<Site />, { reactStrictMode: strict })
+      await stream(videoAt(view.container, 'feed'))
+      view.rerender(<Site posts={[HLS]} />)
+      await stream(videoAt(view.container, 'post'))
+      view.rerender(<Site />)
+      view.rerender(<Site posts={[HLS]} />)
+      view.rerender(<Site />)
+      expect(takePlace(HLS)).toBeUndefined()
+    },
+  )
+
+  it('starts from 0:00 on a feed video sent back there before its page was left', async () => {
+    const view = await watched()
+    view.rerender(<Site />)
+    expect(view.feed.currentTime).toBe(25)
+    set(view.feed, 'readyState', 4)
+    view.feed.currentTime = 0
+    view.rerender(<Site page="loading" />)
+    view.rerender(<Site />)
+    await stream(view.feed)
+    act(() => {
+      view.feed.dispatchEvent(new Event('play'))
+    })
+    expect(instances.at(-1)!.startLoad).toHaveBeenLastCalledWith(-1)
+  })
+
+  it('keeps a start position not applied yet when the page is left', async () => {
+    const view = await watched()
+    view.rerender(<Site />)
+    view.rerender(<Site page="loading" />)
+    view.rerender(<Site />)
+    // The new source has read nothing, and the element is back at 0:00.
+    approach(view.feed.parentElement!)
+    await act(async () => {})
+    view.rerender(<Site page="loading" />)
+    view.rerender(<Site />)
+    await stream(view.feed)
+    expect(view.feed.currentTime).toBe(25)
+  })
+
   it('gives Home the post spot when the page between was drawn as the post left', async () => {
     const view = await watched()
     view.rerender(<Site page="community" />)

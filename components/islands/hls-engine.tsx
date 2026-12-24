@@ -61,6 +61,8 @@ export function HlsEngine({
   const resumeAt = useRef(0)
   const logged = useRef(false)
   const handed = useRef(false)
+  /** A post's player took a place to start from. */
+  const took = useRef(false)
   /** A post has covered this page, and this video hasn't taken what the post left. */
   const covered = useRef(false)
   const inPost = use(InPost)
@@ -84,10 +86,10 @@ export function HlsEngine({
       },
       // Unloaded to make room: it comes back where it was, paused.
       detach: () => {
-        if (streamRef.current && video.currentTime > 0) {
-          // An ended video comes back at the start.
-          if (video.ended) resumeAt.current = 0
-          kept.current = { time: video.ended ? 0 : video.currentTime, playing: false }
+        if (streamRef.current) {
+          // An ended video comes back at the start. A position not applied yet still counts.
+          resumeAt.current = video.ended ? 0 : spot(video)
+          kept.current = { time: resumeAt.current, playing: false }
         }
         setAttached(false)
       },
@@ -95,7 +97,7 @@ export function HlsEngine({
       playing: () => !video.paused,
       yieldAudio: () => video.pause(),
     })
-    // `stop` reads refs only.
+    // `stop` and `spot` read refs only.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [gate])
 
@@ -132,6 +134,18 @@ export function HlsEngine({
     video.playbackRate = rate
   }
 
+  /** Nobody has played, moved or changed it: it has nothing to hand on. */
+  function isUntouched(video: HTMLVideoElement, place: VideoPlace) {
+    return (
+      !video.ended &&
+      !place.playing &&
+      place.time === 0 &&
+      place.volume === startingVolumes.get(video) &&
+      !place.muted &&
+      place.rate === 1
+    )
+  }
+
   // A feed's player says where it stands as a post opens over its page. A layout effect, so a
   // page being hidden stops answering before the page shown in its place counts its post.
   useLayoutEffect(() => {
@@ -141,14 +155,7 @@ export function HlsEngine({
       // Out of reach since a post covered it, so it can't have moved.
       if (covered.current) return undefined
       const place = placeOf(video)
-      const untouched =
-        !video.ended &&
-        !place.playing &&
-        place.time === 0 &&
-        place.volume === startingVolumes.get(video) &&
-        !place.muted &&
-        place.rate === 1
-      return untouched ? null : place
+      return isUntouched(video, place) ? null : place
     })
     // `placeOf` reads refs only.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
@@ -161,6 +168,7 @@ export function HlsEngine({
     handed.current = true
     const place = takePlace(hls)
     if (!place) return
+    took.current = true
     setSound(video, place)
     resumeAt.current = place.time
     kept.current = { time: place.time, playing: place.playing && !gate }
@@ -173,6 +181,8 @@ export function HlsEngine({
     if (!inPost || !video) return
     return () => {
       const place = placeOf(video)
+      // Saving an untouched start would take the spot another copy of this video left.
+      if (!took.current && isUntouched(video, place)) return
       savePlace(hls, { ...place, playing: false })
       // A page that is only hidden comes back to this player, its source unloaded.
       resumeAt.current = place.time
