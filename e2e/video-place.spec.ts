@@ -228,14 +228,14 @@ test('an untouched copy stays at 0:00 in its post through a profile and Back @we
   const post = stack.locator('video')
   await expect.poll(async () => (await stateOf(post)).paused).toBe(false)
   await stack.getByRole('slider', { name: 'Seek' }).fill('25')
-  // Muted once it plays on from there, not while it seeks: Linux WebKit unmutes a video that was
-  // muted while it wasn't playing, as it plays.
-  await expect.poll(async () => (await stateOf(post)).time).toBeGreaterThan(25.2)
-  await stack.getByRole('button', { name: 'Mute' }).press('Enter')
-  await expect(stack.getByRole('button', { name: 'Unmute' })).toBeVisible()
   await stack.getByRole('button', { name: 'Settings' }).press('Enter')
   await stack.getByRole('menuitem', { name: /Playback speed/ }).press('Enter')
   await stack.getByRole('menuitemradio', { name: '1.5x' }).press('Enter')
+  // Muted last, as it plays on from there: Linux WebKit unmutes a video as its speed changes, or
+  // as it plays after it was muted while not playing.
+  await expect.poll(async () => (await stateOf(post)).time).toBeGreaterThan(25.2)
+  await stack.getByRole('button', { name: 'Mute' }).press('Enter')
+  await expect(stack.getByRole('button', { name: 'Unmute' })).toBeVisible()
   await expect.poll(async () => (await stateOf(post)).time).toBeGreaterThanOrEqual(25)
   expect(await stateOf(post)).toMatchObject({ muted: true, rate: 1.5 })
 
