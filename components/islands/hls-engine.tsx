@@ -221,7 +221,6 @@ export function HlsEngine({
     const since = covered.current
     if (since === null || isPostOpen()) return
     covered.current = null
-    vouches.current = false
     const video = videoRef.current
     const place = takePlace(hls, since)
     if (!video || !place) return

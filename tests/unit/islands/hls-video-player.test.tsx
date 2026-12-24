@@ -1686,4 +1686,44 @@ describe('a place across pages and posts', () => {
     await stream(copy)
     expect(copy.currentTime).toBe(0)
   })
+
+  it('keeps the page video at 0:00 once its stream is back, after a profile and Back', async () => {
+    const view = await atUntouchedCopy()
+    view.rerender(<Site page="community" posts={[HLS]} />)
+    await stream(videoAt(view.container, 'post'))
+    // A profile: the post and its page are both left.
+    view.rerender(<Site page="loading" />)
+    view.rerender(<Site page="community" posts={[HLS]} />)
+    await stream(videoAt(view.container, 'post'))
+    view.rerender(<Site page="community" />)
+    const copy = videoAt(view.container, 'community')
+    await stream(copy)
+    expect(copy.currentTime).toBe(0)
+  })
+
+  /** The untouched copy, covered once by another post, then left and shown again under it. */
+  async function shownAgainUnderAnotherPost(between?: (copy: HTMLVideoElement) => void) {
+    const view = await atUntouchedCopy()
+    view.rerender(<Site page="community" posts={[T]} />)
+    view.rerender(<Site page="community" />)
+    between?.(videoAt(view.container, 'community'))
+    view.rerender(<Site page="loading" />)
+    view.rerender(<Site page="community" posts={[T]} />)
+    view.rerender(<Site page="community" posts={[HLS]} />)
+    const post = videoAt(view.container, 'post')
+    await stream(post)
+    return post
+  }
+
+  it('starts at 0:00 from an untouched copy shown again under another post', async () => {
+    const post = await shownAgainUnderAnotherPost()
+    expect(post.currentTime).toBe(0)
+  })
+
+  it('gives a post the spot played on a copy between two other posts', async () => {
+    const post = await shownAgainUnderAnotherPost((copy) => {
+      copy.currentTime = 10
+    })
+    expect(post.currentTime).toBe(10)
+  })
 })
