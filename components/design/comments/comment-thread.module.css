@@ -18,6 +18,13 @@
     & > li:last-child {
       margin-block-end: calc(-1 * var(--space-1));
     }
+
+    /* A click on a comment's header folds it, which takes script. */
+    @media (scripting: enabled) {
+      & article > header {
+        cursor: pointer;
+      }
+    }
   }
 
   /* Gray text around it, so the link is underlined: color alone doesn't set it apart. */

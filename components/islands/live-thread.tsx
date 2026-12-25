@@ -13,6 +13,7 @@ import {
 } from 'react'
 
 import { pollThreadLive, type LiveItem } from '@/app/actions/thread-live'
+import { FoldPress } from '@/components/design/comments/fold-press'
 import { LiveStatus, type LiveState } from '@/components/design/live/live-status'
 import { Button } from '@/components/design/ui/button'
 import { holdsInput, useHandover } from '@/components/islands/hooks/use-handover'
@@ -300,13 +301,16 @@ export function LiveCount({
  * The comments that arrived since the page loaded, newest first, with the controls. They
  * appear one at a time, paced by `paceComments`. A reader down the page keeps their place: the browser's scroll
  * anchoring holds it where supported, and this scrolls by what was added where it isn't
- * (Safari).
+ * (Safari). A click on a comment's header folds it, as in the page's own list.
  */
 export function LiveComments({ rendered = NOTHING_DRAWN }: { rendered?: string[] }) {
   const watch = useContext(WatchContext)
   const root = useRef<HTMLDivElement>(null)
   const height = useRef<number | null>(null)
   const shows = useHandover(root, watch?.comments.map(({ id }) => id) ?? [], rendered)
+  const comments = watch?.comments.filter(({ id }) => shows(id)) ?? []
+  const listed = comments.map(({ id }) => id).join()
+  const measured = useRef(listed)
 
   // The stream also grows without a render, as when a reply box opens in it. Zero is the page
   // being hidden, not the stream shrinking.
@@ -320,10 +324,14 @@ export function LiveComments({ rendered = NOTHING_DRAWN }: { rendered?: string[]
     return () => observer.disconnect()
   }, [])
 
+  // Only a change to the list moves the page. The stream also grows when the reader opens a folded
+  // comment in it, which the observer above measures.
   useLayoutEffect(() => {
+    if (height.current !== null && measured.current === listed) return
     const next = root.current?.offsetHeight ?? 0
     const previous = height.current
     height.current = next
+    measured.current = listed
     if (previous === null) return
     const anchored = 'overflowAnchor' in document.documentElement.style
     const scroller = scrollRoot(root.current)
@@ -335,7 +343,6 @@ export function LiveComments({ rendered = NOTHING_DRAWN }: { rendered?: string[]
 
   if (!watch) return null
   const { trimmed, paused, setPaused, gaveUp, signedOut, watching } = watch
-  const comments = watch.comments.filter(({ id }) => shows(id))
 
   return (
     <div className={styles.watch} hidden={!watching && comments.length === 0} ref={root}>
@@ -353,11 +360,14 @@ export function LiveComments({ rendered = NOTHING_DRAWN }: { rendered?: string[]
         />
       ) : null}
       {comments.length > 0 ? (
-        <ol className={styles.updates} role="list">
-          {comments.map((comment) => (
-            <Fragment key={comment.id}>{comment.node}</Fragment>
-          ))}
-        </ol>
+        <>
+          <ol className={styles.updates} role="list">
+            {comments.map((comment) => (
+              <Fragment key={comment.id}>{comment.node}</Fragment>
+            ))}
+          </ol>
+          <FoldPress />
+        </>
       ) : null}
       {trimmed ? (
         <p className={styles.trimmed}>

@@ -1269,6 +1269,31 @@ export const Folding = meta.story({
   }),
 })
 
+/**
+ * A click or tap on blank space in the header folds that comment and opens it again, and the
+ * comment's parent stays open.
+ */
+export const HeaderFolding = meta.story({
+  name: 'Folding from the header',
+  tags: ['!dev', '!autodocs', '!manifest', 'webkit'],
+  render: () => sampleThread(LONG_THREAD),
+  play: withMoves(async ({ canvasElement }) => {
+    const parent = articleOf(canvasElement, 'lt2')
+    const mid = articleOf(canvasElement, 'lt3')
+    const { header } = partsOf(mid)
+    await expect(getComputedStyle(header).cursor).toBe('pointer')
+    await interact(async () => {
+      // The header's end edge is blank.
+      const blank = { x: header.clientWidth - 4, y: 4 }
+      await realClick(header, blank)
+      await expectFolded(mid)
+      await expectOpen(parent)
+      await realClick(header, blank)
+      await expectOpen(mid)
+    })
+  }),
+})
+
 /** A comment folded by default opens from its plus circle and folds again. */
 export const FoldedOpens = meta.story({
   name: 'Folded, opens',

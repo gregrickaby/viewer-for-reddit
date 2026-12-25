@@ -8,6 +8,7 @@ vi.mock('@/app/actions/thread-live', () => ({ pollThreadLive }))
 const cover = vi.hoisted(() => ({ underPost: false }))
 vi.mock('@/components/islands/post-open', () => ({ useUnderPost: () => cover.underPost }))
 
+const { Comment } = await import('@/components/design/comments/comment')
 const { useMarkDeleted } = await import('@/components/islands/thread-me')
 const { LiveBody, LiveComments, LiveCount, LiveThread, MAX_LIVE_COMMENTS, paceComments } =
   await import('@/components/islands/live-thread')
@@ -162,6 +163,86 @@ describe('LiveThread', () => {
     height = 450
     await tick()
     expect(scrollBy).toHaveBeenCalledWith(0, 50)
+    vi.unstubAllGlobals()
+  })
+
+  const polled = (id: string) => {
+    const base = result([])
+    const node = (
+      <li>
+        <Comment
+          author="fernfan"
+          dateTime="2026-12-15T12:00:00.000Z"
+          depth={0}
+          id={id}
+          permalink={`/r/PlantClinic/comments/abc/fern/${id}`}
+          score={1}
+          time="now"
+        />
+      </li>
+    )
+    return { ...base, data: { ...base.data, items: [{ id, createdUtc: 200, node }] } }
+  }
+
+  it('folds a polled comment from its header, one that arrives later included', async () => {
+    pollThreadLive
+      .mockResolvedValueOnce(polled('p1'))
+      .mockResolvedValueOnce(polled('p2'))
+      .mockResolvedValue(result([]))
+    const { container } = thread()
+    const click = (id: string) => fireEvent.click(container.querySelector(`#c-${id} > header`)!)
+    const open = (id: string) =>
+      container.querySelector<HTMLDetailsElement>(`#c-${id} > details`)!.open
+    await tick()
+    click('p1')
+    expect(open('p1')).toBe(false)
+    click('p1')
+    expect(open('p1')).toBe(true)
+    await tick()
+    click('p2')
+    expect(open('p2')).toBe(false)
+    expect(open('p1')).toBe(true)
+  })
+
+  it('leaves the page where it is when a folded polled comment opens', async () => {
+    const scrollBy = vi.fn()
+    vi.stubGlobal('scrollBy', scrollBy)
+    let grown: () => void = () => {}
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          grown = callback
+        }
+        observe() {}
+        disconnect() {}
+      },
+    )
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 900 })
+    Object.defineProperty(document.documentElement, 'style', { configurable: true, value: {} })
+    let height = 100
+    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
+      configurable: true,
+      get: () => height,
+    })
+    pollThreadLive
+      .mockResolvedValueOnce(polled('p1'))
+      .mockResolvedValueOnce(polled('p2'))
+      .mockResolvedValue(result([]))
+    const { container } = thread()
+    await tick()
+    const header = container.querySelector('#c-p1 > header')!
+    fireEvent.click(header)
+    await tick(0)
+    height = 400
+    fireEvent.click(header)
+    await tick(0)
+    expect(scrollBy).not.toHaveBeenCalled()
+    // The observer reports after the render.
+    act(() => grown())
+    height = 450
+    await tick()
+    expect(scrollBy).toHaveBeenCalledExactlyOnceWith(0, 50)
     vi.unstubAllGlobals()
   })
 
