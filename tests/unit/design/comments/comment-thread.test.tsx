@@ -83,10 +83,15 @@ describe('folding from the header', () => {
         <Comment {...base} avatar={<button type="button">Show picture</button>} id="a" />
       </CommentThread>,
     )
-    fireEvent.click(screen.getByText('fernfan'))
-    fireEvent.click(screen.getByText('3 hr. ago'))
-    fireEvent.click(screen.getByRole('button', { name: 'Show picture' }))
-    expect(details(container, 'a').open).toBe(true)
+    const controls = [
+      screen.getByText('fernfan'),
+      screen.getByText('3 hr. ago'),
+      screen.getByRole('button', { name: 'Show picture' }),
+    ]
+    for (const control of controls) {
+      fireEvent.click(control)
+      expect(details(container, 'a').open).toBe(true)
+    }
   })
 
   it('leaves the comment open on a click of its text', () => {
