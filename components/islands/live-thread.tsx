@@ -308,6 +308,9 @@ export function LiveComments({ rendered = NOTHING_DRAWN }: { rendered?: string[]
   const root = useRef<HTMLDivElement>(null)
   const height = useRef<number | null>(null)
   const shows = useHandover(root, watch?.comments.map(({ id }) => id) ?? [], rendered)
+  const comments = watch?.comments.filter(({ id }) => shows(id)) ?? []
+  const listed = comments.map(({ id }) => id).join()
+  const measured = useRef(listed)
 
   // The stream also grows without a render, as when a reply box opens in it. Zero is the page
   // being hidden, not the stream shrinking.
@@ -321,10 +324,14 @@ export function LiveComments({ rendered = NOTHING_DRAWN }: { rendered?: string[]
     return () => observer.disconnect()
   }, [])
 
+  // Only a change to the list moves the page. The stream also grows when the reader opens a folded
+  // comment in it, which the observer above measures.
   useLayoutEffect(() => {
+    if (height.current !== null && measured.current === listed) return
     const next = root.current?.offsetHeight ?? 0
     const previous = height.current
     height.current = next
+    measured.current = listed
     if (previous === null) return
     const anchored = 'overflowAnchor' in document.documentElement.style
     const scroller = scrollRoot(root.current)
@@ -336,7 +343,6 @@ export function LiveComments({ rendered = NOTHING_DRAWN }: { rendered?: string[]
 
   if (!watch) return null
   const { trimmed, paused, setPaused, gaveUp, signedOut, watching } = watch
-  const comments = watch.comments.filter(({ id }) => shows(id))
 
   return (
     <div className={styles.watch} hidden={!watching && comments.length === 0} ref={root}>
