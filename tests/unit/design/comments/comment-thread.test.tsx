@@ -121,6 +121,15 @@ describe('folding from the header', () => {
     window.getSelection()!.removeAllRanges()
   })
 
+  it('opens again on the second click of a double-click, which has selected a word', () => {
+    const { container } = render(thread('a'))
+    fireEvent.click(header(container, 'a'), { detail: 1 })
+    window.getSelection()!.selectAllChildren(header(container, 'a'))
+    fireEvent.click(header(container, 'a'), { detail: 2 })
+    expect(details(container, 'a').open).toBe(true)
+    window.getSelection()!.removeAllRanges()
+  })
+
   it('folds with text selected elsewhere on the page', () => {
     const { container } = render(thread('a'))
     window.getSelection()!.selectAllChildren(screen.getByText(/after a repot/))
