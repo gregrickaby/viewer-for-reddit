@@ -13,6 +13,7 @@ import {
 } from 'react'
 
 import { pollThreadLive, type LiveItem } from '@/app/actions/thread-live'
+import { FoldPress } from '@/components/design/comments/fold-press'
 import { LiveStatus, type LiveState } from '@/components/design/live/live-status'
 import { Button } from '@/components/design/ui/button'
 import { holdsInput, useHandover } from '@/components/islands/hooks/use-handover'
@@ -300,7 +301,7 @@ export function LiveCount({
  * The comments that arrived since the page loaded, newest first, with the controls. They
  * appear one at a time, paced by `paceComments`. A reader down the page keeps their place: the browser's scroll
  * anchoring holds it where supported, and this scrolls by what was added where it isn't
- * (Safari).
+ * (Safari). A click on a comment's header folds it, as in the page's own list.
  */
 export function LiveComments({ rendered = NOTHING_DRAWN }: { rendered?: string[] }) {
   const watch = useContext(WatchContext)
@@ -353,11 +354,14 @@ export function LiveComments({ rendered = NOTHING_DRAWN }: { rendered?: string[]
         />
       ) : null}
       {comments.length > 0 ? (
-        <ol className={styles.updates} role="list">
-          {comments.map((comment) => (
-            <Fragment key={comment.id}>{comment.node}</Fragment>
-          ))}
-        </ol>
+        <>
+          <ol className={styles.updates} role="list">
+            {comments.map((comment) => (
+              <Fragment key={comment.id}>{comment.node}</Fragment>
+            ))}
+          </ol>
+          <FoldPress />
+        </>
       ) : null}
       {trimmed ? (
         <p className={styles.trimmed}>

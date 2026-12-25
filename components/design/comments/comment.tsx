@@ -310,8 +310,8 @@ function CommentFold({ author }: { author: string | null }) {
  * Every comment puts the part under the header in a `<details>`: a thread line runs down the
  * replies, with a fold circle beside the action row (or the deleted line), and the header stays
  * when it folds. With no replies the line stops at the circle, and the comment still folds to its
- * header. It works without JavaScript. In a `CommentThread`, with JavaScript, a click on the header
- * folds and opens it too.
+ * header. It works without JavaScript. In a list with a `FoldPress` after it, such as a `CommentThread`,
+ * with JavaScript, a click on the header folds and opens it too.
  * Replies nest as lists, each reply a `Comment` one level deeper. In a `CommentThread`, the list's
  * width decides how many levels show: the comment on the last one swaps its replies for `deeper`.
  *
