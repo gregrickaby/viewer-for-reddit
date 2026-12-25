@@ -14,9 +14,9 @@ function fold(event: Event) {
   if (control && header.contains(control)) return
   // A drag across the header to copy from it ends in a click too. A later click of a double-click
   // counts past 1, and the word its press selects is no reason to skip it.
-  const dragged = (event as MouseEvent).detail < 2
+  const firstClick = (event as MouseEvent).detail < 2
   const selection = window.getSelection()
-  if (dragged && selection && !selection.isCollapsed) {
+  if (firstClick && selection && !selection.isCollapsed) {
     if (selection.getRangeAt(0).intersectsNode(header)) return
   }
   const details = header.parentElement!.querySelector<HTMLDetailsElement>(':scope > details')
