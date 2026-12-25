@@ -204,6 +204,48 @@ describe('LiveThread', () => {
     expect(open('p1')).toBe(true)
   })
 
+  it('leaves the page where it is when a folded polled comment opens', async () => {
+    const scrollBy = vi.fn()
+    vi.stubGlobal('scrollBy', scrollBy)
+    let grown: () => void = () => {}
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          grown = callback
+        }
+        observe() {}
+        disconnect() {}
+      },
+    )
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 900 })
+    Object.defineProperty(document.documentElement, 'style', { configurable: true, value: {} })
+    let height = 100
+    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
+      configurable: true,
+      get: () => height,
+    })
+    pollThreadLive
+      .mockResolvedValueOnce(polled('p1'))
+      .mockResolvedValueOnce(polled('p2'))
+      .mockResolvedValue(result([]))
+    const { container } = thread()
+    await tick()
+    const header = container.querySelector('#c-p1 > header')!
+    fireEvent.click(header)
+    await tick(0)
+    height = 400
+    fireEvent.click(header)
+    await tick(0)
+    expect(scrollBy).not.toHaveBeenCalled()
+    // The observer reports after the render.
+    act(() => grown())
+    height = 450
+    await tick()
+    expect(scrollBy).toHaveBeenCalledExactlyOnceWith(0, 50)
+    vi.unstubAllGlobals()
+  })
+
   it(`keeps only the newest ${MAX_LIVE_COMMENTS} new comments, and says so`, async () => {
     const texts = Array.from({ length: MAX_LIVE_COMMENTS + 5 }, (_, index) => `c${index}`)
     pollThreadLive.mockResolvedValueOnce(result(texts)).mockResolvedValue(result([]))
