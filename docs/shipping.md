@@ -4,7 +4,7 @@ The short rules are under Review and Commits in `AGENTS.md`. This page holds the
 
 ## The GitHub review
 
-The review (`.github/workflows/claude-code-review.yml`) runs on Opus when a PR opens, gets a push, reopens or leaves draft, and follows `docs/review.md`. It skips drafts, Dependabot and forks. Docs-only PRs are reviewed too. Its check fails when no review was posted, as on a PR that edits that workflow. `.github/workflows/claude.yml` answers `@claude` in issues and PR comments from owners, members, and collaborators; comment `@claude review` for another pass. Both sign in with the `CLAUDE_CODE_OAUTH_TOKEN` secret. Answer the review's comments like any other.
+The review bot runs when a PR opens, gets a push, reopens or leaves draft, posts the `Code Review` check, and follows `docs/review.md`. It skips drafts and Dependabot. Docs-only PRs are reviewed too. Comment `@agent review` for another pass; owner mentions of `@agent` in issues and PRs also get a reply. Answer the review's comments like any other.
 
 ## CI and merging
 
