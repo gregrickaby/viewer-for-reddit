@@ -110,8 +110,8 @@ Local and GitHub reviews follow [docs/review.md](docs/review.md), the rules abov
 
 `commit` reads this section.
 
-- Ships by PR: work on a branch (`issue-<n>` for an issue), open a PR with `gh pr create`, and never commit or push to `main`. Turn on auto-merge with `gh pr merge --auto --merge` once the review of the last push is in and each finding is fixed or answered: the Claude review approves with suggestions open. Before another push, run `gh pr merge --disable-auto`. Never merge directly or with `--admin`.
-- On a long branch, push at least daily and comment `@claude review` after each finished screen: a draft gets no automatic review.
+- Ships by PR: work on a branch (`issue-<n>` for an issue), open a PR with `gh pr create`, and never commit or push to `main`. Turn on auto-merge with `gh pr merge --auto --merge` once the review of the last push is in and each finding is fixed or answered: the review bot approves with no open Blockers. Before another push, run `gh pr merge --disable-auto`. Never merge directly or with `--admin`.
+- On a long branch, push at least daily and comment `@agent review` after each finished screen: a draft gets no automatic review.
 - Types: `feat`, `fix`, `perf`, `refactor`, `test`, `docs`, `chore`. A plain dependency bump uses the subject `dependency bump`.
 - Before committing, read "Grouping commits", "Split a file with two changes" and "Tags" in `docs/shipping.md`.
 - Commits and tags are signed and must show Verified. Don't rewrite history to sign old commits unless asked.

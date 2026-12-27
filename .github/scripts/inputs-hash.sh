@@ -11,7 +11,7 @@ usage() {
 
 [ "$#" -eq 1 ] || usage
 
-left_out=('*.md' docs .claude .agents .vscode '.github/workflows/claude*')
+left_out=('*.md' docs .agents .vscode)
 
 case "$1" in
   e2e)
