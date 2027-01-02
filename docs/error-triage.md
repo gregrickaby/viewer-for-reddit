@@ -71,3 +71,5 @@ A file goes from the browser to `/api/upload`, then to Reddit's bucket ([ADR 000
 - "Transition was aborted because of invalid state. Document hidden" (a backgrounded dev tab).
 - A single `UnrecognizedActionError` within minutes of a deploy (a tab left open across it).
 - A lone `Minified React error #419` from one device. It's a watch item unless it repeats or a server error matches.
+- `Fetch error HEAD https://reddit-viewer.com/...` with `status_code: 0` (Next.js offline connectivity check while a tab is offline or backgrounded).
+- `XHR error POST https://reddit-viewer.com/cdn-cgi/rum?` with `status_code: 0` (Cloudflare Web Analytics beacon blocked or aborted on unload or offline).
